@@ -93,22 +93,23 @@ Layer 1 - WITNESS EVALUATIONS (Modeled and Proved)
 - Status: PROVED via Lemma 1 witness independence
 - Proof: `jointRandomizedWitnessEvaluationMeasure_witness_independent`
 
-Layer 2 - QUOTIENT EVALUATIONS (Typed Interface Defined)
+Layer 2 - QUOTIENT EVALUATIONS (Repaired Typed Interface)
 - Component: Quotient polynomial evaluations q_i(z) for z ∈ Q_D
 - Type: `QuotientEvaluationSpace p e d_air Q_D` (defined in lemma layer)
-- Interface: `AIRQuotientMeasureInterface` (parameterized structure)
-  - Field `μ_quotient`: the missing quotient evaluation measure
-  - Field `h_quotient_witness_independent`: required witness-independence property
-- Status: TYPED INTERFACE READY, IMPLEMENTATION MISSING in measure layer
+- Interface: `AIRQuotientMeasureInterface` (REPAIRED - non-tautological version)
+  - Field `μ_quotient w`: witness-parameterized quotient measure (MISSING)
+  - Field `h_quotient_witness_independent`: proves `μ_quotient w = μ_quotient w'`
+  - CRITICAL FIX: Previously `μ_quotient` didn't depend on w, making independence tautological
+- Status: REPAIRED INTERFACE READY, IMPLEMENTATION MISSING in measure layer
 
 Layer 3 - FRI / BATCHING TRANSCRIPT (Out of Scope)
 - Component: Batched polynomial h(X), FRI commitments, query responses
 - Status: NOT MODELED (requires Layers 1+2 first)
 
 **REMAINING BLOCKER (exact typed interface reference):**
-`ZkStarks/Lemmas/AIR.lean` lines 149-207: `AIRQuotientMeasureInterface` specifies the
-exact types and fields needed, but no implementation exists in the measure layer.
-To upgrade: implement `μ_quotient` and `h_quotient_witness_independent` in `ZkStarks/Prob/`.
+`ZkStarks/Lemmas/AIR.lean` lines 173-235: `AIRQuotientMeasureInterface` specifies the
+exact non-tautological types and fields needed. No implementation exists yet.
+To upgrade: implement witness-parameterized `μ_quotient` and prove `μ_quotient w = μ_quotient w'`.
 -/
 
 /-- The honest transcript measure for DEEP-ALI witness evaluations.

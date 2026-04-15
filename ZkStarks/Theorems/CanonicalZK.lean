@@ -125,23 +125,24 @@ Layer 1 - WITNESS EVALUATIONS (Modeled and Proved)
 - Status: PROVED via Lemma 1 witness independence
 - Proof: `jointRandomizedWitnessEvaluationMeasure_witness_independent`
 
-Layer 2 - CANONICAL QUOTIENT EVALUATIONS (Typed Interface Defined)
+Layer 2 - CANONICAL QUOTIENT EVALUATIONS (Repaired Typed Interface)
 - Component: Canonical quotient evaluations q_i(z^{|H|}) for z ∈ Q_D
 - Decomposition: q(X) = Σᵢ X^{(i-1)·|H|} · q_i(X^{|H|})
 - Type: `CanonicalQuotientSpace p e d_air Q_D` (defined in lemma layer)
-- Interface: `CanonicalQuotientMeasureInterface` (parameterized structure)
-  - Field `μ_quotient`: the missing canonical quotient measure
-  - Field `h_quotient_witness_independent`: required witness-independence property
-- Status: TYPED INTERFACE READY, IMPLEMENTATION MISSING in measure layer
+- Interface: `CanonicalQuotientMeasureInterface` (REPAIRED - non-tautological version)
+  - Field `μ_quotient w`: witness-parameterized canonical quotient measure (MISSING)
+  - Field `h_quotient_witness_independent`: proves `μ_quotient w = μ_quotient w'`
+  - CRITICAL FIX: Previously `μ_quotient` didn't depend on w, making independence tautological
+- Status: REPAIRED INTERFACE READY, IMPLEMENTATION MISSING in measure layer
 
 Layer 3 - FRI / BATCHING TRANSCRIPT (Out of Scope)
 - Component: Batched polynomial h(X), FRI commitments, query responses
 - Status: NOT MODELED (requires Layers 1+2 first)
 
 **REMAINING BLOCKER (exact typed interface reference):**
-`ZkStarks/Lemmas/Canonical.lean` lines 109-167: `CanonicalQuotientMeasureInterface`
-specifies the exact types and fields needed, but no implementation exists in the measure layer.
-To upgrade: implement `μ_quotient` and `h_quotient_witness_independent` in `ZkStarks/Prob/`.
+`ZkStarks/Lemmas/Canonical.lean` lines 133-195: `CanonicalQuotientMeasureInterface`
+specifies the exact non-tautological types and fields needed. No implementation exists yet.
+To upgrade: implement witness-parameterized `μ_quotient` and prove `μ_quotient w = μ_quotient w'`.
 -/
 
 /-- The honest witness evaluation measure for the canonical protocol.

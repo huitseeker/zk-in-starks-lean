@@ -170,12 +170,17 @@ structure JointWitnessQuotientSpace (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e 
   /-- Quotient evaluations on Q_D (base field, embedded into extension for evaluation) -/
   quotient_evals : Fin d → Q_D → GaloisField p e
 
-/-- Structure parameterizing the missing quotient evaluation measure.
+/-- REPAIRED INTERFACE: Quotient Evaluation Measure (Non-Tautological Version)
     This is NOT an implementation - it is a typed interface that a future measure
     layer implementation must satisfy.
 
     The fields specify exactly what properties a quotient evaluation measure must have
-    to honestly model the AIR quotient polynomial evaluations. -/
+    to honestly model the AIR quotient polynomial evaluations.
+
+    CRITICAL FIX (from previous tautological version):
+    - Old: μ_quotient didn't depend on w, so μ_quotient = μ_quotient was tautological
+    - New: μ_quotient depends on witness family w, independence compares μ_quotient w vs μ_quotient w'
+    -/
 structure AIRQuotientMeasureInterface
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -185,29 +190,49 @@ structure AIRQuotientMeasureInterface
     (n_F n_D : ℕ)
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg) where
-  /-- The quotient evaluation measure (MISSING IMPLEMENTATION).
-      This would be: pushforward of AIR constraint system through evaluation map.
-      Type: `Measure (QuotientEvaluationSpace p e d_air qs.Q_D)` -/
-  μ_quotient : ∀ [MeasurableSpace (QuotientEvaluationSpace p e d_air qs.Q_D)],
+  /-- The witness-parameterized quotient evaluation measure (MISSING IMPLEMENTATION).
+      This would be: pushforward of AIR constraint system applied to witnesses.
+      The measure depends on the witness family w because the quotient polynomial
+      q(X) is determined by the AIR constraint system applied to those witnesses.
+
+      Type signature: `(w : Fin M → Polynomial (ZMod p)) -> Measure (...)`
+      OLD (tautological): didn't depend on w
+      NEW (repaired): explicitly takes w as parameter -/
+  μ_quotient :
+    ∀ [MeasurableSpace (QuotientEvaluationSpace p e d_air qs.Q_D)],
+    (w : Fin M → Polynomial (ZMod p)) →
     Measure (QuotientEvaluationSpace p e d_air qs.Q_D)
-  /-- The quotient evaluation measure must be witness-independent.
-      This states that any two witness families produce the same quotient measure.
-      NOTE: This is the key property for zero-knowledge. -/
+  /-- Witness-independence of quotient evaluations (NON-TAUTOLOGICAL).
+      States that any two witness families produce the same quotient measure.
+      This is the key zero-knowledge property.
+
+      OLD (tautological): μ_quotient = μ_quotient (no w binders did any work)
+      NEW (repaired): μ_quotient w = μ_quotient w' (compares different witness inputs) -/
   h_quotient_witness_independent :
     ∀ [MeasurableSpace (QuotientEvaluationSpace p e d_air qs.Q_D)],
     ∀ (w w' : Fin M → Polynomial (ZMod p)),
-    μ_quotient = μ_quotient
-  /-- The joint witness+quotient measure (MISSING IMPLEMENTATION).
-      This would combine witness and quotient evaluations honestly.
-      Type: `Measure (JointWitnessQuotientSpace p e M d_air qs.Q_F qs.Q_D)` -/
-  μ_joint : ∀ [MeasurableSpace (JointWitnessQuotientSpace p e M d_air qs.Q_F qs.Q_D)],
+    μ_quotient w = μ_quotient w'
+  /-- The witness-parameterized joint witness+quotient measure (MISSING IMPLEMENTATION).
+      This combines witness and quotient evaluations honestly.
+      NOTE: Not declared as a product measure - implementation should use pushforward
+      of underlying randomizers, not arbitrary product construction.
+
+      Type signature: `(w : Fin M → Polynomial (ZMod p)) -> Measure (...)`
+      OLD (tautological): didn't depend on w
+      NEW (repaired): explicitly takes w as parameter -/
+  μ_joint :
+    ∀ [MeasurableSpace (JointWitnessQuotientSpace p e M d_air qs.Q_F qs.Q_D)],
+    (w : Fin M → Polynomial (ZMod p)) →
     Measure (JointWitnessQuotientSpace p e M d_air qs.Q_F qs.Q_D)
-  /-- The joint measure must be witness-independent.
-      This states that the full transcript distribution doesn't reveal witnesses. -/
+  /-- Witness-independence of the joint measure (NON-TAUTOLOGICAL).
+      States that the full transcript distribution doesn't reveal witnesses.
+
+      OLD (tautological): μ_joint = μ_joint (no w binders did any work)
+      NEW (repaired): μ_joint w = μ_joint w' (compares different witness inputs) -/
   h_joint_witness_independent :
     ∀ [MeasurableSpace (JointWitnessQuotientSpace p e M d_air qs.Q_F qs.Q_D)],
     ∀ (w w' : Fin M → Polynomial (ZMod p)),
-    μ_joint = μ_joint
+    μ_joint w = μ_joint w'
 
 -- CURRENT STATUS (honest assessment):
 -- The structure below captures witness evaluation properties ONLY. The quotient and
