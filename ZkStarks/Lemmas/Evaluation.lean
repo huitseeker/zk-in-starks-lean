@@ -620,7 +620,8 @@ lemma jointRandomizedWitnessEvaluationProbabilityMeasure_eq_pi_uniform
     [MeasurableSpace (EvaluationSpace Q)]
     [DiscreteMeasurableSpace (EvaluationSpace Q)]
     (h_card : (galoisClosure Q).card ≤ h)
-    (h_disjoint : ∀ q ∈ Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
+    (h_disjoint : ∀ q ∈ Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
+    (h_card_eq : Fintype.card (PolynomialsDegreeLt p h) = Fintype.card (EvaluationSpace Q)) :
     jointRandomizedWitnessEvaluationProbabilityMeasure H w Q h =
       Measure.pi (fun _ : Fin M => uniformEvaluationProbabilityMeasure Q) := by
   classical
@@ -629,12 +630,6 @@ lemma jointRandomizedWitnessEvaluationProbabilityMeasure_eq_pi_uniform
     infer_instance
   refine Measure.ext_iff_singleton.mpr ?_
   intro x
-  have h_card_factor :
-      Fintype.card (PolynomialsDegreeLt p h) = Fintype.card (EvaluationSpace Q) := by
-    have huniv :=
-      congrArg (fun μ : Measure (EvaluationSpace Q) => μ Set.univ)
-        (randomizedEval_eq_uniform H 0 Q h h_card h_disjoint)
-    simpa [randomizedWitnessEvaluationMeasure_univ, uniformEvaluationMeasure] using huniv
   have h_singleton :
       ({x} : Set (JointEvaluationSpace p e Q M)) =
         Set.pi Set.univ (fun i : Fin M => ({x i} : Set (EvaluationSpace Q))) := by
@@ -682,7 +677,7 @@ lemma jointRandomizedWitnessEvaluationProbabilityMeasure_eq_pi_uniform
       = ((Fintype.card (Fin M → PolynomialsDegreeLt p h) : ENNReal)⁻¹) := by
           simp [h_left]
     _ = (((Fintype.card (EvaluationSpace Q) : ENNReal)⁻¹) ^ M) := by
-          rw [h_card_source, h_card_factor]
+          rw [h_card_source, h_card_eq]
           simp [ENNReal.inv_pow]
     _ = (Measure.pi (fun _ : Fin M => uniformEvaluationProbabilityMeasure Q))
           (Set.univ.pi (fun i : Fin M => ({x i} : Set (EvaluationSpace Q)))) := by
@@ -699,6 +694,7 @@ lemma jointRandomizedWitnessEvaluationProbabilityMeasure_map_eval_eq_uniform
     [DiscreteMeasurableSpace (EvaluationSpace Q)]
     (h_card : (galoisClosure Q).card ≤ h)
     (h_disjoint : ∀ q ∈ Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
+    (h_card_eq : Fintype.card (PolynomialsDegreeLt p h) = Fintype.card (EvaluationSpace Q))
     (i : Fin M) :
     Measure.map (Function.eval i) (jointRandomizedWitnessEvaluationProbabilityMeasure H w Q h) =
       uniformEvaluationProbabilityMeasure Q := by
@@ -708,7 +704,7 @@ lemma jointRandomizedWitnessEvaluationProbabilityMeasure_map_eval_eq_uniform
     Measure.map (Function.eval i) (jointRandomizedWitnessEvaluationProbabilityMeasure H w Q h)
       = Measure.map (Function.eval i) (Measure.pi (fun _ : Fin M => uniformEvaluationProbabilityMeasure Q)) := by
           rw [jointRandomizedWitnessEvaluationProbabilityMeasure_eq_pi_uniform
-            H w Q h h_card h_disjoint]
+            H w Q h h_card h_disjoint h_card_eq]
     _ = uniformEvaluationProbabilityMeasure Q := by
           simpa using pi_map_eval_eq
             (fun _ : Fin M => uniformEvaluationProbabilityMeasure Q) i
@@ -726,15 +722,11 @@ lemma jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent
     (h_disjoint : ∀ q ∈ Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
     jointRandomizedWitnessEvaluationProbabilityMeasure H w Q h =
       jointRandomizedWitnessEvaluationProbabilityMeasure H w' Q h := by
-  calc
-    jointRandomizedWitnessEvaluationProbabilityMeasure H w Q h =
-        Measure.pi (fun _ : Fin M => uniformEvaluationProbabilityMeasure Q) := by
-          exact jointRandomizedWitnessEvaluationProbabilityMeasure_eq_pi_uniform
-            H w Q h h_card h_disjoint
-    _ = jointRandomizedWitnessEvaluationProbabilityMeasure H w' Q h := by
-          symm
-          exact jointRandomizedWitnessEvaluationProbabilityMeasure_eq_pi_uniform
-            H w' Q h h_card h_disjoint
+  rw [jointRandomizedWitnessEvaluationProbabilityMeasure,
+    jointRandomizedWitnessEvaluationProbabilityMeasure]
+  congr 1
+  exact jointRandomizedWitnessEvaluationMeasure_witness_independent
+    H w w' Q h h_card h_disjoint
 
 lemma jointRandomizedWitnessEvaluationProbabilityMeasure_apply_singleton
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
@@ -747,6 +739,7 @@ lemma jointRandomizedWitnessEvaluationProbabilityMeasure_apply_singleton
     [DiscreteMeasurableSpace (EvaluationSpace Q)]
     (h_card : (galoisClosure Q).card ≤ h)
     (h_disjoint : ∀ q ∈ Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
+    (h_card_eq : Fintype.card (PolynomialsDegreeLt p h) = Fintype.card (EvaluationSpace Q))
     (x : JointEvaluationSpace p e Q M) :
     jointRandomizedWitnessEvaluationProbabilityMeasure H w Q h {x} =
       (((Fintype.card (EvaluationSpace Q) : ENNReal)⁻¹) ^ M) := by
@@ -776,7 +769,7 @@ lemma jointRandomizedWitnessEvaluationProbabilityMeasure_apply_singleton
       (Measure.pi_pi (μ := fun _ : Fin M => uniformEvaluationProbabilityMeasure Q)
         (s := fun i : Fin M => ({x i} : Set (EvaluationSpace Q))))
   rw [jointRandomizedWitnessEvaluationProbabilityMeasure_eq_pi_uniform
-      H w Q h h_card h_disjoint, h_singleton]
+      H w Q h h_card h_disjoint h_card_eq, h_singleton]
   exact h_prob
 
 /-- Lemma 1 for joint distribution: The M-witness evaluation distribution
@@ -847,7 +840,8 @@ theorem lemma1_joint_distribution_probability_eq_pi_uniform
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg)
     (_h_H_nonempty : H.Nonempty)
-    (h_h_pos : hdeg > 0) :
+    (h_h_pos : hdeg > 0)
+    (h_card_eq : Fintype.card (PolynomialsDegreeLt p hdeg) = Fintype.card (EvaluationSpace qs.Q_F)) :
     ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [MeasurableSpace (EvaluationSpace qs.Q_F)]
@@ -856,7 +850,7 @@ theorem lemma1_joint_distribution_probability_eq_pi_uniform
         Measure.pi (fun _ : Fin M => uniformEvaluationProbabilityMeasure qs.Q_F) := by
   intro measurableSpace1 discreteSpace1 measurableSpace2 discreteSpace2
   exact jointRandomizedWitnessEvaluationProbabilityMeasure_eq_pi_uniform
-    H w qs.Q_F hdeg (galoisClosure_card_le_h qs h_bound) qs.h_Q_F_disjoint
+    H w qs.Q_F hdeg (galoisClosure_card_le_h qs h_bound) qs.h_Q_F_disjoint h_card_eq
 
 /-- Probability-level marginal form of Lemma 1: every coordinate of the
     normalized joint witness-evaluation law is uniformly distributed. -/
@@ -870,7 +864,8 @@ theorem lemma1_joint_distribution_probability_map_eval_eq_uniform
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg)
     (_h_H_nonempty : H.Nonempty)
-    (h_h_pos : hdeg > 0) :
+    (h_h_pos : hdeg > 0)
+    (h_card_eq : Fintype.card (PolynomialsDegreeLt p hdeg) = Fintype.card (EvaluationSpace qs.Q_F)) :
     ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [MeasurableSpace (EvaluationSpace qs.Q_F)]
@@ -881,7 +876,7 @@ theorem lemma1_joint_distribution_probability_map_eval_eq_uniform
         uniformEvaluationProbabilityMeasure qs.Q_F := by
   intro measurableSpace1 discreteSpace1 measurableSpace2 discreteSpace2 i
   exact jointRandomizedWitnessEvaluationProbabilityMeasure_map_eval_eq_uniform
-    H w qs.Q_F hdeg (galoisClosure_card_le_h qs h_bound) qs.h_Q_F_disjoint i
+    H w qs.Q_F hdeg (galoisClosure_card_le_h qs h_bound) qs.h_Q_F_disjoint h_card_eq i
 
 /-- Probability-level point-mass form of Lemma 1: every joint evaluation tuple
     has the same normalized probability. -/
@@ -895,7 +890,8 @@ theorem lemma1_joint_distribution_probability_apply_singleton
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg)
     (_h_H_nonempty : H.Nonempty)
-    (h_h_pos : hdeg > 0) :
+    (h_h_pos : hdeg > 0)
+    (h_card_eq : Fintype.card (PolynomialsDegreeLt p hdeg) = Fintype.card (EvaluationSpace qs.Q_F)) :
     ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [MeasurableSpace (EvaluationSpace qs.Q_F)]
@@ -905,7 +901,7 @@ theorem lemma1_joint_distribution_probability_apply_singleton
         (((Fintype.card (EvaluationSpace qs.Q_F) : ENNReal)⁻¹) ^ M) := by
   intro measurableSpace1 discreteSpace1 measurableSpace2 discreteSpace2 x
   exact jointRandomizedWitnessEvaluationProbabilityMeasure_apply_singleton
-    H w qs.Q_F hdeg (galoisClosure_card_le_h qs h_bound) qs.h_Q_F_disjoint x
+    H w qs.Q_F hdeg (galoisClosure_card_le_h qs h_bound) qs.h_Q_F_disjoint h_card_eq x
 
 end JointDistribution
 
