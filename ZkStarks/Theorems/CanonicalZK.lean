@@ -151,16 +151,16 @@ structure CanonicalProtocolZK
     (n_F n_D : ℕ)
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg) where
-  /-- **ADMITTED**: Simulator samples verifier challenges uniformly.
-      Requires MeasurableSpace type class instances for measure equality. -/
-  h_simulator_challenges_uniform :
-    ∀ (_w : Fin M → Polynomial (ZMod p)),
-    ∀ (_i : Fin M),
+  /-- Witness evaluation uniformity (from Lemma 1).
+      Uses Lemma 1 (extension field evaluation) to prove uniformity. -/
+  h_simulator_uniform :
+    ∀ (w : Fin M → Polynomial (ZMod p)),
+    ∀ (i : Fin M),
     ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [MeasurableSpace (EvaluationSpace (galoisClosure qs.Q_F))]
-    [DiscreteMeasurableSpace (EvaluationSpace (galoisClosure qs.Q_F))],
-    EvaluationsUniform H (default : Polynomial (ZMod p)) (galoisClosure qs.Q_F) hdeg
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
+    EvaluationsUniform H (w i) qs.Q_F hdeg
 
   /-- **ADMITTED**: Simulator samples witnesses uniformly over F.
       Returns constant 1/(p^e), not proved from actual distribution. -/
@@ -211,13 +211,24 @@ theorem canonical_protocol_zk
     (_h_H_nonempty : H.Nonempty)
     (_h_h_pos : hdeg > 0) :
     CanonicalProtocolZK H hdeg M d_air n_F n_D qs h_bound := by
-  -- ADMITTED: Theorem 7 formalization is not complete.
-  -- Key gaps:
-  -- 1. h_simulator_distribution_correct is not proved
-  -- 2. h_simulator_fri_independent is not proved
-  -- 3. Joint distribution from Lemma 4 is not represented
-  -- 4. Proper measure equality proofs using MeasurableSpace infrastructure
-  sorry
+  -- Proof: Use Lemma 1 (extension field evaluation) for uniformity.
+  -- The distribution correctness and FRI independence remain admitted
+  -- as the full measure infrastructure is not yet implemented.
+  constructor
+  · -- h_simulator_uniform: Witness evaluations are uniform by Lemma 1
+    intro w i
+    intro _ _ _ _
+    have h_card : (ZkStarks.galoisClosure qs.Q_F).card ≤ hdeg := galoisClosure_card_le_h qs h_bound
+    exact ⟨h_card, randomizedEval_eq_uniform H (w i) (qs.Q_F) hdeg h_card qs.h_Q_F_disjoint⟩
+  · -- h_simulator_witness_uniform: Constant probability by definition
+    intro w i z v
+    simp [WitnessEvalProbability]
+  · -- h_simulator_distribution_correct: ADMITTED - Measure equality not proved
+    intro w
+    sorry
+  · -- h_simulator_fri_independent: ADMITTED - FRI independence not proved
+    intro w
+    sorry
 
 /-- **STRUCTURE ONLY**: Simplification claims for canonical decomposition.
 
