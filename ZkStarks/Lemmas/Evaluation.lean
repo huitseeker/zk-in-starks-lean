@@ -330,6 +330,39 @@ lemma jointRandomizedWitnessEvaluationMeasure_congr
       jointRandomizedWitnessEvaluationMeasure H w' Q h := by
   simp [jointRandomizedWitnessEvaluationMeasure, funext hμ]
 
+lemma jointRandomizedWitnessEvaluationMeasure_map_eval
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (w : Fin M → Polynomial (ZMod p))
+    (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q)]
+    (i : Fin M) :
+    Measure.map (Function.eval i) (jointRandomizedWitnessEvaluationMeasure H w Q h) =
+      ((∏ j ∈ Finset.univ.erase i,
+          randomizedWitnessEvaluationMeasure H (w j) Q h Set.univ) : ℝ≥0∞) •
+        randomizedWitnessEvaluationMeasure H (w i) Q h := by
+  classical
+  let μ : Fin M → Measure (EvaluationSpace Q) :=
+    fun j => randomizedWitnessEvaluationMeasure H (w j) Q h
+  haveI : IsFiniteMeasure (uniformPolynomialMeasure p h) := by
+    dsimp [uniformPolynomialMeasure]
+    infer_instance
+  haveI : ∀ j : Fin M, IsFiniteMeasure (μ j) := by
+    intro j
+    change IsFiniteMeasure
+      (Measure.map
+        (fun r : PolynomialsDegreeLt p h => randomizedWitnessEvaluationFun H (w j) Q r.val)
+        (uniformPolynomialMeasure p h))
+    exact Measure.isFiniteMeasure_map (uniformPolynomialMeasure p h) _
+  haveI : ∀ j : Fin M, SigmaFinite (μ j) := by
+    intro j
+    infer_instance
+  simpa [jointRandomizedWitnessEvaluationMeasure, JointEvaluationSpace] using
+    (Measure.pi_map_eval (μ := μ) i)
+
 /-- Lemma 1 for joint distribution: The M-witness evaluation distribution
     is uniform over F^{M·|Q̄|} and independent of all witness polynomials.
 
