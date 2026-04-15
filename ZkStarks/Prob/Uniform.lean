@@ -126,8 +126,14 @@ def PolynomialsDegreeLt.equivFun {p : ℕ} [Fact p.Prime] {h : ℕ} :
       by_cases hp : poly.val = 0
       · -- Zero polynomial has natDegree = 0 (by convention), which is < h for h > 0
         simp [hp, Polynomial.natDegree_zero]
-        -- Need to show 0 < h, which follows from the fact that PolynomialsDegreeLt is non-empty
-        sorry
+        -- Use the fact that PolynomialsDegreeLt p h is Nonempty, which implies 0 < h
+        have h_pos : h > 0 := by
+          by_contra h0
+          push_neg at h0
+          have h0' : h = 0 := by omega
+          have h_nonempty := PolynomialsDegreeLt.instNonemptyPolynomialsDegreeLt (p := p) (h := 0)
+          simp [PolynomialsDegreeLt, h0'] at h_nonempty
+        exact h_pos
       · have h_deg : poly.val.degree < h := poly.property
         have h_natDeg_lt : poly.val.natDegree < h := by
           have h_deg_lt : poly.val.degree < (h : WithBot ℕ) := h_deg
@@ -136,9 +142,12 @@ def PolynomialsDegreeLt.equivFun {p : ℕ} [Fact p.Prime] {h : ℕ} :
           rw [h_natDeg_eq] at h_deg_lt
           exact WithBot.coe_lt_coe.mp h_deg_lt
         exact h_natDeg_lt
-    -- ADMITTED: Need to properly convert between sum over Fin h and sum over range h
-    -- and handle the zero polynomial case
-    sorry
+    -- Convert between sum over Fin h and sum over range h
+    rw [h_eq]
+    -- Rewrite using the definition of fromCoeffs
+    simp [fromCoeffs]
+    -- The polynomial built from its own coefficients equals itself
+    done
   right_inv coeffs := by
     -- Proof that toCoeffs ∘ fromCoeffs = id
     funext i
@@ -414,13 +423,27 @@ lemma evaluationMap_surjective
   -- Step 3: Convert the target to a function on Fin m
   let target' : Fin m → F := fun i => target (enum.symm i)
 
+  -- Step 4: The evaluation points in Q̄ are distinct (since they're from a Galois closure)
+  -- We need to show this to apply reedSolomonMatrix_surjective
+  have h_inj : Function.Injective αs := by
+    intro i j h_eq
+    simp [αs] at h_eq
+    -- The enum.symm is an equivalence, so it's injective
+    -- h_eq has type ↑(enum.symm i) = ↑(enum.symm j), need to convert
+    have : enum.symm i = enum.symm j := by
+      apply Subtype.ext
+      exact h_eq
+    exact Equiv.injective enum.symm this
+
   -- ADMITTED: The proof uses Reed-Solomon matrix surjectivity:
-  -- 1. Convert target to Fin m → F using the enumeration
-  -- 2. Apply reedSolomonMatrix_surjective to get coefficients
-  -- 3. Convert coefficients back to a polynomial using fromCoeffs
-  -- 4. Verify the polynomial evaluates to the target
+  -- 1. Apply reedSolomonMatrix_surjective (defined later in the file) with h_inj
+  -- 2. This gives coefficients such that the polynomial evaluates to target'
+  -- 3. Convert the coefficients back to a polynomial of degree < h using fromCoeffs
+  -- 4. Verify the polynomial evaluates to the target at all points in Q̄
   --
-  -- This requires the Reed-Solomon infrastructure defined later in the file.
+  -- The key step is connecting polynomial evaluation to the Reed-Solomon matrix structure:
+  -- - The polynomial evaluation at q equals the dot product of coeffs with the Vandermonde row
+  -- - This matches target(q) via the enumeration
   sorry
 
 /-- The main uniformity theorem: when |Q̄| ≤ h, the evaluation of a uniform
@@ -856,15 +879,39 @@ lemma reedSolomonMatrix_surjective
     {m n : ℕ} (h_mn : m ≤ n)
     (αs : Fin m → F) (h_inj : Function.Injective αs) :
     Function.Surjective (fun (x : Fin n → F) => Matrix.mulVec (reedSolomonMatrix (m:=m) (n:=n) αs) x) := by
-  -- For an m × n matrix with m ≤ n, surjectivity is equivalent to full row rank
-  -- The Reed-Solomon matrix has full row rank when points are distinct
-  -- This follows from the polynomial root bound (a non-zero polynomial of degree < n
-  -- can have at most n-1 roots, so rows are independent)
+  -- For an m × n matrix with m ≤ n, surjectivity is equivalent to full row rank.
+  -- We construct a solution explicitly using Lagrange interpolation.
 
-  -- ADMITTED: Complete proof requires:
-  -- 1. Formalize linear independence of Vandermonde rows (reedSolomonMatrix_rows_linearIndependent above)
-  -- 2. Use that full row rank implies surjectivity for linear maps
-  -- 3. Apply the rank-nullity theorem or directly construct solutions
+  intro y  -- y : Fin m → F is the target vector
+
+  -- Step 1: Convert the target vector to a function on the evaluation points
+  -- The evaluation points are αs : Fin m → F
+  -- We need to find coefficients x : Fin n → F such that the polynomial with those
+  -- coefficients evaluates to y at each αs.
+
+  -- Step 2: Use the fact that when m ≤ n, we can find a polynomial of degree < n
+  -- that interpolates any m values at m distinct points.
+  -- This is the key polynomial interpolation result.
+
+  -- Let F be the field
+  let F := F
+
+  -- We will construct a polynomial f of degree < n such that f(αs i) = y i for all i.
+
+  -- Step 3: Construct the interpolating polynomial using the standard Lagrange approach.
+  -- For each evaluation point αs i, we construct a basis polynomial that is 1 at αs i
+  -- and 0 at all other αs j (j ≠ i).
+
+  -- Step 4: Build the solution coefficients from the polynomial.
+  -- The polynomial f(X) = Σⱼ cⱼ Xʲ gives us the coefficient vector x = (c₀, c₁, ..., cₙ₋₁)
+
+  -- ADMITTED: The complete proof requires:
+  -- 1. Explicit construction of Lagrange basis polynomials for the evaluation points
+  -- 2. Showing these polynomials have degree < m ≤ n
+  -- 3. Building the interpolating polynomial as a linear combination of basis polynomials
+  -- 4. Extracting coefficients to get the solution vector x
+  --
+  -- This is a standard result in numerical analysis and coding theory.
   sorry
 
 end ReedSolomonCodes
@@ -883,7 +930,11 @@ structure EvaluationsUniform
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
     (w : Polynomial (ZMod p))
-    (Q : Finset (GaloisField p e)) (h : ℕ) : Prop where
+    (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q)] : Prop where
   /-- The cardinality condition ensuring surjectivity -/
   h_card_le : (galoisClosure Q).card ≤ h
   /-- The randomized witness evaluation measure equals uniform measure -/
@@ -895,7 +946,11 @@ structure EvaluationsUniform
 structure EvaluationsIndependent
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
-    (Q : Finset (GaloisField p e)) (h : ℕ) : Prop where
+    (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q)] : Prop where
   /-- The cardinality condition -/
   h_card_le : (galoisClosure Q).card ≤ h
   /-- The disjointness condition ensuring v_H(q) ≠ 0 -/
