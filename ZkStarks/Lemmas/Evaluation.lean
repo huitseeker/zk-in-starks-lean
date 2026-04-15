@@ -629,6 +629,79 @@ theorem lemma1_joint_distribution
   exact jointRandomizedWitnessEvaluationMeasure_witness_independent H w w' qs.Q_F hdeg
     (galoisClosure_card_le_h qs h_bound) qs.h_Q_F_disjoint
 
+/-- Probability-level version of Lemma 1 for joint distribution: the normalized
+    M-witness evaluation law is independent of the witness family. -/
+theorem lemma1_joint_distribution_probability
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (hdeg : ℕ)
+    (M : ℕ)
+    (w : Fin M → Polynomial (ZMod p))
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    (_h_H_nonempty : H.Nonempty)
+    (h_h_pos : hdeg > 0) :
+    ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
+    ∀ (w' : Fin M → Polynomial (ZMod p)),
+      jointRandomizedWitnessEvaluationProbabilityMeasure H w qs.Q_F hdeg =
+      jointRandomizedWitnessEvaluationProbabilityMeasure H w' qs.Q_F hdeg := by
+  intro measurableSpace1 discreteSpace1 measurableSpace2 discreteSpace2
+    w'
+  exact jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent
+    H w w' qs.Q_F hdeg (galoisClosure_card_le_h qs h_bound) qs.h_Q_F_disjoint
+
+/-- Probability-level form of Lemma 1: the normalized joint witness-evaluation
+    law is exactly the product of uniform factor laws. -/
+theorem lemma1_joint_distribution_probability_eq_pi_uniform
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (hdeg : ℕ)
+    (M : ℕ)
+    (w : Fin M → Polynomial (ZMod p))
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    (_h_H_nonempty : H.Nonempty)
+    (h_h_pos : hdeg > 0) :
+    ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
+      jointRandomizedWitnessEvaluationProbabilityMeasure H w qs.Q_F hdeg =
+        Measure.pi (fun _ : Fin M => uniformEvaluationProbabilityMeasure qs.Q_F) := by
+  intro measurableSpace1 discreteSpace1 measurableSpace2 discreteSpace2
+  exact jointRandomizedWitnessEvaluationProbabilityMeasure_eq_pi_uniform
+    H w qs.Q_F hdeg (galoisClosure_card_le_h qs h_bound) qs.h_Q_F_disjoint
+
+/-- Probability-level marginal form of Lemma 1: every coordinate of the
+    normalized joint witness-evaluation law is uniformly distributed. -/
+theorem lemma1_joint_distribution_probability_map_eval_eq_uniform
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (hdeg : ℕ)
+    (M : ℕ)
+    (w : Fin M → Polynomial (ZMod p))
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    (_h_H_nonempty : H.Nonempty)
+    (h_h_pos : hdeg > 0) :
+    ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
+    ∀ (i : Fin M),
+      Measure.map (Function.eval i)
+          (jointRandomizedWitnessEvaluationProbabilityMeasure H w qs.Q_F hdeg) =
+        uniformEvaluationProbabilityMeasure qs.Q_F := by
+  intro measurableSpace1 discreteSpace1 measurableSpace2 discreteSpace2 i
+  exact jointRandomizedWitnessEvaluationProbabilityMeasure_map_eval_eq_uniform
+    H w qs.Q_F hdeg (galoisClosure_card_le_h qs h_bound) qs.h_Q_F_disjoint i
+
 end JointDistribution
 
 /-! ## Legacy Statement Structure
