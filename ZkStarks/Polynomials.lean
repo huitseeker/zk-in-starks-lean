@@ -190,7 +190,7 @@ namespace randomizerSpace
     Proof: The randomizer space is the image of F[X]^{< h} under multiplication
     by vanishingPoly H. Since vanishingPoly H ≠ 0 (as H is nonempty), the map
     r ↦ vanishingPoly H · r is injective, giving dimension h. -/
-lemma dim_eq {H : Finset F} {h : ℕ} (_hh : h > 0) (_hH : H.Nonempty) :
+lemma dim_eq {H : Finset F} {h : ℕ} (_hH : H.Nonempty) :
     Module.finrank F (randomizerSpace H h) = h := by
   -- The randomizer space is the image of degreeLT under multiplication by vanishingPoly H
   rw [randomizerSpace]

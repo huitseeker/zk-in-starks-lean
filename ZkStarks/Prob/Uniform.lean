@@ -67,35 +67,35 @@ section RandomizerDistribution
 
 open Polynomial
 
-/-- The randomizer space R = v_H(X) · F_p[X]^{< h} as a finite type.
+/-- The randomizer space R = F_p[X]^{< h} as a finite type.
     This is isomorphic to F_p^h (polynomials of degree < h). -/
-def RandomizerSpace (p : ℕ) [Fact p.Prime] (_H : Finset (ZMod p)) (h : ℕ) : Type :=
+def RandomizerSpace (p : ℕ) [Fact p.Prime] (h : ℕ) : Type :=
   {r : Polynomial (ZMod p) // r ∈ degreeLT (ZMod p) h}
 
-instance {p : ℕ} [Fact p.Prime] {H : Finset (ZMod p)} {h : ℕ} :
-    Fintype (RandomizerSpace p H h) := by
+instance {p : ℕ} [Fact p.Prime] {h : ℕ} :
+    Fintype (RandomizerSpace p h) := by
   unfold RandomizerSpace
   -- Use the linear equivalence with Fin h → ZMod p which is finite
   refine Fintype.ofEquiv (Fin h → ZMod p) (Polynomial.degreeLTEquiv _ _).symm.toEquiv
 
-instance {p : ℕ} [Fact p.Prime] {H : Finset (ZMod p)} {h : ℕ} :
-    Nonempty (RandomizerSpace p H h) := by
+instance {p : ℕ} [Fact p.Prime] {h : ℕ} :
+    Nonempty (RandomizerSpace p h) := by
   refine ⟨⟨0, ?_⟩⟩
   simp [mem_degreeLT, natDegree_zero]
   try { apply bot_lt_of_ne_bot; exact fun h => by simp [h] }
 
-instance {p : ℕ} [Fact p.Prime] {H : Finset (ZMod p)} {h : ℕ} :
-    MeasurableSpace (RandomizerSpace p H h) :=
+instance {p : ℕ} [Fact p.Prime] {h : ℕ} :
+    MeasurableSpace (RandomizerSpace p h) :=
   ⊤
 
-instance {p : ℕ} [Fact p.Prime] {H : Finset (ZMod p)} {h : ℕ} :
-    DiscreteMeasurableSpace (RandomizerSpace p H h) where
+instance {p : ℕ} [Fact p.Prime] {h : ℕ} :
+    DiscreteMeasurableSpace (RandomizerSpace p h) where
   forall_measurableSet _ := MeasurableSpace.measurableSet_top
 
 /-- The uniform distribution on randomizers of degree < h. -/
-def uniformRandomizer (p : ℕ) [Fact p.Prime] (H : Finset (ZMod p)) (_h : ℕ) :
-    Measure (RandomizerSpace p H h) :=
-  uniformMeasure (RandomizerSpace p H h)
+def uniformRandomizer (p : ℕ) [Fact p.Prime] (h : ℕ) :
+    Measure (RandomizerSpace p h) :=
+  uniformMeasure (RandomizerSpace p h)
 
 /-- Evaluation of a randomized witness at a point in the extension field.
     Given a base witness w, a randomizer r, and a point q ∈ F_{p^e},
@@ -187,7 +187,8 @@ is uniform over F^{|Q̄|} regardless of which witness w was used.
 This combines both uniformity and independence into one statement. -/
 theorem witness_evaluations_uniform_and_independent
     (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
-    (H : Finset (ZMod p)) (_h : ℕ)
+    (H : Finset (ZMod p))
+    (h : ℕ)
     (w : Polynomial (ZMod p))
     (Q : Finset (GaloisField p e))
     (h_Q_card : Q.card ≤ h) -- Key condition: query set is small enough
