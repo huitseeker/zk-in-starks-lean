@@ -11,7 +11,7 @@ import ZkStarks.Lemmas.AIR
 import ZkStarks.Theorems.ToyZK
 
 noncomputable section
-open scoped BigOperators ENNReal
+open scoped BigOperators ENNReal Classical
 open Polynomial MeasureTheory ProbabilityTheory
 open ZkStarks.Prob
 
@@ -94,7 +94,11 @@ structure Domain (p : ℕ) [Fact p.Prime] where
 def D_bar (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
     (D : Domain p) (d : ℕ) : Finset (GaloisField p e) :=
   -- All d-th roots of elements in D
-  ∅  -- Placeholder
+  -- D̄ = {y ∈ F_{p^e} : y^d ∈ D}
+  letI : Fintype (GaloisField p e) := Fintype.ofFinite (GaloisField p e)
+  let field_elements := (Finset.univ : Finset (GaloisField p e))
+  let D_embedded := D.carrier.image (algebraMap (ZMod p) (GaloisField p e))
+  field_elements.filter (fun y => y ^ d ∈ D_embedded)
 
 -- Merkle root type for polynomial commitments
 -- In practice, this would be a hash digest (e.g., Blake2b 32-byte output)
