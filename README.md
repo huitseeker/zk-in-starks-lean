@@ -47,20 +47,19 @@ ZkStarks/
 ├── Polynomials.lean      # Polynomial spaces, vanishing polynomials
 ├── ExtensionField.lean   # Extension fields, Galois theory
 ├── Prob/                 # Probabilistic framework
-│   ├── Uniform.lean      # Uniform distributions
+│   ├── Uniform.lean      # Uniform distributions (Lemma 1)
 │   ├── Implication.lean   # Probabilistic implication
-│   └── Decoupling.lean   # Mask polynomial lemmas
+│   └── Decoupling.lean   # Lemma 2: Decoupling (mask polynomial)
 ├── Lemmas/
-│   ├── Evaluation.lean   # Lemma 1
-│   ├── Decoupling.lean   # Lemma 2
-│   ├── AIR.lean          # Lemma 3
-│   ├── Canonical.lean    # Lemma 4
-│   └── Lagrange.lean     # Lemma 5
+│   ├── Evaluation.lean   # Lemma 1: Extension field evaluation
+│   ├── Decoupling.lean   # (re-exports from Prob.Decoupling)
+│   ├── AIR.lean          # Lemma 3: Quotient components, Lemma 4: AIR joint distribution
+│   ├── Canonical.lean    # Lemma 4: Canonical decomposition (for Theorem 7)
+│   └── Lagrange.lean     # Lemma 5: DEEP-ALI joint distribution, Theorem 8: Lagrange ZK
 └── Theorems/
-    ├── ToyZK.lean        # Theorem 1
-    ├── AIRZK.lean        # Theorem 2
-    ├── CanonicalZK.lean  # Theorem 3
-    └── LagrangeZK.lean   # Theorem 4
+    ├── ToyZK.lean        # Theorem 4: Protocol 1 (Toy) is ZK
+    ├── AIRZK.lean        # Theorem 6: Protocol 3 (DEEP-ALI) is ZK
+    └── CanonicalZK.lean  # Theorem 7: Protocol 3 with canonical decomp is ZK
 ```
 
 ## Building
