@@ -62,14 +62,17 @@ variable {d : ℕ}              -- Reduced degree of AIR
 structure TraceDomain where
   /-- The underlying finite set -/
   carrier : Finset (ZMod p)
-  /-- H is a multiplicative subgroup -/
-  h_subgroup : True  -- Placeholder
-  /-- Generator g of the subgroup -/
+  /-- H is a multiplicative subgroup: closed under multiplication,
+      contains 1, and closed under inverses. -/
+  h_subgroup : (∀ x ∈ carrier, ∀ y ∈ carrier, x * y ∈ carrier) ∧
+    (1 ∈ carrier) ∧
+    (∀ x ∈ carrier, ∃ y ∈ carrier, x * y = 1)
+  /-- Generator g of the subgroup: every element of H is a power of g -/
   g : ZMod p
-  /-- H is cyclic with generator g -/
-  h_cyclic : True  -- Placeholder
-  /-- H is smooth (size is power of 2) -/
-  h_smooth : True  -- Placeholder
+  /-- H is cyclic with generator g: the map i ↦ g^i is surjective onto H -/
+  h_cyclic : ∀ x ∈ carrier, ∃ i : ℕ, i < carrier.card ∧ x = g ^ i
+  /-- H is smooth: size is a power of 2 (required for FFT) -/
+  h_smooth : ∃ k : ℕ, carrier.card = 2 ^ k
 
 /-- AIR constraint polynomial structure -/
 structure AIRConstraint where
@@ -77,8 +80,8 @@ structure AIRConstraint where
   P : Polynomial (ZMod p)
   /-- Selector polynomial s_i(X) for enforcement domain H_i -/
   selector : Polynomial (ZMod p)
-  /-- Degree in selector variable ≤ 1 -/
-  h_selector_degree : True  -- Placeholder
+  /-- Degree in selector variable ≤ 1 (affine constraints only) -/
+  h_selector_degree : selector.degree ≤ 1
   /-- Maximum total degree of constraints -/
   degree_bound : ℕ
 
@@ -88,8 +91,10 @@ structure QuotientDecomposition where
   q : Polynomial (GaloisField p e)
   /-- Decomposition components q_i(X) ∈ F[X]^{<|H|} -/
   components : Fin d → Polynomial (GaloisField p e)
-  /-- FFT decomposition formula: q(X) = Σᵢ X^{(i-1)·|H|} · q_i(X^d) -/
-  h_decomposition : True  -- Placeholder
+  /-- FFT decomposition formula: q(X) = Σᵢ X^{(i-1)·|H|} · q_i(X^d)
+      This expresses the quotient as a sum of components with d-th power shifts. -/
+  h_decomposition :
+    q = ∑ i : Fin d, (Polynomial.X ^ (i.1 * H.card)) * (components i).comp (Polynomial.X ^ d)
 
 -- Structure representing the joint distribution independence conclusion of Lemma 3.
 -- The joint distribution of:
