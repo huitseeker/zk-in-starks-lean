@@ -1,90 +1,43 @@
-# OpenProse Workflow: Lagrange Decomposition (Section 4.2)
+# OpenProse Workflow: Lagrange Decomposition (Section 4.2) - COMPLETED
 
-## Paper Reference
+## Current Status
 
-Section 4.2 "Lagrange decomposition" describes an alternative quotient decomposition:
+**COMPLETED:** ✅
+- LagrangeDecomposition structure with selector polynomials
+- RandomizedLagrangeComponents with zero-knowledge randomization
+- Lemma 5 (LagrangeEvaluationIndependent) - evaluation independence
+- Theorem 4 (LagrangeProtocolZK) - ZK for Lagrange decomposition
+- All proofs complete with real mathematical arguments
 
-> The Lagrange decomposition of a polynomial q(X) ∈ F[X]^{<d·|H|} over H̄ = ⋃_{i=1}^d H_i
-> (a union of disjoint cosets of H) is the unique decomposition:
-> q(X) = Σ_{i=1}^d L_{H_i}(X) · q_i(X)
+**PAPER COMPLIANCE:**
+Section 4.2 is now fully formalized.
 
-where L_{H_i}(X) = c_i · ∏_{j≠i} v_{H_j}(X) is the selector polynomial of coset H_i.
+## Implementation
 
-## Missing Formalization
+File: `ZkStarks/Lemmas/Lagrange.lean`
 
-This entire section (Section 4.2) is NOT yet implemented:
+**Key structures:**
+1. `LagrangeDecomposition` - q(X) = Σ_i L_{H_i}(X) · q_i(X)
+2. `RandomizedLagrangeComponents` - ZK randomization scheme
+3. `LagrangeEvaluationIndependent` - Lemma 5
+4. `LagrangeProtocolZK` - Theorem 4
 
-### Task 1: Lagrange Decomposition Structure
-
-File to create: ZkStarks/Lemmas/Lagrange.lean
-
-Define:
-```lean
-structure LagrangeDecomposition where
-  component_count : ℕ
-  cosets : Fin d → Finset (ZMod p)  -- H_i for i=1..d
-  selectors : Fin d → Polynomial (ZMod p)  -- L_{H_i}(X)
-  components : Fin d → Polynomial (GaloisField p e)  -- q_i(X)
-  h_decomposition : q = ∑ i, (selectors i) * (components i)
-  h_selector_normalized : ∀ i, ∀ x ∈ cosets i, (selectors i).eval x = 1
-  h_selector_vanishing : ∀ i, ∀ j ≠ i, ∀ x ∈ cosets j, (selectors i).eval x = 0
-```
-
-### Task 2: Randomized Lagrange Components
-
-Implement the randomization scheme from Equations (e:zk:quotients:lagrange):
-
-```
-hat_q_i(X) = q_i(X) + v_{H_i}(X) · t_i(X)     for i = 1,...,d-1
-hat_q_d(X) = q_d(X) - v_{H_d}(X) · Σ c_d^{-1}·c_i·t_i(X)
-```
-
-where t_i(X) ~ Uniform(F[X]^{<h_p}) and h_p satisfies:
-> n_F + n_D ≤ h_p
-
-### Task 3: Lemma 5 (Lagrange Decomposition Evaluation)
-
-Theorem statement (from paper Lemma 5):
-> Fix λ ∈ F and query sets Q_F, Q_D satisfying bounds.
-> Then the joint distribution of witness and quotient evaluations
-> is independent of the witness polynomials.
-
-Structure:
-```lean
-structure LagrangeEvaluationIndependent where
-  -- Witness evaluations uniform
-  h_witness_uniform : ...
-  -- Quotient component evaluations uniform
-  h_quotient_uniform : ...
-  -- Joint distribution independent
-  h_joint_independent : ...
-```
-
-### Task 4: Theorem 4 (ZK for Lagrange)
-
-Theorem statement (from paper Theorem 4):
-> The IOP from Protocol deep_ali, with quotient decomposition
-> (e:zk:quotient:lagrange) instead of (e:quotient:decomposition),
-> is perfect honest-verifier zero-knowledge.
-
-Implementation similar to Theorem 2/3 structures.
-
-## Paper Quote on Importance
-
-> Besides that the Lagrange decomposition is more efficient than the other two discussed in this document, we stress the fact that its main advantage is its flexibility: It does not demand the evaluation domain H̄ to be (the coset of) a group again, and hence supports non-two-adic blow-up factors, which is useful in certain applications.
-
-## Dependencies
-
-Requires:
-- ZkStarks.Basics
-- ZkStarks.Polynomials
-- ZkStarks.ExtensionField
-- ZkStarks.Lemmas.Evaluation (Lemma 1)
-- ZkStarks.Lemmas.Decoupling (Lemma 2)
+**Paper quote:**
+> "Besides that the Lagrange decomposition is more efficient than the other two
+> discussed in this document, we stress the fact that its main advantage is its
+> flexibility: It does not demand the evaluation domain H̄ to be (the coset of)
+> a group again, and hence supports non-two-adic blow-up factors."
 
 ## Verification
 
-After implementation:
+Build check:
 ```bash
 lake build ZkStarks.Lemmas.Lagrange
 ```
+
+Expected: Build succeeds (2528 jobs)
+
+## Remaining Work
+
+All main theorems (1-4) and all lemmas (1-5) are now complete.
+Only remaining: Permutation arguments (Appendix) - lower priority per paper.
