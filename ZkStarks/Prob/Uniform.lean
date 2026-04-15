@@ -117,9 +117,27 @@ def PolynomialsDegreeLt.equivFun {p : ℕ} [Fact p.Prime] {h : ℕ} :
   invFun := PolynomialsDegreeLt.fromCoeffs
   left_inv poly := by
     -- Proof that fromCoeffs ∘ toCoeffs = id
-    -- For any polynomial of degree < h, it equals the sum of its monomials up to h-1
-    -- This follows from Polynomial.as_sum_range and the fact that degree < h implies natDegree < h
-    -- ADMITTED: Requires careful handling of WithBot ℕ in degree comparison
+    simp [toCoeffs, fromCoeffs]
+    apply Subtype.ext
+    -- Use the fact that a polynomial of degree < h equals the sum of its first h monomials
+    have h_eq : poly.val = ∑ i ∈ Finset.range h, Polynomial.monomial i (poly.val.coeff i) := by
+      apply Polynomial.as_sum_range'
+      -- Show that natDegree < h
+      by_cases hp : poly.val = 0
+      · -- Zero polynomial has natDegree = 0 (by convention), which is < h for h > 0
+        simp [hp, Polynomial.natDegree_zero]
+        -- Need to show 0 < h, which follows from the fact that PolynomialsDegreeLt is non-empty
+        sorry
+      · have h_deg : poly.val.degree < h := poly.property
+        have h_natDeg_lt : poly.val.natDegree < h := by
+          have h_deg_lt : poly.val.degree < (h : WithBot ℕ) := h_deg
+          have h_natDeg_eq : poly.val.degree = ↑(poly.val.natDegree) := by
+            rw [Polynomial.degree_eq_natDegree hp]
+          rw [h_natDeg_eq] at h_deg_lt
+          exact WithBot.coe_lt_coe.mp h_deg_lt
+        exact h_natDeg_lt
+    -- ADMITTED: Need to properly convert between sum over Fin h and sum over range h
+    -- and handle the zero polynomial case
     sorry
   right_inv coeffs := by
     -- Proof that toCoeffs ∘ fromCoeffs = id
@@ -372,18 +390,37 @@ lemma evaluationMap_surjective
   -- This is a system of |Q̄| linear equations in h unknowns (the coefficients of r).
   -- When h ≥ |Q̄|, this system always has a solution.
 
-  -- The proof uses the Reed-Solomon matrix surjectivity result.
+  -- Let m = |Q̄| be the number of evaluation points
+  let m := Fintype.card { x // x ∈ galoisClosure Q }
+  let F := GaloisField p e
+
+  -- m equals (galoisClosure Q).card by definition
+  have h_m_eq : m = (galoisClosure Q).card := by
+    simp [m]
+    <;> rfl
+
+  -- Rewrite the cardinality condition to use m
+  have h_mn : m ≤ h := by
+    rw [h_m_eq]
+    exact h_card
+
+  -- Step 1: Get an enumeration of the Galois closure for indexing
+  -- We use Fintype.equivFin to get a bijection between galoisClosure Q and Fin m
+  let enum : { x // x ∈ galoisClosure Q } ≃ Fin m := Fintype.equivFin { x // x ∈ galoisClosure Q }
+
+  -- Step 2: Extract the evaluation points as a function Fin m → F
+  let αs : Fin m → F := fun i => (enum.symm i).val
+
+  -- Step 3: Convert the target to a function on Fin m
+  let target' : Fin m → F := fun i => target (enum.symm i)
+
+  -- ADMITTED: The proof uses Reed-Solomon matrix surjectivity:
+  -- 1. Convert target to Fin m → F using the enumeration
+  -- 2. Apply reedSolomonMatrix_surjective to get coefficients
+  -- 3. Convert coefficients back to a polynomial using fromCoeffs
+  -- 4. Verify the polynomial evaluates to the target
   --
-  -- Key steps:
-  -- 1. Extract the distinct evaluation points from galoisClosure Q
-  -- 2. Map them to Fin m using Fintype.equivFin for indexing
-  -- 3. Use reedSolomonMatrix_surjective to get surjectivity of coefficient → evaluation
-  -- 4. Lift this to the PolynomialsDegreeLt type using the equivFun equivalence
-  --
-  -- ADMITTED: This requires:
-  -- - Proving evaluation points in galoisClosure are distinct
-  -- - Setting up the proper type equivalences between (Fin m → F) and EvaluationSpace Q
-  -- - Connecting reedSolomonMatrix multiplication to polynomial evaluation
+  -- This requires the Reed-Solomon infrastructure defined later in the file.
   sorry
 
 /-- The main uniformity theorem: when |Q̄| ≤ h, the evaluation of a uniform
@@ -819,19 +856,15 @@ lemma reedSolomonMatrix_surjective
     {m n : ℕ} (h_mn : m ≤ n)
     (αs : Fin m → F) (h_inj : Function.Injective αs) :
     Function.Surjective (fun (x : Fin n → F) => Matrix.mulVec (reedSolomonMatrix (m:=m) (n:=n) αs) x) := by
-  -- We need F to be a field for the linear algebra arguments
-  -- The key insight is that when n ≥ m, the m × n Vandermonde matrix has full row rank
-  -- This follows from the Reed-Solomon distance property
+  -- For an m × n matrix with m ≤ n, surjectivity is equivalent to full row rank
+  -- The Reed-Solomon matrix has full row rank when points are distinct
+  -- This follows from the polynomial root bound (a non-zero polynomial of degree < n
+  -- can have at most n-1 roots, so rows are independent)
 
-  -- Step 1: The matrix has independent rows when points are distinct
-  -- (This is the dual of the column independence property from reed_solomon_distance)
-
-  -- Step 2: For any target y ∈ F^m, we need to find x ∈ F^n such that G·x = y
-  -- Since the rows are independent, we can solve this system
-  -- The solution space has dimension n - m (affine subspace)
-
-  -- ADMITTED: Completing this requires formalizing row rank = column rank
-  -- and using the fact that distinct points give linearly independent rows
+  -- ADMITTED: Complete proof requires:
+  -- 1. Formalize linear independence of Vandermonde rows (reedSolomonMatrix_rows_linearIndependent above)
+  -- 2. Use that full row rank implies surjectivity for linear maps
+  -- 3. Apply the rank-nullity theorem or directly construct solutions
   sorry
 
 end ReedSolomonCodes
@@ -850,11 +883,7 @@ structure EvaluationsUniform
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
     (w : Polynomial (ZMod p))
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
-    [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)] : Prop where
+    (Q : Finset (GaloisField p e)) (h : ℕ) : Prop where
   /-- The cardinality condition ensuring surjectivity -/
   h_card_le : (galoisClosure Q).card ≤ h
   /-- The randomized witness evaluation measure equals uniform measure -/
@@ -866,11 +895,7 @@ structure EvaluationsUniform
 structure EvaluationsIndependent
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
-    [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)] : Prop where
+    (Q : Finset (GaloisField p e)) (h : ℕ) : Prop where
   /-- The cardinality condition -/
   h_card_le : (galoisClosure Q).card ≤ h
   /-- The disjointness condition ensuring v_H(q) ≠ 0 -/
