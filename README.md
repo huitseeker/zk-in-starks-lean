@@ -7,9 +7,15 @@ This repository contains a Lean 4 formalization of the zero-knowledge properties
 
 ## Overview
 
-STARKs are cryptographic proof systems that allow one to prove knowledge of a computation trace satisfying certain constraints, without revealing the trace itself (zero-knowledge). This formalization **partially models** the zero-knowledge property proofs from the paper.
+STARKs are cryptographic proof systems that allow one to prove knowledge of a computation trace satisfying certain constraints, without revealing the trace itself (zero-knowledge). This formalization partially models the zero-knowledge proofs from the paper.
 
-**IMPORTANT:** This formalization is **incomplete**. The main theorems (4, 6, 7, 8) are admitted (not proved) and many lemma statements do not fully capture the paper's claims.
+**IMPORTANT:** This formalization is still incomplete, but the repo is much stronger than a “mostly admitted” skeleton.
+The current state is:
+- Lemma 1 is proved for the modeled witness-evaluation setting
+- Theorems 4, 6, and 7 are proved for the current modeled transcripts
+- Theorems 6 and 7 still model only the witness-evaluation component, not the full quotient/FRI transcript from the paper
+- Theorem 8 remains partial
+- The remaining explicit `sorry`s are in `ZkStarks/Prob/Uniform.lean`
 
 ## Mathematical Background
 
@@ -22,33 +28,45 @@ The core idea is that a witness polynomial $f(X)$ encoding a computation trace c
 ## Formalization Status
 
 ### What is Proved
-- **Cardinality bounds**: $|\\bar{Q}| \leq e \cdot n_F + n_D$ for query sets
-- **Structural definitions**: Protocol transcripts, challenges, evaluation responses
-- **Tautological facts**: Zero polynomial evaluates to zero
+- **Lemma 1 witness-evaluation layer**
+  - cardinality bounds for `Q̄`
+  - uniformity of randomized witness evaluations
+  - witness independence
+  - joint witness-evaluation distribution results
+  - normalized probability versions of the joint results
+- **Wrapper-level simulator correctness on the current modeled transcript**
+  - Theorem 4 (`ToyZK`)
+  - Theorem 6 (`AIRZK`)
+  - Theorem 7 (`CanonicalZK`)
+- **Finite product-measure helper lemmas** used to prove transcript-measure equalities
 
-### What is Admitted (Not Proved)
-- **Measure equality**: No proofs that distributions are equal
-- **Uniformity**: No proofs that evaluations are uniformly distributed
-- **Independence**: No proofs of probabilistic independence
-- **Simulator construction**: No algorithmic simulator definitions
-- **Transcript equality**: No proofs that simulator and honest execution produce same distribution
+### What is Still Missing or Partial
+- **Full paper transcript modeling**
+  - `Q_D` integration in the toy protocol
+  - quotient-evaluation transcript components for AIR and Canonical
+  - FRI transcript distribution modeling
+- **Uniformity layer below the wrappers**
+  - the remaining `sorry`s in `ZkStarks/Prob/Uniform.lean`
+- **Lagrange path**
+  - Theorem 8 remains partial
+- **Some assumptions remain centralized in `Assumptions.lean`**
 
 ### Paper-to-Lean Coverage Matrix
 
 | Paper Reference | File | Status | Notes |
 |-----------------|------|--------|-------|
-| Lemma 1 | `Lemmas/Evaluation.lean` | **Partial** | Cardinality bound proved; uniformity admitted |
-| Lemma 2 | `Lemmas/Decoupling.lean` | **Partial** | Structure only; independence not proved |
-| Lemma 3 | `Lemmas/AIR.lean` | **Partial** | Structure only; joint distribution not represented |
-| Lemma 4 | `Lemmas/Canonical.lean` | **Partial** | Structure only; canonical decomposition not linked to ZK |
-| Lemma 5 | `Lemmas/Lagrange.lean` | **Partial** | Structure only; selector randomization not proved |
-| Theorem 4 | `Theorems/ToyZK.lean` | **Admitted** | Uses `sorry` for simulator existence |
-| Theorem 6 | `Theorems/AIRZK.lean` | **Admitted** | Uses trivial bounds (0) for complexity |
-| Theorem 7 | `Theorems/CanonicalZK.lean` | **Admitted** | Uses `sorry` for distribution equality |
-| Theorem 8 | `Lemmas/Lagrange.lean` | **Admitted** | Uses cardinality bound only |
+| Lemma 1 | `Lemmas/Evaluation.lean` | **Proved (modeled setting)** | Witness-evaluation uniformity, independence, joint measure, normalized probability results |
+| Lemma 2 | `Lemmas/Decoupling.lean` | **Partial** | Decoupling/mask layer exists, but not the full final transcript-level paper claim |
+| Lemma 3 | `Lemmas/AIR.lean` | **Partial** | Witness side repaired; full paper joint tuple still not represented |
+| Lemma 4 | `Lemmas/Canonical.lean` | **Partial** | Witness side repaired; full paper quotient/FRI statement still not represented |
+| Lemma 5 | `Lemmas/Lagrange.lean` | **Partial** | Witness-uniformity side present; selector-randomization/full claim still partial |
+| Theorem 4 | `Theorems/ToyZK.lean` | **Proved (modeled transcript)** | Honest/simulator measure equality on the current witness-evaluation transcript |
+| Theorem 6 | `Theorems/AIRZK.lean` | **Proved (modeled transcript)** | Same proof shape as ToyZK, but still witness-evaluations only |
+| Theorem 7 | `Theorems/CanonicalZK.lean` | **Proved (modeled transcript)** | Same proof shape as ToyZK/AIRZK, but still witness-evaluations only |
+| Theorem 8 | `Lemmas/Lagrange.lean` | **Partial** | Witness uniformity is present; full HVZK theorem is not proved |
 
 **Legend:**
-- **Proved**: Mathematical claim is fully formalized and proved
+- **Proved**: Formalized and proved for the current stated model
 - **Partial**: Some components formalized, key claims admitted
 - **Admitted**: Main claim stated but not proved (uses `sorry`)
 - **Missing**: Not represented in the formalization
@@ -60,21 +78,21 @@ ZkStarks/
 ├── Basics.lean           # Finite fields, vector spaces
 ├── Polynomials.lean      # Polynomial spaces, vanishing polynomials
 ├── ExtensionField.lean   # Extension fields, Galois theory
-├── Assumptions.lean      # **ADMITTED** measure theory infrastructure
+├── Assumptions.lean      # Remaining admitted measure/probability infrastructure
 ├── Prob/                 # Probabilistic framework
-│   ├── Uniform.lean      # Uniform distributions (partial - cardinality bounds only)
-│   ├── Implication.lean   # Probabilistic implication
-│   └── Decoupling.lean   # Decoupling structures (independence not proved)
+│   ├── Uniform.lean      # Uniform distributions (mostly proved; 2 remaining `sorry`s)
+│   ├── ProductMeasure.lean # Finite product-measure helper lemmas
+│   └── Implication.lean  # Probabilistic implication helpers
 ├── Lemmas/
-│   ├── Evaluation.lean   # Lemma 1: Cardinality bounds (uniformity admitted)
-│   ├── Decoupling.lean   # (re-exports from Prob.Decoupling)
-│   ├── AIR.lean          # Lemma 3: Structures only
-│   ├── Canonical.lean    # Lemma 4: Structures only
-│   └── Lagrange.lean     # Lemma 5, Theorem 8: Structures only
+│   ├── Evaluation.lean   # Lemma 1 witness-evaluation layer, joint/product results
+│   ├── Decoupling.lean   # Lemma 2 / decoupling layer
+│   ├── AIR.lean          # Lemma 3 partial AIR quotient/witness layer
+│   ├── Canonical.lean    # Lemma 4 partial canonical layer
+│   └── Lagrange.lean     # Lemma 5 / Theorem 8 partial Lagrange layer
 └── Theorems/
-    ├── ToyZK.lean        # Theorem 4: **ADMITTED** (uses sorry)
-    ├── AIRZK.lean        # Theorem 6: **ADMITTED** (trivial bounds)
-    └── CanonicalZK.lean  # Theorem 7: **ADMITTED** (uses sorry)
+    ├── ToyZK.lean        # Theorem 4 on the current modeled transcript
+    ├── AIRZK.lean        # Theorem 6 on the current modeled transcript
+    └── CanonicalZK.lean  # Theorem 7 on the current modeled transcript
 ```
 
 ## Building
@@ -119,11 +137,15 @@ small, isolated proof files.
 
 ### Admitted Infrastructure (`Assumptions.lean`)
 
-The `Assumptions.lean` module contains axioms for measure theory results that are not proved:
+The `Assumptions.lean` module still contains some admitted infrastructure, but not all of it is admitted anymore.
 
-- `measuresEqualFromSingletons`: Measure equality on finite spaces follows from singleton equality
-- `independenceCharacterization`: Joint distributions factor as product of marginals
-- `distributionEqualityOnFunctionSpace`: Equality of distributions on function spaces
+Still admitted:
+- `independenceCharacterization`
+- `distributionEqualityOnFunctionSpace`
+
+Now proved there:
+- `measuresEqualFromSingletons`
+- `distributionEqualityOnFunctionSpaceOfProduct`
 
 These are genuine mathematical gaps. They represent standard measure theory results that would require significant additional formalization work.
 
@@ -134,18 +156,18 @@ These are genuine mathematical gaps. They represent standard measure theory resu
 | `Basics.lean` | Finite field operations, vector space basics | — |
 | `Polynomials.lean` | Vanishing polynomial definition, degree bounds | — |
 | `ExtensionField.lean` | Galois closure cardinality bound | — |
-| `Assumptions.lean` | — | All measure theory axioms |
-| `Prob/Uniform.lean` | Cardinality condition, zero polynomial evaluation | Uniformity, independence |
-| `Lemmas/Evaluation.lean` | Lemma 1 cardinality bound | Uniformity of evaluations |
-| `Lemmas/Decoupling.lean` | Structure definitions | Independence claims |
-| `Lemmas/AIR.lean` | Structure definitions | Joint distribution |
-| `Lemmas/Canonical.lean` | Structure definitions | ZK proof |
-| `Lemmas/Lagrange.lean` | Structure definitions, cardinality | Theorem 8 proof |
-| `Theorems/ToyZK.lean` | Cardinality bound | Simulator existence (sorry) |
-| `Theorems/AIRZK.lean` | Cardinality bound | Simulator correctness, complexity |
-| `Theorems/CanonicalZK.lean` | Structure definitions | Distribution equality (sorry) |
+| `Assumptions.lean` | Singleton extensionality, product function-space equality | Some higher-level measure assumptions |
+| `Prob/Uniform.lean` | Witness-evaluation uniformity/independence layer, affine transport | Remaining direct evaluation-measure theorems (`sorry`) |
+| `Lemmas/Evaluation.lean` | Lemma 1 witness-evaluation theorem, joint and normalized product forms | Full paper transcript beyond witness evaluations |
+| `Lemmas/Decoupling.lean` | Decoupling/mask and batch-polynomial layer | Full transcript-level paper claim remains broader |
+| `Lemmas/AIR.lean` | Witness-side AIR lemma layer | Full paper joint tuple still not modeled |
+| `Lemmas/Canonical.lean` | Witness-side canonical lemma layer | Full paper quotient/FRI distribution claim still not modeled |
+| `Lemmas/Lagrange.lean` | Witness uniformity side of Lemma 5 / Theorem 8 | Full Lagrange HVZK theorem |
+| `Theorems/ToyZK.lean` | Theorem 4 on current modeled transcript | Paper transcript with `Q_D` / FRI still not modeled |
+| `Theorems/AIRZK.lean` | Theorem 6 on current modeled transcript | Full DEEP-ALI quotient/FRI transcript |
+| `Theorems/CanonicalZK.lean` | Theorem 7 on current modeled transcript | Full canonical quotient/FRI transcript |
 
-**Build Status**: Compiles with warnings (uses `sorry` for admitted claims)
+**Build Status**: Compiles successfully with warnings; remaining explicit `sorry`s are in `ZkStarks/Prob/Uniform.lean`
 
 ## References
 

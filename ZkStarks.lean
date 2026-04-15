@@ -28,7 +28,7 @@ The paper uses a shared counter for Lemmas and Theorems:
 - `ZkStarks.Lemmas.Evaluation` - **Lemma 1** (Extension field evaluation)
 - `ZkStarks.Lemmas.Decoupling` - **Lemma 2** (Decoupling)
 - `ZkStarks.Lemmas.AIR` - **Lemma 3** (Quotient components / AIR)
-- `ZkStarks.Lemmas.AIR` - **Lemma 4** (AIR joint distribution independence)
+- `ZkStarks.Lemmas.Canonical` - **Lemma 4** (Canonical decomposition evaluation)
 - `ZkStarks.Lemmas.Lagrange` - **Lemma 5** (DEEP-ALI joint distribution independence)
 
 ### Protocols
@@ -74,39 +74,42 @@ namespace ZkStarks
 /-- Current formalization status (using paper numbering) -/
 def formalizationStatus : String :=
   "FORMALIZATION STATUS: INCOMPLETE\n\n" ++
-  "Paper Lemma 1 (Extension field evaluation): COMPLETE\n" ++
+  "Paper Lemma 1 (Extension field evaluation): COMPLETE IN THE MODELED SETTING\n" ++
   "  - Cardinality bound: PROVED\n" ++
   "  - Affine change-of-variables: PROVED (bijection + measure preservation)\n" ++
   "  - Randomized witness uniformity: PROVED\n" ++
   "  - Witness independence: PROVED\n" ++
+  "  - Joint witness-evaluation measure: PROVED\n" ++
+  "  - Normalized probability version: PROVED\n" ++
   "  - Evaluation map surjectivity: PROVED (reedSolomonMatrix_surjective via Lagrange)\n" ++
   "  - Direct uniformity (via surjectivity): PROVED\n\n" ++
   "Paper Lemma 2 (Decoupling): PARTIAL\n" ++
-  "  - Mask polynomial structure: DEFINED\n" ++
-  "  - Independence claim: ADMITTED (not proved)\n\n" ++
+  "  - Mask / batching layer: PARTIALLY PROVED\n" ++
+  "  - Full paper transcript-level claim: NOT FULLY CAPTURED\n\n" ++
   "Paper Lemma 3 (Quotient components / AIR): PARTIAL\n" ++
-  "  - FFT decomposition structure: DEFINED\n" ++
-  "  - Joint distribution independence: NOT REPRESENTED\n\n" ++
-  "Paper Lemma 4 (AIR joint distribution): PARTIAL\n" ++
-  "  - Query structures: DEFINED\n" ++
-  "  - Joint distribution claim: NOT REPRESENTED\n\n" ++
+  "  - Witness-side quotient-components layer: PARTIALLY PROVED\n" ++
+  "  - Full paper joint tuple: NOT FULLY REPRESENTED\n\n" ++
+  "Paper Lemma 4 (Canonical decomposition evaluation): PARTIAL\n" ++
+  "  - Witness-side canonical layer: PARTIALLY PROVED\n" ++
+  "  - Full paper quotient/FRI claim: NOT FULLY REPRESENTED\n\n" ++
   "Paper Lemma 5 (DEEP-ALI joint distribution): PARTIAL\n" ++
-  "  - Lagrange decomposition structure: DEFINED\n" ++
-  "  - Selector randomization: ADMITTED (not proved)\n\n" ++
-  "Paper Theorem 4 (Protocol 1 / Toy is ZK): ADMITTED\n" ++
-  "  - Simulator existence: ADMITTED (uses sorry)\n" ++
-  "  - Measure equality: NOT PROVED\n\n" ++
-  "Paper Theorem 6 (Protocol 3 / DEEP-ALI is ZK): ADMITTED\n" ++
-  "  - Simulator construction: NOT IMPLEMENTED\n" ++
-  "  - Complexity bounds: ADMITTED (trivial 0 bounds)\n\n" ++
-  "Paper Theorem 7 (Protocol 3 with canonical decomp is ZK): ADMITTED\n" ++
-  "  - Distribution equality: ADMITTED (uses sorry)\n" ++
-  "  - FRI independence: ADMITTED (uses sorry)\n\n" ++
-  "Paper Theorem 8 (Protocol 3 with Lagrange decomp is ZK): ADMITTED\n" ++
-  "  - Simulator correctness: ADMITTED (cardinality bound only)\n\n" ++
+  "  - Witness-uniformity side: PROVED\n" ++
+  "  - Selector randomization / full theorem path: PARTIAL\n\n" ++
+  "Paper Theorem 4 (Protocol 1 / Toy is ZK): PROVED ON CURRENT MODELED TRANSCRIPT\n" ++
+  "  - Honest/simulator measure equality: PROVED\n" ++
+  "  - Paper-level extra transcript pieces (Q_D/FRI): NOT MODELED\n\n" ++
+  "Paper Theorem 6 (Protocol 3 / DEEP-ALI is ZK): PROVED ON CURRENT MODELED TRANSCRIPT\n" ++
+  "  - Honest/simulator measure equality: PROVED\n" ++
+  "  - Quotient/FRI transcript pieces: NOT MODELED\n\n" ++
+  "Paper Theorem 7 (Protocol 3 with canonical decomp is ZK): PROVED ON CURRENT MODELED TRANSCRIPT\n" ++
+  "  - Honest/simulator measure equality: PROVED\n" ++
+  "  - Quotient/FRI transcript pieces: NOT MODELED\n\n" ++
+  "Paper Theorem 8 (Protocol 3 with Lagrange decomp is ZK): PARTIAL\n" ++
+  "  - Witness uniformity: PROVED\n" ++
+  "  - Full HVZK theorem: NOT PROVED\n\n" ++
   "SUMMARY:\n" ++
-  "- Proved: Affine bijection, measure preservation, witness independence, Reed-Solomon surjectivity\n" ++
-  "- Admitted: Decoupling mask independence, AIR joint distributions, simulator correctness\n" ++
-  "- Missing: Joint distribution representations, g*z shifts, Q_D integration"
+  "- Proved: Lemma 1 witness-evaluation layer, normalized joint measure facts, Theorems 4/6/7 on the current modeled transcript\n" ++
+  "- Remaining explicit sorrys: 2 theorems in Prob.Uniform\n" ++
+  "- Missing: full paper transcript modeling (quotient evaluations, g*z shifts, Q_D integration, FRI)"
 
 end ZkStarks
