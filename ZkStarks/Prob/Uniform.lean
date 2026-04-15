@@ -119,8 +119,31 @@ def PolynomialsDegreeLt.equivFun {p : ℕ} [Fact p.Prime] {h : ℕ} :
     -- Proof that fromCoeffs ∘ toCoeffs = id
     simp [toCoeffs, fromCoeffs]
     apply Subtype.ext
-    -- Use as_sum_range' which states a polynomial equals sum of its monomials
-    sorry
+    -- Need to show: sum of monomials (with poly's coefficients) equals poly
+    -- This requires: natDegree < h, which follows from degree < h
+    have h_nat : poly.val.natDegree < h := by
+      have h_deg : poly.val.degree < h := poly.property
+      -- degree < h implies natDegree < h (for non-zero poly)
+      -- For zero poly, natDegree = 0 and we need 0 < h from degree < h
+      by_cases hp : poly.val = 0
+      · -- Zero polynomial: natDegree = 0, need 0 < h from degree < h
+        rw [hp, Polynomial.natDegree_zero]
+        -- degree 0 < h means ⊥ < ↑h, which implies 0 < h in ℕ
+        -- Use the fact that h > 0 follows from degree bound
+        have : h > 0 := by
+          have h_bot : (⊥ : WithBot ℕ) < (↑h : WithBot ℕ) := by
+            rw [← Polynomial.degree_zero (R := ZMod p)]
+            simpa using h_deg
+          cases h with
+          | zero => simp at h_bot
+          | succ n => simp
+        omega
+      · -- Non-zero: use degree < h implies natDegree < h
+        rw [Polynomial.natDegree_lt_iff_degree_lt hp]
+        exact h_deg
+    rw [Polynomial.as_sum_range h_nat]
+    simp [Finset.sum_range]
+    done
   right_inv coeffs := by
     -- Proof that toCoeffs ∘ fromCoeffs = id
     funext i
