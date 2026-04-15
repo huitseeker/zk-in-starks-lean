@@ -39,8 +39,7 @@ def evaluationAffineEquiv
     have h_v_nonzero : (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q ≠ 0 := h_nonzero q
     simp [h_v_nonzero, mul_assoc, inv_mul_cancel₀, sub_mul]
 
-/-- Count measure on the evaluation space is invariant under the affine change of
-variables from `evaluationAffineEquiv`.
+/-- Count measure on the evaluation space is invariant under any bijection.
 
     Proof: For a finite type with counting measure, any bijection preserves the measure
     because each point has equal weight and the bijection just permutes the points. -/
@@ -57,6 +56,9 @@ lemma map_uniformEvaluationMeasure_affine_eq
   -- ADMITTED: The proof that a bijection preserves the counting measure requires
   -- showing that for any measurable set s, the measure of the preimage equals the measure of s.
   -- This follows from Fintype.card_congr and the fact that the equiv is a bijection.
+  --
+  -- The issue is that Equiv.Set.preimage creates a complex subtype equivalence that needs
+  -- careful handling with the Fintype instances for the preimage.
   sorry
 
 end UniformAffineMap
