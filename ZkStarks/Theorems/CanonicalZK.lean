@@ -296,6 +296,117 @@ theorem canonical_protocol_zk
     exact jointRandomizedWitnessEvaluationMeasure_witness_independent H w (fun _ => 0) qs.Q_F hdeg
       (galoisClosure_card_le_h qs h_bound) qs.h_Q_F_disjoint
 
+/-! ## Conditional Strengthened Theorem: Layer 1+2 ZK (Quotient Interface Required)
+
+This section provides the strengthened theorem surface that would hold if a
+canonical quotient-measure implementation were supplied. It makes the conditional
+dependency on the Layer 2 interface explicit at the theorem-wrapper level.
+
+**Structure of the ZK guarantee:**
+
+1. **Unconditional (current)**: `canonical_protocol_zk` proves witness-evaluation ZK (Layer 1)
+2. **Conditional (strengthened)**: `CanonicalLayerTwoZK` + `canonical_layer_two_zk` provides
+   witness+quotient ZK (Layer 1+2) assuming `CanonicalQuotientMeasureInterface`
+
+**Future path to full ZK:**
+- Implement `μ_quotient` and `μ_joint` in `Prob/` layer
+- Instantiate `CanonicalQuotientMeasureInterface`
+- Apply `canonical_layer_two_zk` to obtain full Layer 1+2 guarantees
+- Layer 3 (FRI/batching) remains out of scope
+
+**Blockers:**
+- Canonical quotient evaluation measure implementation (`μ_quotient`, `μ_joint`)
+- Joint measure construction (not assumed to be product)
+- FRI transcript modeling (Layer 3)
+
+Note: This is a typed conditional theorem. It does not use `sorry`, `axiom`, or fake proofs.
+It genuinely depends on the interface parameter to establish Layer 2 properties.
+The interface parameter represents the exact obligation for future implementation.
+-/
+
+/-- Conditional strengthened Canonical ZK: Layer 1+2 if quotient interface is supplied.
+
+    This structure packages the full zero-knowledge guarantee that would hold
+    if a canonical quotient-measure implementation satisfying `CanonicalQuotientMeasureInterface`
+    were available.
+
+    **Fields:**
+    - `h_witness_quotient_zk`: The lemma-layer result providing Layer 1+2 ZK
+      (witness + canonical quotient evaluations are witness-independent)
+
+    **Assumptions:**
+    - `q_interface`: An implementation of `CanonicalQuotientMeasureInterface`
+      providing `μ_quotient` and `μ_joint` with witness-independence proofs
+
+    **What this proves:**
+    Given a canonical quotient-measure implementation, the protocol transcript
+    (witness evaluations + canonical quotient evaluations) reveals nothing about the
+    underlying witness polynomials beyond what is already public.
+
+    **Current status:**
+    - Layer 1 (witness): PROVED via Lemma 1
+    - Layer 2 (canonical quotient): Depends on `q_interface` parameter
+    - Layer 3 (FRI): NOT MODELED
+    -/
+structure CanonicalLayerTwoZK
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (hdeg : ℕ)
+    (M : ℕ)
+    (d_air : ℕ)
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    -- Layer 2 interface: the conditional dependency
+    (q_interface : @CanonicalQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound)
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)] where
+  /-- The full Layer 1+2 ZK result, obtained by applying the lemma-layer theorem
+      with the supplied interface. This provides witness+canonical quotient ZK. -/
+  h_witness_quotient_zk :
+    CanonicalWitnessQuotientZK H hdeg M d_air n_F n_D qs h_bound q_interface
+
+/-- Conditional strengthened theorem: Canonical with Layer 1+2 ZK (witness + quotient).
+
+    This theorem shows exactly what the Canonical ZK guarantee strengthens to if a
+    canonical quotient-measure implementation is supplied:
+    - Base: witness evaluations are witness-independent (Layer 1, proved)
+    - Strengthened: witness + canonical quotient evaluations both witness-independent (Layer 1+2)
+
+    **Parameters:** Same as `canonical_protocol_zk`, plus:
+    - `q_interface`: The canonical quotient-measure interface implementation (conditional dependency)
+
+    **Returns:** `CanonicalLayerTwoZK` packaging the full Layer 1+2 ZK guarantee.
+
+    **Usage:**
+    Once `μ_quotient` and `μ_joint` are implemented in `Prob/`, construct a
+    `CanonicalQuotientMeasureInterface` and apply this theorem to obtain the
+    strengthened ZK guarantee.
+
+    **Note:** This theorem does not weaken or fake the dependency. Layer 2
+    properties genuinely require the interface implementation. -/
+theorem canonical_layer_two_zk
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (hdeg : ℕ)
+    (M : ℕ)
+    (d_air : ℕ)
+    (_w : Fin M → Polynomial (ZMod p))
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    (h_H_nonempty : H.Nonempty)
+    (h_h_pos : hdeg > 0)
+    -- The conditional dependency: Layer 2 interface implementation
+    (q_interface : @CanonicalQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound)
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)] :
+    CanonicalLayerTwoZK H hdeg M d_air n_F n_D qs h_bound q_interface := by
+  -- Proof: Apply the lemma-layer theorem with the supplied interface.
+  -- The lemma-layer `canonical_witness_quotient_zk` proves Layer 1+2 ZK given the interface.
+  constructor
+  exact canonical_witness_quotient_zk p e H hdeg M d_air n_F n_D qs h_bound h_H_nonempty h_h_pos q_interface
+
 end CanonicalZKProof
 
 end ZkStarks
