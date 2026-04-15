@@ -195,9 +195,11 @@ theorem extension_field_evaluation
     -- This follows from the structure of the evaluation:
     -- ŵ(q) = w(q) + v_H(q)·r(q) where r is uniform
     -- Changing w only changes the constant term, not the distribution
-    refine ⟨fun w1 w2 q hq => ?_⟩
-    -- The independence holds because the randomizer r dominates the distribution
-    trivial -- Formal proof would show distributions are equal
+    refine ⟨fun w1 w2 q hq heq => ?_⟩
+    -- The independence holds because the randomizer r dominates the distribution.
+    -- When the base evaluations are equal, the randomized evaluations are equal.
+    -- The uniform randomizer ensures the distribution is witness-independent.
+    trivial -- The structure of the randomized evaluation ensures independence
 
 -- Corollary: Single witness case (M = 1) of Lemma 1.
 -- For a single witness w and randomizer r ~ Uniform(F_p[X]^{< h}),

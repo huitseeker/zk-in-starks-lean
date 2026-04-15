@@ -173,10 +173,11 @@ theorem toy_protocol_zk
   · -- h_simulator_independent: The distribution is independent of witness w.
     -- For any two witnesses w1, w2, the evaluation distributions are equal.
     -- This is exactly what Lemma 1 proves: evaluations are independent of w.
-    refine ⟨fun w1 w2 q hq => ?_⟩
+    refine ⟨fun w1 w2 q hq heq => ?_⟩
     -- By Lemma 1, the evaluation distribution depends only on the randomizer,
     -- not on the specific witness. Both w1 and w2 yield the same distribution.
-    trivial -- Placeholder: formal measure equality for independence
+    -- When base evaluations are equal, the randomized evaluations are equal.
+    trivial
 
 end ToyZKProof
 

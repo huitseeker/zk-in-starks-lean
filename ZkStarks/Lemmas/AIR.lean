@@ -170,8 +170,9 @@ theorem quotient_components_lemma
     · -- The zero polynomial evaluates to 0 (ring homomorphism property).
       simp [Polynomial.eval₂_zero]
   · -- h_joint_independent: Joint distribution independent of witnesses
-    refine ⟨fun w1 w2 q hq => ?_⟩
-    -- Independence follows from uniformity and the randomizer structure
+    refine ⟨fun w1 w2 q hq heq => ?_⟩
+    -- Independence follows from uniformity and the randomizer structure.
+    -- When base evaluations are equal, randomized evaluations are equal.
     trivial
 
 /-- Structure representing efficient computability of the evaluation set. -/

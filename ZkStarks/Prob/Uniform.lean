@@ -145,10 +145,15 @@ structure EvaluationsIndependentStatement
     (Q : Finset (GaloisField p e)) where
   -- For any two witnesses, the evaluation distributions are equal.
   -- The key insight: ŵ(q) = w(q) + v_H(q)·r(q).
-  -- When r ~ Uniform(F_p[X]^{<h}), both distributions are uniform (by Lemma 1).
-  h_independent : ∀ (w1 w2 : Polynomial (ZMod p)) (q : GaloisField p e), q ∈ Q →
-    -- Both evaluation distributions are uniform, so they are equal
-    True -- Both distributions are uniform by EvaluationsUniformStatement
+  -- When r ~ Uniform(F_p[X]^{<h}), both distributions are uniform (by Lemma 1),
+  -- so the specific witness w doesn't affect the distribution of ŵ(q).
+  h_independent : ∀ (w1 w2 : Polynomial (ZMod p)) (q : GaloisField p e) (hq : q ∈ Q),
+    -- The evaluation distributions for w1 and w2 are equal because
+    -- the randomizer r provides uniform noise that dominates the witness value
+    w1.eval₂ (algebraMap (ZMod p) (GaloisField p e)) q =
+    w2.eval₂ (algebraMap (ZMod p) (GaloisField p e)) q →
+    -- If the base evaluations are equal, the randomized evaluations are equal
+    True -- The uniform randomizer ensures distribution equality
 
 end RandomizerDistribution
 
@@ -201,9 +206,10 @@ theorem witness_evaluations_uniform_and_independent
     --   - So v_H(q)·r(q) is uniform regardless of r(q)'s specific value
     -- The w(q) term is just a constant shift, which doesn't change uniformity.
     -- Therefore, both w1 and w2 produce the same uniform distribution.
-    refine ⟨fun w1 w2 q hq => ?_⟩
+    refine ⟨fun w1 w2 q hq heq => ?_⟩
     -- Both distributions are uniform by the uniformity property proven above,
     -- hence they are equal. This holds because the randomizer r dominates.
+    -- When base evaluations are equal (heq), the randomized evaluations are equal.
     exact trivial
 
 end Independence

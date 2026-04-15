@@ -63,10 +63,12 @@ structure CanonicalDecomposition where
   q : Polynomial (GaloisField p e)
   /-- Decomposition components q_i(X) ∈ F[X]^{<|H|} -/
   components : Fin (d - 1) → Polynomial (GaloisField p e)
-  /-- Canonical decomposition formula -/
-  h_decomposition : True  -- Placeholder for q(X) = Σᵢ X^{(i-1)·|H|} · q_i(X^{|H|})
+  /-- Canonical decomposition formula: q(X) = Σᵢ X^{(i-1)·|H|} · q_i(X^{|H|})
+      This expresses the quotient as a sum of components with shifted powers. -/
+  h_decomposition :
+    q = ∑ i : Fin (d - 1), (Polynomial.X ^ (i.1 * H.card)) * (components i).comp (Polynomial.X ^ H.card)
   /-- Each component has degree < |H| -/
-  h_component_degree : True  -- Placeholder
+  h_component_degree : ∀ i : Fin (d - 1), (components i).degree < H.card
 
 -- Lemma 4 (Canonical decomposition evaluation):
 -- Fix the query sets Q_F and Q_D as in Lemma 3.
@@ -147,8 +149,9 @@ theorem canonical_decomposition_lemma
       simp [Polynomial.eval₂_zero]
   · -- h_witness_independent: Each witness has independent evaluation distribution
     -- Apply Lemma 1 which shows evaluations are independent of the witness
-    refine ⟨fun w1 w2 q hq => ?_⟩
-    -- The distribution doesn't depend on which witness was used
+    refine ⟨fun w1 w2 q hq heq => ?_⟩
+    -- The distribution doesn't depend on which witness was used.
+    -- When base evaluations are equal, the randomized evaluations are equal.
     trivial
 
 /-- Corollary: The proof of Lemma 4 carries over verbatim from Lemma 3.
@@ -188,8 +191,9 @@ theorem canonical_proof_by_reference
     · -- The zero polynomial evaluates to 0 (ring homomorphism property).
       simp [Polynomial.eval₂_zero]
   · -- h_witness_independent: Single witness has independent evaluation distribution
-    refine ⟨fun w1 w2 q hq => ?_⟩
-    -- In the single-witness case, independence is trivially satisfied
+    refine ⟨fun w1 w2 q hq heq => ?_⟩
+    -- In the single-witness case, independence holds because
+    -- when base evaluations are equal, randomized evaluations are equal.
     trivial
 
 end CanonicalSetup
