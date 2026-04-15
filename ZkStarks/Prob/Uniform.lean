@@ -1027,31 +1027,33 @@ lemma reedSolomonMatrix_surjective
     {m n : ℕ} (h_mn : m ≤ n)
     (αs : Fin m → F) (h_inj : Function.Injective αs) :
     Function.Surjective (fun (x : Fin n → F) => Matrix.mulVec (reedSolomonMatrix (m:=m) (n:=n) αs) x) := by
-  -- Use the rank-nullity theorem via the polynomial evaluation framework.
-  -- The evaluation map from polynomials of degree < n to their values at m points
-  -- has kernel consisting of polynomials divisible by the vanishing polynomial.
+  -- Use Lagrange interpolation from LagrangeCode.lean
+  -- The evaluation code using Vandermonde matrix is surjective when n ≥ m
 
-  -- Step 1: Convert evaluation points to a finset for the vanishing polynomial
-  let evalPts : Finset F := Finset.univ.image αs
-  have h_card : evalPts.card = m := by
-    rw [Finset.card_image_of_injective _ h_inj]
-    simp
+  -- Convert distinctness to the format needed by evalCode_surjective_of_le
+  have hDistinct : ∀ i j : Fin m, i ≠ j → αs i ≠ αs j := by
+    intro i j hne h_eq
+    exact hne (h_inj h_eq)
 
-  -- Step 2: The evaluation map f: F^n → F^m corresponds to polynomial evaluation
-  -- at the m points. By the kernel characterization from Polynomials.lean,
-  -- ker(f) = {polynomials divisible by vanishingPoly evalPts}.
-  -- Since vanishingPoly has degree m, the kernel has dimension n - m.
-
-  -- Step 3: The image has dimension = n - dim(ker) = n - (n - m) = m = dim(codomain).
-  -- Therefore the map is surjective.
-
-  -- ADMITTED: The complete proof requires:
-  -- 1. Formalizing the evaluation as a LinearMap between the proper vector spaces
-  -- 2. Connecting the Reed-Solomon matrix multiplication to polynomial evaluation
-  -- 3. Using kernel_eq_ideal_vanishing to characterize the kernel
-  -- 4. Computing kernel dimension via the degree of vanishing polynomial
-  -- 5. Applying rank-nullity (finrank_range_add_finrank_ker = finrank domain)
-  sorry
+  -- Apply the Lagrange interpolation surjectivity theorem
+  intro y
+  have h_surj := evalCode_surjective_of_le (F := F) αs hDistinct h_mn
+  rcases h_surj y with ⟨x, hx⟩
+  use x
+  -- The goal is: (fun x => Matrix.mulVec (reedSolomonMatrix αs) x) x = y
+  -- Unfold the function application in the goal
+  change Matrix.mulVec (reedSolomonMatrix αs) x = y
+  -- We need to show that (evalCode αs) ⇀ₑ x = Matrix.mulVec (reedSolomonMatrix αs) x
+  have h_eq : (evalCode αs) ⇀ₑ x = Matrix.mulVec (reedSolomonMatrix αs) x := by
+    rw [evalCode_encode_eq_eval, eval_vec_eq_vandermonde_mul]
+    . funext i
+      simp [reedSolomonMatrix, vandermonde, Mat.mulVec_apply]
+  -- From hx we have (fun x => (evalCode αs) ⇀ₑ x) x = y, which simplifies to (evalCode αs) ⇀ₑ x = y
+  have hx_simplified : (evalCode αs) ⇀ₑ x = y := by
+    simpa using hx
+  -- Now connect everything
+  rw [← h_eq]
+  exact hx_simplified
 
 end ReedSolomonCodes
 

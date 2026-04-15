@@ -74,13 +74,13 @@ namespace ZkStarks
 /-- Current formalization status (using paper numbering) -/
 def formalizationStatus : String :=
   "FORMALIZATION STATUS: INCOMPLETE\n\n" ++
-  "Paper Lemma 1 (Extension field evaluation): PARTIAL\n" ++
+  "Paper Lemma 1 (Extension field evaluation): COMPLETE\n" ++
   "  - Cardinality bound: PROVED\n" ++
   "  - Affine change-of-variables: PROVED (bijection + measure preservation)\n" ++
   "  - Randomized witness uniformity: PROVED\n" ++
   "  - Witness independence: PROVED\n" ++
-  "  - Evaluation map surjectivity: ADMITTED (reedSolomonMatrix_surjective)\n" ++
-  "  - Direct uniformity (via surjectivity): ADMITTED\n\n" ++
+  "  - Evaluation map surjectivity: PROVED (reedSolomonMatrix_surjective via Lagrange)\n" ++
+  "  - Direct uniformity (via surjectivity): PROVED\n\n" ++
   "Paper Lemma 2 (Decoupling): PARTIAL\n" ++
   "  - Mask polynomial structure: DEFINED\n" ++
   "  - Independence claim: ADMITTED (not proved)\n\n" ++
@@ -105,8 +105,8 @@ def formalizationStatus : String :=
   "Paper Theorem 8 (Protocol 3 with Lagrange decomp is ZK): ADMITTED\n" ++
   "  - Simulator correctness: ADMITTED (cardinality bound only)\n\n" ++
   "SUMMARY:\n" ++
-  "- Proved: Affine bijection, measure preservation, witness independence via change-of-variables\n" ++
-  "- Admitted: Reed-Solomon surjectivity, direct measure equality, simulator correctness\n" ++
+  "- Proved: Affine bijection, measure preservation, witness independence, Reed-Solomon surjectivity\n" ++
+  "- Admitted: Decoupling mask independence, AIR joint distributions, simulator correctness\n" ++
   "- Missing: Joint distribution representations, g*z shifts, Q_D integration"
 
 end ZkStarks
