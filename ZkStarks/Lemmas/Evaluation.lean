@@ -575,6 +575,29 @@ lemma jointRandomizedWitnessEvaluationProbabilityMeasure_map_eval_eq_uniform
           simpa using pi_map_eval_eq
             (fun _ : Fin M => uniformEvaluationProbabilityMeasure Q) i
 
+lemma jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (w w' : Fin M → Polynomial (ZMod p))
+    (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q)]
+    (h_card : (galoisClosure Q).card ≤ h)
+    (h_disjoint : ∀ q ∈ Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
+    jointRandomizedWitnessEvaluationProbabilityMeasure H w Q h =
+      jointRandomizedWitnessEvaluationProbabilityMeasure H w' Q h := by
+  calc
+    jointRandomizedWitnessEvaluationProbabilityMeasure H w Q h =
+        Measure.pi (fun _ : Fin M => uniformEvaluationProbabilityMeasure Q) := by
+          exact jointRandomizedWitnessEvaluationProbabilityMeasure_eq_pi_uniform
+            H w Q h h_card h_disjoint
+    _ = jointRandomizedWitnessEvaluationProbabilityMeasure H w' Q h := by
+          symm
+          exact jointRandomizedWitnessEvaluationProbabilityMeasure_eq_pi_uniform
+            H w' Q h h_card h_disjoint
+
 /-- Lemma 1 for joint distribution: The M-witness evaluation distribution
     is uniform over F^{M·|Q̄|} and independent of all witness polynomials.
 
