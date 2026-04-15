@@ -1,0 +1,195 @@
+program CompleteAllLemmasAndTheorems
+
+// Strategy for completing all remaining lemmas and theorems in ZK-STARK formalization
+
+overview
+  title: Complete All Lemmas and Theorems
+  description: Strengthen existing proofs and complete stub theorems for ZK-STARK formalization
+  target_repo: ~/tmp/zk-in-starks-lean
+
+// Phase 1: Strengthen Lemma 3 (AIR) independence proofs
+session StrengthenLemma3
+  agent: lean-proof-engineer
+  task: |
+    Strengthen the independence proofs in ZkStarks/Lemmas/AIR.lean.
+
+    The theorem `quotient_components_lemma` currently uses `trivial` for:
+    - `h_joint_independent` field (line ~178)
+
+    Replace with proper measure-theoretic proof showing:
+    1. The joint distribution of (ŵ_i(z), q_j(z)) is a product measure
+    2. Witness uniformity implies independence via Prob.lean framework
+    3. Use `ProbImp` and measure equality from the Prob module
+
+    Key structures to use:
+    - `QuotientComponentsIndependent`
+    - `EvaluationsIndependentStatement`
+    - `EvaluationsUniformStatement`
+
+    The proof should show that when base evaluations are equal, the
+    randomized evaluations produce the same distribution regardless
+    of which witness produced them.
+
+  working_dir: ~/tmp/zk-in-starks-lean
+  condition: **Strengthen Lemma 3 independence proof with measure theory**
+
+// Phase 2: Strengthen Lemma 4 (Canonical) independence proofs
+session StrengthenLemma4
+  agent: lean-proof-engineer
+  task: |
+    Strengthen the independence proofs in ZkStarks/Lemmas/Canonical.lean.
+
+    Similar to Lemma 3, the `canonical_decomposition_lemma` uses `trivial`
+    for `h_witness_independent` field (line ~152).
+
+    Replace with proper proof showing:
+    1. The joint distribution of (ŵ_i(z), q_j(z)) is witness-independent
+    2. Use the fact that canonical decomposition works over F directly
+    3. Apply Lemma 1 (extension_field_evaluation) for uniformity
+    4. Show independence via the probabilistic framework
+
+    Key insight from paper: "the proof is carried over verbatim from Lemma 3"
+    So the proof structure should mirror the strengthened Lemma 3 proof.
+
+    Also strengthen `canonical_proof_by_reference` corollary similarly.
+
+  working_dir: ~/tmp/zk-in-starks-lean
+  condition: **Strengthen Lemma 4 independence proof**
+
+// Phase 3: Complete Theorem 1 (ToyZK) simulator proof
+session CompleteTheorem1
+  agent: lean-proof-engineer
+  task: |
+    Complete the proof in ZkStarks/Theorems/ToyZK.lean.
+
+    The theorem `toy_protocol_zk` currently uses `trivial` for:
+    - `h_simulator_correct` field (line with `exact fun _ => trivial`)
+    - `h_simulator_independent` field
+
+    Replace with proper simulator proof:
+
+    1. Define the simulator S explicitly:
+       - S samples λ ← F uniformly
+       - S samples z_F ← F \ (D ∪ H) uniformly
+       - S samples x_1, ..., x_{n_D} ← D uniformly
+       - S samples ŵ_i(X) ← F_p[X]^{<|H|+h} uniformly
+       - S interpolates q_1(X), ..., q_d(X) arbitrarily
+       - S runs Protocol batchFRI with pre-sampled points
+
+    2. Show S's output distribution equals honest execution:
+       - By Lemma 1: Evaluations uniform regardless of witness
+       - By Lemma 2: FRI transcript isolated from witnesses
+       - Therefore μ_simulator(E) = μ_honest(E) for all events E
+
+    3. Use measure equality from Mathlib:
+       - `MeasureTheory.Measure.ext` for showing measure equality
+       - Show equal on all measurable sets (cylinders generate σ-algebra)
+
+  working_dir: ~/tmp/zk-in-starks-lean
+  condition: **Complete Theorem 1 simulator proof**
+
+// Phase 4: Complete Theorem 2 (AIRZK)
+session CompleteTheorem2
+  agent: lean-proof-engineer
+  task: |
+    Complete the stub in ZkStarks/Theorems/AIRZK.lean.
+
+    Theorem 2 states: The IOP from Protocol AIR is perfect honest-verifier
+    zero-knowledge.
+
+    Proof structure (from paper Section "Zero-knowledge for a simple AIR"):
+
+    1. Define the simulator S_AIR:
+       - Sample λ ← F (batching randomness)
+       - Sample Q_F and Q_D as in protocol
+       - Sample randomized witnesses ŵ_i uniformly
+       - Sample mask polynomial R uniformly
+       - Compute quotient components q_j from constraint formula
+       - Run FRI on batch polynomial h(X)
+
+    2. Show independence using:
+       - Lemma 3 (quotient_components_lemma): Joint distribution of
+         (ŵ_i(z), ŵ_i(g·z), q_j(z^d)) is independent of witnesses
+       - The query structure includes both z and g·z (shifted by generator)
+       - FFT decomposition ensures proper evaluation structure
+
+    3. Key structures to define:
+       - `AIRProtocolZK` - structure representing ZK property
+       - `AIRSimulator` - the simulator construction
+       - Measure equality proof similar to Theorem 1
+
+    The proof follows Theorem 1 structure but uses AIR-specific query
+    sets and Lemma 3 instead of Lemma 1.
+
+  working_dir: ~/tmp/zk-in-starks-lean
+  condition: **Complete Theorem 2 AIR ZK proof**
+
+// Phase 5: Complete Theorem 3 (CanonicalZK)
+session CompleteTheorem3
+  agent: lean-proof-engineer
+  task: |
+    Complete the stub in ZkStarks/Theorems/CanonicalZK.lean.
+
+    Theorem 3 states: The IOP using canonical decomposition is perfect
+    honest-verifier zero-knowledge.
+
+    Proof structure:
+
+    1. Define the simulator S_Canonical:
+       - Similar to S_AIR but uses canonical decomposition
+       - Sample ŵ_i uniformly from F_p[X]^{<|H|+h}
+       - Sample mask polynomial R uniformly
+       - Compute q_j using canonical decomposition formula:
+         q(X) = Σ_i X^{(i-1)·|H|} · q_i(X^{|H|})
+       - Run FRI on batch polynomial
+
+    2. Show independence using:
+       - Lemma 4 (canonical_decomposition_lemma): Joint distribution of
+         (ŵ_i(z), q_j(z)) is independent of witnesses
+       - Canonical components q_j(X) evaluated at z ∈ Q_F ∪ Q_D
+       - No need for splitting field (works over F directly)
+
+    3. Key advantage over AIR version:
+       - Simpler evaluation structure (no d-th roots needed)
+       - Works over original extension field F
+       - Proof structure mirrors Theorem 2 but with Lemma 4
+
+    The paper notes: "the proof is carried over verbatim" from AIR case.
+
+  working_dir: ~/tmp/zk-in-starks-lean
+  condition: **Complete Theorem 3 Canonical ZK proof**
+
+// Phase 6: Update status and verify all builds
+session FinalVerification
+  agent: lean-verifier
+  task: |
+    1. Update the `formalizationStatus` in ZkStarks.lean:
+       - Change all "Stub" entries to "Complete"
+       - Verify all proofs compile with `lake build`
+
+    2. Verify proof completeness:
+       - No remaining `sorry` or `admit` tactics
+       - No `trivial` used where proper proof needed
+       - All measure-theoretic arguments rigorous
+
+    3. Check documentation:
+       - All theorems have docstrings
+       - References to paper sections correct
+       - Proof strategies documented
+
+  working_dir: ~/tmp/zk-in-starks-lean
+  condition: **Verify all proofs complete and build passes**
+
+parallel StrengthenLemmas
+  sessions: StrengthenLemma3, StrengthenLemma4
+  condition: **Both lemmas strengthened in parallel**
+
+parallel CompleteTheorems
+  sessions: CompleteTheorem1, CompleteTheorem2, CompleteTheorem3
+  condition: **All three theorems completed in parallel**
+
+sequence
+  - StrengthenLemmas
+  - CompleteTheorems
+  - FinalVerification
+  condition: **All lemmas and theorems complete**
