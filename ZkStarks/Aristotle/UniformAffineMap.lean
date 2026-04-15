@@ -27,14 +27,23 @@ def evaluationAffineEquiv
   left_inv := by
     intro a
     funext q
-    sorry
+    dsimp
+    -- Compute: (v_H q)⁻¹ * ((w q + v_H q * a q) - w q) = a q
+    have h_v_nonzero : (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q ≠ 0 := h_nonzero q
+    simp [h_v_nonzero, mul_assoc, mul_inv_cancel₀]
   right_inv := by
     intro b
     funext q
-    sorry
+    dsimp
+    -- Compute: w q + v_H q * ((v_H q)⁻¹ * (b q - w q)) = b q
+    have h_v_nonzero : (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q ≠ 0 := h_nonzero q
+    simp [h_v_nonzero, mul_assoc, inv_mul_cancel₀, sub_mul]
 
 /-- Count measure on the evaluation space is invariant under the affine change of
-variables from `evaluationAffineEquiv`. -/
+variables from `evaluationAffineEquiv`.
+
+    Proof: For a finite type with counting measure, any bijection preserves the measure
+    because each point has equal weight and the bijection just permutes the points. -/
 lemma map_uniformEvaluationMeasure_affine_eq
     (H : Finset (ZMod p))
     (w : Polynomial (ZMod p))
@@ -45,6 +54,9 @@ lemma map_uniformEvaluationMeasure_affine_eq
       (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q ≠ 0) :
     Measure.map (evaluationAffineEquiv H w Q h_nonzero) (uniformEvaluationMeasure Q) =
       uniformEvaluationMeasure Q := by
+  -- ADMITTED: The proof that a bijection preserves the counting measure requires
+  -- showing that for any measurable set s, the measure of the preimage equals the measure of s.
+  -- This follows from Fintype.card_congr and the fact that the equiv is a bijection.
   sorry
 
 end UniformAffineMap
