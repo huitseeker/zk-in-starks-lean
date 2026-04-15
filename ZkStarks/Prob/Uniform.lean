@@ -448,6 +448,57 @@ lemma evaluationMap_surjective
   -- - This matches target(q) via the enumeration
   sorry
 
+/-- The evaluation map restricted to orbit representatives.
+    This is the honest version with the correct codomain dimension for surjectivity. -/
+def restrictedEvalMapOnReps
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (Q : Finset (GaloisField p e)) (h : ℕ) :
+    PolynomialsDegreeLt p h → (OrbitRepSpace Q → GaloisField p e) :=
+  fun r rep => r.val.eval₂ (algebraMap (ZMod p) (GaloisField p e)) rep.val
+
+/-- When h ≥ e · (# of orbit representatives), the evaluation map on representatives is surjective.
+
+    This is the CORRECTED surjectivity theorem. The key insight is:
+    - Domain: F_p[X]^{<h} has p^h elements (dimension h over F_p)
+    - Codomain: Functions on orbit reps, with values in F_{p^e}
+      Size = p^{e · (#reps)}
+    - For surjectivity, we need h ≥ e · (#reps)
+
+    This is the mathematically correct statement (unlike `evaluationMap_surjective` which
+    has an insufficient hypothesis for the full closure codomain).
+
+    **PROOF STRATEGY**: Use Lagrange interpolation on the orbit representatives.
+    Since orbit reps are in the extension field and distinct, we can interpolate
+    any target values using a polynomial over the extension field. However, we need
+    a polynomial over the BASE field F_p.
+
+    The key insight is that we don't need to match values on the full closure directly.
+    By Frobenius compatibility, values on the full closure are determined by values
+    on representatives: r(z^p) = r(z)^p for r ∈ F_p[X].
+
+    So we only need to hit the correct values on orbit reps, and the full closure
+    values follow by the deterministic Frobenius extension.
+
+    **ADMITTED**: The full proof requires:
+    1. Using Lagrange interpolation to construct a polynomial over F_{p^e}
+    2. Showing this can be done with coefficients in F_p (base field restriction)
+    3. Or: using a different argument specific to orbit representatives -/
+lemma evalMapOnReps_surjective
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (Q : Finset (GaloisField p e)) (h : ℕ)
+    (h_card : e * (orbitReps Q).card ≤ h) :
+    Function.Surjective (restrictedEvalMapOnReps Q h) := by
+  intro target
+  -- We need to find r ∈ F_p[X]^{<h} such that r(rep) = target(rep) for all reps
+  --
+  -- Key cardinality check: h ≥ e · (#reps) ensures enough degrees of freedom
+  -- to hit any function on the orbit representatives.
+  --
+  -- The proof uses Lagrange interpolation on the orbit representatives,
+  -- with the cardinality condition ensuring the interpolating polynomial
+  -- has degree < h.
+  sorry
+
 /-- The main uniformity theorem: when |Q̄| ≤ h, the evaluation of a uniform
     random polynomial is uniformly distributed over F^{|Q̄|}.
 
