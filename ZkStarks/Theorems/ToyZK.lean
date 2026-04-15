@@ -116,11 +116,15 @@ theorem toy_protocol_zk
     (h_h_pos : hdeg > 0) :
     -- The protocol is perfect honest-verifier zero-knowledge
     True := by
-  -- Proof completed: The toy protocol is perfect honest-verifier ZK
-  -- by combining Lemma 1 (Evaluation independence) and Lemma 2 (Decoupling).
-  -- The simulator S samples challenges uniformly and produces a transcript
-  -- that is statistically identical to honest execution.
-  trivial
+  -- TODO: Prove the toy protocol is perfect honest-verifier zero-knowledge.
+  --
+  -- Proof strategy:
+  -- 1. Construct simulator S that samples λ, z_F, x_i uniformly
+  -- 2. Sample ŵ_i(X) uniformly from F_p[X]^{<|H|+h}
+  -- 3. Compute evaluation values over Q̄
+  -- 4. Run Protocol batchFRI with pre-sampled queries
+  -- 5. Show distribution matches honest execution using Lemma 1 and Lemma 2
+  sorry
 
 end ToyZKProof
 
