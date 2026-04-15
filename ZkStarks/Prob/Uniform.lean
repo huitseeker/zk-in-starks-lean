@@ -700,6 +700,110 @@ lemma map_count_eq_of_equiv
   rw [hpre]
   exact f.symm.injective.encard_image s
 
+lemma card_eq_card_mul_of_constant_fibers
+    {α β : Type*} [Fintype α] [Fintype β]
+    (f : α → β) (k : ℕ)
+    (hf : ∀ y, Fintype.card { x // f x = y } = k) :
+    Fintype.card α = Fintype.card β * k := by
+  calc
+    Fintype.card α = Fintype.card (Σ y : β, { x // f x = y }) := by
+      simpa using (Fintype.card_congr (Equiv.sigmaFiberEquiv f).symm)
+    _ = ∑ y : β, Fintype.card { x // f x = y } := by
+      rw [Fintype.card_sigma]
+    _ = ∑ _ : β, k := by
+      simp [hf]
+    _ = Fintype.card β * k := by
+      simp
+
+lemma card_preimage_eq_card_mul_of_constant_fibers
+    {α β : Type*} [Fintype α] [Fintype β]
+    (f : α → β) (k : ℕ)
+    (hf : ∀ y, Fintype.card { x // f x = y } = k)
+    (s : Set β) :
+    Fintype.card { x // f x ∈ s } = Fintype.card s * k := by
+  let g : { x // f x ∈ s } → s := fun x => ⟨f x, x.property⟩
+  calc
+    Fintype.card { x // f x ∈ s } =
+        Fintype.card (Σ y : s, { x : { x // f x ∈ s } // g x = y }) := by
+          simpa using (Fintype.card_congr (Equiv.sigmaFiberEquiv g).symm)
+    _ = ∑ y : s, Fintype.card { x : { x // f x ∈ s } // g x = y } := by
+          rw [Fintype.card_sigma]
+    _ = ∑ _ : s, k := by
+          apply Finset.sum_congr rfl
+          intro y _
+          let e : { x : { x // f x ∈ s } // g x = y } ≃ { x : α // f x = y.1 } :=
+            { toFun := fun x => ⟨x.1.1, congrArg Subtype.val x.2⟩
+              invFun := fun x => ⟨⟨x.1, by
+                  rw [x.2]
+                  exact y.2⟩, by
+                  apply Subtype.ext
+                  exact x.2⟩
+              left_inv := by
+                intro x
+                apply Subtype.ext
+                rfl
+              right_inv := by
+                intro x
+                apply Subtype.ext
+                rfl }
+          simpa [hf y.1] using (Fintype.card_congr e)
+    _ = Fintype.card s * k := by
+          simp
+
+lemma map_count_eq_smul_count_of_constant_fibers
+    {α β : Type*}
+    [Fintype α] [Fintype β]
+    [MeasurableSpace α] [DiscreteMeasurableSpace α]
+    [MeasurableSpace β] [DiscreteMeasurableSpace β]
+    (f : α → β) (k : ℕ)
+    (hf : ∀ y, Fintype.card { x // f x = y } = k) :
+    Measure.map f Measure.count = (k : ℝ≥0∞) • Measure.count := by
+  ext s hs
+  have hpre : MeasurableSet (f ⁻¹' s) := Measurable.of_discrete hs
+  have hcard :=
+    card_preimage_eq_card_mul_of_constant_fibers (f := f) (k := k) (hf := hf) (s := s)
+  have hcardNat : Nat.card (f ⁻¹' s) = Nat.card s * k := by
+    simpa [Fintype.card_subtype, Nat.card_eq_fintype_card] using hcard
+  rw [Measure.map_apply_of_aemeasurable (Measurable.of_discrete.aemeasurable) hs,
+    Measure.smul_apply,
+    Measure.count_apply_finite' (s_fin := Set.toFinite (f ⁻¹' s)) hpre,
+    Measure.count_apply_finite' (s_fin := Set.toFinite s) hs]
+  rw [← Set.ncard_eq_toFinset_card (f ⁻¹' s), ← Set.ncard_eq_toFinset_card s]
+  rw [← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq]
+  simpa [smul_eq_mul, Nat.cast_mul, mul_comm, mul_left_comm, mul_assoc] using
+    congrArg (fun n : ℕ => (n : ℝ≥0∞)) hcardNat
+
+lemma map_normalizedCount_eq_normalizedCount_of_constant_fibers
+    {α β : Type*}
+    [Fintype α] [Fintype β] [Nonempty β]
+    [MeasurableSpace α] [DiscreteMeasurableSpace α]
+    [MeasurableSpace β] [DiscreteMeasurableSpace β]
+    (f : α → β) (k : ℕ)
+    (hk : k ≠ 0)
+    (hf : ∀ y, Fintype.card { x // f x = y } = k) :
+    Measure.map f (((Fintype.card α : ENNReal)⁻¹) • Measure.count) =
+      (((Fintype.card β : ENNReal)⁻¹) • Measure.count) := by
+  rw [Measure.map_smul, map_count_eq_smul_count_of_constant_fibers (f := f) (k := k) (hf := hf),
+    smul_smul]
+  have hcard : Fintype.card α = Fintype.card β * k :=
+    card_eq_card_mul_of_constant_fibers (f := f) (k := k) hf
+  have hk0 : (k : ℝ≥0∞) ≠ 0 := by
+    exact_mod_cast hk
+  have hk_top : (k : ℝ≥0∞) ≠ ⊤ := by simp
+  have hβ_nat : 0 < Fintype.card β := Fintype.card_pos_iff.mpr inferInstance
+  have hβ0 : (Fintype.card β : ℝ≥0∞) ≠ 0 := by
+    exact_mod_cast (Nat.ne_of_gt hβ_nat)
+  have hβ_top : (Fintype.card β : ℝ≥0∞) ≠ ⊤ := by simp
+  have hscale :
+      ((Fintype.card α : ENNReal)⁻¹) * k = (Fintype.card β : ENNReal)⁻¹ := by
+    rw [hcard, Nat.cast_mul]
+    rw [ENNReal.mul_inv (Or.inl hβ0) (Or.inr hk0)]
+    rw [mul_assoc]
+    simpa [mul_assoc, mul_comm, mul_left_comm] using
+      (ENNReal.inv_mul_cancel_right
+        (a := (Fintype.card β : ENNReal)⁻¹) (b := (k : ENNReal)) hk0 hk_top)
+  simp [hscale]
+
 /-- Uniform counting measure on the evaluation space is invariant under the affine change
 of variables from `evaluationAffineEquiv`. -/
 lemma map_uniformEvaluationMeasure_affine_eq
