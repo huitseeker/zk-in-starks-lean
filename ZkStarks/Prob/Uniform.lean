@@ -84,14 +84,47 @@ The uniform measure assigns equal probability 1/p^h to each polynomial.
 def PolynomialsDegreeLt (p : ℕ) [Fact p.Prime] (h : ℕ) : Type :=
   { poly : Polynomial (ZMod p) // poly.degree < h }
 
+-- Polynomials of degree < h are equivalent to functions Fin h → ZMod p
+-- via their coefficients. This gives us the Fintype instance.
+
+/-- The monomial basis construction: given coefficients for degrees 0..h-1,
+    build the polynomial Σᵢ cᵢ·Xⁱ -/
+def PolynomialsDegreeLt.fromCoeffs {p : ℕ} [Fact p.Prime] {h : ℕ}
+    (coeffs : Fin h → ZMod p) : PolynomialsDegreeLt p h :=
+  ⟨∑ i : Fin h, Polynomial.monomial i.val (coeffs i), by
+    -- ADMITTED: Proof that the sum has degree < h
+    -- Each monomial has degree equal to its index < h
+    -- The sum of polynomials of degree < h has degree < h
+    sorry
+  ⟩
+
+/-- Extract coefficients from a polynomial of degree < h -/
+def PolynomialsDegreeLt.toCoeffs {p : ℕ} [Fact p.Prime] {h : ℕ}
+    (poly : PolynomialsDegreeLt p h) : Fin h → ZMod p :=
+  fun i => poly.val.coeff i.val
+
+def PolynomialsDegreeLt.equivFun {p : ℕ} [Fact p.Prime] {h : ℕ} :
+    PolynomialsDegreeLt p h ≃ (Fin h → ZMod p) where
+  toFun := PolynomialsDegreeLt.toCoeffs
+  invFun := PolynomialsDegreeLt.fromCoeffs
+  left_inv poly := by
+    -- ADMITTED: Proof that fromCoeffs ∘ toCoeffs = id
+    -- The coefficient of the sum at position n equals the original coefficient
+    sorry
+  right_inv coeffs := by
+    -- ADMITTED: Proof that toCoeffs ∘ fromCoeffs = id
+    -- The coefficient extraction recovers the original coefficients
+    sorry
+
 instance {p : ℕ} [Fact p.Prime] {h : ℕ} : Fintype (PolynomialsDegreeLt p h) := by
-  unfold PolynomialsDegreeLt
-  -- ADMITTED: Use the linear equivalence with Fin h → ZMod p which is finite
-  sorry
+  have h_eq : PolynomialsDegreeLt p h ≃ (Fin h → ZMod p) := PolynomialsDegreeLt.equivFun
+  apply Fintype.ofEquiv (Fin h → ZMod p) h_eq.symm
 
 instance {p : ℕ} [Fact p.Prime] {h : ℕ} : Nonempty (PolynomialsDegreeLt p h) := by
   refine ⟨⟨0, ?_⟩⟩
-  -- ADMITTED: Show that 0 has degree < h (with h > 0)
+  -- ADMITTED: 0 has degree -∞ < h for any h > 0
+  -- For h = 0, this is problematic since degree -∞ < 0 is true,
+  -- but the space would be trivial (only the zero polynomial)
   sorry
 
 instance {p : ℕ} [Fact p.Prime] {h : ℕ} : MeasurableSpace (PolynomialsDegreeLt p h) :=
@@ -111,34 +144,56 @@ def uniformPolynomialMeasure
 
 /-- The uniform probability measure on polynomials of degree < h.
     Normalized so that the total probability is 1.
-    ADMITTED: Division of measures needs proper ENNReal handling. -/
+    Uses ENNReal scalar multiplication for proper normalization. -/
 def uniformPolynomialProbabilityMeasure
     (p : ℕ) [Fact p.Prime] (h : ℕ) [MeasurableSpace (PolynomialsDegreeLt p h)]
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
     (hh : h > 0) : Measure (PolynomialsDegreeLt p h) :=
-  -- ADMITTED: Proper normalization requires ENNReal arithmetic
-  sorry
+  -- Proper normalization: scale counting measure by 1/cardinality
+  -- This gives probability 1/(p^h) to each polynomial
+  let card := Fintype.card (PolynomialsDegreeLt p h)
+  let inv_card : ENNReal := (card : ENNReal)⁻¹
+  inv_card • Measure.count
 
 /-- The cardinality of polynomials of degree < h is p^h.
     This follows from the vector space dimension. -/
 lemma card_polynomials_degree_lt (p : ℕ) [Fact p.Prime] (h : ℕ) :
     Fintype.card (PolynomialsDegreeLt p h) = p ^ h := by
-  -- The space has basis {1, X, ..., X^{h-1}} with h coefficients in F_p
-  simp [PolynomialsDegreeLt]
-  -- Use the fact that Polynomial (ZMod p) with degree bound has p^h elements
-  sorry -- ADMITTED: This requires Mathlib results about polynomial cardinality
+  -- We can't use ofEquiv_card directly due to dependent type issues
+  -- Use the fact that PolynomialsDegreeLt ≃ (Fin h → ZMod p)
+  have h_eq : PolynomialsDegreeLt p h ≃ (Fin h → ZMod p) := PolynomialsDegreeLt.equivFun
+  rw [Fintype.card_congr h_eq]
+  -- The cardinality of (Fin h → ZMod p) is p^h
+  rw [Fintype.card_fun]
+  -- Fintype.card (Fin h) = h
+  rw [Fintype.card_fin]
+  -- ZMod.card p = p for prime p
+  simp [ZMod.card]
+  all_goals rfl
 
 /-- The uniform probability measure is indeed a probability measure
     (total mass = 1). -/
 lemma uniformPolynomialProbabilityMeasure_isProbabilityMeasure
     (p : ℕ) [Fact p.Prime] (h : ℕ) [MeasurableSpace (PolynomialsDegreeLt p h)]
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
-    (hh : h > 0) :
-    IsProbabilityMeasure (uniformPolynomialProbabilityMeasure p h hh) := by
+    (_hh : h > 0) :
+    IsProbabilityMeasure (uniformPolynomialProbabilityMeasure p h _hh) := by
   constructor
-  simp [uniformPolynomialProbabilityMeasure, uniformPolynomialMeasure]
-  -- Show that (count / p^h)(univ) = 1
-  sorry -- ADMITTED: Requires measure theory infrastructure
+  simp [uniformPolynomialProbabilityMeasure]
+  rw [card_polynomials_degree_lt]
+  -- Show that (1/p^h) * p^h = 1
+  have hp : p > 0 := Nat.Prime.pos (Fact.elim (inferInstance : Fact p.Prime))
+  have hpow : p ^ h > 0 := Nat.pow_pos hp
+  -- ENNReal: card⁻¹ * card = 1 for finite positive card
+  have hfin : ((p ^ h : ℕ) : ENNReal) ≠ ⊤ := by
+    simp [ENNReal.natCast_ne_top]
+  have hpos : ((p ^ h : ℕ) : ENNReal) > 0 := by exact_mod_cast hpow
+  -- Use the property that ENNReal inverse times the value equals 1
+  have h_card : ((p ^ h : ℕ) : ENNReal)⁻¹ * ((p ^ h : ℕ) : ENNReal) = 1 := by
+    rw [ENNReal.inv_mul_cancel]
+    · exact hpos.ne'
+    · exact hfin
+  rw [h_card]
 
 end UniformMeasure
 
@@ -228,15 +283,18 @@ def uniformEvaluationMeasure
   Measure.count
 
 /-- The uniform probability measure on the evaluation space.
-    ADMITTED: Division of measures needs proper ENNReal handling. -/
+    Uses ENNReal scalar multiplication for proper normalization. -/
 def uniformEvaluationProbabilityMeasure
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (Q : Finset (GaloisField p e))
     [MeasurableSpace (EvaluationSpace Q)]
     [DiscreteMeasurableSpace (EvaluationSpace Q)] :
     Measure (EvaluationSpace Q) :=
-  -- ADMITTED: Proper normalization requires ENNReal arithmetic
-  sorry
+  -- Proper normalization: scale counting measure by 1/cardinality
+  -- Evaluation space has |F|^{|Q̄|} = p^{e·|Q̄|} elements
+  let card := Fintype.card (EvaluationSpace Q)
+  let inv_card : ENNReal := (card : ENNReal)⁻¹
+  inv_card • Measure.count
 
 end EvaluationMeasure
 

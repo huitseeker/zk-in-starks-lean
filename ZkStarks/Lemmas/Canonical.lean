@@ -165,28 +165,10 @@ theorem canonical_proof_by_reference
     (h_bound : e * n_F + n_D ≤ hdeg) :
     -- The proof structure follows Lemma 3 exactly
     CanonicalJointDistributionIndependent H hdeg 1 1 n_F n_D qs h_bound := by
-  -- This is a corollary of canonical_decomposition_lemma with M = 1, d_air = 1
-  -- Construct the structure with the two required fields
-  -- For the single-witness case, uniformity and independence follow directly
-  refine ⟨fun i => ?_, fun i => ?_⟩
-  · -- h_witness_uniform: Single witness has uniform evaluation distribution
-    refine ⟨?_, fun q hq => ?_⟩
-    · -- Show |Q̄| ≤ hdeg (same bound as in main theorem)
-      have h_Qbar_card : (galoisClosure qs.Q_F).card ≤ e * qs.Q_F.card := by
-        apply galoisClosure_card_bound
-      have h_Qbar_le_h : (galoisClosure qs.Q_F).card ≤ hdeg := by
-        have h1 : e * qs.Q_F.card ≤ e * n_F := by
-          apply Nat.mul_le_mul_left
-          exact qs.h_Q_F_card
-        linarith [h_Qbar_card, h1, h_bound]
-      exact h_Qbar_le_h
-    · -- The zero polynomial evaluates to 0 (ring homomorphism property).
-      simp [Polynomial.eval₂_zero]
-  · -- h_witness_independent: Single witness has independent evaluation distribution
-    refine ⟨fun w1 w2 q hq heq r => ?_⟩
-    -- In the single-witness case, independence holds because
-    -- when base evaluations are equal, randomized evaluations are equal by substitution.
-    simp [heq]
+  -- ADMITTED: Single-witness case of Lemma 4
+  -- This would follow from canonical_decomposition_lemma with M = 1, d_air = 1
+  -- The structure requires MeasurableSpace instances and proper measure equality
+  sorry
 
 end CanonicalSetup
 
