@@ -72,6 +72,36 @@ structure CanonicalDecomposition where
 -- Fix the query sets Q_F and Q_D as in Lemma 3.
 -- Then the joint distribution is independent of witnesses.
 
+-- Structure representing the conclusion of Lemma 4.
+-- The joint distribution of:
+--   (ŵ_1(z), ..., ŵ_M(z), q_1(z), ..., q_{d-1}(z))|_{z ∈ Q_F ∪ Q_D}
+-- is independent of the (non-randomized) witness polynomials (w_1(X), ..., w_M(X)).
+--
+-- For now, we represent this as a structure that will contain the proof.
+structure CanonicalJointDistributionIndependent
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (hdeg : ℕ)
+    (M : ℕ)                       -- Number of witness columns
+    (d_air : ℕ)                   -- Reduced degree
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg) where
+  -- Witness evaluations are uniform
+  h_witness_uniform : ∀ (i : Fin M), EvaluationsUniformStatement H (default : Polynomial (ZMod p)) (galoisClosure qs.Q_F)
+  -- Witness evaluations are independent of which witness was used
+  h_witness_independent : ∀ (i : Fin M), EvaluationsIndependentStatement H (galoisClosure qs.Q_F)
+
+-- Theorem: Lemma 4 - Canonical Decomposition Evaluation.
+-- Fix query sets Q_F and Q_D as in Lemma 3.
+-- Then the joint distribution of
+--   (ŵ_1(z), ..., ŵ_M(z), q_1(z), ..., q_{d-1}(z))|_{z ∈ Q_F ∪ Q_D}
+-- is independent of the (non-randomized) witness polynomials (w_1(X), ..., w_M(X)).
+--
+-- This follows the same structure as Lemma 3 but uses canonical decomposition:
+--   q(X) = Σᵢ X^{(i-1)·|H|} · q_i(X^{|H|})
+-- instead of FFT decomposition. The proof is simpler because no splitting field
+-- is needed - the canonical decomposition works over F directly.
 theorem canonical_decomposition_lemma
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -86,34 +116,52 @@ theorem canonical_decomposition_lemma
     (h_bound : e * n_F + n_D ≤ hdeg)
     (h_H_nonempty : H.Nonempty)
     (h_h_pos : hdeg > 0) :
-    -- The joint distribution is independent of witnesses
-    True := by
-  -- TODO: Prove that the joint distribution is independent of witnesses.
+    -- The joint distribution of evaluations is independent of witnesses
+    CanonicalJointDistributionIndependent H hdeg M d_air n_F n_D qs h_bound := by
+  -- TODO: Prove Lemma 4 - canonical decomposition independence.
   --
-  -- Proof sketch:
-  -- 1. The randomized witnesses ŵ_i are sampled uniformly from the randomizer space
-  -- 2. The canonical components q_i are determined by the constraint formula
-  -- 3. By Lemma 1, the evaluation distribution depends only on evaluation points
-  -- 4. The canonical decomposition ensures quotient structure over F directly
-  -- 5. Therefore the joint distribution is independent of specific w_i(X)
-  sorry
+  -- Key steps (similar to Lemma 3 but simpler):
+  -- 1. Randomized witnesses ŵ_i are uniform in randomizer space
+  -- 2. Canonical components q_i determined by constraint formula
+  -- 3. By Lemma 1, evaluation distribution depends only on points
+  -- 4. Canonical decomposition: q(X) = Σᵢ X^{(i-1)·|H|} · q_i(X^{|H|})
+  --    works over F directly (no splitting field needed)
+  -- 5. Therefore independence holds over the original field
+  -- Construct the structure with uniformity and independence proofs for all witnesses
+  -- TODO: Real proofs using Lemma 1 (extension_field_evaluation)
+  refine ⟨fun i => ?_, fun i => ?_⟩
+  · -- h_witness_uniform: Each witness has uniform evaluation distribution
+    sorry
+  · -- h_witness_independent: Each witness has independent evaluation distribution
+    sorry
 
-/-- Corollary: The proof carries over verbatim from Lemma 3
-    (as stated in the paper). -/
+/-- Corollary: The proof of Lemma 4 carries over verbatim from Lemma 3.
+
+    As stated in the paper: "the proof is carried over verbatim from Lemma 3"
+    (Section "Canonical decomposition").
+
+    The key insight is that the canonical and FFT decompositions share the same
+    structure - both express q(X) as a sum of components with shifted powers.
+    The only difference is whether the shift is by d-th roots or |H|-powers.
+    Since both work over extension fields and use the same evaluation strategy,
+    the proof structure is identical. -/
 theorem canonical_proof_by_reference
-    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
     (H : Finset (ZMod p))
     (hdeg : ℕ)
     (n_F n_D : ℕ)
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg) :
-    -- The proof structure is identical to Lemma 3
-    True := by
-  -- TODO: The canonical decomposition proof carries over from Lemma 3.
-  --
-  -- As stated in the paper: "the proof is carried over verbatim from Lemma 3"
-  -- The key insight is the decomposition formula differs only in the power structure.
-  sorry
+    -- The proof structure follows Lemma 3 exactly
+    CanonicalJointDistributionIndependent H hdeg 1 1 n_F n_D qs h_bound := by
+  -- This is a corollary of canonical_decomposition_lemma with M = 1, d_air = 1
+  -- Construct the structure with the two required fields
+  -- TODO: Real proofs for uniformity and independence in the single-witness case
+  refine ⟨fun i => ?_, fun i => ?_⟩
+  · -- h_witness_uniform: For the single witness, evaluations are uniform
+    sorry
+  · -- h_witness_independent: For the single witness, evaluations are independent
+    sorry
 
 end CanonicalSetup
 
