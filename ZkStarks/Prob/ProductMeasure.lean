@@ -88,7 +88,7 @@ theorem pi_eq_of_map_eval_eq
       _ = Measure.map (Function.eval i) (Measure.pi ν) := h i
       _ = ν i := pi_map_eval_eq ν i
   have hμν : μ = ν := funext hfactor
-  simpa [hμν]
+  simp [hμν]
 
 /-- For finite product probability measures, equality of full measures is equivalent
 to equality of all coordinate marginals. -/
@@ -101,7 +101,7 @@ theorem pi_eq_iff_map_eval_eq
       ∀ i, Measure.map (Function.eval i) (Measure.pi μ) = Measure.map (Function.eval i) (Measure.pi ν) := by
   constructor
   · intro h i
-    simpa [h]
+    simp [h]
   · exact pi_eq_of_map_eval_eq μ ν
 
 end ZkStarks.Prob

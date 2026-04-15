@@ -787,7 +787,7 @@ theorem lemma1_joint_distribution
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg)
     (_h_H_nonempty : H.Nonempty)
-    (h_h_pos : hdeg > 0) :
+    (_h_h_pos : hdeg > 0) :
     -- Assume measurable space structures exist
     ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
@@ -815,7 +815,7 @@ theorem lemma1_joint_distribution_probability
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg)
     (_h_H_nonempty : H.Nonempty)
-    (h_h_pos : hdeg > 0) :
+    (_h_h_pos : hdeg > 0) :
     ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [MeasurableSpace (EvaluationSpace qs.Q_F)]
@@ -840,7 +840,7 @@ theorem lemma1_joint_distribution_probability_eq_pi_uniform
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg)
     (_h_H_nonempty : H.Nonempty)
-    (h_h_pos : hdeg > 0)
+    (_h_h_pos : hdeg > 0)
     (h_card_eq : Fintype.card (PolynomialsDegreeLt p hdeg) = Fintype.card (EvaluationSpace qs.Q_F)) :
     ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
@@ -864,7 +864,7 @@ theorem lemma1_joint_distribution_probability_map_eval_eq_uniform
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg)
     (_h_H_nonempty : H.Nonempty)
-    (h_h_pos : hdeg > 0)
+    (_h_h_pos : hdeg > 0)
     (h_card_eq : Fintype.card (PolynomialsDegreeLt p hdeg) = Fintype.card (EvaluationSpace qs.Q_F)) :
     ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
@@ -890,7 +890,7 @@ theorem lemma1_joint_distribution_probability_apply_singleton
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg)
     (_h_H_nonempty : H.Nonempty)
-    (h_h_pos : hdeg > 0)
+    (_h_h_pos : hdeg > 0)
     (h_card_eq : Fintype.card (PolynomialsDegreeLt p hdeg) = Fintype.card (EvaluationSpace qs.Q_F)) :
     ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
