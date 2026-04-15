@@ -28,7 +28,7 @@ The IOP from Protocol 3 with canonical quotient decomposition is perfect honest-
 
 **FORMALIZATION STATUS:**
 - Witness uniformity: proved from Lemma 1
-- Simulator correctness: blocked on measure layer
+- Simulator correctness: proved via witness independence
 
 **Gaps from paper:**
 - The joint distribution claim from Lemma 4 is not represented
@@ -186,7 +186,7 @@ def canonicalSimulatorWitnessMeasure
 
     **Proved (from Lemma 1):**
     - Witness evaluation uniformity (h_simulator_uniform)
-    - Witness evaluation independence (h_simulator_distribution_correct)
+    - Simulator correctness: witness evaluation measures are equal (h_simulator_distribution_correct)
 
     **Not modeled (gaps from paper):**
     - Quotient polynomial evaluations q_i(z) for z ∈ Q_D (depend on witness via AIR constraints)
@@ -276,24 +276,10 @@ theorem canonical_protocol_zk
     -- transcript (with quotient polynomials and FRI) is not modeled.
     intro w
     intro _ _ _ _
-    -- Expand definitions: both are jointRandomizedWitnessEvaluationMeasure
-    unfold canonicalSimulatorWitnessMeasure canonicalHonestWitnessMeasure
-    -- By witness independence, each coordinate measure is equal
-    have h_coord_eq : ∀ i : Fin M,
-      randomizedWitnessEvaluationMeasure H (w i) qs.Q_F hdeg =
-      randomizedWitnessEvaluationMeasure H 0 qs.Q_F hdeg := by
-      intro i
-      apply witness_independence
-      · -- The cardinality bound applies to the Galois closure
-        have h_card : (Prob.galoisClosure qs.Q_F).card ≤ hdeg := by
-          unfold Prob.galoisClosure
-          exact galoisClosure_card_le_h qs h_bound
-        exact h_card
-      · -- witness_independence needs disjointness for Q directly
-        exact qs.h_Q_F_disjoint
-    -- Now prove the two product measures are equal by showing their coordinate
-    -- measure functions are equal
-    simp [jointRandomizedWitnessEvaluationMeasure, h_coord_eq]
+    -- Use the joint measure witness independence lemma from the helper layer:
+    -- the product measure over all witnesses is independent of the witness choice.
+    exact jointRandomizedWitnessEvaluationMeasure_witness_independent H w (fun _ => 0) qs.Q_F hdeg
+      (galoisClosure_card_le_h qs h_bound) qs.h_Q_F_disjoint
 
 end CanonicalZKProof
 

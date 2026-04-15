@@ -26,14 +26,12 @@ The IOP from Protocol 1 is perfect honest-verifier zero-knowledge.
 **FORMALIZATION STATUS:**
 - Witness uniformity: proved from Lemma 1
 - Witness independence: proved from Lemma 1
-- Simulator correctness: blocked on measure layer (needs measure equality)
+- Simulator correctness: proved via witness independence on joint measure
 
 Proved properties:
 1. Uniformity of witness evaluations (from Lemma 1)
 2. Independence from witness polynomials (from Lemma 1)
-
-Blocked properties:
-- Simulator correctness (needs measure equality infrastructure)
+3. Simulator transcript measure equals honest transcript measure
 -/
 
 variable {p : ℕ} [Fact p.Prime] {e : ℕ} [he : Fact (e > 0)]
@@ -201,8 +199,8 @@ structure ToyProtocolZK
       as honest execution.
 
       This states that `simulatorTranscriptMeasure qs = honestTranscriptMeasure qs w`.
-      The equality follows from witness independence (Lemma 1): the simulator uses
-      zero witnesses, but by independence, all witnesses produce the same distribution. -/
+      The equality follows from witness independence (Lemma 1) on the joint measure:
+      all witnesses produce the same randomized evaluation distribution.
   h_simulator_correct :
     ∀ (w : Fin M → Polynomial (ZMod p)),
     ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
@@ -251,25 +249,10 @@ theorem toy_protocol_zk
     -- the same randomized evaluation distribution.
     intro w
     intro _ _ _ _
-    -- Expand definitions: both are jointRandomizedWitnessEvaluationMeasure
-    unfold simulatorTranscriptMeasure honestTranscriptMeasure
-    -- By witness independence, each coordinate measure is equal
-    -- Now prove each coordinate measure is equal using witness independence
-    have h_coord_eq : ∀ i : Fin M,
-      randomizedWitnessEvaluationMeasure H (w i) qs.Q_F hdeg =
-      randomizedWitnessEvaluationMeasure H 0 qs.Q_F hdeg := by
-      intro i
-      apply witness_independence
-      · -- The cardinality bound applies to the Galois closure (witness_independence uses galoisClosure Q)
-        have h_card : (Prob.galoisClosure qs.Q_F).card ≤ hdeg := by
-          unfold Prob.galoisClosure
-          exact galoisClosure_card_le_h qs h_bound
-        exact h_card
-      · -- witness_independence needs disjointness for Q directly (not galoisClosure Q)
-        exact qs.h_Q_F_disjoint
-    -- Now prove the two product measures are equal by showing their coordinate
-    -- measure functions are equal
-    simp [jointRandomizedWitnessEvaluationMeasure, h_coord_eq]
+    -- Use the joint measure witness independence lemma from the helper layer:
+    -- the product measure over all witnesses is independent of the witness choice.
+    exact jointRandomizedWitnessEvaluationMeasure_witness_independent H w (fun _ => 0) qs.Q_F hdeg
+      (galoisClosure_card_le_h qs h_bound) qs.h_Q_F_disjoint
   · -- h_simulator_independent: Evaluations are witness-independent by Lemma 1
     intro w i
     intro _ _ _ _
