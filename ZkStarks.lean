@@ -36,7 +36,7 @@ The paper uses a shared counter for Lemmas and Theorems:
 - `ZkStarks.Theorems.ToyZK` - **Theorem 4**: Protocol 1 is perfect honest-verifier ZK
 - `ZkStarks.Theorems.AIRZK` - **Theorem 6**: Protocol 3 is perfect honest-verifier ZK
 - `ZkStarks.Theorems.CanonicalZK` - **Theorem 7**: Protocol 3 with canonical decomposition is ZK
-- `ZkStarks.Theorems.LagrangeZK` - **Theorem 8**: Protocol 3 with Lagrange decomposition is ZK
+- `ZkStarks.Lemmas.Lagrange` - **Theorem 8**: Protocol 3 with Lagrange decomposition is ZK
 
 ## Architecture
 
