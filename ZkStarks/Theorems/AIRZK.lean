@@ -85,30 +85,28 @@ structure VerifierChallenges (p e : ℕ) [Fact p.Prime] [Fact (e > 0)] where
 
 /-! ## DEEP-ALI Transcript Measures
 
-**CURRENT MODELED TRANSCRIPT:**
-- Witness evaluations ŵ_i(z) for z ∈ Q_F (out-of-domain queries)
+**THREE-LAYER MODEL BOUNDARY:**
 
-**MISSING FROM MODEL:**
-- Quotient polynomial evaluations q_i(z) for z ∈ Q_D (in-domain queries)
-- Joint distribution combining witness + quotient evaluations
-- Batched polynomial h(X) measure and FRI transcript
+Layer 1 - WITNESS EVALUATIONS (Modeled and Proved)
+- Component: Witness evaluations ŵ_i(z) for z ∈ Q_F
+- Measure: `airHonestTranscriptMeasure` / `airSimulatorTranscriptMeasure`
+- Status: PROVED via Lemma 1 witness independence
+- Proof: `jointRandomizedWitnessEvaluationMeasure_witness_independent`
 
-**PRECISE BLOCKER for quotient evaluations:**
-To model quotient evaluations honestly, the following would need to exist:
-1. `quotientEvaluationMeasure` in the measure layer (ZkStarks/Prob/)
-   - Type: `Measure ((Fin d → Q_D → F) × (Fin M → Q_F → F))` or similar
-   - Represents: distribution of quotient polynomial evaluations at Q_D
-2. `quotientEvaluationsIndependent` theorem in the lemma layer (ZkStarks/Lemmas/)
-   - States: quotient evaluations are uniform and witness-independent
-   - Depends on: AIR constraint system linking witness → quotient
-3. `jointWitnessQuotientMeasure` combining both components
-   - Product of witness evaluation measure and quotient evaluation measure
-   - Currently only witness component exists
+Layer 2 - QUOTIENT EVALUATIONS (Future-Target Interface Defined)
+- Component: Quotient polynomial evaluations q_i(z) for z ∈ Q_D
+- Interface: See `QuotientComponentsIndependent` in `ZkStarks/Lemmas/AIR.lean`
+- Missing: `quotientEvaluationMeasure` (type and measure layer implementation)
+- Missing: `quotientEvaluationsIndependent` theorem (proof of witness-independence)
+- Status: INTERFACE DEFINED, IMPLEMENTATION MISSING
 
-**STATUS:**
-- Witness evaluations: PROVED (via Lemma 1, witness independence)
-- Quotient evaluations: NOT MODELED (no measure definition available)
-- Joint transcript: NOT MODELED (no joint measure available)
+Layer 3 - FRI / BATCHING TRANSCRIPT (Out of Scope)
+- Component: Batched polynomial h(X), FRI commitments, query responses
+- Status: NOT MODELED (requires Layers 1+2 first)
+
+**REMAINING BLOCKER (exact file/line reference):**
+`ZkStarks/Lemmas/AIR.lean` lines 117-148: The future-target interface specifies what
+would need to exist, but the measure layer has no `quotientEvaluationMeasure`.
 -/
 
 /-- The honest transcript measure for DEEP-ALI witness evaluations.

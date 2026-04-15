@@ -114,11 +114,43 @@ lemma QuotientDecomposition.eval_eq_sum_components
   rw [qd.h_decomposition, Polynomial.eval_finset_sum]
   simp [Polynomial.eval_comp, Polynomial.eval_pow, Polynomial.eval_X]
 
--- Structure representing the joint distribution independence conclusion of Lemma 3.
--- The joint distribution of:
---   (ŵ_1(z), ŵ_1(g·z), ..., ŵ_M(z), ŵ_M(g·z), q_1(z^d), ..., q_d(z^d))|_{z ∈ Q_F}
---   (ŵ_1(z), ..., ŵ_M(z), q_1(z), ..., q_d(z))|_{z ∈ Q_D}
--- is independent of the (non-randomized) witness polynomials.
+-- FUTURE-TARGET INTERFACE: Quotient Evaluation Measure
+--
+-- What would need to exist to honestly model quotient polynomial evaluations:
+--
+-- 1. TYPE: Quotient evaluation space
+--    `QuotientEvaluationSpace (d : ℕ) (Q_D : Finset (GaloisField p e)) : Type`
+--    Represents: evaluations (q_i(z)) for i ∈ [d], z ∈ Q_D
+--    Definition: `Fin d → Q_D → GaloisField p e` (function from component index and point to value)
+--
+-- 2. TYPE: Joint witness+quotient evaluation space
+--    `JointWitnessQuotientSpace (M d : ℕ) (Q_F Q_D : Finset (GaloisField p e)) : Type`
+--    Represents: combined evaluations (ŵ_i(z)) for z ∈ Q_F and (q_j(z)) for z ∈ Q_D
+--    Definition: `(Fin M → Q_F → F) × (Fin d → Q_D → F)` or custom structure
+--
+-- 3. MEASURE: Quotient evaluation measure (MISSING)
+--    `quotientEvaluationMeasure {d : ℕ} (Q_D : Finset (GaloisField p e)) : Measure (QuotientEvaluationSpace d Q_D)`
+--    Represents: distribution of quotient polynomial evaluations at points in Q_D
+--    Construction: pushforward of constraint system through evaluation map
+--    NOTE: This is NOT a product measure; quotient evaluations are DETERMINED by witnesses
+--          through AIR constraint system, then randomized via the decomposition
+--
+-- 4. MEASURE: Joint witness+quotient measure (MISSING)
+--    `jointWitnessQuotientMeasure (w : Fin M → Polynomial (ZMod p)) : Measure (JointWitnessQuotientSpace M d Q_F Q_D)`
+--    Represents: combined distribution of witness and quotient evaluations
+--    Construction: should be derived from underlying randomizers, NOT arbitrary product
+--
+-- 5. THEOREM: Quotient evaluations are witness-independent (MISSING)
+--    `quotientEvaluationsIndependent (w w' : Fin M → Polynomial (ZMod p)) :
+--      quotientEvaluationMeasure Q_D = quotientEvaluationMeasure Q_D`
+--    Note: equality holds because quotient is determined by constraint system which
+--    produces same evaluation distribution regardless of which witness satisfies constraints
+
+-- CURRENT STATUS (honest assessment):
+-- The structure below captures witness evaluation properties ONLY. The quotient and
+-- joint fields are placeholders that rely on dummy witnesses, not genuine quotient
+-- polynomial measures. The actual quotient-evaluation measure layer is missing.
+
 structure QuotientComponentsIndependent
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -128,8 +160,8 @@ structure QuotientComponentsIndependent
     (n_F n_D : ℕ)
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg) where
-  -- Witness evaluations are uniform over the extension field (from Lemma 1)
-  -- Each witness evaluation ŵ_i is uniform and independent of the specific witness
+  -- WITNESS COMPONENT: Modeled and proved (via Lemma 1)
+  -- Witness evaluations are uniform over the extension field
   h_witness_eval_uniform :
     ∀ (w : Fin M → Polynomial (ZMod p)),
     ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
@@ -137,9 +169,12 @@ structure QuotientComponentsIndependent
     [MeasurableSpace (EvaluationSpace qs.Q_F)]
     [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
     ∀ (i : Fin M), EvaluationsUniform H (w i) qs.Q_F hdeg
-  -- Quotient component evaluations inherit uniformity from witness uniformity
-  -- The quotient decomposition q(X) = Σᵢ X^{(i-1)·|H|} · q_i(X^d) ensures
-  -- that evaluations of q_i at appropriate points are determined by constraints
+  -- QUOTIENT COMPONENT: Not modeled (measure missing)
+  -- The quotient polynomial q(X) is determined by AIR constraint system applied to witnesses.
+  -- Evaluations q_i(z) at z ∈ Q_D should be witness-independent, but:
+  -- - `quotientEvaluationMeasure` does not exist in the measure layer
+  -- - No theorem shows quotient evaluations are uniform/independent
+  -- PLACEHOLDER: Currently uses dummy witness (not genuine quotient polynomial)
   h_quotient_eval_uniform :
     ∀ (w : Fin M → Polynomial (ZMod p)),
     ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
@@ -147,8 +182,11 @@ structure QuotientComponentsIndependent
     [MeasurableSpace (EvaluationSpace qs.Q_F)]
     [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
     ∀ (_j : Fin d_air), EvaluationsUniform H (default : Polynomial (ZMod p)) qs.Q_F hdeg
-  -- The joint distribution is independent of the original witnesses
-  -- By Lemma 1, all witnesses produce the same evaluation distribution
+  -- JOINT COMPONENT: Not modeled (joint measure missing)
+  -- The joint witness+quotient distribution requires:
+  -- - `jointWitnessQuotientMeasure` combining both components honestly
+  -- - Proof that joint measure is witness-independent
+  -- PLACEHOLDER: Currently only witness independence is proved
   h_joint_independent :
     ∀ (w : Fin M → Polynomial (ZMod p)),
     ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]

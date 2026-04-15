@@ -117,31 +117,29 @@ def embedFinsetToExtension {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
 
 /-! ## Canonical Protocol Transcript Measures
 
-**TYPE vs MODEL GAP:**
-The `CanonicalProtocolTranscript` type (lines 95-110) includes:
-- `witness_evals : Fin M → Q_F → F` (witness evaluations on Q_F)
-- `quotient_evals : Fin (d_air - 1) → Q_D → F` (quotient evaluations on Q_D)
-- FRI transcript components
+**THREE-LAYER MODEL BOUNDARY:**
 
-But the measure layer only models:
-- `JointEvaluationSpace p e Q_F M` (witness evaluations only)
+Layer 1 - WITNESS EVALUATIONS (Modeled and Proved)
+- Component: Witness evaluations ŵ_i(z) for z ∈ Q_F
+- Measure: `canonicalHonestWitnessMeasure` / `canonicalSimulatorWitnessMeasure`
+- Status: PROVED via Lemma 1 witness independence
+- Proof: `jointRandomizedWitnessEvaluationMeasure_witness_independent`
 
-**PRECISE BLOCKER for quotient evaluations:**
-The `quotient_evals` field in `CanonicalEvaluationResponses` has no corresponding measure.
-To model it honestly, the following would need to exist:
-1. `quotientEvaluationMeasure` in the measure layer (ZkStarks/Prob/)
-   - Type: `Measure (Fin (d-1) → Q_D → F)`
-   - Represents: distribution of q_i(z) evaluations at z ∈ Q_D
-2. `canonicalQuotientIndependent` theorem in the lemma layer (ZkStarks/Lemmas/)
-   - States: canonical quotient evaluations are uniform and witness-independent
-   - Depends on: canonical decomposition linking witness → quotient components
-3. `jointWitnessQuotientMeasure` on `CanonicalEvaluationResponses`
-   - Product measure combining witness and quotient evaluation components
+Layer 2 - CANONICAL QUOTIENT EVALUATIONS (Future-Target Interface Defined)
+- Component: Canonical quotient evaluations q_i(z^{|H|}) for z ∈ Q_D
+- Decomposition: q(X) = Σᵢ X^{(i-1)·|H|} · q_i(X^{|H|})
+- Interface: See `CanonicalJointDistributionIndependent` in `ZkStarks/Lemmas/Canonical.lean`
+- Missing: `canonicalQuotientMeasure` (type and measure layer implementation)
+- Missing: `canonicalQuotientIndependent` theorem (proof of witness-independence)
+- Status: INTERFACE DEFINED, IMPLEMENTATION MISSING
 
-**CURRENT STATUS:**
-- Witness evaluations (ŵ_i on Q_F): PROVED (via Lemma 1)
-- Quotient evaluations (q_i on Q_D): NOT MODELED (type field exists, no measure)
-- FRI transcript: NOT MODELED (type field exists, no measure)
+Layer 3 - FRI / BATCHING TRANSCRIPT (Out of Scope)
+- Component: Batched polynomial h(X), FRI commitments, query responses
+- Status: NOT MODELED (requires Layers 1+2 first)
+
+**REMAINING BLOCKER (exact file/line reference):**
+`ZkStarks/Lemmas/Canonical.lean` lines 77-144: The future-target interface specifies what
+would need to exist, but the measure layer has no `canonicalQuotientMeasure`.
 -/
 
 /-- The honest witness evaluation measure for the canonical protocol.

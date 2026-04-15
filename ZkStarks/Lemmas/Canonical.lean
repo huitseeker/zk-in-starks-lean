@@ -74,12 +74,43 @@ structure CanonicalDecomposition where
 -- Fix the query sets Q_F and Q_D as in Lemma 3.
 -- Then the joint distribution is independent of witnesses.
 
--- Structure representing the conclusion of Lemma 4.
--- The joint distribution of:
---   (ŵ_1(z), ..., ŵ_M(z), q_1(z), ..., q_{d-1}(z))|_{z ∈ Q_F ∪ Q_D}
--- is independent of the (non-randomized) witness polynomials (w_1(X), ..., w_M(X)).
+-- FUTURE-TARGET INTERFACE: Canonical Quotient Evaluation Measure
 --
--- Uses Lemma 1 (extension field evaluation) to establish uniformity and independence.
+-- Canonical decomposition uses: q(X) = Σᵢ X^{(i-1)·|H|} · q_i(X^{|H|})
+-- Unlike AIR FFT decomposition, this works directly over F (no splitting field needed).
+--
+-- What would need to exist to honestly model canonical quotient evaluations:
+--
+-- 1. TYPE: Canonical quotient evaluation space
+--    `CanonicalQuotientSpace (d : ℕ) (Q_D : Finset (GaloisField p e)) : Type`
+--    Represents: evaluations (q_i(z^{|H|})) for i ∈ [d-1], z ∈ Q_D
+--    Definition: `Fin (d-1) → Q_D → GaloisField p e`
+--
+-- 2. TYPE: Joint canonical witness+quotient space
+--    `JointCanonicalSpace (M d : ℕ) (Q_F Q_D : Finset (GaloisField p e)) : Type`
+--    Represents: combined evaluations (ŵ_i(z)) for z ∈ Q_F and (q_j(z^{|H|})) for z ∈ Q_D
+--    Definition: product of witness and quotient evaluation spaces
+--
+-- 3. MEASURE: Canonical quotient evaluation measure (MISSING)
+--    `canonicalQuotientMeasure {d : ℕ} (Q_D : Finset (GaloisField p e)) : Measure (CanonicalQuotientSpace d Q_D)`
+--    Represents: distribution of canonical quotient evaluations at points in Q_D
+--    Construction: pushforward of canonical decomposition through evaluation map
+--    NOTE: q_i are determined by witness + constraint system, then composed with X^{|H|}
+--
+-- 4. MEASURE: Joint canonical measure (MISSING)
+--    `jointCanonicalMeasure (w : Fin M → Polynomial (ZMod p)) : Measure (JointCanonicalSpace M d Q_F Q_D)`
+--    Represents: combined distribution of witness and canonical quotient evaluations
+--    Construction: should be derived from underlying randomizers, NOT arbitrary product
+--
+-- 5. THEOREM: Canonical quotient evaluations are witness-independent (MISSING)
+--    `canonicalQuotientIndependent (w w' : Fin M → Polynomial (ZMod p)) :
+--      canonicalQuotientMeasure Q_D = canonicalQuotientMeasure Q_D`
+--
+-- CURRENT STATUS (honest assessment):
+-- The structure below captures witness evaluation properties ONLY. The canonical
+-- quotient and joint fields are not modeled - no measure exists for quotient
+-- evaluations, and the independence claim only applies to witness evaluations.
+
 structure CanonicalJointDistributionIndependent
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -89,8 +120,8 @@ structure CanonicalJointDistributionIndependent
     (n_F n_D : ℕ)
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg) where
-  -- Witness evaluations are uniform (from Lemma 1)
-  -- Each witness evaluation ŵ_i is uniform over the extension field
+  -- WITNESS COMPONENT: Modeled and proved (via Lemma 1)
+  -- Witness evaluations are uniform over the extension field
   h_witness_uniform :
     ∀ (w : Fin M → Polynomial (ZMod p)),
     ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
@@ -98,8 +129,12 @@ structure CanonicalJointDistributionIndependent
     [MeasurableSpace (EvaluationSpace qs.Q_F)]
     [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
     ∀ (i : Fin M), EvaluationsUniform H (w i) qs.Q_F hdeg
-  -- Witness evaluations are independent of which witness was used (from Lemma 1)
-  -- All witnesses produce the same evaluation distribution
+  -- CANONICAL QUOTIENT COMPONENT: Not modeled (measure missing)
+  -- The canonical quotient q(X) = Σᵢ X^{(i-1)·|H|} · q_i(X^{|H|}) is determined by
+  -- constraint system applied to witnesses. Evaluations at Q_D should be
+  -- witness-independent, but:
+  -- - `canonicalQuotientMeasure` does not exist in the measure layer
+  -- - No theorem shows canonical quotient evaluations are uniform/independent
   h_witness_independent :
     ∀ (w : Fin M → Polynomial (ZMod p)),
     ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
