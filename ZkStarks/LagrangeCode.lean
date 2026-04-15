@@ -293,6 +293,21 @@ theorem lagrange_interp (α : EvalPoints m F) (y : Vec F m)
   simp_rw [h_basis_eval]
   simp [Finset.sum_ite_eq']
 
+/-- Evaluation on `m` distinct points is surjective once the coefficient dimension is at
+least `m`. Constructively, interpolate in dimension `m` and then zero-extend the
+coefficients to dimension `n`. -/
+theorem evalCode_surjective_of_le (α : EvalPoints m F)
+    (hDistinct : ∀ i j, i ≠ j → α i ≠ α j) (hle : m ≤ n) :
+    Function.Surjective (fun x : Vec F n => (evalCode (n := n) α) ⇀ₑ x) := by
+  intro y
+  use zeroExtendVec (F := F) hle (lagrangeInterp (n := m) α y)
+  calc
+    (evalCode (n := n) α) ⇀ₑ zeroExtendVec (F := F) hle (lagrangeInterp (n := m) α y)
+      = (evalCode (n := m) α) ⇀ₑ (lagrangeInterp (n := m) α y) := by
+          exact evalCode_zeroExtend_eq α hle (lagrangeInterp (n := m) α y)
+    _ = y := by
+          exact lagrange_interp (n := m) α y hDistinct le_rfl
+
 lemma evalPolyOfVec_sub (x y : Vec F n) (β : F) :
     evalPolyOfVec (x - y) β = evalPolyOfVec x β - evalPolyOfVec y β := by
   unfold evalPolyOfVec

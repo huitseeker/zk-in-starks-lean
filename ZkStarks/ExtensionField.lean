@@ -261,10 +261,7 @@ lemma orbitReps_subset_galoisOrbit (Q : Finset (GaloisField p e)) :
     This is the key cardinality bound for surjectivity. -/
 lemma orbitReps_card_bound (Q : Finset (GaloisField p e)) :
     (orbitReps Q).card ≤ (galoisOrbit Q).card := by
-  -- Each representative is in the Galois closure (by orbitReps_subset_galoisOrbit)
-  -- So the number of representatives is at most the size of the closure
-  apply Finset.card_le_card
-  exact orbitReps_subset_galoisOrbit Q
+  exact Finset.card_le_card (orbitReps_subset_galoisOrbit Q)
 
 /-- For a given z in the Galois closure, find a representative and power index.
     Returns (rep, i) such that z = rep^(p^i) and rep is an orbit representative.
