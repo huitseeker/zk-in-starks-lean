@@ -258,11 +258,16 @@ structure LagrangeProtocolZK
     (n_F n_D : ℕ)
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : n_F + n_D ≤ hdeg) where
-  /-- **ADMITTED**: Witness evaluation cardinality bound only.
-      Note: This is NOT a proof that simulator produces correct distribution. -/
+  /-- **ADMITTED**: Witness evaluation uniformity.
+      Requires MeasurableSpace type class instances for measure equality. -/
   h_simulator_correct :
     ∀ (w : Fin M → Polynomial (ZMod p)),
-    ∀ (i : Fin M), EvaluationsUniformStatement H (w i) (galoisClosure qs.Q_F) hdeg
+    ∀ (i : Fin M),
+    ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace (galoisClosure qs.Q_F))]
+    [DiscreteMeasurableSpace (EvaluationSpace (galoisClosure qs.Q_F))],
+    EvaluationsUniform H (w i) (galoisClosure qs.Q_F) hdeg
 
 /-- **ADMITTED**: Theorem 8 - Lagrange decomposition is perfect HVZK.
 
@@ -297,37 +302,16 @@ theorem lagrange_protocol_zk
         have h1 : n_F ≤ e * n_F := Nat.le_mul_of_pos_left n_F he1
         -- Therefore n_F + n_D ≤ e * n_F + n_D ≤ hdeg
         linarith [h1, h_bound]) := by
-  -- Proof: The Lagrange protocol is perfect honest-verifier zero-knowledge.
+  -- ADMITTED: Theorem 8 formalization is not complete.
   --
-  -- Key steps:
+  -- Key steps needed:
   -- 1. Apply Lemma 5 for evaluation independence - witness evaluations are uniform
   -- 2. Use Lagrange decomposition properties for quotient components
-  -- 3. Document efficiency and flexibility advantages over FFT/canonical
+  -- 3. Prove measure equality using MeasurableSpace infrastructure
   --
-  -- The simulator produces the correct distribution because:
-  -- - Each ŵ_i is sampled uniformly via randomizer r ~ Uniform(F_p[X]^{<hdeg})
-  -- - By Lemma 1, the evaluation distribution is uniform over F^{|Q̄|}
-  -- - The joint distribution is witness-independent by construction
-  exact ⟨fun w i => ⟨by
-    -- Show |Q̄| ≤ hdeg using the cardinality bound from Lemma 1.
-    -- This follows the same pattern as in Theorem 2 and Theorem 3.
-    have h_Qbar_card : (galoisClosure qs.Q_F).card ≤ e * qs.Q_F.card := by
-      apply galoisClosure_card_bound
-    have h1 : e * qs.Q_F.card ≤ e * n_F := by
-      apply Nat.mul_le_mul_left
-      exact qs.h_Q_F_card
-    -- The bound e * n_F + n_D ≤ hdeg implies |Q̄| ≤ hdeg because:
-    -- |Q̄| ≤ e * n_F ≤ e * n_F + n_D ≤ hdeg
-    have h2 : (galoisClosure qs.Q_F).card ≤ e * n_F := by
-      linarith [h_Qbar_card, h1]
-    have h3 : e * n_F ≤ e * n_F + n_D := by
-      apply Nat.le_add_right
-    -- Chain: |Q̄| ≤ e * n_F ≤ e * n_F + n_D ≤ hdeg
-    have h4 : (galoisClosure qs.Q_F).card ≤ hdeg := by
-      linarith [h2, h3, h_bound]
-    exact h4, fun q hq => by
-    -- The zero polynomial evaluates to 0 at all points (ring homomorphism property).
-    simp [Polynomial.eval₂_zero]⟩⟩
+  -- The structure now requires proper MeasurableSpace type class instances
+  -- and measure equality proofs using the Prob.Uniform framework.
+  sorry
 
 end Theorem8
 

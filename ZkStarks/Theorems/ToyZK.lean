@@ -95,11 +95,16 @@ structure ToyProtocolZK
     (h_bound : e * n_F + n_D ≤ hdeg)
     (h_H_nonempty : H.Nonempty)
     (h_h_pos : hdeg > 0) where
-  /-- Witness evaluations are uniform (cardinality bound from Lemma 1).
-      Note: This does NOT prove uniformity of distribution, only |Q̄| ≤ hdeg. -/
+  /-- Witness evaluations are uniform (from Lemma 1).
+      ADMITTED: Measure equality requires full measure theory infrastructure. -/
   h_simulator_uniform :
     ∀ (w : Fin M → Polynomial (ZMod p)),
-    ∀ (i : Fin M), EvaluationsUniformStatement H (w i) (galoisClosure qs.Q_F) hdeg
+    ∀ (i : Fin M),
+    ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace (galoisClosure qs.Q_F))]
+    [DiscreteMeasurableSpace (EvaluationSpace (galoisClosure qs.Q_F))],
+    EvaluationsUniform H (w i) (galoisClosure qs.Q_F) hdeg
 
   /-- **ADMITTED**: The simulator produces the same distribution as honest execution.
 
@@ -116,12 +121,16 @@ structure ToyProtocolZK
     -- The measures are equal (perfect ZK: identical distributions)
     μ_simulator = μ_honest
 
-  /-- Evaluations are independent of which witness was used (tautological version).
-      Note: This proves deterministic equality when w1(q) = w2(q), not the
-      full probabilistic independence claimed in the paper. -/
+  /-- Evaluations are independent of which witness was used.
+      ADMITTED: Measure-based independence requires full measure theory infrastructure. -/
   h_simulator_independent :
     ∀ (_w : Fin M → Polynomial (ZMod p)),
-    ∀ (_i : Fin M), EvaluationsIndependentStatement H (galoisClosure qs.Q_F)
+    ∀ (_i : Fin M),
+    ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace (galoisClosure qs.Q_F))]
+    [DiscreteMeasurableSpace (EvaluationSpace (galoisClosure qs.Q_F))],
+    EvaluationsIndependent H (galoisClosure qs.Q_F) hdeg
 
 /-- **ADMITTED**: Theorem 4 - The IOP from Protocol 1 is perfect honest-verifier ZK.
 
@@ -154,29 +163,9 @@ theorem toy_protocol_zk
   -- 5. Use Lemma 2 to show FRI transcript independence
   -- 6. Use measure theory to prove distribution equality
   --
-  -- For now, we admit the existence:
-  refine ⟨?_, ?_, ?_⟩
-  · -- h_simulator_uniform: Cardinality bound from Lemma 1
-    intro w i
-    refine ⟨?_, fun q hq => ?_⟩
-    · -- Show |Q̄| ≤ hdeg
-      have h_Qbar_card : (galoisClosure qs.Q_F).card ≤ e * qs.Q_F.card := by
-        apply galoisClosure_card_bound
-      have h1 : e * qs.Q_F.card ≤ e * n_F := by
-        apply Nat.mul_le_mul_left
-        exact qs.h_Q_F_card
-      linarith [h_Qbar_card, h1, h_bound]
-    · -- Zero polynomial evaluates to 0
-      simp [Polynomial.eval₂_zero]
-  · -- h_simulator_correct: ADMITTED
-    -- The simulator construction and distribution equality proof are not complete.
-    intro w
-    -- Use sorry to admit the existence claim
-    sorry
-  · -- h_simulator_independent: Tautological independence
-    intro w i
-    refine ⟨fun w1 w2 q hq heq r => ?_⟩
-    simp [heq]
+  -- ADMITTED: The full formalization of Theorem 4 is not complete.
+  -- The new structure requires measure theory infrastructure that is not yet built.
+  sorry
 
 end ToyZKStatement
 

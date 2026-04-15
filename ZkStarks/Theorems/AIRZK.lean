@@ -110,11 +110,16 @@ structure AIRProtocolZK
     (n_F n_D : ℕ)
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg) where
-  /-- Witness evaluation cardinality bound (from Lemma 1).
-      Note: This is NOT uniformity of distribution. -/
+  /-- Witness evaluation uniformity (from Lemma 1).
+      Requires MeasurableSpace type class instances for measure equality. -/
   h_simulator_correct :
     ∀ (w : Fin M → Polynomial (ZMod p)),
-    ∀ (i : Fin M), EvaluationsUniformStatement H (w i) (galoisClosure qs.Q_F) hdeg
+    ∀ (i : Fin M),
+    ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace (galoisClosure qs.Q_F))]
+    [DiscreteMeasurableSpace (EvaluationSpace (galoisClosure qs.Q_F))],
+    EvaluationsUniform H (w i) (galoisClosure qs.Q_F) hdeg
 
   /-- **ADMITTED**: Efficiency claims as trivial bounds.
 
@@ -156,23 +161,8 @@ theorem air_protocol_zk
   -- 2. Joint distribution over (ŵ_i(z), q_j(z)) at Q_D
   -- 3. Proof that these distributions are independent of witness
   -- 4. Simulator construction using splitting field of v_D(X^d)
-  -- 5. Actual complexity proofs (not just bounds)
-  refine ⟨?_, ?_⟩
-  · -- h_simulator_correct: Cardinality bound only
-    intro w i
-    refine ⟨?_, fun q hq => ?_⟩
-    · -- Show |Q̄| ≤ hdeg
-      have h_Qbar_card : (galoisClosure qs.Q_F).card ≤ e * qs.Q_F.card := by
-        apply galoisClosure_card_bound
-      have h1 : e * qs.Q_F.card ≤ e * n_F := by
-        apply Nat.mul_le_mul_left
-        exact qs.h_Q_F_card
-      linarith [h_Qbar_card, h1, h_bound]
-    · -- Zero polynomial evaluates to 0
-      simp [Polynomial.eval₂_zero]
-  · -- h_simulator_efficient: ADMITTED (trivial bounds)
-    use 0, 0, 0, 0
-    simp
+  -- 5. Proper measure equality proofs using MeasurableSpace infrastructure
+  sorry
 
 /-- Remark on computational complexity:
     All steps run in probabilistic polynomial time with respect to the

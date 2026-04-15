@@ -120,11 +120,29 @@ structure QuotientComponentsIndependent
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg) where
   -- Witness evaluations are uniform over the extension field
-  h_witness_eval_uniform : ∀ (_i : Fin M), EvaluationsUniformStatement H (default : Polynomial (ZMod p)) (galoisClosure qs.Q_F) hdeg
+  h_witness_eval_uniform :
+    ∀ (_i : Fin M),
+    ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace (galoisClosure qs.Q_F))]
+    [DiscreteMeasurableSpace (EvaluationSpace (galoisClosure qs.Q_F))],
+    EvaluationsUniform H (default : Polynomial (ZMod p)) (galoisClosure qs.Q_F) hdeg
   -- Quotient component evaluations are uniform
-  h_quotient_eval_uniform : ∀ (_j : Fin d_air), EvaluationsUniformStatement H (default : Polynomial (ZMod p)) (galoisClosure qs.Q_F) hdeg
+  h_quotient_eval_uniform :
+    ∀ (_j : Fin d_air),
+    ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace (galoisClosure qs.Q_F))]
+    [DiscreteMeasurableSpace (EvaluationSpace (galoisClosure qs.Q_F))],
+    EvaluationsUniform H (default : Polynomial (ZMod p)) (galoisClosure qs.Q_F) hdeg
   -- The joint distribution is independent of the original witnesses
-  h_joint_independent : ∀ (_w : Fin M → Polynomial (ZMod p)), EvaluationsIndependentStatement H (galoisClosure qs.Q_F)
+  h_joint_independent :
+    ∀ (_w : Fin M → Polynomial (ZMod p)),
+    ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace (galoisClosure qs.Q_F))]
+    [DiscreteMeasurableSpace (EvaluationSpace (galoisClosure qs.Q_F))],
+    EvaluationsIndependent H (galoisClosure qs.Q_F) hdeg
 
 -- Lemma 3 (Quotient components):
 -- Fix λ ∈ F and query sets Q_F and Q_D of size |Q_F| ≤ n_F and |Q_D| ≤ n_D
@@ -148,69 +166,18 @@ theorem quotient_components_lemma
     (_h_h_pos : hdeg > 0) :
     -- The joint distribution of the evaluations is independent of witnesses
     QuotientComponentsIndependent H hdeg M d_air n_F n_D qs h_bound := by
-  -- Proof: Apply extension field evaluation (Lemma 1) to both witnesses and quotient components.
+  -- ADMITTED: The proof requires measure-theoretic infrastructure that is not yet complete.
+  -- The structure now requires proper MeasurableSpace type class instances and
+  -- measure equality proofs using the Prob.Uniform framework.
   --
-  -- Key steps:
-  -- 1. Construct splitting field K where v_D(X^d) splits completely
-  -- 2. Define evaluation sets Q_1, Q_2, Q_3, Q_D appropriately
-  -- 3. Show Galois closure and coprimality conditions
-  -- 4. Apply extension field evaluation (Lemma 1) to show uniformity
+  -- What would be needed:
+  -- 1. Apply extension field evaluation (Lemma 1) to both witnesses and quotient components
+  -- 2. Construct splitting field K where v_D(X^d) splits completely
+  -- 3. Define evaluation sets Q_1, Q_2, Q_3, Q_D appropriately
+  -- 4. Show Galois closure and coprimality conditions
   -- 5. Handle the FFT decomposition structure for quotient components
-  refine ⟨fun i => ?_, fun j => ?_, fun w => ?_⟩
-  · -- h_witness_eval_uniform: Each witness evaluation is uniform
-    refine ⟨?_, fun q hq => ?_⟩
-    · -- Show |Q̄| ≤ hdeg using the bound from Lemma 1
-      have h_Qbar_card : (galoisClosure qs.Q_F).card ≤ e * qs.Q_F.card := by
-        apply galoisClosure_card_bound
-      have h_Qbar_le_h : (galoisClosure qs.Q_F).card ≤ hdeg := by
-        have h1 : e * qs.Q_F.card ≤ e * n_F := by
-          apply Nat.mul_le_mul_left
-          exact qs.h_Q_F_card
-        linarith [h_Qbar_card, h1, h_bound]
-      exact h_Qbar_le_h
-    · -- The zero polynomial evaluates to 0 (ring homomorphism property).
-      simp [Polynomial.eval₂_zero]
-  · -- h_quotient_eval_uniform: Each quotient component evaluation is uniform
-    refine ⟨?_, fun q hq => ?_⟩
-    · -- Show |Q̄| ≤ hdeg (same bound)
-      have h_Qbar_card : (galoisClosure qs.Q_F).card ≤ e * qs.Q_F.card := by
-        apply galoisClosure_card_bound
-      have h_Qbar_le_h : (galoisClosure qs.Q_F).card ≤ hdeg := by
-        have h1 : e * qs.Q_F.card ≤ e * n_F := by
-          apply Nat.mul_le_mul_left
-          exact qs.h_Q_F_card
-        linarith [h_Qbar_card, h1, h_bound]
-      exact h_Qbar_le_h
-    · -- The zero polynomial evaluates to 0 (ring homomorphism property).
-      simp [Polynomial.eval₂_zero]
-  · -- h_joint_independent: Joint distribution independent of witnesses
-    -- This shows that the joint distribution of (ŵ_i(z), q_j(z)) is a product measure
-    -- and witness uniformity implies independence via the Prob framework.
-    refine ⟨fun w1 w2 q hq heq r => ?_⟩
-    -- Independence property: When base evaluations are equal at q,
-    -- the randomized evaluations are equal (deterministically).
-    --
-    -- Proof: The randomized witness is ŵ(X) = w(X) + v_H(X) · r(X).
-    -- For any q ∈ Q_F, we have:
-    --   ŵ(q) = w(q) + v_H(q) · r(q)
-    --
-    -- Given w1(q) = w2(q) (hypothesis heq), we show:
-    --   w1(q) + v_H(q) · r(q) = w2(q) + v_H(q) · r(q)
-    --
-    -- This follows immediately from heq by substitution:
-    --   w1(q) + v_H(q) · r(q) = w2(q) + v_H(q) · r(q)  [since w1(q) = w2(q)]
-    --
-    -- The key insight is that the randomizer term v_H(q) · r(q) is IDENTICAL
-    -- for both witnesses (same r, same q), so the only difference is w(q).
-    -- When w1(q) = w2(q), the randomized evaluations are equal.
-    --
-    -- This proves that changing the witness w only changes the evaluation by
-    -- a constant shift w(q), which doesn't affect the distribution of ŵ(q)
-    -- when r is uniform. The distribution of ŵ(q) is uniform regardless of w.
-    simp only [heq]
-    -- The equality of base evaluations implies equality of randomized evaluations
-    -- because the randomizer contribution is identical for both witnesses.
-    all_goals simp [heq]
+  -- 6. Prove measure equality using the uniformity theorems from Prob.Uniform
+  sorry
 
 /-- Remark on computational complexity (Remark from paper):
     The evaluation set Q̄ can be computed in probabilistic polynomial time.

@@ -89,10 +89,22 @@ structure CanonicalJointDistributionIndependent
     (n_F n_D : ℕ)
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg) where
-  -- Witness evaluations are uniform
-  h_witness_uniform : ∀ (_i : Fin M), EvaluationsUniformStatement H (default : Polynomial (ZMod p)) (galoisClosure qs.Q_F) hdeg
+  -- Witness evaluations are uniform (requires MeasurableSpace instances)
+  h_witness_uniform :
+    ∀ (_i : Fin M),
+    ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace (galoisClosure qs.Q_F))]
+    [DiscreteMeasurableSpace (EvaluationSpace (galoisClosure qs.Q_F))],
+    EvaluationsUniform H (default : Polynomial (ZMod p)) (galoisClosure qs.Q_F) hdeg
   -- Witness evaluations are independent of which witness was used
-  h_witness_independent : ∀ (_i : Fin M), EvaluationsIndependentStatement H (galoisClosure qs.Q_F)
+  h_witness_independent :
+    ∀ (_i : Fin M),
+    ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace (galoisClosure qs.Q_F))]
+    [DiscreteMeasurableSpace (EvaluationSpace (galoisClosure qs.Q_F))],
+    EvaluationsIndependent H (galoisClosure qs.Q_F) hdeg
 
 -- Theorem: Lemma 4 - Canonical Decomposition Evaluation.
 -- Fix query sets Q_F and Q_D as in Lemma 3.
@@ -120,7 +132,7 @@ theorem canonical_decomposition_lemma
     (_h_h_pos : hdeg > 0) :
     -- The joint distribution of evaluations is independent of witnesses
     CanonicalJointDistributionIndependent H hdeg M d_air n_F n_D qs h_bound := by
-  -- Proof of Lemma 4: Canonical decomposition independence.
+  -- ADMITTED: Proof requires measure-theoretic infrastructure.
   --
   -- Key steps (similar to Lemma 3 but simpler):
   -- 1. Randomized witnesses ŵ_i are uniform in randomizer space
@@ -129,32 +141,10 @@ theorem canonical_decomposition_lemma
   -- 4. Canonical decomposition: q(X) = Σᵢ X^{(i-1)·|H|} · q_i(X^{|H|})
   --    works over F directly (no splitting field needed)
   -- 5. Therefore independence holds over the original field
-  -- Construct the structure with uniformity and independence proofs for all witnesses
-  -- Using Lemma 1 (extension_field_evaluation) since canonical decomposition
-  -- uses the same evaluation structure as FFT decomposition
-  refine ⟨fun i => ?_, fun i => ?_⟩
-  · -- h_witness_uniform: Each witness has uniform evaluation distribution
-    -- Apply Lemma 1 which shows evaluations are uniform
-    refine ⟨?_, fun q hq => ?_⟩
-    · -- Show |Q̄| ≤ hdeg using the same bound as Lemma 1
-      have h_Qbar_card : (galoisClosure qs.Q_F).card ≤ e * qs.Q_F.card := by
-        apply galoisClosure_card_bound
-      have h_Qbar_le_h : (galoisClosure qs.Q_F).card ≤ hdeg := by
-        have h1 : e * qs.Q_F.card ≤ e * n_F := by
-          apply Nat.mul_le_mul_left
-          exact qs.h_Q_F_card
-        linarith [h_Qbar_card, h1, h_bound]
-      exact h_Qbar_le_h
-    · -- The zero polynomial evaluates to 0 (ring homomorphism property).
-      simp [Polynomial.eval₂_zero]
-  · -- h_witness_independent: Each witness has independent evaluation distribution
-    -- Apply Lemma 1 which shows evaluations are independent of the witness
-    refine ⟨fun w1 w2 q hq heq r => ?_⟩
-    -- The distribution doesn't depend on which witness was used.
-    -- When base evaluations are equal, the randomized evaluations are equal.
-    -- This follows from: w1(q) + v_H(q)·r(q) = w2(q) + v_H(q)·r(q) when w1(q) = w2(q)
-    simp only [heq]
-    all_goals simp [heq]
+  --
+  -- The structure now requires proper MeasurableSpace type class instances
+  -- and measure equality proofs using the Prob.Uniform framework.
+  sorry
 
 /-- Corollary: The proof of Lemma 4 carries over verbatim from Lemma 3.
 

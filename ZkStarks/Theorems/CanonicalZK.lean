@@ -152,10 +152,15 @@ structure CanonicalProtocolZK
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg) where
   /-- **ADMITTED**: Simulator samples verifier challenges uniformly.
-      Uses `default` polynomials as placeholder for actual witness sampling. -/
+      Requires MeasurableSpace type class instances for measure equality. -/
   h_simulator_challenges_uniform :
     ∀ (_w : Fin M → Polynomial (ZMod p)),
-    ∀ (_i : Fin M), EvaluationsUniformStatement H (default : Polynomial (ZMod p)) (galoisClosure qs.Q_F) hdeg
+    ∀ (_i : Fin M),
+    ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace (galoisClosure qs.Q_F))]
+    [DiscreteMeasurableSpace (EvaluationSpace (galoisClosure qs.Q_F))],
+    EvaluationsUniform H (default : Polynomial (ZMod p)) (galoisClosure qs.Q_F) hdeg
 
   /-- **ADMITTED**: Simulator samples witnesses uniformly over F.
       Returns constant 1/(p^e), not proved from actual distribution. -/
@@ -211,30 +216,8 @@ theorem canonical_protocol_zk
   -- 1. h_simulator_distribution_correct is not proved
   -- 2. h_simulator_fri_independent is not proved
   -- 3. Joint distribution from Lemma 4 is not represented
-  refine ⟨fun w i => ?_, fun w i z => ?_, fun w E => ?_, fun w E => ?_⟩
-  · -- h_simulator_challenges_uniform: Uses default polynomial
-    refine ⟨?_, fun q hq => ?_⟩
-    · -- Show |Q̄| ≤ hdeg
-      have h_Qbar_card : (galoisClosure qs.Q_F).card ≤ e * qs.Q_F.card := by
-        apply galoisClosure_card_bound
-      have h_Qbar_le_h : (galoisClosure qs.Q_F).card ≤ hdeg := by
-        have h1 : e * qs.Q_F.card ≤ e * n_F := by
-          apply Nat.mul_le_mul_left
-          exact qs.h_Q_F_card
-        linarith [h_Qbar_card, h1, h_bound]
-      exact h_Qbar_le_h
-    · -- Zero polynomial evaluates to 0
-      simp [Polynomial.eval₂_zero]
-  · -- h_simulator_witness_uniform: Constant probability
-    intros; rfl
-  · -- h_simulator_distribution_correct: ADMITTED
-    intros
-    -- ADMITTED: Would need to prove measures exist and agree
-    sorry
-  · -- h_simulator_fri_independent: ADMITTED
-    intros
-    -- ADMITTED: Would need to construct μ_fri and prove independence
-    sorry
+  -- 4. Proper measure equality proofs using MeasurableSpace infrastructure
+  sorry
 
 /-- **STRUCTURE ONLY**: Simplification claims for canonical decomposition.
 
