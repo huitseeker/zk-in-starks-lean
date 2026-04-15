@@ -330,6 +330,13 @@ lemma mem_frobeniusOrbit_trans {x y z : GaloisField p e}
   rw [frobenius_pow_mod (x := x) (n := (i : ℕ) + (j : ℕ))]
   rw [pow_add, ← pow_mul]
 
+lemma frobeniusOrbit_subset_galoisOrbit {Q : Finset (GaloisField p e)}
+    {y : GaloisField p e} (hy : y ∈ galoisOrbit Q) :
+    ↑(frobeniusOrbit y) ⊆ ↑(galoisOrbit Q) := by
+  intro z hz
+  rcases mem_frobeniusOrbit_of_mem_galoisOrbit hy with ⟨x, hxQ, hyx⟩
+  exact mem_galoisOrbit_of_mem_frobeniusOrbit hxQ (mem_frobeniusOrbit_trans hyx hz)
+
 lemma frobeniusOrbit_eq_of_mem {x y : GaloisField p e}
     (hy : y ∈ frobeniusOrbit x) :
     frobeniusOrbit y = frobeniusOrbit x := by
