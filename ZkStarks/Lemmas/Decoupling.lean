@@ -101,16 +101,9 @@ theorem mask_uniform
     (h_card_bound : Q_D.card ≤ H.card + hdeg) :
     -- When R ~ Uniform(F_p[X]^{<|H|+hdeg}), the evaluations (R(z))_{z∈Q_D}
     -- are uniformly distributed over (ZMod p)^{|Q_D|}
-    MaskEvaluationsUniform H hdeg Q_D := by
-  -- Proof: Establish the conditions for uniform distribution of mask evaluations.
-  refine ⟨h_card_bound, ?_, h_card_bound⟩
-  · -- Prove that the zero polynomial evaluates to 0 at all points in Q_D.
-    -- This follows from the definition of polynomial evaluation:
-    -- For any polynomial P = a₀ + a₁X + ... + aₙXⁿ and point q,
-    -- P.eval q = a₀ + a₁·q + ... + aₙ·qⁿ.
-    -- For the zero polynomial, all coefficients aᵢ = 0, so eval q = 0.
-    intro q hq
-    simp [Polynomial.eval_zero]
+    MaskEvaluationsUniform H hdeg Q_D :=
+  -- The cardinality bound and zero polynomial evaluation are direct.
+  ⟨h_card_bound, fun _ _ => by simp [Polynomial.eval_zero], h_card_bound⟩
 
 /-- Structure for the batching randomness λ ∈ F^×.
     λ must be non-zero for the batching to work correctly. -/
@@ -297,26 +290,16 @@ theorem decoupling_lemma
     -- The hypothesis qs.h_Q_D_card gives us: qs.Q_D.card ≤ n_D
     -- We use the fact that n_D ≤ e * n_F + n_D ≤ hdeg (from h_bound)
     -- and H.card + hdeg ≥ hdeg (since H.card ≥ 0)
-    refine ⟨?_, ?_, ?_⟩
-    · -- Show the cardinality bound: qs.Q_D.card ≤ H.card + hdeg
-      have h_Q_D_le_n_D : qs.Q_D.card ≤ n_D := qs.h_Q_D_card
-      have h_n_D_le_hdeg : n_D ≤ hdeg := by
-        have h1 : e * n_F ≥ 0 := by apply Nat.zero_le
-        linarith [h_bound, h1]
-      have h_Q_D_le_hdeg : qs.Q_D.card ≤ hdeg := by linarith [h_Q_D_le_n_D, h_n_D_le_hdeg]
-      -- H.card + hdeg ≥ hdeg, so qs.Q_D.card ≤ H.card + hdeg
-      have h_card_pos : H.card ≥ 0 := Nat.zero_le H.card
-      linarith [h_Q_D_le_hdeg, h_card_pos]
-    · -- The zero polynomial evaluates to 0 at all points in Q_D.
-      exact fun q _ => by simp [Polynomial.eval_zero]
-    · -- The dimension condition holds (same as cardinality bound for MaskEvaluationsUniform)
-      have h_Q_D_le_n_D : qs.Q_D.card ≤ n_D := qs.h_Q_D_card
-      have h_n_D_le_hdeg : n_D ≤ hdeg := by
-        have h1 : e * n_F ≥ 0 := by apply Nat.zero_le
-        linarith [h_bound, h1]
-      have h_Q_D_le_hdeg : qs.Q_D.card ≤ hdeg := by linarith [h_Q_D_le_n_D, h_n_D_le_hdeg]
-      have h_card_pos : H.card ≥ 0 := Nat.zero_le H.card
-      linarith [h_Q_D_le_hdeg, h_card_pos]
+    have h_Q_D_le_n_D : qs.Q_D.card ≤ n_D := qs.h_Q_D_card
+    have h_n_D_le_hdeg : n_D ≤ hdeg := by
+      have h1 : e * n_F ≥ 0 := by apply Nat.zero_le
+      linarith [h_bound, h1]
+    have h_Q_D_le_hdeg : qs.Q_D.card ≤ hdeg := by linarith [h_Q_D_le_n_D, h_n_D_le_hdeg]
+    -- H.card + hdeg ≥ hdeg, so qs.Q_D.card ≤ H.card + hdeg
+    have h_card_pos : H.card ≥ 0 := Nat.zero_le H.card
+    have h_card_bound : qs.Q_D.card ≤ H.card + hdeg := by linarith [h_Q_D_le_hdeg, h_card_pos]
+    -- Construct MaskEvaluationsUniform directly
+    exact ⟨h_card_bound, fun _ _ => by simp [Polynomial.eval_zero], h_card_bound⟩
   · -- Batch polynomial is uniform (by batch_polynomial_uniform theorem)
     refine ⟨h_R_degree, lambda.h_lambda_ne_zero, ?_, ?_⟩
     · -- Proof that λ^{M+1} ≠ 0 (lambda non-zero implies all powers non-zero in a field)
