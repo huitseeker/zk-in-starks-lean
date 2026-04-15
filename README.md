@@ -11,8 +11,8 @@ STARKs are cryptographic proof systems that allow one to prove knowledge of a co
 
 **IMPORTANT:** This formalization is still incomplete, but the repo is much stronger than a “mostly admitted” skeleton.
 The current state is:
-- Lemma 1 is proved for the modeled witness-evaluation setting
-- Theorems 4, 6, and 7 are proved for the current modeled transcripts
+- Lemma 1 is proved for the modeled witness-evaluation setting, modulo the two remaining `Prob/Uniform.lean` bridge `sorry`s
+- Theorems 4, 6, and 7 are proved for the current modeled transcripts on top of that witness-evaluation layer
 - Theorems 6 and 7 still model only the witness-evaluation component, not the full quotient/FRI transcript from the paper
 - Theorem 8 remains partial
 - The remaining explicit `sorry`s are in `ZkStarks/Prob/Uniform.lean`
@@ -40,6 +40,10 @@ The core idea is that a witness polynomial $f(X)$ encoding a computation trace c
   - Theorem 7 (`CanonicalZK`)
 - **Finite product-measure helper lemmas** used to prove transcript-measure equalities
 
+These results still depend on the remaining direct-evaluation bridge `sorry`s in
+`ZkStarks/Prob/Uniform.lean`, so “proved” here means “proved on the current modeled
+layer above those unresolved bridge lemmas,” not “every lower-level dependency is closed.”
+
 ### What is Still Missing or Partial
 - **Full paper transcript modeling**
   - `Q_D` integration in the toy protocol
@@ -55,14 +59,14 @@ The core idea is that a witness polynomial $f(X)$ encoding a computation trace c
 
 | Paper Reference | File | Status | Notes |
 |-----------------|------|--------|-------|
-| Lemma 1 | `Lemmas/Evaluation.lean` | **Proved (modeled setting)** | Witness-evaluation uniformity, independence, joint measure, normalized probability results |
+| Lemma 1 | `Lemmas/Evaluation.lean` | **Proved (modeled setting, modulo Uniform bridge lemmas)** | Witness-evaluation uniformity, independence, joint measure, normalized probability results |
 | Lemma 2 | `Lemmas/Decoupling.lean` | **Partial** | Decoupling/mask layer exists, but not the full final transcript-level paper claim |
 | Lemma 3 | `Lemmas/AIR.lean` | **Partial** | Witness side repaired; full paper joint tuple still not represented |
 | Lemma 4 | `Lemmas/Canonical.lean` | **Partial** | Witness side repaired; full paper quotient/FRI statement still not represented |
 | Lemma 5 | `Lemmas/Lagrange.lean` | **Partial** | Witness-uniformity side present; selector-randomization/full claim still partial |
-| Theorem 4 | `Theorems/ToyZK.lean` | **Proved (modeled transcript)** | Honest/simulator measure equality on the current witness-evaluation transcript |
-| Theorem 6 | `Theorems/AIRZK.lean` | **Proved (modeled transcript)** | Same proof shape as ToyZK, but still witness-evaluations only |
-| Theorem 7 | `Theorems/CanonicalZK.lean` | **Proved (modeled transcript)** | Same proof shape as ToyZK/AIRZK, but still witness-evaluations only |
+| Theorem 4 | `Theorems/ToyZK.lean` | **Proved (modeled transcript, modulo Uniform bridge lemmas)** | Honest/simulator measure equality on the current witness-evaluation transcript |
+| Theorem 6 | `Theorems/AIRZK.lean` | **Proved (modeled transcript, modulo Uniform bridge lemmas)** | Same proof shape as ToyZK, but still witness-evaluations only |
+| Theorem 7 | `Theorems/CanonicalZK.lean` | **Proved (modeled transcript, modulo Uniform bridge lemmas)** | Same proof shape as ToyZK/AIRZK, but still witness-evaluations only |
 | Theorem 8 | `Lemmas/Lagrange.lean` | **Partial** | Witness uniformity is present; full HVZK theorem is not proved |
 
 **Legend:**

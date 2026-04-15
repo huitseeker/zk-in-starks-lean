@@ -74,15 +74,16 @@ namespace ZkStarks
 /-- Current formalization status (using paper numbering) -/
 def formalizationStatus : String :=
   "FORMALIZATION STATUS: INCOMPLETE\n\n" ++
-  "Paper Lemma 1 (Extension field evaluation): COMPLETE IN THE MODELED SETTING\n" ++
+  "Paper Lemma 1 (Extension field evaluation): COMPLETE IN THE MODELED SETTING, MODULO 2 UNIFORM BRIDGE SORRYS\n" ++
   "  - Cardinality bound: PROVED\n" ++
   "  - Affine change-of-variables: PROVED (bijection + measure preservation)\n" ++
   "  - Randomized witness uniformity: PROVED\n" ++
   "  - Witness independence: PROVED\n" ++
   "  - Joint witness-evaluation measure: PROVED\n" ++
   "  - Normalized probability version: PROVED\n" ++
-  "  - Evaluation map surjectivity: PROVED (reedSolomonMatrix_surjective via Lagrange)\n" ++
-  "  - Direct uniformity (via surjectivity): PROVED\n\n" ++
+  "  - Reed-Solomon matrix surjectivity: PROVED\n" ++
+  "  - Direct evaluation-map surjectivity: STILL ADMITTED IN Prob.Uniform\n" ++
+  "  - Direct uniformity (via surjectivity): STILL ADMITTED IN Prob.Uniform\n\n" ++
   "Paper Lemma 2 (Decoupling): PARTIAL\n" ++
   "  - Mask / batching layer: PARTIALLY PROVED\n" ++
   "  - Full paper transcript-level claim: NOT FULLY CAPTURED\n\n" ++
@@ -95,21 +96,21 @@ def formalizationStatus : String :=
   "Paper Lemma 5 (DEEP-ALI joint distribution): PARTIAL\n" ++
   "  - Witness-uniformity side: PROVED\n" ++
   "  - Selector randomization / full theorem path: PARTIAL\n\n" ++
-  "Paper Theorem 4 (Protocol 1 / Toy is ZK): PROVED ON CURRENT MODELED TRANSCRIPT\n" ++
+  "Paper Theorem 4 (Protocol 1 / Toy is ZK): PROVED ON CURRENT MODELED TRANSCRIPT, MODULO THE UNIFORM BRIDGE LAYER\n" ++
   "  - Honest/simulator measure equality: PROVED\n" ++
   "  - Paper-level extra transcript pieces (Q_D/FRI): NOT MODELED\n\n" ++
-  "Paper Theorem 6 (Protocol 3 / DEEP-ALI is ZK): PROVED ON CURRENT MODELED TRANSCRIPT\n" ++
+  "Paper Theorem 6 (Protocol 3 / DEEP-ALI is ZK): PROVED ON CURRENT MODELED TRANSCRIPT, MODULO THE UNIFORM BRIDGE LAYER\n" ++
   "  - Honest/simulator measure equality: PROVED\n" ++
   "  - Quotient/FRI transcript pieces: NOT MODELED\n\n" ++
-  "Paper Theorem 7 (Protocol 3 with canonical decomp is ZK): PROVED ON CURRENT MODELED TRANSCRIPT\n" ++
+  "Paper Theorem 7 (Protocol 3 with canonical decomp is ZK): PROVED ON CURRENT MODELED TRANSCRIPT, MODULO THE UNIFORM BRIDGE LAYER\n" ++
   "  - Honest/simulator measure equality: PROVED\n" ++
   "  - Quotient/FRI transcript pieces: NOT MODELED\n\n" ++
   "Paper Theorem 8 (Protocol 3 with Lagrange decomp is ZK): PARTIAL\n" ++
   "  - Witness uniformity: PROVED\n" ++
   "  - Full HVZK theorem: NOT PROVED\n\n" ++
   "SUMMARY:\n" ++
-  "- Proved: Lemma 1 witness-evaluation layer, normalized joint measure facts, Theorems 4/6/7 on the current modeled transcript\n" ++
-  "- Remaining explicit sorrys: 2 theorems in Prob.Uniform\n" ++
+  "- Proved above the remaining bridge layer: Lemma 1 witness-evaluation results, normalized joint measure facts, Theorems 4/6/7 on the current modeled transcript\n" ++
+  "- Remaining explicit sorrys: 2 bridge theorems in Prob.Uniform\n" ++
   "- Missing: full paper transcript modeling (quotient evaluations, g*z shifts, Q_D integration, FRI)"
 
 end ZkStarks
