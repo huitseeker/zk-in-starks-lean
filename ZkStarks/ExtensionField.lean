@@ -255,38 +255,15 @@ lemma orbitReps_subset_galoisOrbit (Q : Finset (GaloisField p e)) :
     orbitReps Q ⊆ galoisOrbit Q := by
   simp [orbitReps, Finset.filter_subset]
 
-/-- Every element of the Galois closure is in the Frobenius orbit of some representative.
-    ADMITTED: The proof requires showing that every orbit has a canonical representative
-    and that the Galois closure is the union of orbits of these representatives. -/
-lemma galoisOrbit_eq_biUnion_frobeniusOrbit (Q : Finset (GaloisField p e)) :
-    galoisOrbit Q = (orbitReps Q).biUnion (frobeniusOrbit ·) := by
-  -- ADMITTED: This requires:
-  -- 1. Every Frobenius orbit in the Galois closure has a unique minimal representative
-  -- 2. The Galois closure is the union of all Frobenius orbits of elements in Q
-  -- 3. Each element in the Galois closure belongs to exactly one such orbit
-  sorry
 
 /-- The size of orbit representatives is at most |Q̄| / e (when all orbits have size e).
     This is the key cardinality bound for surjectivity. -/
 lemma orbitReps_card_bound (Q : Finset (GaloisField p e)) :
     (orbitReps Q).card ≤ (galoisOrbit Q).card := by
-  -- Each representative corresponds to at least one element (itself)
-  -- So #reps ≤ #closure
-  sorry -- TODO: prove using finset cardinality
-
-/-- Given z ∈ galoisOrbit Q and a proof that z is in the Frobenius orbit of r,
-    find the index i such that z = r^(p^i).
-    Returns 0 if no such index exists (which shouldn't happen for valid inputs).
-
-    This is an ADMITTED implementation - constructing the index from the existence proof
-    requires choice or a computable search procedure. -/
-noncomputable def findOrbitIndex {Q : Finset (GaloisField p e)} (r : GaloisField p e) (z : galoisOrbit Q)
-    (h_in_orbit : z.val ∈ frobeniusOrbit r) : ℕ :=
-  -- Use Classical.choose to extract the witness from the existence proof
-  let i := Classical.choose (by
-    simp [frobeniusOrbit, Finset.mem_image] at h_in_orbit
-    exact h_in_orbit)
-  i % e
+  -- Each representative is in the Galois closure (by orbitReps_subset_galoisOrbit)
+  -- So the number of representatives is at most the size of the closure
+  apply Finset.card_le_card
+  exact orbitReps_subset_galoisOrbit Q
 
 /-- Extend values on orbit representatives to the full Galois closure
     using Frobenius compatibility.
