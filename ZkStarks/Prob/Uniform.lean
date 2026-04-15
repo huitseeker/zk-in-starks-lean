@@ -6,6 +6,7 @@ import Mathlib.LinearAlgebra.Lagrange
 import ZkStarks.Basics
 import ZkStarks.Polynomials
 import ZkStarks.ExtensionField
+import ZkStarks.LagrangeCode
 import ZkStarks.Prob.Implication
 
 /-! # Uniform Distributions and Evaluation Measures
@@ -842,8 +843,20 @@ lemma zero_positions_card_le_of_distance
     (hG : codeHasDistanceAtLeast G d)
     (y : Fin n → F) (hy : y ≠ 0) :
     (Finset.univ.filter (fun j : Fin m => Matrix.mulVec G y j = 0)).card ≤ m - d := by
-  simp [Nat.eq_sub_of_add_eq $ Finset.filter_card_add_filter_neg_card_eq_card (G.mulVec y · = 0),
-    Nat.sub_le_sub_left (hG y hy)]
+  -- Use the filter_card_add_filter_neg_card_eq_card lemma directly
+  have h_card : (Finset.univ.filter (fun j => Matrix.mulVec G y j = 0)).card +
+      (Finset.univ.filter (fun j => ¬(Matrix.mulVec G y j = 0))).card = m := by
+    simp [Finset.filter_card_add_filter_neg_card_eq_card, Finset.card_univ]
+  have h_pos : (Finset.univ.filter (fun j => Matrix.mulVec G y j ≠ 0)).card ≥ d := hG y hy
+  have h_neg_eq : (Finset.univ.filter (fun j => ¬(Matrix.mulVec G y j = 0))).card =
+      (Finset.univ.filter (fun j => Matrix.mulVec G y j ≠ 0)).card := by
+    have h_sets_eq : Finset.filter (fun j => ¬(Matrix.mulVec G y j = 0)) Finset.univ =
+        Finset.filter (fun j => Matrix.mulVec G y j ≠ 0) Finset.univ := by
+      ext j
+      simp
+    rw [h_sets_eq]
+  rw [h_neg_eq] at h_card
+  omega
 
 /-- Helper lemma: For distinct evaluation points, a nonzero polynomial of degree < n
     has at most n-1 roots. This is the fundamental reason why Reed-Solomon codes work.

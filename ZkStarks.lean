@@ -3,6 +3,9 @@ import ZkStarks.LagrangeCode
 import ZkStarks.Polynomials
 import ZkStarks.ExtensionField
 import ZkStarks.Prob
+import ZkStarks.Aristotle.UniformAffineMap
+import ZkStarks.Aristotle.UniformCoeffEquiv
+import ZkStarks.Aristotle.UniformRandomizedEvalEqUniform
 import ZkStarks.Lemmas.Evaluation
 import ZkStarks.Lemmas.Decoupling
 import ZkStarks.Lemmas.AIR
@@ -73,7 +76,11 @@ def formalizationStatus : String :=
   "FORMALIZATION STATUS: INCOMPLETE\n\n" ++
   "Paper Lemma 1 (Extension field evaluation): PARTIAL\n" ++
   "  - Cardinality bound: PROVED\n" ++
-  "  - Uniformity of distribution: ADMITTED (not proved)\n\n" ++
+  "  - Affine change-of-variables: PROVED (bijection + measure preservation)\n" ++
+  "  - Randomized witness uniformity: PROVED\n" ++
+  "  - Witness independence: PROVED\n" ++
+  "  - Evaluation map surjectivity: ADMITTED (reedSolomonMatrix_surjective)\n" ++
+  "  - Direct uniformity (via surjectivity): ADMITTED\n\n" ++
   "Paper Lemma 2 (Decoupling): PARTIAL\n" ++
   "  - Mask polynomial structure: DEFINED\n" ++
   "  - Independence claim: ADMITTED (not proved)\n\n" ++
@@ -98,8 +105,8 @@ def formalizationStatus : String :=
   "Paper Theorem 8 (Protocol 3 with Lagrange decomp is ZK): ADMITTED\n" ++
   "  - Simulator correctness: ADMITTED (cardinality bound only)\n\n" ++
   "SUMMARY:\n" ++
-  "- Proved: Cardinality bounds, structural definitions, tautological facts\n" ++
-  "- Admitted: All measure equality, uniformity, independence claims\n" ++
+  "- Proved: Affine bijection, measure preservation, witness independence via change-of-variables\n" ++
+  "- Admitted: Reed-Solomon surjectivity, direct measure equality, simulator correctness\n" ++
   "- Missing: Joint distribution representations, g*z shifts, Q_D integration"
 
 end ZkStarks

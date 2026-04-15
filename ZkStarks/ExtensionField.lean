@@ -174,6 +174,62 @@ lemma card_bound (Q : Finset (GaloisField p e)) :
 
 end galoisOrbit
 
+/-! ## Orbit Representatives and Frobenius Extension
+
+To handle the evaluation of base-field polynomials on the Galois closure,
+we work with orbit representatives instead of the full closure.
+
+Key insight: For r ∈ F_p[X], evaluation satisfies Frobenius compatibility:
+  r(z^p) = r(z)^p
+
+So values on a Galois orbit {z, z^p, z^{p^2}, ...} are determined by the
+value at a single representative. This reduces the effective dimension of
+the codomain from |Q̄| to (# of orbits).
+
+We define:
+- OrbitRepSpace Q: a choice of one representative per Frobenius orbit
+- frobeniusExtend: extends values on representatives to the full closure
+- evalOnReps: evaluates base-field polynomials on representatives only
+
+This separation makes the dimension counting and surjectivity story work
+correctly with hypothesis h ≥ e · (# orbits).
+-/
+
+/-- The Frobenius map on the extension field: φ(x) = x^p. -/
+def frobenius (x : GaloisField p e) : GaloisField p e :=
+  x ^ p
+
+/-- Extend values on orbit representatives to the full Galois closure
+    using Frobenius compatibility.
+
+    Given v : OrbitRepSpace Q → F, we define ṽ : galoisClosure Q → F by:
+      ṽ(z) = v(rep(z))^{p^i}  where z = rep(z)^{p^i}
+
+    This is well-defined because:
+    1. Every z ∈ galoisClosure Q is in the orbit of a unique representative
+    2. The Frobenius action is cyclic of order e
+    3. Base-field polynomials satisfy r(z^p) = r(z)^p
+
+    For now, we define this abstractly and prove properties later. -/
+def frobeniusExtend {Q : Finset (GaloisField p e)} {α : Type*}
+    (v : α → GaloisField p e) : galoisOrbit Q → GaloisField p e :=
+  -- TODO: implement proper orbit representative lookup and Frobenius application
+  -- For now, return a constant function as placeholder
+  fun _ => 0
+
+/-- Key property: For r ∈ F_p[X], evaluation extends via Frobenius.
+
+    If we evaluate r on orbit representatives and then extend via Frobenius,
+    we get the same result as evaluating r directly on the full closure.
+
+    This is because r(z^p) = r(z)^p for base-field polynomials. -/
+lemma frobeniusExtend_eval_eq {Q : Finset (GaloisField p e)} (r : Polynomial (ZMod p))
+    (z : galoisOrbit Q) :
+    frobeniusExtend (fun rep => r.eval₂ (algebraMap (ZMod p) (GaloisField p e)) rep) z =
+      r.eval₂ (algebraMap (ZMod p) (GaloisField p e)) z.val := by
+  -- Proof uses the Frobenius compatibility of base-field polynomial evaluation
+  sorry  -- TODO: prove using r(z^p) = r(z)^p
+
 /-- The evaluation map from base field polynomials to extension field values.
     E_Q̄ : F_p[X] → F^{|Q̄|} where Q̄ is the Galois closure of Q. -/
 def evalMapBaseToExtension (Q : Finset (GaloisField p e)) :

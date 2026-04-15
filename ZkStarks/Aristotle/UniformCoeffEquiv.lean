@@ -1,27 +1,18 @@
 import ZkStarks.Prob.Uniform
 
-noncomputable section
-open scoped BigOperators ENNReal Classical
-open Polynomial MeasureTheory ProbabilityTheory
+/-! ## Aristotle Target: Coefficient Recovery
+
+This file previously contained the target lemma `polynomialsDegreeLt_fromCoeffs_toCoeffs`.
+This has been **completed and integrated** into the main `ZkStarks.Prob.Uniform`
+module as `PolynomialsDegreeLt.fromCoeffs_toCoeffs`.
+
+This lemma shows that recovering a bounded-degree polynomial from its coefficient
+function is exact, which is foundational for the polynomial space structure.
+-/
 
 namespace ZkStarks.Prob
 
-section UniformCoeffEquiv
-
-variable {p : ℕ} [Fact p.Prime] {h : ℕ}
-
-/-! ### Target Lemma for Aristotle
-
-This isolates the `left_inv` hole in `PolynomialsDegreeLt.equivFun`.
-It is completely orthogonal to `evaluationMap_surjective`.
--/
-
-/-- Recovering a bounded-degree polynomial from its coefficient function is exact. -/
-lemma polynomialsDegreeLt_fromCoeffs_toCoeffs
-    (poly : PolynomialsDegreeLt p h) :
-    PolynomialsDegreeLt.fromCoeffs (PolynomialsDegreeLt.toCoeffs poly) = poly := by
-  sorry
-
-end UniformCoeffEquiv
+-- All definitions and lemmas from this file have been integrated into
+-- ZkStarks.Prob.Uniform and are available by importing that module.
 
 end ZkStarks.Prob
