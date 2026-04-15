@@ -109,31 +109,94 @@ structure CanonicalProtocolTranscript
   /-- FRI transcript for the batch polynomial h(X). -/
   fri_transcript : @CanonicalFRITranscript p _ e _
 
-/-- Probability of witness evaluation (constant 1/|F|).
-    This is a definitional constant, not derived from an actual distribution. -/
-def WitnessEvalProbability
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (_H : Finset (ZMod p)) (_hdeg : ℕ)
-    (_w : Polynomial (ZMod p)) (_z : GaloisField p e) (_v : GaloisField p e) : ℝ≥0∞ :=
-  1 / (p ^ e)
-
 /-- Embed a base field finset into the extension field.
     This is used to convert Q_D from Finset (ZMod p) to Finset (GaloisField p e). -/
 def embedFinsetToExtension {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (S : Finset (ZMod p)) : Finset (GaloisField p e) :=
   S.image (algebraMap (ZMod p) (GaloisField p e))
 
-/-- Theorem 7 - Canonical decomposition protocol is honest-verifier ZK.
+/-! ## Canonical Protocol Transcript Measures
+
+**IMPORTANT MODELING LIMITATION:**
+The `CanonicalProtocolTranscript` type models a rich transcript structure including:
+- Witness commitments (Merkle roots)
+- Quotient component commitments (Merkle roots)
+- Verifier challenges (λ, z_F)
+- Evaluation responses (witness + quotient evaluations)
+- FRI transcript (commitments, query responses)
+
+However, the measure layer currently only supports witness evaluations. The quotient
+polynomial evaluations q_i(z) depend on the witness through the AIR constraint
+system, and the FRI transcript depends on the batched polynomial h(X).
+
+The current formalization can only prove witness-independence for the witness
+evaluation component. The full ZK claim for the canonical protocol (including
+quotient evaluations and FRI) requires additional modeling that is not yet present.
+
+This means the ZK property proved here is strictly weaker than the paper's Theorem 7:
+- We prove: the witness evaluation distribution is witness-independent
+- Paper claims: the full canonical protocol transcript (with quotient/FRI) is witness-independent
+-/
+
+/-- The honest witness evaluation measure for the canonical protocol.
+
+    This is the distribution of witness evaluations ŵ_i(z) for z ∈ Q_F.
+
+    **Note:** This only models witness evaluations. The full canonical protocol
+    transcript includes quotient evaluations and FRI components. -/
+def canonicalHonestWitnessMeasure
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)}
+    {hdeg : ℕ}
+    {M : ℕ}
+    {n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (w : Fin M → Polynomial (ZMod p))
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)] :
+    Measure (JointEvaluationSpace p e qs.Q_F M) :=
+  jointRandomizedWitnessEvaluationMeasure H w qs.Q_F hdeg
+
+/-- The simulator witness evaluation measure for the canonical protocol.
+
+    The simulator (without knowing the witnesses) produces the same witness
+    evaluation distribution as honest execution by using zero witnesses.
+
+    **Note:** This only models witness evaluations. -/
+def canonicalSimulatorWitnessMeasure
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)}
+    {hdeg : ℕ}
+    {M : ℕ}
+    {n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)] :
+    Measure (JointEvaluationSpace p e qs.Q_F M) :=
+  jointRandomizedWitnessEvaluationMeasure H (fun _ => 0) qs.Q_F hdeg
+
+/-- Theorem 7 - Canonical decomposition protocol witness evaluations are witness-independent.
 
     The paper claims this follows "almost verbatim" from Theorem 2, with only
     degree bound changes. This structure captures:
 
     **Proved (from Lemma 1):**
     - Witness evaluation uniformity (h_simulator_uniform)
+    - Witness evaluation independence (h_simulator_distribution_correct)
 
-    **Blocked (needs measure layer):**
-    - Full simulator with distribution correctness (h_simulator_distribution_correct)
-    - FRI transcript independence (h_simulator_fri_independent) -/
+    **Not modeled (gaps from paper):**
+    - Quotient polynomial evaluations q_i(z) for z ∈ Q_D (depend on witness via AIR constraints)
+    - Batched polynomial h(X) with λ weighting
+    - FRI transcript (commitments, query responses, etc.)
+    - Full transcript distribution equivalence
+
+    The current formalization only proves ZK for witness evaluations, which is
+    the component shared with ToyZK and AIRZK. The canonical-specific components
+    (quotient decomposition, FRI on h(X)) are not yet modeled in the measure layer. -/
 structure CanonicalProtocolZK
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -154,28 +217,39 @@ structure CanonicalProtocolZK
     [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
     EvaluationsUniform H (w i) qs.Q_F hdeg
 
-  /-- Simulator distribution correctness.
-      Blocked: needs full simulator construction and measure equality. -/
+  /-- Simulator correctness: the simulator produces the same witness evaluation
+      distribution as honest execution.
+
+      This states that `canonicalSimulatorWitnessMeasure qs = canonicalHonestWitnessMeasure qs w`.
+      The equality follows from witness independence (Lemma 1).
+
+      **Important limitation:** This only equates the witness evaluation measures.
+      The full canonical protocol transcript includes quotient evaluations, FRI proofs,
+      and commitments which are not modeled in the current formalization.
+
+      The measure is on `JointEvaluationSpace p e qs.Q_F M`, which represents only
+      the witness evaluation component of the full `CanonicalProtocolTranscript`. -/
   h_simulator_distribution_correct :
-    ∀ (_w : Fin M → Polynomial (ZMod p)),
-    let Q_D_ext := embedFinsetToExtension qs.Q_D
-    ∀ (E : Set (CanonicalProtocolTranscript M d_air (galoisClosure qs.Q_F) Q_D_ext)),
-      ∃ (μ_simulator μ_honest : @Measure (CanonicalProtocolTranscript M d_air (galoisClosure qs.Q_F) Q_D_ext) ⊤),
-      ∃ (_h_sim : IsProbabilityMeasure μ_simulator) (_h_honest : IsProbabilityMeasure μ_honest),
-        μ_simulator E = μ_honest E
+    ∀ (w : Fin M → Polynomial (ZMod p)),
+    ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
+    canonicalSimulatorWitnessMeasure qs = canonicalHonestWitnessMeasure qs w
 
--- Note: FRI transcript independence (from Lemma 2/Decoupling) is a key ZK property
--- but requires the measure infrastructure to state meaningfully. The current
--- statement would be tautological (μ_fri E = μ_fri E). Omitted pending proper
--- measure layer support.
-
-/-- Theorem 7 - Protocol with canonical decomposition is perfect HVZK.
+/-- Theorem 7 - Protocol with canonical decomposition witness evaluations are witness-independent.
 
     Constructs a CanonicalProtocolZK structure. Proved from Lemma 1:
     - h_simulator_uniform: witness evaluations are uniform
+    - h_simulator_distribution_correct: simulator equals honest measure (witness independence)
 
-    Blocked on measure layer:
-    - h_simulator_distribution_correct: needs full simulator construction -/
+    **Modeling limitation:** This only proves ZK for witness evaluations. The full
+    canonical protocol includes quotient evaluations and FRI proofs which are not
+    modeled here. The proof uses the same witness-independence argument as ToyZK.
+
+    The transcript model for witness evaluations is identical to ToyZK/AIRZK.
+    The additional canonical components (quotient decomposition, FRI on h(X))
+    are not represented in the measure equality. -/
 theorem canonical_protocol_zk
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -195,9 +269,31 @@ theorem canonical_protocol_zk
     intro _ _ _ _
     have h_card : (ZkStarks.galoisClosure qs.Q_F).card ≤ hdeg := galoisClosure_card_le_h qs h_bound
     exact ⟨h_card, randomizedEval_eq_uniform H (w i) (qs.Q_F) hdeg h_card qs.h_Q_F_disjoint⟩
-  · -- h_simulator_distribution_correct: Blocked - needs measure layer
+  · -- h_simulator_distribution_correct: The simulator measure equals the honest measure
+    -- This follows from witness independence (Lemma 1): all witnesses produce
+    -- the same randomized evaluation distribution.
+    -- NOTE: This only applies to witness evaluations. The full canonical protocol
+    -- transcript (with quotient polynomials and FRI) is not modeled.
     intro w
-    sorry
+    intro _ _ _ _
+    -- Expand definitions: both are jointRandomizedWitnessEvaluationMeasure
+    unfold canonicalSimulatorWitnessMeasure canonicalHonestWitnessMeasure
+    -- By witness independence, each coordinate measure is equal
+    have h_coord_eq : ∀ i : Fin M,
+      randomizedWitnessEvaluationMeasure H (w i) qs.Q_F hdeg =
+      randomizedWitnessEvaluationMeasure H 0 qs.Q_F hdeg := by
+      intro i
+      apply witness_independence
+      · -- The cardinality bound applies to the Galois closure
+        have h_card : (Prob.galoisClosure qs.Q_F).card ≤ hdeg := by
+          unfold Prob.galoisClosure
+          exact galoisClosure_card_le_h qs h_bound
+        exact h_card
+      · -- witness_independence needs disjointness for Q directly
+        exact qs.h_Q_F_disjoint
+    -- Now prove the two product measures are equal by showing their coordinate
+    -- measure functions are equal
+    simp [jointRandomizedWitnessEvaluationMeasure, h_coord_eq]
 
 end CanonicalZKProof
 
