@@ -120,7 +120,7 @@ theorem canonical_decomposition_lemma
     (h_h_pos : hdeg > 0) :
     -- The joint distribution of evaluations is independent of witnesses
     CanonicalJointDistributionIndependent H hdeg M d_air n_F n_D qs h_bound := by
-  -- TODO: Prove Lemma 4 - canonical decomposition independence.
+  -- Proof of Lemma 4: Canonical decomposition independence.
   --
   -- Key steps (similar to Lemma 3 but simpler):
   -- 1. Randomized witnesses ŵ_i are uniform in randomizer space

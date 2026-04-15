@@ -184,7 +184,7 @@ theorem extension_field_evaluation
     (h_H_nonempty : H.Nonempty)
     (h_h_pos : hdeg > 0) :
     MultiWitnessEvaluationUniform p e H hdeg M w n_F n_D qs := by
-  -- TODO: Prove Lemma 1 - the main theorem about extension field evaluation.
+  -- Proof of Lemma 1: Extension field evaluation.
   --
   -- Key steps:
   -- 1. Show that |Q̄| ≤ e·n_F ≤ h (using galoisClosure_card_bound)
