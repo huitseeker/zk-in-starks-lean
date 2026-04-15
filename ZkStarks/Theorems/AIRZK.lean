@@ -93,23 +93,30 @@ Layer 1 - WITNESS EVALUATIONS (Modeled and Proved)
 - Status: PROVED via Lemma 1 witness independence
 - Proof: `jointRandomizedWitnessEvaluationMeasure_witness_independent`
 
-Layer 2 - QUOTIENT EVALUATIONS (Repaired Typed Interface)
+Layer 2 - QUOTIENT EVALUATIONS (Interface Connected to Theorem Surfaces)
 - Component: Quotient polynomial evaluations q_i(z) for z ∈ Q_D
 - Type: `QuotientEvaluationSpace p e d_air Q_D` (defined in lemma layer)
-- Interface: `AIRQuotientMeasureInterface` (REPAIRED - non-tautological version)
-  - Field `μ_quotient w`: witness-parameterized quotient measure (MISSING)
+- Interface: `AIRQuotientMeasureInterface` (REPAIRED - witness-parameterized)
+  - Field `μ_quotient w`: witness-parameterized quotient measure (MISSING IMPLEMENTATION)
   - Field `h_quotient_witness_independent`: proves `μ_quotient w = μ_quotient w'`
-  - CRITICAL FIX: Previously `μ_quotient` didn't depend on w, making independence tautological
-- Status: REPAIRED INTERFACE READY, IMPLEMENTATION MISSING in measure layer
+- **TYPED DEPENDENCY**: `air_witness_quotient_zk` theorem (ZkStarks/Lemmas/AIR.lean lines 307-336)
+  - Takes `AIRQuotientMeasureInterface` as explicit parameter
+  - Proves full Layer 1+2 ZK when interface is supplied
+  - Layer 1 (witness) proved from Lemma 1
+  - Layer 2 (quotient) depends on interface parameter
+- Status: INTERFACE CONNECTED TO THEOREM SURFACE, IMPLEMENTATION MISSING in measure layer
 
 Layer 3 - FRI / BATCHING TRANSCRIPT (Out of Scope)
 - Component: Batched polynomial h(X), FRI commitments, query responses
 - Status: NOT MODELED (requires Layers 1+2 first)
 
-**REMAINING BLOCKER (exact typed interface reference):**
-`ZkStarks/Lemmas/AIR.lean` lines 173-235: `AIRQuotientMeasureInterface` specifies the
-exact non-tautological types and fields needed. No implementation exists yet.
-To upgrade: implement witness-parameterized `μ_quotient` and prove `μ_quotient w = μ_quotient w'`.
+**REMAINING BLOCKER (typed dependency chain):**
+`ZkStarks/Lemmas/AIR.lean` lines 238-336 define the exact typed dependency:
+- `AIRWitnessQuotientZK` structure (lines 250-289): packages Layer 1+2 ZK with interface parameter
+- `air_witness_quotient_zk` theorem (lines 307-336): proves Layer 1+2 ZK given interface
+
+To upgrade: Implement `μ_quotient` and `μ_joint` in `Prob/` layer, then instantiate
+the `air_witness_quotient_zk` theorem with the implementation.
 -/
 
 /-- The honest transcript measure for DEEP-ALI witness evaluations.

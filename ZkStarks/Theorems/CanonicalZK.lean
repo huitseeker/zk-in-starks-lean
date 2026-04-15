@@ -125,24 +125,31 @@ Layer 1 - WITNESS EVALUATIONS (Modeled and Proved)
 - Status: PROVED via Lemma 1 witness independence
 - Proof: `jointRandomizedWitnessEvaluationMeasure_witness_independent`
 
-Layer 2 - CANONICAL QUOTIENT EVALUATIONS (Repaired Typed Interface)
+Layer 2 - CANONICAL QUOTIENT EVALUATIONS (Interface Connected to Theorem Surfaces)
 - Component: Canonical quotient evaluations q_i(z^{|H|}) for z ∈ Q_D
 - Decomposition: q(X) = Σᵢ X^{(i-1)·|H|} · q_i(X^{|H|})
 - Type: `CanonicalQuotientSpace p e d_air Q_D` (defined in lemma layer)
-- Interface: `CanonicalQuotientMeasureInterface` (REPAIRED - non-tautological version)
-  - Field `μ_quotient w`: witness-parameterized canonical quotient measure (MISSING)
+- Interface: `CanonicalQuotientMeasureInterface` (REPAIRED - witness-parameterized)
+  - Field `μ_quotient w`: witness-parameterized canonical quotient measure (MISSING IMPLEMENTATION)
   - Field `h_quotient_witness_independent`: proves `μ_quotient w = μ_quotient w'`
-  - CRITICAL FIX: Previously `μ_quotient` didn't depend on w, making independence tautological
-- Status: REPAIRED INTERFACE READY, IMPLEMENTATION MISSING in measure layer
+- **TYPED DEPENDENCY**: `canonical_witness_quotient_zk` theorem (ZkStarks/Lemmas/Canonical.lean lines 267-296)
+  - Takes `CanonicalQuotientMeasureInterface` as explicit parameter
+  - Proves full Layer 1+2 ZK when interface is supplied
+  - Layer 1 (witness) proved from Lemma 1
+  - Layer 2 (quotient) depends on interface parameter
+- Status: INTERFACE CONNECTED TO THEOREM SURFACE, IMPLEMENTATION MISSING in measure layer
 
 Layer 3 - FRI / BATCHING TRANSCRIPT (Out of Scope)
 - Component: Batched polynomial h(X), FRI commitments, query responses
 - Status: NOT MODELED (requires Layers 1+2 first)
 
-**REMAINING BLOCKER (exact typed interface reference):**
-`ZkStarks/Lemmas/Canonical.lean` lines 133-195: `CanonicalQuotientMeasureInterface`
-specifies the exact non-tautological types and fields needed. No implementation exists yet.
-To upgrade: implement witness-parameterized `μ_quotient` and prove `μ_quotient w = μ_quotient w'`.
+**REMAINING BLOCKER (typed dependency chain):**
+`ZkStarks/Lemmas/Canonical.lean` lines 197-296 define the exact typed dependency:
+- `CanonicalWitnessQuotientZK` structure (lines 212-249): packages Layer 1+2 ZK with interface parameter
+- `canonical_witness_quotient_zk` theorem (lines 267-296): proves Layer 1+2 ZK given interface
+
+To upgrade: Implement `μ_quotient` and `μ_joint` in `Prob/` layer, then instantiate
+the `canonical_witness_quotient_zk` theorem with the implementation.
 -/
 
 /-- The honest witness evaluation measure for the canonical protocol.
