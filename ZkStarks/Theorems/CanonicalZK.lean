@@ -324,6 +324,91 @@ It genuinely depends on the interface parameter to establish Layer 2 properties.
 The interface parameter represents the exact obligation for future implementation.
 -/
 
+/-- Enriched Canonical transcript type for Layer 1+2 (witness + canonical quotient evaluations).
+
+    This is a theorem-wrapper alias for the lemma-layer `JointCanonicalSpace`.
+    It represents the full enriched transcript model:
+    - Witness evaluations at Q_F (out-of-domain queries)
+    - Canonical quotient evaluations at Q_D (in-domain queries, |H|-power form)
+
+    This type is the domain for the conditional honest and simulator measures below. -/
+def CanonicalLayerTwoTranscript (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
+    (M d_air : ℕ) (Q_F : Finset (GaloisField p e)) (Q_D : Finset (ZMod p)) : Type :=
+  JointCanonicalSpace p e M d_air Q_F Q_D
+
+/-- Derive MeasurableSpace for CanonicalLayerTwoTranscript from JointCanonicalSpace instance. -/
+instance {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] {M d_air : ℕ}
+    {Q_F : Finset (GaloisField p e)} {Q_D : Finset (ZMod p)}
+    [h : MeasurableSpace (JointCanonicalSpace p e M d_air Q_F Q_D)] :
+    MeasurableSpace (CanonicalLayerTwoTranscript p e M d_air Q_F Q_D) := h
+
+/-- Conditional enriched honest transcript measure (Layer 1+2).
+
+    This measure represents the distribution of the full enriched Canonical transcript
+    (witness + canonical quotient evaluations) under honest execution with witness family `w`.
+
+    **Construction:** Uses the interface-provided `μ_joint` field, which represents
+    the honest joint distribution of witness and canonical quotient evaluations.
+
+    **Parameters:**
+    - `w`: The honest witness family
+    - `q_interface`: The canonical quotient-measure interface providing `μ_joint`
+
+    **Type:** `Measure (CanonicalLayerTwoTranscript p e M d_air qs.Q_F qs.Q_D)` -/
+def canonicalLayerTwoHonestMeasure
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)}
+    {hdeg : ℕ}
+    {M : ℕ}
+    {d_air : ℕ}
+    {n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (w : Fin M → Polynomial (ZMod p))
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
+    (q_interface : @CanonicalQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound) :
+    Measure (CanonicalLayerTwoTranscript p e M d_air qs.Q_F qs.Q_D) :=
+  -- The honest measure is given by the interface's joint measure with the actual witness
+  q_interface.μ_joint w
+
+/-- Conditional enriched simulator transcript measure (Layer 1+2).
+
+    This measure represents the distribution of the full enriched Canonical transcript
+    under simulator execution (using zero witnesses).
+
+    **Construction:** Uses the interface-provided `μ_joint` field with zero witnesses.
+    By witness-independence of the interface, this equals the honest measure.
+
+    **Parameters:**
+    - `q_interface`: The canonical quotient-measure interface providing `μ_joint`
+
+    **Type:** `Measure (CanonicalLayerTwoTranscript p e M d_air qs.Q_F qs.Q_D)` -/
+def canonicalLayerTwoSimulatorMeasure
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)}
+    {hdeg : ℕ}
+    {M : ℕ}
+    {d_air : ℕ}
+    {n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
+    (q_interface : @CanonicalQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound) :
+    Measure (CanonicalLayerTwoTranscript p e M d_air qs.Q_F qs.Q_D) :=
+  -- The simulator uses zero witnesses; by witness-independence of the interface,
+  -- this produces the same distribution as any other witness
+  q_interface.μ_joint (fun _ => 0)
+
 /-- Conditional strengthened Canonical ZK: Layer 1+2 if quotient interface is supplied.
 
     This structure packages the full zero-knowledge guarantee that would hold
@@ -406,6 +491,55 @@ theorem canonical_layer_two_zk
   -- The lemma-layer `canonical_witness_quotient_zk` proves Layer 1+2 ZK given the interface.
   constructor
   exact canonical_witness_quotient_zk p e H hdeg M d_air n_F n_D qs h_bound h_H_nonempty h_h_pos q_interface
+
+/-- Conditional simulator correctness for enriched Layer 1+2 transcript.
+
+    This theorem states that the conditional enriched honest and simulator measures
+    are equal: `canonicalLayerTwoHonestMeasure qs w q_interface = canonicalLayerTwoSimulatorMeasure qs q_interface`.
+
+    This is the explicit measure-equality form of zero-knowledge for the enriched
+    witness+canonical quotient transcript model. It says the simulator (using zero witnesses)
+    produces exactly the same enriched transcript distribution as honest execution.
+
+    **Proof:** By witness-independence of the interface (`h_joint_witness_independent`):
+    - Honest measure: `q_interface.μ_joint w` (witness family `w`)
+    - Simulator measure: `q_interface.μ_joint (fun _ => 0)` (zero witnesses)
+    - Interface guarantees: `μ_joint w = μ_joint w'` for any `w, w'`
+    - Therefore: `μ_joint w = μ_joint (fun _ => 0)`
+
+    **Parameters:**
+    - `w`: The honest witness family
+    - `q_interface`: The canonical quotient-measure interface (conditional dependency)
+
+    **Statement:** Equality of explicit enriched measures on `CanonicalLayerTwoTranscript`.
+
+    **Status:** PROVED from interface properties, contingent on interface implementation. -/
+theorem canonical_layer_two_simulator_correct
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (hdeg : ℕ)
+    (M : ℕ)
+    (d_air : ℕ)
+    (w : Fin M → Polynomial (ZMod p))
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
+    -- The conditional dependency: Layer 2 interface implementation
+    (q_interface : @CanonicalQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound) :
+    -- Explicit simulator-correctness: enriched honest and simulator measures are equal
+    canonicalLayerTwoHonestMeasure qs w h_bound q_interface = canonicalLayerTwoSimulatorMeasure qs h_bound q_interface := by
+  -- Proof: By witness-independence of the interface's joint measure.
+  -- The interface provides `h_joint_witness_independent`: ∀ w w', μ_joint w = μ_joint w'
+  -- Apply with w and (fun _ => 0) to get μ_joint w = μ_joint (fun _ => 0)
+  unfold canonicalLayerTwoHonestMeasure canonicalLayerTwoSimulatorMeasure
+  -- Use the interface's joint witness-independence property
+  exact q_interface.h_joint_witness_independent w (fun _ => 0)
 
 end CanonicalZKProof
 
