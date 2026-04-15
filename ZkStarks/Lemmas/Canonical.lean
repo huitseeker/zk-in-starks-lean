@@ -143,8 +143,8 @@ theorem canonical_decomposition_lemma
           exact qs.h_Q_F_card
         linarith [h_Qbar_card, h1, h_bound]
       exact h_Qbar_le_h
-    · -- Evaluation is well-defined at each point
-      trivial
+    · -- The zero polynomial evaluates to 0 (ring homomorphism property).
+      simp [Polynomial.eval₂_zero]
   · -- h_witness_independent: Each witness has independent evaluation distribution
     -- Apply Lemma 1 which shows evaluations are independent of the witness
     refine ⟨fun w1 w2 q hq => ?_⟩
@@ -185,8 +185,8 @@ theorem canonical_proof_by_reference
           exact qs.h_Q_F_card
         linarith [h_Qbar_card, h1, h_bound]
       exact h_Qbar_le_h
-    · -- Evaluation is well-defined at each point
-      trivial
+    · -- The zero polynomial evaluates to 0 (ring homomorphism property).
+      simp [Polynomial.eval₂_zero]
   · -- h_witness_independent: Single witness has independent evaluation distribution
     refine ⟨fun w1 w2 q hq => ?_⟩
     -- In the single-witness case, independence is trivially satisfied

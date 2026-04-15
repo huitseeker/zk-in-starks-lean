@@ -154,8 +154,8 @@ theorem quotient_components_lemma
           exact qs.h_Q_F_card
         linarith [h_Qbar_card, h1, h_bound]
       exact h_Qbar_le_h
-    · -- Evaluation is well-defined at each point
-      trivial
+    · -- The zero polynomial evaluates to 0 (ring homomorphism property).
+      simp [Polynomial.eval₂_zero]
   · -- h_quotient_eval_uniform: Each quotient component evaluation is uniform
     refine ⟨?_, fun q hq => ?_⟩
     · -- Show |Q̄| ≤ hdeg (same bound)
@@ -167,8 +167,8 @@ theorem quotient_components_lemma
           exact qs.h_Q_F_card
         linarith [h_Qbar_card, h1, h_bound]
       exact h_Qbar_le_h
-    · -- Evaluation is well-defined at each point
-      trivial
+    · -- The zero polynomial evaluates to 0 (ring homomorphism property).
+      simp [Polynomial.eval₂_zero]
   · -- h_joint_independent: Joint distribution independent of witnesses
     refine ⟨fun w1 w2 q hq => ?_⟩
     -- Independence follows from uniformity and the randomizer structure

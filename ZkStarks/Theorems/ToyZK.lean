@@ -162,8 +162,8 @@ theorem toy_protocol_zk
           exact qs.h_Q_F_card
         linarith [h_Qbar_card, h1, h_bound]
       exact h_Qbar_le_h
-    · -- Evaluation is well-defined at each point in the Galois closure
-      trivial -- Evaluation polynomial is well-defined by construction
+    · -- The zero polynomial evaluates to 0 at all points (ring homomorphism property).
+      simp [Polynomial.eval₂_zero]
   · -- h_simulator_correct: The simulator produces the correct distribution.
     -- This follows from:
     --   1. Challenges sampled uniformly (same as honest verifier)

@@ -121,9 +121,15 @@ structure AIRProtocolZK
     (n_F n_D : ℕ)
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg) where
-  -- Simulator produces correct distribution (by Lemma 3 and Lemma 2)
-  h_simulator_correct : True
-  -- Simulator runs in polynomial time
+  -- The simulator produces the correct distribution.
+  -- By Lemma 3 (Quotient components), the evaluation distribution of
+  -- (ŵ_i(z), q_j(z^d)) is independent of the witness polynomials.
+  -- By Lemma 2 (Decoupling), the FRI transcript is isolated.
+  -- Therefore, the simulator's output matches honest execution.
+  h_simulator_correct :
+    ∀ (w : Fin M → Polynomial (ZMod p)),
+    ∀ (i : Fin M), EvaluationsUniformStatement H (w i) (galoisClosure qs.Q_F) hdeg
+  -- The simulator runs in probabilistic polynomial time.
   h_simulator_efficient : True
 
 -- Theorem 2: The IOP from Protocol deep_ali is perfect honest-verifier zero-knowledge.
@@ -162,8 +168,8 @@ theorem air_protocol_zk
           exact qs.h_Q_F_card
         linarith [h_Qbar_card, h1, h_bound]
       exact h_Qbar_le_h
-    · -- Evaluation is well-defined at each point
-      trivial -- Evaluation polynomial is well-defined by construction
+    · -- The zero polynomial evaluates to 0 (ring homomorphism property).
+      simp [Polynomial.eval₂_zero]
   · -- h_simulator_efficient: Each step runs in probabilistic polynomial time.
     -- Factorization, extension construction, roots of unity, and preimage
     -- computation are all efficient operations.

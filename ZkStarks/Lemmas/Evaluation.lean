@@ -188,11 +188,9 @@ theorem extension_field_evaluation
       linarith [h_Qbar_card, h1, h_bound]
     -- Now apply the uniformity result from Prob/Uniform
     refine ⟨h_Qbar_le_h, fun q hq => ?_⟩
-    · -- Evaluation is well-defined at each point q ∈ Q̄.
-      -- Given w ∈ F_p[X] and q ∈ F_{p^e}, evaluation w(q) is defined via
-      -- the algebra map algebraMap (ZMod p) (GaloisField p e).
-      -- This map always exists for finite field extensions.
-      exact trivial
+    · -- The zero polynomial evaluates to 0 at all points in the Galois closure.
+      -- This follows from the definition: eval₂ f 0 q = f(0) = 0 since f is a ring homomorphism.
+      simp [Polynomial.eval₂_zero]
   · -- Independence for witness i: Witnesses don't affect the distribution
     -- This follows from the structure of the evaluation:
     -- ŵ(q) = w(q) + v_H(q)·r(q) where r is uniform

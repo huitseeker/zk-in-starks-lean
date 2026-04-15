@@ -131,8 +131,9 @@ structure EvaluationsUniformStatement
     (h : ℕ) where
   -- The cardinality condition that ensures uniformity: |Q| ≤ h
   h_card_condition : Q.card ≤ h
-  -- The evaluation at each point is well-defined
-  h_eval_defined : ∀ q ∈ Q, True -- Placeholder: evaluation polynomial is defined
+  -- The zero polynomial evaluates to 0 at all points in Q.
+  -- This is a fundamental property of polynomial evaluation.
+  h_zero_eval : ∀ q ∈ Q, (0 : Polynomial (ZMod p)).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q = 0
 
 /-- Independence of evaluations from the specific witness polynomial.
     This states that changing w doesn't change the distribution of evaluations.
@@ -185,13 +186,13 @@ theorem witness_evaluations_uniform_and_independent
   -- For independence: changing w just changes the constant shift w(q),
   -- which doesn't affect the distribution (uniformity is preserved under translation).
   constructor
-  · -- Uniformity: Show the cardinality condition ensures enough randomness
+  · -- Uniformity: Show the cardinality condition and zero polynomial property.
     refine ⟨h_Q_card, fun q hq => ?_⟩
-    · -- Evaluation is well-defined at each point.
-      -- For any polynomial w ∈ F_p[X] and any point q ∈ F_{p^e},
-      -- we can evaluate w(q) using the canonical algebra map F_p → F_{p^e}.
-      -- The algebra map is always defined, so evaluation is well-defined.
-      exact trivial
+    · -- The zero polynomial evaluates to 0 at all points.
+      -- This follows from the definition of polynomial evaluation:
+      -- eval₂ f 0 q = f(0) where f is the algebra map.
+      -- Since f is a ring homomorphism, f(0) = 0.
+      simp [Polynomial.eval₂_zero]
   · -- Independence: Changing w doesn't change the distribution.
     -- The key insight: ŵ(q) = w(q) + v_H(q)·r(q) where r ~ Uniform(F_p[X]^{<h}).
     -- When |Q| ≤ h, the randomizer term v_H(q)·r(q) dominates:

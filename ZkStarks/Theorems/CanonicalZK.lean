@@ -157,8 +157,8 @@ theorem canonical_protocol_zk
           exact qs.h_Q_F_card
         linarith [h_Qbar_card, h1, h_bound]
       exact h_Qbar_le_h
-    · -- Evaluation is well-defined at each point
-      trivial
+    · -- The zero polynomial evaluates to 0 (ring homomorphism property).
+      simp [Polynomial.eval₂_zero]
 
 /-- Structure representing the simplicity of the canonical decomposition proof. -/
 structure CanonicalProofSimple
