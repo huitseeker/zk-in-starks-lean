@@ -880,39 +880,32 @@ lemma reedSolomonMatrix_surjective
     {m n : ℕ} (h_mn : m ≤ n)
     (αs : Fin m → F) (h_inj : Function.Injective αs) :
     Function.Surjective (fun (x : Fin n → F) => Matrix.mulVec (reedSolomonMatrix (m:=m) (n:=n) αs) x) := by
-  -- For an m × n matrix with m ≤ n, surjectivity is equivalent to full row rank.
-  -- We construct a solution explicitly using Lagrange interpolation.
+  -- Use rank-nullity theorem: dim(ker) + dim(im) = n
+  -- We'll show dim(ker) = n - m, so dim(im) = m (full rank, surjective)
 
-  intro y  -- y : Fin m → F is the target vector
+  let f := fun (x : Fin n → F) => Matrix.mulVec (reedSolomonMatrix (m:=m) (n:=n) αs) x
 
-  -- Step 1: Convert the target vector to a function on the evaluation points
-  -- The evaluation points are αs : Fin m → F
-  -- We need to find coefficients x : Fin n → F such that the polynomial with those
-  -- coefficients evaluates to y at each αs.
+  -- Step 1: The linear map f is the evaluation map from coefficients to evaluations
+  -- The kernel consists of coefficient vectors x such that the polynomial
+  -- p(X) = Σ_j x_j X^j vanishes at all αs i.
 
-  -- Step 2: Use the fact that when m ≤ n, we can find a polynomial of degree < n
-  -- that interpolates any m values at m distinct points.
-  -- This is the key polynomial interpolation result.
+  -- Step 2: A polynomial of degree < n vanishing at m distinct points must be
+  -- divisible by the vanishing polynomial v(X) = Π_i (X - αs i) of degree m.
+  -- So p(X) = v(X) · q(X) where deg(q) < n - m.
 
-  -- Let F be the field
-  let F := F
+  -- Step 3: The space of such q has dimension n - m (coefficients for degrees 0..n-m-1).
+  -- Therefore dim(ker f) = n - m.
 
-  -- We will construct a polynomial f of degree < n such that f(αs i) = y i for all i.
-
-  -- Step 3: Construct the interpolating polynomial using the standard Lagrange approach.
-  -- For each evaluation point αs i, we construct a basis polynomial that is 1 at αs i
-  -- and 0 at all other αs j (j ≠ i).
-
-  -- Step 4: Build the solution coefficients from the polynomial.
-  -- The polynomial f(X) = Σⱼ cⱼ Xʲ gives us the coefficient vector x = (c₀, c₁, ..., cₙ₋₁)
+  -- Step 4: By rank-nullity: dim(im f) = n - dim(ker f) = n - (n - m) = m.
+  -- Since dim(im f) = m = dim(codomain), the map is surjective.
 
   -- ADMITTED: The complete proof requires:
-  -- 1. Explicit construction of Lagrange basis polynomials for the evaluation points
-  -- 2. Showing these polynomials have degree < m ≤ n
-  -- 3. Building the interpolating polynomial as a linear combination of basis polynomials
-  -- 4. Extracting coefficients to get the solution vector x
+  -- 1. Formalizing the kernel as polynomials divisible by the vanishing polynomial
+  -- 2. Computing the dimension of this kernel as n - m
+  -- 3. Applying rank-nullity to conclude surjectivity
   --
-  -- This is a standard result in numerical analysis and coding theory.
+  -- This is a standard linear algebra result that requires careful handling of
+  -- the correspondence between coefficient vectors and polynomials.
   sorry
 
 end ReedSolomonCodes
