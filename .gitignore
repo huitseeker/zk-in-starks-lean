@@ -2,3 +2,5 @@
 .prose/
 .venv/
 ARISTOTLE_POLL.log
+aristotle-results/
+.aristotle-fetch/
