@@ -11,10 +11,10 @@ STARKs are cryptographic proof systems that allow one to prove knowledge of a co
 
 ## Mathematical Background
 
-The core idea is that a witness polynomial \( f(X) \) encoding a computation trace can be randomized by adding a masking polynomial: \( f'(X) = f(X) + Z(X) \cdot r(X) \), where:
+The core idea is that a witness polynomial $f(X)$ encoding a computation trace can be randomized by adding a masking polynomial: $f'(X) = f(X) + Z(X) \cdot r(X)$, where:
 
-- \( Z(X) \) is the vanishing polynomial (zero on the trace domain)
-- \( r(X) \) is a random polynomial
+- $Z(X)$ is the vanishing polynomial (zero on the trace domain)
+- $r(X)$ is a random polynomial
 - The randomization hides the witness while preserving the proof of correct computation
 
 ## Formalized Results
@@ -22,11 +22,11 @@ The core idea is that a witness polynomial \( f(X) \) encoding a computation tra
 Per the paper's numbering (Lemmas and Theorems share a counter):
 
 ### Lemmas
-- **Lemma 1** (Extension field evaluation): Fix query sets Q_F ⊆ F \ H and Q_D ⊆ D. The joint distribution of randomized witness evaluations is uniform and independent of the original witness polynomials.
-- **Lemma 2** (Decoupling): The mask polynomial R(X) isolates the FRI transcript from witness polynomials.
-- **Lemma 3** (Quotient components / AIR): For AIR with FFT decomposition, the joint distribution of witness and quotient evaluations is independent of witness polynomials.
-- **Lemma 4** (AIR joint distribution): Fix λ ∈ F and query sets Q_F, Q_D satisfying Equations (9) and (10). The joint distribution of (ŵ_i(z), ŵ_i(g·z), q̂_j(z)) is independent of witnesses.
-- **Lemma 5** (DEEP-ALI joint distribution): Fix λ ∈ F and query sets Q_F, Q_D satisfying Equations (16) and (17). The joint distribution for DEEP-ALI is independent of witnesses.
+- **Lemma 1** (Extension field evaluation): Fix query sets $Q_F \subseteq F \setminus H$ and $Q_D \subseteq D$. The joint distribution of randomized witness evaluations is uniform and independent of the original witness polynomials.
+- **Lemma 2** (Decoupling): The mask polynomial $R(X)$ isolates the FRI transcript from witness polynomials.
+- **Lemma 3** (Quotient components / AIR): For AIR with FFT decomposition $q(X) = \sum_{i=1}^d X^{(i-1)\cdot|H|} \cdot q_i(X^d)$, the joint distribution of witness and quotient evaluations is independent of witness polynomials.
+- **Lemma 4** (AIR joint distribution): Fix $\lambda \in F$ and query sets $Q_F, Q_D$ satisfying Equations (9) and (10). The joint distribution of $(\hat{w}_i(z), \hat{w}_i(g \cdot z), \hat{q}_j(z))$ is independent of witnesses.
+- **Lemma 5** (DEEP-ALI joint distribution): Fix $\lambda \in F$ and query sets $Q_F, Q_D$ satisfying Equations (16) and (17). The joint distribution for DEEP-ALI is independent of witnesses.
 
 ### Protocols (paper reference)
 - **Protocol 1**: Toy IOP using FRI
