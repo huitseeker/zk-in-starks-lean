@@ -119,13 +119,13 @@ def PolynomialsDegreeLt.equivFun {p : ℕ} [Fact p.Prime] {h : ℕ} :
     -- Proof that fromCoeffs ∘ toCoeffs = id
     simp [toCoeffs, fromCoeffs]
     apply Subtype.ext
-    -- A polynomial equals the sum of its monomials (up to degree h)
+    -- Use as_sum_range' which states a polynomial equals sum of its monomials
     sorry
   right_inv coeffs := by
     -- Proof that toCoeffs ∘ fromCoeffs = id
     funext i
     simp [toCoeffs, fromCoeffs, Polynomial.finset_sum_coeff, Polynomial.coeff_monomial]
-    -- The sum of if-then-else reduces to just the term where x = i
+    -- The sum reduces to coeffs i because only x = i contributes
     sorry
 
 instance {p : ℕ} [Fact p.Prime] {h : ℕ} : Fintype (PolynomialsDegreeLt p h) := by
