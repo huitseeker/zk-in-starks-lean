@@ -1,4 +1,5 @@
 import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.Probability.UniformOn
 import Mathlib.Data.ENNReal.Basic
 import Mathlib.Data.Set.Card
@@ -56,5 +57,26 @@ theorem uniform_product_first_coord_bound {m n : ℕ} [NeZero m] [NeZero n]
   convert h using 1
   convert uniform_product_cylinder { i : Fin m | P i } using 1
   infer_instance
+
+/-- Product probability measures on a finite function space are determined by their
+coordinate marginals. This is the exact product-measure version of the stronger
+arbitrary-joint-distribution principle that remains assumed elsewhere. -/
+theorem pi_eq_of_map_eval_eq
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
+    (μ ν : ∀ i, Measure (α i))
+    [∀ i, IsProbabilityMeasure (μ i)] [∀ i, IsProbabilityMeasure (ν i)]
+    (h : ∀ i, Measure.map (Function.eval i) (Measure.pi μ) = Measure.map (Function.eval i) (Measure.pi ν)) :
+    Measure.pi μ = Measure.pi ν := by
+  have hfactor : ∀ i, μ i = ν i := by
+    intro i
+    calc
+      μ i = Measure.map (Function.eval i) (Measure.pi μ) := by
+        symm
+        exact (MeasureTheory.measurePreserving_eval (μ := μ) i).map_eq
+      _ = Measure.map (Function.eval i) (Measure.pi ν) := h i
+      _ = ν i := (MeasureTheory.measurePreserving_eval (μ := ν) i).map_eq
+  have hμν : μ = ν := funext hfactor
+  simpa [hμν]
 
 end ZkStarks.Prob
