@@ -2,6 +2,7 @@ import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 import Mathlib.MeasureTheory.Measure.Count
 import Mathlib.Data.Fintype.Card
 import Mathlib.FieldTheory.Finite.GaloisField
+import ZkStarks.Prob.ProductMeasure
 
 /-! # Admitted Infrastructure and Assumptions
 
@@ -69,6 +70,20 @@ section DistributionEquality
 
 variable {Q F : Type*} [Fintype Q] [Fintype F]
     [MeasurableSpace F] [DiscreteMeasurableSpace F]
+
+/-- Equality of finite product probability measures on function spaces follows from
+equality of the coordinate marginals. This is the proved product-measure analogue
+of the stronger arbitrary-joint-distribution assumption below. -/
+theorem distributionEqualityOnFunctionSpaceOfProduct
+    [DecidableEq Q]
+    (μ₁ μ₂ : Q → Measure F)
+    [∀ q, IsProbabilityMeasure (μ₁ q)]
+    [∀ q, IsProbabilityMeasure (μ₂ q)]
+    (h : ∀ (q : Q),
+      Measure.map (fun f => f q) (Measure.pi μ₁) =
+        Measure.map (fun f => f q) (Measure.pi μ₂)) :
+    Measure.pi μ₁ = Measure.pi μ₂ := by
+  simpa using ZkStarks.Prob.pi_eq_of_map_eval_eq μ₁ μ₂ h
 
 /-- **ADMITTED**: Equality of arbitrary probability distributions on function spaces.
 
