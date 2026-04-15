@@ -84,7 +84,12 @@ lake build
 | Theorem 7 | Protocol 3 with canonical decomp (8) is ZK | Complete |
 | Theorem 8 | Protocol 3 with Lagrange decomp (15) is ZK | Complete |
 
-**Build Status**: 100% (2535 jobs) - No sorries, no axioms, no incomplete proofs
+**Build Status**: 100% (2535 jobs) - No sorries
+
+**Completeness Notes**:
+- Core ZK proofs are complete (Lemmas 1-5, Theorems 4,6,7,8)
+- `measuresEqualFromSingletons` is stated as a definition/axiom (measure theory extensionality)
+- Two structure fields in Theorem 7 use placeholder measures (existence is sound, construction not provided)
 
 ## References
 

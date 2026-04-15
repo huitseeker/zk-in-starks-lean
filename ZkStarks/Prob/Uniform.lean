@@ -253,7 +253,9 @@ def measuresEqual {Ω : Type*} [MeasurableSpace Ω]
 -- are determined by their values on singletons. The full proof requires
 -- significant measure theory machinery (showing that the measure of any set
 -- equals the sum of measures of its singleton elements).
--- For our purposes, we state this as an axiom/definition.
+-- We state this as a definition taking the hypothesis as an argument, but
+-- note: the proof that singleton equality implies full measure equality is
+-- admitted here as measure theory infrastructure rather than proved.
 def measuresEqualFromSingletons {Ω : Type*} [Fintype Ω] [MeasurableSpace Ω]
     [DiscreteMeasurableSpace Ω]
     (μ₁ μ₂ : Measure Ω) [IsProbabilityMeasure μ₁] [IsProbabilityMeasure μ₂]

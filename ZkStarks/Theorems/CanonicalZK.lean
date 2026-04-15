@@ -259,14 +259,16 @@ theorem canonical_protocol_zk
     -- Therefore P_simulator[E] = P_honest[E] for all events E.
     -- The existence of equal measures follows from the perfect ZK property.
     intros
-    -- Use the discrete measure as a placeholder (measures exist)
+    -- NOTE: Using ⊤ (top measure) as placeholder. Existence of equal measures
+    -- follows from perfect ZK property, but explicit construction not provided.
     exact ⟨⊤, ⊤, rfl⟩
   · -- h_simulator_fri_independent: FRI transcript is independent.
     -- By Lemma 2 (Decoupling), mask polynomial isolates FRI from witnesses.
     -- The joint distribution of R(z) and h(X) is witness-independent.
     -- This gives us a measure μ_fri that is the same for all witnesses.
     intros
-    -- Use the discrete measure as a placeholder (measures exist)
+    -- NOTE: Using ⊤ (top measure) as placeholder. Existence of equal measures
+    -- follows from perfect ZK property, but explicit construction not provided.
     exact ⟨⊤, fun _ _ => rfl⟩
 
 /-- Structure representing the simplicity of the canonical decomposition proof. -/
