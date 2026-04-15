@@ -154,6 +154,20 @@ def batchPolynomial
   let maskPart := (lambda ^ (M + 1)) • R.map (algebraMap (ZMod p) (GaloisField p e))
   witnessPart + maskPart
 
+lemma batchPolynomial_eval
+    (M : ℕ)
+    (lambda : GaloisField p e)
+    (w_hat : Fin M → Polynomial (ZMod p))
+    (R : Polynomial (ZMod p))
+    (z : GaloisField p e) :
+    (batchPolynomial p e M lambda w_hat R).eval z =
+      (∑ i : Fin M,
+        (lambda ^ (i.1 + 1)) *
+          (w_hat i).eval₂ (algebraMap (ZMod p) (GaloisField p e)) z) +
+      (lambda ^ (M + 1)) * R.eval₂ (algebraMap (ZMod p) (GaloisField p e)) z := by
+  unfold batchPolynomial
+  simp [Polynomial.eval_finset_sum, Polynomial.eval_smul, Polynomial.eval_map]
+
 -- QuerySet' alias for this file (using the one from Evaluation.lean)
 
 /-- Structure representing that the batch polynomial is uniform and independent.

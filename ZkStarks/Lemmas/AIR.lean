@@ -105,6 +105,15 @@ structure QuotientDecomposition where
   h_decomposition :
     q = ∑ i : Fin d, (Polynomial.X ^ (i.1 * H.card)) * (components i).comp (Polynomial.X ^ d)
 
+lemma QuotientDecomposition.eval_eq_sum_components
+    (qd : QuotientDecomposition (H := H) (d := d) (p := p) (e := e))
+    (z : GaloisField p e) :
+    qd.q.eval z =
+      ∑ i : Fin d,
+        z ^ (i.1 * H.card) * (qd.components i).eval (z ^ d) := by
+  rw [qd.h_decomposition, Polynomial.eval_finset_sum]
+  simp [Polynomial.eval_comp, Polynomial.eval_pow, Polynomial.eval_X]
+
 -- Structure representing the joint distribution independence conclusion of Lemma 3.
 -- The joint distribution of:
 --   (ŵ_1(z), ŵ_1(g·z), ..., ŵ_M(z), ŵ_M(g·z), q_1(z^d), ..., q_d(z^d))|_{z ∈ Q_F}
