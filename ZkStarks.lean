@@ -1,4 +1,5 @@
 import ZkStarks.Basics
+import ZkStarks.LagrangeCode
 import ZkStarks.Polynomials
 import ZkStarks.ExtensionField
 import ZkStarks.Prob
