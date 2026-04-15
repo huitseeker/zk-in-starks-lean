@@ -88,7 +88,7 @@ structure CanonicalJointDistributionIndependent
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg) where
   -- Witness evaluations are uniform
-  h_witness_uniform : ∀ (i : Fin M), EvaluationsUniformStatement H (default : Polynomial (ZMod p)) (galoisClosure qs.Q_F)
+  h_witness_uniform : ∀ (i : Fin M), EvaluationsUniformStatement H (default : Polynomial (ZMod p)) (galoisClosure qs.Q_F) hdeg
   -- Witness evaluations are independent of which witness was used
   h_witness_independent : ∀ (i : Fin M), EvaluationsIndependentStatement H (galoisClosure qs.Q_F)
 
@@ -130,10 +130,7 @@ theorem canonical_decomposition_lemma
   -- Construct the structure with uniformity and independence proofs for all witnesses
   -- TODO: Real proofs using Lemma 1 (extension_field_evaluation)
   refine ⟨fun i => ?_, fun i => ?_⟩
-  · -- h_witness_uniform: Each witness has uniform evaluation distribution
-    sorry
-  · -- h_witness_independent: Each witness has independent evaluation distribution
-    sorry
+  all_goals sorry
 
 /-- Corollary: The proof of Lemma 4 carries over verbatim from Lemma 3.
 
@@ -158,10 +155,7 @@ theorem canonical_proof_by_reference
   -- Construct the structure with the two required fields
   -- TODO: Real proofs for uniformity and independence in the single-witness case
   refine ⟨fun i => ?_, fun i => ?_⟩
-  · -- h_witness_uniform: For the single witness, evaluations are uniform
-    sorry
-  · -- h_witness_independent: For the single witness, evaluations are independent
-    sorry
+  all_goals sorry
 
 end CanonicalSetup
 

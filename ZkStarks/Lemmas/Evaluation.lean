@@ -140,7 +140,7 @@ def MultiWitnessEvaluationUniform
     (n_F n_D : ℕ)
     (qs : QuerySet' p e H hdeg n_F n_D) : Prop :=
   -- For each witness, evaluations are uniform and independent
-  ∀ (i : Fin M), EvaluationsUniformStatement H (w i) (galoisClosure qs.Q_F)
+  ∀ (i : Fin M), EvaluationsUniformStatement H (w i) (galoisClosure qs.Q_F) hdeg
     ∧ EvaluationsIndependentStatement H (galoisClosure qs.Q_F)
 
 -- Theorem: Lemma 1 - Extension field evaluation is uniform and independent.
@@ -195,7 +195,7 @@ theorem uniform_distribution_eval
     (h_bound : e * n_F + n_D ≤ hdeg)
     (h_H_nonempty : H.Nonempty)
     (h_h_pos : hdeg > 0) :
-    EvaluationsUniformStatement H w (galoisClosure qs.Q_F)
+    EvaluationsUniformStatement H w (galoisClosure qs.Q_F) hdeg
       ∧ EvaluationsIndependentStatement H (galoisClosure qs.Q_F) := by
   -- This is the M = 1 case of extension_field_evaluation
   -- Convert single witness to Fin 1 indexed family
