@@ -1,0 +1,183 @@
+# OpenProse Workflow: Complete Lemma 2 (Decoupling)
+# Formalize the mask polynomial as information isolator
+
+title: Complete Decoupling Lemma Formalization
+version: 1.0
+
+# Overview
+# ========
+# Lemma 2 (Decoupling) shows that the mask polynomial R(X) in Protocol batchFRI
+# acts as a perfect information-theoretic isolator. Given the values of the
+# randomized witnesses over the query set, the distribution of R(z)|_{z∈Q_D}
+# and the batch polynomial h(X) is independent of the witnesses.
+#
+# Paper statement:
+# Fix Q_F and Q_D as in Lemma 1, and fix λ ∈ F in Protocol batchFRI.
+# Given ŵ_i(z)|_{z∈Q_F∪Q_D}, the joint distribution of R(z)|_{z∈Q_D} and h(X)
+# is independent of ŵ_1(X), ..., ŵ_M(X).
+
+# Phase 1: Foundation Setup
+# ==========================
+# Verify the current state of dependencies and fix any issues.
+
+phase foundation {
+    task verify_build {
+        prompt: '''
+        Run lake build to verify all imports are correct and the project compiles.
+        Check that all the new files (Decoupling.lean, AIR.lean, Canonical.lean, etc.)
+        have no syntax errors.
+
+        Commands:
+        1. lake build
+        2. Count sorry items: grep -rn "sorry" ZkStarks/
+
+        Return the build status and number of remaining sorry items.
+        '''
+    }
+}
+
+# Phase 2: Mathematical Foundation
+# ================================
+# Complete the mathematical components needed for the decoupling proof.
+
+phase mathematics {
+    task mask_polynomial_uniform {
+        prompt: '''
+        In ZkStarks/Lemmas/Decoupling.lean, complete the proof that the mask
+        polynomial R(X) is uniformly distributed.
+
+        Key insight: R(X) is sampled uniformly from F_p[X]^{<|H|+h}. When we
+        evaluate R at points z ∈ Q_D, the distribution of (R(z))_{z∈Q_D} is
+        uniform over F^{|Q_D|} (by the same argument as Lemma 1).
+
+        The proof should:
+        1. Define the evaluation map E_{Q_D} : F_p[X]^{<|H|+h} → F^{|Q_D|}
+        2. Show this map is surjective when |H| + h ≥ |Q_D|
+        3. Conclude uniform distribution
+
+        Look at how Lemma 1 (extension_field_evaluation) proves uniformity
+        and adapt that approach.
+
+        Complete the proof of the uniform distribution property for R(X).
+        '''
+        focus: ZkStarks/Lemmas/Decoupling.lean
+    }
+
+    task batch_polynomial_independence {
+        prompt: '''
+        In ZkStarks/Lemmas/Decoupling.lean, show that given the values
+        ŵ_i(z)|_{z∈Q}, the batch polynomial h(X) has a distribution that is
+        independent of the specific witness polynomials.
+
+        Key insight from paper:
+        h(X) = Σᵢ λⁱ · ŵ_i(X) + λ^{M+1} · R(X)
+
+        Given the evaluation values ŵ_i(z), the values h(z) are determined by
+        the batching constraint. However, as a polynomial, h(X) is uniformly
+        distributed because:
+        1. The ŵ_i(X) are determined by their values and the witness polynomials
+        2. R(X) is uniform and independent
+        3. The batching randomness λ creates a random linear combination
+
+        Use the ProbImp framework (from ZkStarks.Prob.Implication) to express
+        the independence.
+
+        Complete the proof of independence for the batch polynomial.
+        '''
+        focus: ZkStarks/Lemmas/Decoupling.lean
+    }
+}
+
+# Phase 3: Main Theorem
+# =====================
+# Prove the main decoupling lemma by combining the components.
+
+phase main_theorem {
+    task decoupling_lemma {
+        prompt: '''
+        Complete the proof of decoupling_lemma in ZkStarks/Lemmas/Decoupling.lean.
+
+        Theorem statement:
+        Given the values ŵ_i(z)|_{z ∈ Q_F ∪ Q_D}, the joint distribution of
+        R(z)|_{z ∈ Q_D} and the batch polynomial h(X) is independent of
+        ŵ_1(X), ..., ŵ_M(X).
+
+        Proof structure (from paper):
+        1. The distribution of r⃗ = R(z)|_{z∈Q_D} is uniform and independent of
+           the concrete choice of ŵ_1(X), ..., ŵ_M(X) (by uniformity of R)
+
+        2. Given ŵ_i(z), the batch polynomial h(X) is formed. Its values h(z)
+           are determined by the batching constraint, but its distribution
+           as a polynomial is independent of the witnesses
+
+        3. Use ProbImp to formalize the probabilistic independence
+
+        Key Lean components to use:
+        - `uniformMeasure` from Prob.Uniform
+        - `ProbImp` from Prob.Implication
+        - `extension_field_evaluation` from Lemmas.Evaluation
+        - Linear algebra argument about evaluation maps
+
+        Complete the proof and ensure there are no remaining sorries in this theorem.
+        '''
+        focus: ZkStarks/Lemmas/Decoupling.lean
+    }
+
+    task decoupling_fri_components {
+        prompt: '''
+        Complete the proof of decoupling_fri_components in
+        ZkStarks/Lemmas/Decoupling.lean.
+
+        This is Remark 2 from the paper: With h(X) being independent of
+        ŵ_1(X), ..., ŵ_M(X), so is the distribution of the component polynomials
+        h_0(X) and h_1(X) from FRI folding, as well as the entire further
+        transcript of FRI.
+
+        Key insight: The FRI protocol operates on h(X) and its components.
+        Since h(X) is independent of the witnesses (by decoupling_lemma),
+        and the FRI folding is deterministic given h(X), the entire FRI
+        transcript is independent.
+
+        Complete this corollary proof.
+        '''
+        focus: ZkStarks/Lemmas/Decoupling.lean
+    }
+}
+
+# Phase 4: Verification
+# =====================
+# Final verification and cleanup.
+
+phase verification {
+    task final_verification {
+        prompt: '''
+        Run final verification:
+        1. lake build
+        2. Verify no sorry items remain in Decoupling.lean
+        3. Check that the theorems match the paper statements
+        4. Verify imports are clean
+
+        Return a summary of what was completed and any remaining issues.
+        '''
+    }
+}
+
+# Orchestration
+# =============
+run {
+    # First verify the foundation
+    foundation.verify_build
+
+    # Then complete mathematical components
+    parallel {
+        mathematics.mask_polynomial_uniform
+        mathematics.batch_polynomial_independence
+    }
+
+    # Then prove the main theorems
+    main_theorem.decoupling_lemma
+    main_theorem.decoupling_fri_components
+
+    # Final verification
+    verification.final_verification
+}

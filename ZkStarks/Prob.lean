@@ -1,0 +1,9 @@
+import ZkStarks.Prob.Implication
+import ZkStarks.Prob.Uniform
+
+/-! # Probabilistic Calculus for ZK-STARKs
+
+This module provides probabilistic reasoning tools:
+- `ZkStarks.Prob.Implication` - Probabilistic implication (A ⟹[μ]_(p) B)
+- `ZkStarks.Prob.Uniform` - Uniform distributions over finite vector spaces
+-/

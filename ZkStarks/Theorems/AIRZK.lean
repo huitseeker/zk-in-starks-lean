@@ -1,0 +1,162 @@
+import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+import Mathlib.Probability.Independence.Basic
+import ZkStarks.Basics
+import ZkStarks.Polynomials
+import ZkStarks.ExtensionField
+import ZkStarks.Prob.Implication
+import ZkStarks.Prob.Uniform
+import ZkStarks.Lemmas.Evaluation
+import ZkStarks.Lemmas.Decoupling
+import ZkStarks.Lemmas.AIR
+import ZkStarks.Theorems.ToyZK
+
+noncomputable section
+open scoped BigOperators ENNReal
+open Polynomial MeasureTheory ProbabilityTheory
+open ZkStarks.Prob
+
+namespace ZkStarks
+
+/-! # Theorem 2: Zero-Knowledge for AIR
+
+This module formalizes Theorem 2 from the paper:
+
+**Theorem 2:**
+The IOP from Protocol deep_ali is perfect honest-verifier zero-knowledge.
+
+## Overview
+
+This theorem extends Theorem 1 (toy protocol ZK) to a more realistic setting:
+Algebraic Intermediate Representations (AIRs) with constraint polynomials.
+
+## Key Differences from Toy Protocol
+
+1. **Constraint system**: AIR constraints between trace rows
+   P_i(s_i(x), w_1(x), ..., w_M(x), w_1(g·x), ..., w_M(g·x)) = 0
+
+2. **Quotient decomposition**: The constraint quotient q(X) is decomposed into
+   d components q_1(X), ..., q_d(X) using FFT decomposition
+
+3. **Splitting field**: Proof requires constructing extension K where v_D(X^d)
+   splits completely (may be larger than F)
+
+4. **Complex evaluation structure**: Evaluations include:
+   - Witness values: ŵ_i(z), ŵ_i(g·z)
+   - Quotient components: q_j(z^d)
+
+## Simulator Strategy
+
+1. Sample verifier challenges:
+   - λ ← F (batching randomness)
+   - z_F ← F \ (D̄ ∪ H) where D̄ = {y ∈ F : y^d ∈ D}
+   - x_1, ..., x_{n_D} ← D
+
+2. Construct splitting field K of v_D(X^d) and evaluation set Q̄
+
+3. Sample ŵ_i(X) uniformly and compute their values over Q̄
+
+4. Determine quotient component values from constraint formula
+
+5. Run FRI with pre-sampled queries
+
+## References
+
+- Section "Zero-knowledge for a simple AIR" in the paper
+- Protocol deep_ali (DEEP-ALI with FRI)
+- Lemma 3 (Quotient components)
+-/
+
+variable {p : ℕ} [Fact p.Prime] {e : ℕ} [he : Fact (e > 0)]
+
+section AIRZKProof
+
+variable {H : Finset (ZMod p)}  -- Trace domain
+variable {hdeg : ℕ}           -- Randomization degree
+variable {n_F n_D : ℕ}        -- Query count bounds
+variable {M : ℕ}              -- Number of witness columns
+variable {d : ℕ}              -- Reduced degree of AIR
+
+/-- The domain D (where in-domain queries are drawn from).
+    D is typically a coset of a multiplicative subgroup. -/
+structure Domain (p : ℕ) [Fact p.Prime] where
+  /-- The underlying finite set -/
+  carrier : Finset (ZMod p)
+  /-- D is a coset of a multiplicative subgroup -/
+  h_coset : True  -- Placeholder
+  /-- Vanishing polynomial v_D(X) -/
+  vanishing_poly : Polynomial (ZMod p)
+
+/-- The set D̄ = {y ∈ F : y^d ∈ D} (preimage of D under d-th power map) -/
+def D_bar (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
+    (D : Domain p) (d : ℕ) : Finset (GaloisField p e) :=
+  -- All d-th roots of elements in D
+  ∅  -- Placeholder
+
+/-- The DEEP-ALI protocol transcript structure. -/
+structure DEEP_ALI_Transcript where
+  /-- Commitment to witness oracles -/
+  witness_commitments : True  -- Placeholder
+  /-- Commitment to quotient oracles -/
+  quotient_commitments : True  -- Placeholder
+  /-- Verifier challenges (λ, z_F, x_i) -/
+  challenges : True  -- Placeholder
+  /-- Evaluation responses -/
+  evaluation_responses : True  -- Placeholder
+  /-- FRI transcript for batch verification -/
+  fri_transcript : True  -- Placeholder
+
+-- Theorem 2: The IOP from Protocol deep_ali is perfect honest-verifier zero-knowledge.
+theorem air_protocol_zk
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (D : Domain p)
+    (hdeg : ℕ)
+    (M : ℕ)
+    (d_air : ℕ)
+    (w : Fin M → Polynomial (ZMod p))  -- Non-randomized witnesses
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    (h_H_nonempty : H.Nonempty)
+    (h_h_pos : hdeg > 0) :
+    -- The DEEP-ALI protocol is perfect honest-verifier zero-knowledge
+    True := by
+  -- Proof strategy:
+  -- 1. Construct simulator S_AIR that:
+  --    a. Samples λ, z_F, x_1, ..., x_{n_D} uniformly
+  --    b. Constructs splitting field K of v_D(X^d)
+  --    c. Computes evaluation set Q̄ in K
+  --    d. Samples ŵ_i(X) uniformly from F_p[X]^{<|H| + h}
+  --    e. Computes values over Q̄ and derives quotient component values
+  --    f. Runs Protocol batchFRI with pre-sampled queries
+  --
+  -- 2. Show distribution matches honest execution:
+  --    a. By Lemma 3 (Quotient components), evaluation distribution matches
+  --    b. By Lemma 2 (Decoupling), FRI transcript is isolated
+  --
+  -- 3. Note computational complexity: Constructing K is in probabilistic polynomial time
+  sorry
+
+/-- Remark on computational complexity:
+    All steps run in probabilistic polynomial time with respect to the
+    size of the AIR and the security parameter. -/
+theorem air_simulator_efficient
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (D : Domain p)
+    (hdeg : ℕ)
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg) :
+    -- Simulator runs in probabilistic polynomial time
+    True := by
+  -- Steps:
+  -- 1. Factorize X^d - a into irreducibles: polynomial time
+  -- 2. Choose lowest degree for extension K': deterministic
+  -- 3. Compute roots of unity subgroup: probabilistic polynomial time
+  -- 4. Compute preimage under d-th power map: polynomial time
+  sorry
+
+end AIRZKProof
+
+end ZkStarks
