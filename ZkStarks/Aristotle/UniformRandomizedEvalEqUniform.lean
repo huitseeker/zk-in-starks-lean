@@ -1,4 +1,4 @@
-import ZkStarks.Aristotle.UniformRandomizedAsAffine
+import ZkStarks.Aristotle.UniformAffineMap
 
 noncomputable section
 open scoped BigOperators ENNReal Classical

@@ -111,14 +111,46 @@ def PolynomialsDegreeLt.toCoeffs {p : ℕ} [Fact p.Prime] {h : ℕ}
     (poly : PolynomialsDegreeLt p h) : Fin h → ZMod p :=
   fun i => poly.val.coeff i.val
 
+/-- Reconstructing a bounded-degree polynomial from its coefficients is exact.
+    This is the local analogue of the coefficient-recovery lemmas used in `splat`. -/
+lemma PolynomialsDegreeLt.fromCoeffs_toCoeffs {p : ℕ} [Fact p.Prime] {h : ℕ}
+    (poly : PolynomialsDegreeLt p h) :
+    PolynomialsDegreeLt.fromCoeffs (PolynomialsDegreeLt.toCoeffs poly) = poly := by
+  apply Subtype.ext
+  ext m
+  change (∑ i : Fin h, Polynomial.monomial i.val (poly.val.coeff i.val)).coeff m = poly.val.coeff m
+  by_cases hm : m < h
+  · let i : Fin h := ⟨m, hm⟩
+    rw [Polynomial.finset_sum_coeff]
+    rw [Finset.sum_eq_single i]
+    · simp [PolynomialsDegreeLt.fromCoeffs, PolynomialsDegreeLt.toCoeffs, i,
+        Polynomial.coeff_monomial]
+    · intro j _ hji
+      have hne : j.val ≠ m := by
+        intro h_eq
+        apply hji
+        exact Fin.eq_of_val_eq (h_eq.trans rfl)
+      simp [PolynomialsDegreeLt.toCoeffs, Polynomial.coeff_monomial, hne]
+    · simp [i]
+  · have hzero : poly.val.coeff m = 0 := by
+      have hdeg : poly.val.degree < h := poly.2
+      rw [Polynomial.degree_lt_iff_coeff_zero] at hdeg
+      exact hdeg m (le_of_not_gt hm)
+    rw [Polynomial.finset_sum_coeff, hzero]
+    apply Finset.sum_eq_zero
+    intro i _
+    rw [Polynomial.coeff_monomial]
+    by_cases h_eq : i.val = m
+    · exfalso
+      exact hm (h_eq.symm ▸ i.is_lt)
+    · simp [h_eq]
+
 def PolynomialsDegreeLt.equivFun {p : ℕ} [Fact p.Prime] {h : ℕ} :
     PolynomialsDegreeLt p h ≃ (Fin h → ZMod p) where
   toFun := PolynomialsDegreeLt.toCoeffs
   invFun := PolynomialsDegreeLt.fromCoeffs
   left_inv poly := by
-    -- ADMITTED: the `h = 0` corner and dependent rewriting need a cleaner proof.
-    -- Restoring the admitted version keeps the current upstream branch building.
-    sorry
+    simpa using PolynomialsDegreeLt.fromCoeffs_toCoeffs poly
   right_inv coeffs := by
     -- Proof that toCoeffs ∘ fromCoeffs = id
     funext i
