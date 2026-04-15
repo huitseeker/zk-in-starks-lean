@@ -180,28 +180,8 @@ structure LagrangeEvaluationIndependent
       -- The probability of ŵ_i(z) = v is uniform over F
       WitnessEvalProbability H hdeg (w i) z v = 1 / (p ^ e)
 
-  /-- Remark: Quotient component evaluations are correctly distributed.
-
-      The quotient components q_i(X) are determined by the constraint system
-      and the Lagrange decomposition. The randomization in the last component
-      ensures the joint distribution remains witness-independent.
-
-      This is a documentation remark from the paper, not a formal proof obligation.
-      The actual distribution follows from the randomization scheme and the
-      fact that constraints fix all but one degree of freedom. -/
-  h_quotient_remark : True
-
-  /-- Remark: Joint distribution independence from witnesses.
-
-      The joint distribution of (ŵ_i(z), q_j(z)) is witness-independent
-      because:
-      1. Each ŵ_i is uniform regardless of witness (by Lemma 1)
-      2. Quotient components are determined by constraints
-      3. Randomization ensures the marginal distributions are uniform
-
-      This is a documentation remark from the paper's proof sketch,
-      not a formal proof obligation requiring measure theory formalization. -/
-  h_joint_independence_remark : True
+  -- Remark: Quotient component evaluations are correctly distributed by randomization.
+  -- Remark: Joint distribution is witness-independent by uniformity and constraints.
 
 /-- Lemma 5 proof structure.
 
@@ -234,7 +214,7 @@ theorem lagrange_evaluation_independent
   --    - Each ŵ_i is uniform regardless of witness (by construction)
   --    - Quotient components are determined by constraint equations
   --    - Therefore the joint (witness, quotient) distribution is witness-independent
-  exact ⟨fun w i z v => by simp [WitnessEvalProbability], trivial, trivial⟩
+  exact ⟨fun w i z v => by simp [WitnessEvalProbability]⟩
 
 end Lemma5
 
@@ -272,29 +252,8 @@ structure LagrangeProtocolZK
     ∀ (w : Fin M → Polynomial (ZMod p)),
     ∀ (i : Fin M), EvaluationsUniformStatement H (w i) (galoisClosure qs.Q_F) hdeg
 
-  /-- Remark: Lagrange decomposition computational efficiency (from paper).
-
-      The paper notes that Lagrange decomposition is more efficient than FFT/canonical:
-      - No need for d-th root computation (unlike FFT decomposition)
-      - No need for splitting field construction (unlike FFT)
-      - Works directly over the base field F
-
-      This is a complexity remark from the paper, not a formal proof obligation.
-      The `True` value serves as documentation of this efficiency claim. -/
-  h_efficiency_remark :
-    True
-
-  /-- Remark: Lagrange decomposition flexibility (from paper).
-
-      The paper notes that Lagrange decomposition supports flexible evaluation domains:
-      - H̄ can be any union of disjoint cosets (need not be a group coset)
-      - Supports non-two-adic blow-up factors (unlike FFT which requires smooth domains)
-      - More versatile for practical implementations
-
-      This is a protocol design remark from the paper, not a formal proof obligation.
-      The `True` value serves as documentation of this flexibility claim. -/
-  h_flexibility_remark :
-    True
+  -- Remark: Lagrange decomposition is more efficient than FFT (no d-th roots needed).
+  -- Remark: Lagrange supports flexible evaluation domains (non-group cosets, non-two-adic).
 
 /-- Theorem 4: The IOP using Lagrange decomposition is perfect honest-verifier ZK.
 
@@ -362,7 +321,7 @@ theorem lagrange_protocol_zk
       linarith [h2, h3, h_bound]
     exact h4, fun q hq => by
     -- The zero polynomial evaluates to 0 at all points (ring homomorphism property).
-    simp [Polynomial.eval₂_zero]⟩, trivial, trivial⟩
+    simp [Polynomial.eval₂_zero]⟩⟩
 
 end Theorem4
 

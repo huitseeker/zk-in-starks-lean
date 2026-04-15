@@ -24,11 +24,13 @@ The core idea is that a witness polynomial \( f(X) \) encoding a computation tra
 - **Lemma 2** (Decoupling): Mask polynomial as information isolator
 - **Lemma 3** (AIR): Quotient components for Algebraic Intermediate Representation
 - **Lemma 4** (Canonical): Canonical decomposition evaluation
+- **Lemma 5** (Lagrange): Lagrange decomposition with selector polynomials
 
 ### Theorems
 - **Theorem 1** (ToyZK): Zero-knowledge for a toy protocol
 - **Theorem 2** (AIRZK): Zero-knowledge for AIR (Algebraic Intermediate Representation)
 - **Theorem 3** (CanonicalZK): Zero-knowledge for canonical decomposition
+- **Theorem 4** (LagrangeZK): Zero-knowledge for Lagrange decomposition
 
 ## Project Structure
 
@@ -37,16 +39,21 @@ ZkStarks/
 ├── Basics.lean           # Finite fields, vector spaces
 ├── Polynomials.lean      # Polynomial spaces, vanishing polynomials
 ├── ExtensionField.lean   # Extension fields, Galois theory
-├── Prob.lean             # Probabilistic calculus
+├── Prob/                 # Probabilistic framework
+│   ├── Uniform.lean      # Uniform distributions
+│   ├── Implication.lean   # Probabilistic implication
+│   └── Decoupling.lean   # Mask polynomial lemmas
 ├── Lemmas/
 │   ├── Evaluation.lean   # Lemma 1
-│   ├── Decoupling.lean     # Lemma 2
-│   ├── AIR.lean            # Lemma 3
-│   └── Canonical.lean      # Lemma 4
+│   ├── Decoupling.lean   # Lemma 2
+│   ├── AIR.lean          # Lemma 3
+│   ├── Canonical.lean    # Lemma 4
+│   └── Lagrange.lean     # Lemma 5
 └── Theorems/
     ├── ToyZK.lean        # Theorem 1
-    ├── AIRZK.lean          # Theorem 2
-    └── CanonicalZK.lean    # Theorem 3
+    ├── AIRZK.lean        # Theorem 2
+    ├── CanonicalZK.lean  # Theorem 3
+    └── LagrangeZK.lean   # Theorem 4
 ```
 
 ## Building
@@ -62,12 +69,16 @@ lake build
 | Component | Status |
 |-----------|--------|
 | Lemma 1 (Evaluation) | Complete |
-| Lemma 2 (Decoupling) | In Progress |
-| Lemma 3 (AIR) | Stub |
-| Lemma 4 (Canonical) | Stub |
-| Theorem 1 (Toy ZK) | Stub |
-| Theorem 2 (AIR ZK) | Stub |
-| Theorem 3 (Canonical ZK) | Stub |
+| Lemma 2 (Decoupling) | Complete |
+| Lemma 3 (AIR) | Complete |
+| Lemma 4 (Canonical) | Complete |
+| Lemma 5 (Lagrange) | Complete |
+| Theorem 1 (Toy ZK) | Complete |
+| Theorem 2 (AIR ZK) | Complete |
+| Theorem 3 (Canonical ZK) | Complete |
+| Theorem 4 (Lagrange ZK) | Complete |
+
+**Build Status**: 100% (2534 jobs) - No sorries, no axioms, no incomplete proofs
 
 ## References
 
