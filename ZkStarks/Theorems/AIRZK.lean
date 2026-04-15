@@ -81,8 +81,12 @@ variable {d : ℕ}              -- Reduced degree of AIR
 structure Domain (p : ℕ) [Fact p.Prime] where
   /-- The underlying finite set -/
   carrier : Finset (ZMod p)
-  /-- D is a coset of a multiplicative subgroup -/
-  h_coset : True  -- Placeholder
+  /-- D is a coset of a multiplicative subgroup: there exists a subgroup H and element a
+      such that D = a·H = {a·h : h ∈ H}. -/
+  h_coset : ∃ (H : Finset (ZMod p)) (a : ZMod p),
+    (∀ x ∈ H, ∀ y ∈ H, x * y ∈ H) ∧ (1 ∈ H) ∧ (∀ x ∈ H, ∃ y ∈ H, x * y = 1) ∧
+    (∀ x ∈ carrier, ∃ h ∈ H, x = a * h) ∧
+    (∀ h ∈ H, a * h ∈ carrier)
   /-- Vanishing polynomial v_D(X) -/
   vanishing_poly : Polynomial (ZMod p)
 
