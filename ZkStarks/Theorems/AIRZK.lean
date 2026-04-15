@@ -511,6 +511,87 @@ theorem air_layer_two_simulator_correct
   -- Use the interface's joint witness-independence property
   exact q_interface.h_joint_witness_independent w (fun _ => 0)
 
+/-! ## Conditional Projection Theorems: Enriched Model Recovers Witness-Only Model
+
+These theorems connect the enriched Layer 1+2 transcript model back to the existing
+witness-only model. They state that if the interface satisfies marginal compatibility,
+then projecting the enriched measures recovers the witness-only measures.
+
+This provides the crucial link: the enriched model is a conservative extension of
+the witness-only model, with the same witness-evaluation marginal.
+-/
+
+/-- Conditional theorem: projecting enriched honest measure recovers witness-only honest measure.
+
+    **Assumption:** `marg_compat` - an `AIRMarginalCompatibility` structure providing
+    the marginal compatibility property that the witness-component of `μ_joint w`
+    equals the witness-only transcript measure.
+
+    **Statement:** `Measure.map projectWitnessComponent (airLayerTwoHonestMeasure ...)`
+    equals `airHonestTranscriptMeasure ...`.
+
+    **Proof:** By definition of `airLayerTwoHonestMeasure` and the marginal compatibility
+    property of the interface. -/
+theorem air_layer_two_honest_projection
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)}
+    {hdeg : ℕ}
+    {M : ℕ}
+    {d_air : ℕ}
+    {n_F n_D : ℕ}
+    {qs : QuerySet' p e H hdeg n_F n_D}
+    {h_bound : e * n_F + n_D ≤ hdeg}
+    (w : Fin M → Polynomial (ZMod p))
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (QuotientEvaluationSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointWitnessQuotientSpace p e M d_air qs.Q_F qs.Q_D)]
+    (q_interface : @AIRQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound)
+    (marg_compat : @AIRMarginalCompatibility p _ e _ H hdeg M d_air n_F n_D qs h_bound q_interface) :
+    -- Projecting enriched honest measure recovers witness-only honest measure
+    Measure.map projectToWitnessOnly (airLayerTwoHonestMeasure qs w h_bound q_interface) =
+      airHonestTranscriptMeasure qs w := by
+  -- Proof: By definition of airLayerTwoHonestMeasure and marginal compatibility.
+  unfold airLayerTwoHonestMeasure airHonestTranscriptMeasure
+  -- The marginal compatibility field gives exactly this equality
+  exact marg_compat.h_marginal_compatible w
+
+/-- Conditional theorem: projecting enriched simulator measure recovers witness-only simulator measure.
+
+    **Assumption:** `marg_compat` - an `AIRMarginalCompatibility` structure providing
+    the marginal compatibility property.
+
+    **Statement:** `Measure.map projectWitnessComponent (airLayerTwoSimulatorMeasure ...)`
+    equals `airSimulatorTranscriptMeasure ...`.
+
+    **Proof:** By definition and marginal compatibility applied to zero witnesses. -/
+theorem air_layer_two_simulator_projection
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)}
+    {hdeg : ℕ}
+    {M : ℕ}
+    {d_air : ℕ}
+    {n_F n_D : ℕ}
+    {qs : QuerySet' p e H hdeg n_F n_D}
+    {h_bound : e * n_F + n_D ≤ hdeg}
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (QuotientEvaluationSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointWitnessQuotientSpace p e M d_air qs.Q_F qs.Q_D)]
+    (q_interface : @AIRQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound)
+    (marg_compat : @AIRMarginalCompatibility p _ e _ H hdeg M d_air n_F n_D qs h_bound q_interface) :
+    -- Projecting enriched simulator measure recovers witness-only simulator measure
+    Measure.map projectToWitnessOnly (airLayerTwoSimulatorMeasure qs h_bound q_interface) =
+      airSimulatorTranscriptMeasure qs := by
+  -- Proof: By definition of airLayerTwoSimulatorMeasure and marginal compatibility.
+  unfold airLayerTwoSimulatorMeasure airSimulatorTranscriptMeasure
+  -- The marginal compatibility applied to zero witnesses gives this equality
+  exact marg_compat.h_marginal_compatible (fun _ => 0)
+
 end AIRZKProof
 
 end ZkStarks

@@ -130,6 +130,30 @@ structure JointCanonicalSpace (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
   /-- Canonical quotient evaluations (at |H|-powers) on Q_D (base field, embedded) -/
   quotient_evals : Fin (d - 1) → Q_D → GaloisField p e
 
+-- MeasurableSpace instances for JointCanonicalSpace are derived from the
+-- product structure of its fields. The structure is equivalent to the product of
+-- `witness_evals` and `quotient_evals` types, each of which has a natural MeasurableSpace.
+
+instance
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {M d : ℕ} {Q_F : Finset (GaloisField p e)} {Q_D : Finset (ZMod p)} :
+    MeasurableSpace (JointCanonicalSpace p e M d Q_F Q_D) :=
+  let σ_witness : MeasurableSpace (Fin M → Q_F → GaloisField p e) :=
+    @Pi.measurableSpace _ _ _ _
+  let σ_quotient : MeasurableSpace (Fin (d - 1) → Q_D → GaloisField p e) :=
+    @Pi.measurableSpace _ _ _ _
+  -- Use product measurable space
+  @MeasurableSpace.prod (Fin M → Q_F → GaloisField p e) (Fin (d - 1) → Q_D → GaloisField p e) σ_witness σ_quotient |>.map
+    ⟨fun s => ⟨s.witness_evals, s.quotient_evals⟩,
+     fun ⟨_, _⟩ => rfl⟩
+
+instance
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {M d : ℕ} {Q_F : Finset (GaloisField p e)} {Q_D : Finset (ZMod p)}
+    [MeasurableSpace (JointCanonicalSpace p e M d Q_F Q_D)] :
+    DiscreteMeasurableSpace (JointCanonicalSpace p e M d Q_F Q_D) :=
+  ⟨fun _ => MeasurableSet.measurableSet_of_countable (Set.to_countable _)⟩
+
 /-- REPAIRED INTERFACE: Canonical Quotient Evaluation Measure (Non-Tautological Version)
     This is NOT an implementation - it is a typed interface that a future measure
     layer implementation must satisfy.
@@ -193,6 +217,62 @@ structure CanonicalQuotientMeasureInterface
     ∀ [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)],
     ∀ (w w' : Fin M → Polynomial (ZMod p)),
     μ_joint w = μ_joint w'
+
+-- PROJECTION: Witness-only component of enriched canonical transcript.
+--
+-- This projection map extracts the witness-evaluation component from the enriched
+-- Layer 1+2 canonical transcript space. It is used to state marginal compatibility:
+-- the witness-component of `μ_joint w` should equal the existing witness-only measure.
+
+-- Note: `witness_evals` has type `Fin M → Q_F → GaloisField p e` which matches the
+-- structure of `JointEvaluationSpace p e Q_F M`.
+
+/-- Projection from enriched canonical space to witness-only evaluation space.
+
+    This extracts `witness_evals` from `JointCanonicalSpace`.
+    It discards `quotient_evals`.
+
+    **Type:** `JointCanonicalSpace ... → JointEvaluationSpace p e Q_F M` -/
+def projectCanonicalToWitness {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {M d : ℕ} {Q_F : Finset (GaloisField p e)} {Q_D : Finset (ZMod p)}
+    (t : JointCanonicalSpace p e M d Q_F Q_D) : JointEvaluationSpace p e Q_F M :=
+  t.witness_evals
+
+/-- The witness-only marginal of `μ_joint w` should equal the existing witness-only transcript
+    measure (`jointRandomizedWitnessEvaluationMeasure`). This field captures that compatibility.
+
+    **Statement:** The marginal of `μ_joint w` projected onto witness component equals
+    the witness-only transcript measure.
+
+    **Status:** Typed obligation. Future `Prob/` implementation must satisfy this. -/
+structure CanonicalMarginalCompatibility
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (hdeg : ℕ)
+    (M : ℕ)
+    (d_air : ℕ)
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
+    (q_interface : @CanonicalQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound) where
+  /-- The witness-component marginal of `μ_joint w` equals the witness-only transcript measure.
+      This ensures compatibility between the enriched model and the existing witness-only model.
+
+      **Formal statement:**
+      `Measure.map projectCanonicalToWitness (q_interface.μ_joint w) = jointRandomizedWitnessEvaluationMeasure H w qs.Q_F hdeg`
+
+      **What this means:** If we project the enriched joint measure onto just the witness
+      evaluations, we recover exactly the existing witness-only measure. -/
+  h_marginal_compatible :
+    ∀ (w : Fin M → Polynomial (ZMod p)),
+    Measure.map projectCanonicalToWitness (q_interface.μ_joint w) =
+      jointRandomizedWitnessEvaluationMeasure H w qs.Q_F hdeg
 
 -- TYPED DEPENDENCY: Witness+Quotient ZK Surface (Layer 2 Connection)
 --
