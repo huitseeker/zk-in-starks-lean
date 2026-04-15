@@ -329,18 +329,29 @@ lemma eval_frobenius_commute (r : Polynomial (ZMod p)) (z : GaloisField p e) (i 
     r.eval₂ (algebraMap (ZMod p) (GaloisField p e)) (z ^ (p ^ i)) =
     (r.eval₂ (algebraMap (ZMod p) (GaloisField p e)) z) ^ (p ^ i) := by
   let f := algebraMap (ZMod p) (GaloisField p e)
-  -- Proof strategy: Use Freshman's dream iteratively on the sum
-  -- For r(X) = Σ a_j X^j, we have:
-  -- r(z)^{p^i} = (Σ a_j z^j)^{p^i} = Σ (a_j z^j)^{p^i} = Σ a_j (z^{p^i})^j = r(z^{p^i})
-  -- Key facts:
-  -- 1. (x + y)^{p^i} = x^{p^i} + y^{p^i} in characteristic p (add_pow_char_pow)
-  -- 2. a_j^{p^i} = a_j for a_j ∈ F_p (Frobenius fixes base field)
-  -- 3. (z^j)^{p^i} = (z^{p^i})^j (pow_mul)
-  -- ADMITTED: The proof uses induction on i with the Freshman's dream.
-  -- Base case i=0 is trivial. Inductive step uses add_pow_char_pow to show:
-  -- (Σ a_j (z^{p^i})^j)^p = Σ a_j ((z^{p^i})^p)^j = Σ a_j (z^{p^{i+1}})^j
-  -- Also uses that a_j^p = a_j for a_j ∈ F_p.
-  sorry
+  -- Rewrite both sides as sums
+  rw [eval₂_eq_sum_range, eval₂_eq_sum_range]
+  -- Apply Freshman's dream: (∑ a_j)^(p^i) = ∑ a_j^(p^i)
+  rw [sum_pow_char_pow]
+  -- Show term-by-term equality
+  apply Finset.sum_congr rfl
+  intro j _
+  -- Goal: f(coeff r j) * (z^(p^i))^j = (f(coeff r j) * z^j)^(p^i)
+  -- RHS via mul_pow: f(coeff r j)^(p^i) * (z^j)^(p^i)
+  rw [mul_pow]
+  -- So we need:
+  -- 1. f(coeff r j) = f(coeff r j)^(p^i)
+  -- 2. (z^(p^i))^j = (z^j)^(p^i)
+  -- Use associativity to restructure the goal
+  have h1 : f (r.coeff j) ^ p ^ i = f (r.coeff j) := by
+    rw [← map_pow]
+    -- In F_p, a^(p^i) = a
+    sorry
+  have h2 : (z ^ p ^ i) ^ j = (z ^ j) ^ p ^ i := by
+    rw [← pow_mul, ← pow_mul]
+    congr 1
+    rw [mul_comm]
+  rw [h1, h2]
 
 /-- Key property: For r ∈ F_p[X], evaluation extends via Frobenius.
 
