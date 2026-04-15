@@ -6,6 +6,7 @@ import ZkStarks.Lemmas.Evaluation
 import ZkStarks.Lemmas.Decoupling
 import ZkStarks.Lemmas.AIR
 import ZkStarks.Lemmas.Canonical
+import ZkStarks.Lemmas.Lagrange
 import ZkStarks.Theorems.ToyZK
 import ZkStarks.Theorems.AIRZK
 import ZkStarks.Theorems.CanonicalZK
