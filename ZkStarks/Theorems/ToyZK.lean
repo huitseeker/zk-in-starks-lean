@@ -200,7 +200,7 @@ structure ToyProtocolZK
 
       This states that `simulatorTranscriptMeasure qs = honestTranscriptMeasure qs w`.
       The equality follows from witness independence (Lemma 1) on the joint measure:
-      all witnesses produce the same randomized evaluation distribution.
+      all witnesses produce the same randomized evaluation distribution. -/
   h_simulator_correct :
     ∀ (w : Fin M → Polynomial (ZMod p)),
     ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
