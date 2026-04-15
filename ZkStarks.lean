@@ -16,18 +16,27 @@ import ZkStarks.Theorems.CanonicalZK
 This project formalizes the lemmas and theorems from "A note on adding zero-knowledge to STARK"
 by Ulrich Haböck and Al Kindi.
 
-## Main Results
+## Paper Reference Mapping
+
+The paper uses a shared counter for Lemmas and Theorems:
 
 ### Lemmas
-- `ZkStarks.Lemmas.Evaluation` - Lemma 1 (Extension field evaluation)
-- `ZkStarks.Lemmas.Decoupling` - Lemma 2 (Mask polynomial as information isolator)
-- `ZkStarks.Lemmas.AIR` - Lemma 3 (Quotient components for AIR)
-- `ZkStarks.Lemmas.Canonical` - Lemma 4 (Canonical decomposition evaluation)
+- `ZkStarks.Lemmas.Evaluation` - **Lemma 1** (Extension field evaluation)
+- `ZkStarks.Lemmas.Decoupling` - **Lemma 2** (Decoupling)
+- `ZkStarks.Lemmas.AIR` - **Lemma 3** (Quotient components / AIR)
+- `ZkStarks.Lemmas.AIR` - **Lemma 4** (AIR joint distribution independence)
+- `ZkStarks.Lemmas.Lagrange` - **Lemma 5** (DEEP-ALI joint distribution independence)
+
+### Protocols
+- Protocol 1: Toy IOP using FRI
+- Protocol 2: FRI batch evaluation proof with zk [BSCR+19]
+- Protocol 3: IOP for AIR using DEEP-ALI
 
 ### Theorems
-- `ZkStarks.Theorems.ToyZK` - Theorem 1: Zero-knowledge for toy protocol
-- `ZkStarks.Theorems.AIRZK` - Theorem 2: Zero-knowledge for AIR
-- `ZkStarks.Theorems.CanonicalZK` - Theorem 3: Zero-knowledge for canonical decomposition
+- `ZkStarks.Theorems.ToyZK` - **Theorem 4**: Protocol 1 is perfect honest-verifier ZK
+- `ZkStarks.Theorems.AIRZK` - **Theorem 6**: Protocol 3 is perfect honest-verifier ZK
+- `ZkStarks.Theorems.CanonicalZK` - **Theorem 7**: Protocol 3 with canonical decomposition is ZK
+- `ZkStarks.Theorems.LagrangeZK` - **Theorem 8**: Protocol 3 with Lagrange decomposition is ZK
 
 ## Architecture
 
@@ -58,16 +67,16 @@ by Ulrich Haböck and Al Kindi.
 
 namespace ZkStarks
 
-/-- Current formalization status -/
+/-- Current formalization status (using paper numbering) -/
 def formalizationStatus : String :=
-  "Lemma 1 (Evaluation): Complete\n" ++
-  "Lemma 2 (Decoupling): Complete\n" ++
-  "Lemma 3 (AIR): Complete\n" ++
-  "Lemma 4 (Canonical): Complete\n" ++
-  "Lemma 5 (Lagrange): Complete\n" ++
-  "Theorem 1 (Toy ZK): Complete\n" ++
-  "Theorem 2 (AIR ZK): Complete\n" ++
-  "Theorem 3 (Canonical ZK): Complete\n" ++
-  "Theorem 4 (Lagrange ZK): Complete"
+  "Paper Lemma 1 (Extension field evaluation): Complete\n" ++
+  "Paper Lemma 2 (Decoupling): Complete\n" ++
+  "Paper Lemma 3 (Quotient components / AIR): Complete\n" ++
+  "Paper Lemma 4 (AIR joint distribution): Complete\n" ++
+  "Paper Lemma 5 (DEEP-ALI joint distribution): Complete\n" ++
+  "Paper Theorem 4 (Protocol 1 / Toy is ZK): Complete\n" ++
+  "Paper Theorem 6 (Protocol 3 / DEEP-ALI is ZK): Complete\n" ++
+  "Paper Theorem 7 (Protocol 3 with canonical decomp is ZK): Complete\n" ++
+  "Paper Theorem 8 (Protocol 3 with Lagrange decomp is ZK): Complete"
 
 end ZkStarks

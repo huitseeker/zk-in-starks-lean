@@ -175,7 +175,7 @@ structure AIRProtocolZK
       roots_cost ≤ n_D * (D.vanishing_poly.natDegree) ∧
       preimage_cost ≤ n_D
 
--- Theorem 2: The IOP from Protocol deep_ali is perfect honest-verifier zero-knowledge.
+-- Paper Theorem 6: The IOP from Protocol 3 (DEEP-ALI) is perfect honest-verifier zero-knowledge.
 theorem air_protocol_zk
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))

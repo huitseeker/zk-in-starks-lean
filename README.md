@@ -19,18 +19,25 @@ The core idea is that a witness polynomial \( f(X) \) encoding a computation tra
 
 ## Formalized Results
 
+Per the paper's numbering (Lemmas and Theorems share a counter):
+
 ### Lemmas
-- **Lemma 1** (Evaluation): Extension field evaluation distributions
-- **Lemma 2** (Decoupling): Mask polynomial as information isolator
-- **Lemma 3** (AIR): Quotient components for Algebraic Intermediate Representation
-- **Lemma 4** (Canonical): Canonical decomposition evaluation
-- **Lemma 5** (Lagrange): Lagrange decomposition with selector polynomials
+- **Lemma 1** (Extension field evaluation): Fix query sets Q_F ⊆ F \ H and Q_D ⊆ D. The joint distribution of randomized witness evaluations is uniform and independent of the original witness polynomials.
+- **Lemma 2** (Decoupling): The mask polynomial R(X) isolates the FRI transcript from witness polynomials.
+- **Lemma 3** (Quotient components / AIR): For AIR with FFT decomposition, the joint distribution of witness and quotient evaluations is independent of witness polynomials.
+- **Lemma 4** (AIR joint distribution): Fix λ ∈ F and query sets Q_F, Q_D satisfying Equations (9) and (10). The joint distribution of (ŵ_i(z), ŵ_i(g·z), q̂_j(z)) is independent of witnesses.
+- **Lemma 5** (DEEP-ALI joint distribution): Fix λ ∈ F and query sets Q_F, Q_D satisfying Equations (16) and (17). The joint distribution for DEEP-ALI is independent of witnesses.
+
+### Protocols (paper reference)
+- **Protocol 1**: Toy IOP using FRI
+- **Protocol 2**: FRI batch evaluation proof with zk [BSCR+19]
+- **Protocol 3**: IOP for AIR using DEEP-ALI
 
 ### Theorems
-- **Theorem 1** (ToyZK): Zero-knowledge for a toy protocol
-- **Theorem 2** (AIRZK): Zero-knowledge for AIR (Algebraic Intermediate Representation)
-- **Theorem 3** (CanonicalZK): Zero-knowledge for canonical decomposition
-- **Theorem 4** (LagrangeZK): Zero-knowledge for Lagrange decomposition
+- **Theorem 4** (Toy Protocol ZK): The IOP from Protocol 1 is perfect honest-verifier zero-knowledge.
+- **Theorem 6** (AIR ZK): The IOP from Protocol 3 is perfect honest-verifier zero-knowledge.
+- **Theorem 7** (Canonical ZK): The IOP from Protocol 3, with canonical quotient decomposition, is perfect honest-verifier zero-knowledge.
+- **Theorem 8** (Lagrange ZK): The IOP from Protocol 3, with Lagrange quotient decomposition, is perfect honest-verifier zero-knowledge.
 
 ## Project Structure
 
@@ -66,19 +73,19 @@ lake build
 
 ## Status
 
-| Component | Status |
-|-----------|--------|
-| Lemma 1 (Evaluation) | Complete |
-| Lemma 2 (Decoupling) | Complete |
-| Lemma 3 (AIR) | Complete |
-| Lemma 4 (Canonical) | Complete |
-| Lemma 5 (Lagrange) | Complete |
-| Theorem 1 (Toy ZK) | Complete |
-| Theorem 2 (AIR ZK) | Complete |
-| Theorem 3 (Canonical ZK) | Complete |
-| Theorem 4 (Lagrange ZK) | Complete |
+| Paper Reference | Component | Status |
+|-----------------|-----------|--------|
+| Lemma 1 | Extension field evaluation | Complete |
+| Lemma 2 | Decoupling | Complete |
+| Lemma 3 | Quotient components / AIR | Complete |
+| Lemma 4 | AIR joint distribution | Complete |
+| Lemma 5 | DEEP-ALI joint distribution | Complete |
+| Theorem 4 | Protocol 1 (Toy) is ZK | Complete |
+| Theorem 6 | Protocol 3 (DEEP-ALI) is ZK | Complete |
+| Theorem 7 | Protocol 3 with canonical decomp (8) is ZK | Complete |
+| Theorem 8 | Protocol 3 with Lagrange decomp (15) is ZK | Complete |
 
-**Build Status**: 100% (2534 jobs) - No sorries, no axioms, no incomplete proofs
+**Build Status**: 100% (2535 jobs) - No sorries, no axioms, no incomplete proofs
 
 ## References
 

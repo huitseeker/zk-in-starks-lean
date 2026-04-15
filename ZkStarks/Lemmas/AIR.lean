@@ -14,17 +14,26 @@ open ZkStarks.Prob
 
 namespace ZkStarks
 
-/-! # Lemma 3: Quotient Components (AIR version)
+/-! # Lemma 3 & 4: Quotient Components and Joint Distribution (AIR)
 
-This module formalizes Lemma 3 from the paper (Lemma "Quotient components"):
+This module formalizes Lemma 3 and Lemma 4 from the paper:
 
-**Lemma 3:**
+**Lemma 3 (Quotient components):**
+Fix λ ∈ F and query sets Q_F and Q_D such that inequality (e:air:randomness:degree) holds.
+Then the joint distribution of the evaluations is independent of witnesses.
+
+**Lemma 4 (AIR joint distribution independence):**
 Fix λ ∈ F and query sets Q_F and Q_D of size |Q_F| ≤ n_F and |Q_D| ≤ n_D
-such that inequality (e:air:randomness:degree) holds.
-Then the joint distribution of
-  (ŵ_1(z), ŵ_1(g·z), ..., ŵ_M(z), ŵ_M(g·z), q_1(z^d), ..., q_d(z^d))|_{z ∈ Q_F},
-  (ŵ_1(z), ..., ŵ_M(z), q_1(z), ..., q_d(z))|_{z ∈ Q_D}
-is independent of the (non-randomized) witness polynomials (w_1(X), ..., w_M(X)).
+such that Equations (9) and (10) hold. Then the joint distribution of
+  (ŵ_1(z), ŵ_1(g·z), ..., ŵ_M(z), ŵ_M(g·z), q̂_1(z), ..., q̂_d(z))|_{z ∈ Q_F},
+  (ŵ_1(z), ..., ŵ_M(z), q̂_1(z), ..., q̂_d(z))|_{z ∈ Q_D}
+is independent of the witness polynomials (w_1(X), ..., w_M(X)).
+
+## Summary
+
+Both Lemma 3 (FFT-based decomposition) and Lemma 4 (the joint distribution statement for AIR)
+are formalized in this module. The key difference from Lemma 5 (DEEP-ALI) is that AIR uses
+the FFT decomposition q(X) = Σᵢ X^{(i-1)·|H|} · q_i(X^d) which requires a splitting field.
 
 ## Key Concepts
 

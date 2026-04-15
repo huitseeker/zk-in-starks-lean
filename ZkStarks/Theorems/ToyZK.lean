@@ -168,7 +168,7 @@ structure ToyProtocolZK
     -- The evaluation distribution is the same for any witness
     ∀ (_i : Fin M), EvaluationsIndependentStatement H (galoisClosure qs.Q_F)
 
--- Theorem 1: The IOP from Protocol toy is perfect honest-verifier zero-knowledge.
+-- Paper Theorem 4: The IOP from Protocol 1 is perfect honest-verifier zero-knowledge.
 --
 -- This theorem states that there exists a simulator S such that for any
 -- witness polynomials w_1, ..., w_M, the distribution of S's output equals

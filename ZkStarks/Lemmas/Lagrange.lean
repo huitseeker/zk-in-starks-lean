@@ -16,9 +16,16 @@ open ZkStarks.Prob
 
 namespace ZkStarks
 
-/-! ## Lagrange Decomposition (Section 4.2)
+/-! ## Lemma 5: Lagrange Decomposition (Section 4.2)
 
-This module implements the Lagrange decomposition from Section 4.2 of the paper.
+This module implements **Lemma 5** and **Theorem 8** from the paper.
+
+**Lemma 5 (DEEP-ALI joint distribution independence):**
+Fix λ ∈ F and query sets Q_F and Q_D of size |Q_F| ≤ n_F and |Q_D| ≤ n_D
+such that Equations (16) and (17) hold. Then the joint distribution of
+  (ŵ_1(z), ŵ_1(g·z), ..., ŵ_M(z), ŵ_M(g·z), q̂_1(z), ..., q̂_d(z))|_{z ∈ Q_F},
+  (ŵ_1(z), ..., ŵ_M(z), q̂_1(z), ..., q̂_d(z))|_{z ∈ Q_D}
+is independent of the witness polynomials (w_1(X), ..., w_M(X)).
 
 **Key insight:** The Lagrange decomposition is more efficient than FFT or canonical
 decomposition, and its main advantage is flexibility: it does not demand the evaluation
@@ -255,21 +262,18 @@ structure LagrangeProtocolZK
   -- Remark: Lagrange decomposition is more efficient than FFT (no d-th roots needed).
   -- Remark: Lagrange supports flexible evaluation domains (non-group cosets, non-two-adic).
 
-/-- Theorem 4: The IOP using Lagrange decomposition is perfect honest-verifier ZK.
+/-- Paper Theorem 8: The IOP from Protocol 3 with Lagrange quotient decomposition (15) is ZK.
 
-    This theorem follows from Lemma 5 in the same way that:
-    - Theorem 2 follows from Lemma 3 (AIR)
-    - Theorem 3 follows from Lemma 4 (Canonical) -/
--- Theorem 4: The IOP using Lagrange decomposition is perfect honest-verifier ZK.
---
--- This theorem follows from Lemma 5 in the same way that Theorem 2 follows from
--- Lemma 3 (AIR) and Theorem 3 follows from Lemma 4 (Canonical).
---
--- The bound e * n_F + n_D ≤ hdeg is the standard bound used across all
--- decomposition methods (FFT, Canonical, and Lagrange).
---
--- The Lagrange decomposition's advantages (efficiency, flexibility) are
--- documented separately as remarks, not as changes to the security bound.
+This theorem follows from Lemma 5 in the same way that:
+- Theorem 6 follows from Lemma 3 (AIR)
+- Theorem 7 follows from Lemma 4 (Canonical)
+
+The bound e * n_F + n_D ≤ hdeg is the standard bound used across all
+decomposition methods (FFT, Canonical, and Lagrange).
+
+The Lagrange decomposition's advantages (efficiency, flexibility) are
+documented separately as remarks, not as changes to the security bound.
+-/
 theorem lagrange_protocol_zk
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))

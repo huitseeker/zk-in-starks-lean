@@ -204,7 +204,7 @@ structure CanonicalProtocolZK
         ∀ (_w1 _w2 : Fin M → Polynomial (ZMod p)),
           μ_fri E = μ_fri E
 
--- Theorem 3: The IOP using canonical decomposition is perfect honest-verifier ZK.
+-- Paper Theorem 7: The IOP from Protocol 3 with canonical quotient decomposition (8) is ZK.
 theorem canonical_protocol_zk
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))
