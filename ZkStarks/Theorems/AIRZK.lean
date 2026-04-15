@@ -93,20 +93,22 @@ Layer 1 - WITNESS EVALUATIONS (Modeled and Proved)
 - Status: PROVED via Lemma 1 witness independence
 - Proof: `jointRandomizedWitnessEvaluationMeasure_witness_independent`
 
-Layer 2 - QUOTIENT EVALUATIONS (Future-Target Interface Defined)
+Layer 2 - QUOTIENT EVALUATIONS (Typed Interface Defined)
 - Component: Quotient polynomial evaluations q_i(z) for z ∈ Q_D
-- Interface: See `QuotientComponentsIndependent` in `ZkStarks/Lemmas/AIR.lean`
-- Missing: `quotientEvaluationMeasure` (type and measure layer implementation)
-- Missing: `quotientEvaluationsIndependent` theorem (proof of witness-independence)
-- Status: INTERFACE DEFINED, IMPLEMENTATION MISSING
+- Type: `QuotientEvaluationSpace p e d_air Q_D` (defined in lemma layer)
+- Interface: `AIRQuotientMeasureInterface` (parameterized structure)
+  - Field `μ_quotient`: the missing quotient evaluation measure
+  - Field `h_quotient_witness_independent`: required witness-independence property
+- Status: TYPED INTERFACE READY, IMPLEMENTATION MISSING in measure layer
 
 Layer 3 - FRI / BATCHING TRANSCRIPT (Out of Scope)
 - Component: Batched polynomial h(X), FRI commitments, query responses
 - Status: NOT MODELED (requires Layers 1+2 first)
 
-**REMAINING BLOCKER (exact file/line reference):**
-`ZkStarks/Lemmas/AIR.lean` lines 117-148: The future-target interface specifies what
-would need to exist, but the measure layer has no `quotientEvaluationMeasure`.
+**REMAINING BLOCKER (exact typed interface reference):**
+`ZkStarks/Lemmas/AIR.lean` lines 149-207: `AIRQuotientMeasureInterface` specifies the
+exact types and fields needed, but no implementation exists in the measure layer.
+To upgrade: implement `μ_quotient` and `h_quotient_witness_independent` in `ZkStarks/Prob/`.
 -/
 
 /-- The honest transcript measure for DEEP-ALI witness evaluations.

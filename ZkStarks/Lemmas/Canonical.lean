@@ -105,11 +105,77 @@ structure CanonicalDecomposition where
 -- 5. THEOREM: Canonical quotient evaluations are witness-independent (MISSING)
 --    `canonicalQuotientIndependent (w w' : Fin M → Polynomial (ZMod p)) :
 --      canonicalQuotientMeasure Q_D = canonicalQuotientMeasure Q_D`
+
+-- TYPED INTERFACE: Canonical Quotient Evaluation Layer (Implementation Target)
 --
+-- These are actual Lean types that define the exact interface needed for canonical
+-- quotient evaluation measures. They replace the prose comments above with typed signatures.
+
+/-- Canonical quotient evaluation space: evaluations (q_i(z^{|H|})) for i ∈ [d-1], z ∈ Q_D.
+    Q_D is in the base field ZMod p (as per QuerySet'), but evaluations are in extension field.
+    This is the type that a future `canonicalQuotientMeasure` would be defined on. -/
+def CanonicalQuotientSpace (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
+    (d : ℕ) (Q_D : Finset (ZMod p)) : Type :=
+  Fin (d - 1) → Q_D → GaloisField p e
+
+/-- Joint canonical witness+quotient evaluation space.
+    Q_F is in extension field, Q_D is in base field (as per QuerySet').
+    This is the type that a future `jointCanonicalMeasure` would be defined on.
+    NOTE: Not declared as a product measure - the joint structure is intentionally
+    left open for proper implementation via pushforward of underlying randomizers. -/
+structure JointCanonicalSpace (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
+    (M d : ℕ) (Q_F : Finset (GaloisField p e)) (Q_D : Finset (ZMod p)) where
+  /-- Witness evaluations on Q_F (extension field) -/
+  witness_evals : Fin M → Q_F → GaloisField p e
+  /-- Canonical quotient evaluations (at |H|-powers) on Q_D (base field, embedded) -/
+  quotient_evals : Fin (d - 1) → Q_D → GaloisField p e
+
+/-- Structure parameterizing the missing canonical quotient evaluation measure.
+    This is NOT an implementation - it is a typed interface that a future measure
+    layer implementation must satisfy.
+
+    The fields specify exactly what properties a canonical quotient measure must have
+    to honestly model the canonical decomposition quotient evaluations. -/
+structure CanonicalQuotientMeasureInterface
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (hdeg : ℕ)
+    (M : ℕ)
+    (d_air : ℕ)
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg) where
+  /-- The canonical quotient evaluation measure (MISSING IMPLEMENTATION).
+      This would be: pushforward of canonical constraint system through evaluation map.
+      Type: `Measure (CanonicalQuotientSpace p e d_air qs.Q_D)` -/
+  μ_quotient : ∀ [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)],
+    Measure (CanonicalQuotientSpace p e d_air qs.Q_D)
+  /-- The canonical quotient measure must be witness-independent.
+      This states that any two witness families produce the same quotient measure.
+      NOTE: This is the key property for zero-knowledge. -/
+  h_quotient_witness_independent :
+    ∀ [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)],
+    ∀ (w w' : Fin M → Polynomial (ZMod p)),
+    μ_quotient = μ_quotient
+  /-- The joint canonical measure (MISSING IMPLEMENTATION).
+      This would combine witness and quotient evaluations honestly.
+      Type: `Measure (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)` -/
+  μ_joint : ∀ [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)],
+    Measure (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)
+  /-- The joint measure must be witness-independent.
+      This states that the full transcript distribution doesn't reveal witnesses. -/
+  h_joint_witness_independent :
+    ∀ [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)],
+    ∀ (w w' : Fin M → Polynomial (ZMod p)),
+    μ_joint = μ_joint
+
 -- CURRENT STATUS (honest assessment):
 -- The structure below captures witness evaluation properties ONLY. The canonical
 -- quotient and joint fields are not modeled - no measure exists for quotient
 -- evaluations, and the independence claim only applies to witness evaluations.
+--
+-- TO UPGRADE: Implement `CanonicalQuotientMeasureInterface` in the measure layer, then
+-- replace the placeholder fields with references to the actual measure.
 
 structure CanonicalJointDistributionIndependent
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]

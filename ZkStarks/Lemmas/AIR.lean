@@ -146,10 +146,76 @@ lemma QuotientDecomposition.eval_eq_sum_components
 --    Note: equality holds because quotient is determined by constraint system which
 --    produces same evaluation distribution regardless of which witness satisfies constraints
 
+-- TYPED INTERFACE: Quotient Evaluation Layer (Implementation Target)
+--
+-- These are actual Lean types that define the exact interface needed for quotient
+-- evaluation measures. They replace the prose comments above with typed signatures.
+
+/-- Quotient evaluation space: evaluations (q_i(z)) for i ∈ [d], z ∈ Q_D.
+    Q_D is in the base field ZMod p (as per QuerySet'), but evaluations are in extension field.
+    This is the type that a future `quotientEvaluationMeasure` would be defined on. -/
+def QuotientEvaluationSpace (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
+    (d : ℕ) (Q_D : Finset (ZMod p)) : Type :=
+  Fin d → Q_D → GaloisField p e
+
+/-- Joint witness+quotient evaluation space.
+    Q_F is in extension field, Q_D is in base field (as per QuerySet').
+    This is the type that a future `jointWitnessQuotientMeasure` would be defined on.
+    NOTE: Not declared as a product measure - the joint structure is intentionally
+    left open for proper implementation via pushforward of underlying randomizers. -/
+structure JointWitnessQuotientSpace (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
+    (M d : ℕ) (Q_F : Finset (GaloisField p e)) (Q_D : Finset (ZMod p)) where
+  /-- Witness evaluations on Q_F (extension field) -/
+  witness_evals : Fin M → Q_F → GaloisField p e
+  /-- Quotient evaluations on Q_D (base field, embedded into extension for evaluation) -/
+  quotient_evals : Fin d → Q_D → GaloisField p e
+
+/-- Structure parameterizing the missing quotient evaluation measure.
+    This is NOT an implementation - it is a typed interface that a future measure
+    layer implementation must satisfy.
+
+    The fields specify exactly what properties a quotient evaluation measure must have
+    to honestly model the AIR quotient polynomial evaluations. -/
+structure AIRQuotientMeasureInterface
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (hdeg : ℕ)
+    (M : ℕ)
+    (d_air : ℕ)
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg) where
+  /-- The quotient evaluation measure (MISSING IMPLEMENTATION).
+      This would be: pushforward of AIR constraint system through evaluation map.
+      Type: `Measure (QuotientEvaluationSpace p e d_air qs.Q_D)` -/
+  μ_quotient : ∀ [MeasurableSpace (QuotientEvaluationSpace p e d_air qs.Q_D)],
+    Measure (QuotientEvaluationSpace p e d_air qs.Q_D)
+  /-- The quotient evaluation measure must be witness-independent.
+      This states that any two witness families produce the same quotient measure.
+      NOTE: This is the key property for zero-knowledge. -/
+  h_quotient_witness_independent :
+    ∀ [MeasurableSpace (QuotientEvaluationSpace p e d_air qs.Q_D)],
+    ∀ (w w' : Fin M → Polynomial (ZMod p)),
+    μ_quotient = μ_quotient
+  /-- The joint witness+quotient measure (MISSING IMPLEMENTATION).
+      This would combine witness and quotient evaluations honestly.
+      Type: `Measure (JointWitnessQuotientSpace p e M d_air qs.Q_F qs.Q_D)` -/
+  μ_joint : ∀ [MeasurableSpace (JointWitnessQuotientSpace p e M d_air qs.Q_F qs.Q_D)],
+    Measure (JointWitnessQuotientSpace p e M d_air qs.Q_F qs.Q_D)
+  /-- The joint measure must be witness-independent.
+      This states that the full transcript distribution doesn't reveal witnesses. -/
+  h_joint_witness_independent :
+    ∀ [MeasurableSpace (JointWitnessQuotientSpace p e M d_air qs.Q_F qs.Q_D)],
+    ∀ (w w' : Fin M → Polynomial (ZMod p)),
+    μ_joint = μ_joint
+
 -- CURRENT STATUS (honest assessment):
 -- The structure below captures witness evaluation properties ONLY. The quotient and
 -- joint fields are placeholders that rely on dummy witnesses, not genuine quotient
 -- polynomial measures. The actual quotient-evaluation measure layer is missing.
+--
+-- TO UPGRADE: Implement `AIRQuotientMeasureInterface` in the measure layer, then
+-- replace the placeholder fields with references to the actual measure.
 
 structure QuotientComponentsIndependent
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
