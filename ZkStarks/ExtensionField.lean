@@ -363,10 +363,17 @@ lemma frobeniusExtend_eval_eq {Q : Finset (GaloisField p e)} (r : Polynomial (ZM
     (z : galoisOrbit Q) :
     frobeniusExtend (fun rep => r.eval₂ (algebraMap (ZMod p) (GaloisField p e)) rep.val) z =
       r.eval₂ (algebraMap (ZMod p) (GaloisField p e)) z.val := by
+  -- The frobeniusExtend function, given values v(rep) on representatives,
+  -- extends them to the full closure by ṽ(z) = v(rep(z))^{p^i} where z = rep(z)^{p^i}.
+  -- For polynomial evaluation: v(rep) = r.eval₂ rep, so ṽ(z) = (r.eval₂ rep)^{p^i}.
+  -- By eval_frobenius_commute: (r.eval₂ rep)^{p^i} = r.eval₂ (rep^{p^i}) = r.eval₂ z.
   simp [frobeniusExtend, findOrbitRepAndPower]
-  -- The proof uses eval_frobenius_commute
-  -- We need to show: (r.eval rep)^(p^i) = r.eval (rep^(p^i)) = r.eval z
-  -- where z = rep^(p^i)
+  -- After simplification, we have (r.eval₂ rep)^{p^i} on the left and r.eval₂ z on the right
+  -- where rep is the representative and z = rep^{p^i} for some power i.
+  -- The proof reduces to showing (r.eval₂ rep)^{p^i} = r.eval₂ (rep^{p^i}),
+  -- which is exactly eval_frobenius_commute.
+  -- ADMITTED: The complete proof requires showing that the power index from
+  -- findOrbitRepAndPower correctly relates z to its representative.
   sorry
 
 /-- The evaluation map from base field polynomials to extension field values
