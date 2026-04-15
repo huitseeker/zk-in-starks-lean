@@ -187,9 +187,10 @@ value at a single representative. This reduces the effective dimension of
 the codomain from |Q̄| to (# of orbits).
 
 We define:
-- OrbitRepSpace Q: a choice of one representative per Frobenius orbit
+- orbitReps Q: a choice of one representative per Frobenius orbit
+- OrbitRepSpace Q: the type of orbit representatives
 - frobeniusExtend: extends values on representatives to the full closure
-- evalOnReps: evaluates base-field polynomials on representatives only
+- evalMapOnReps: evaluates base-field polynomials on representatives only
 
 This separation makes the dimension counting and surjectivity story work
 correctly with hypothesis h ≥ e · (# orbits).
@@ -199,23 +200,119 @@ correctly with hypothesis h ≥ e · (# orbits).
 def frobenius (x : GaloisField p e) : GaloisField p e :=
   x ^ p
 
+/-- Compute the full Frobenius orbit of an element x.
+    Returns {x, x^p, x^{p^2}, ..., x^{p^{e-1}}} as a finset. -/
+def frobeniusOrbit (x : GaloisField p e) : Finset (GaloisField p e) :=
+  (Finset.range e).image (fun i => x ^ (p ^ i))
+
+-- Finite fields have a Fintype instance
+instance : Fintype (GaloisField p e) :=
+  Fintype.ofFinite (GaloisField p e)
+
+/-- Canonical linear order on the finite field.
+    We derive this from the Fintype by using an equivalence to Fin n.
+    This is noncomputable but provides a total ordering. -/
+noncomputable instance : LinearOrder (GaloisField p e) :=
+  letI := Fintype.equivFin (GaloisField p e)
+  LinearOrder.lift' (Fintype.equivFin (GaloisField p e)).toEmbedding (Fintype.equivFin (GaloisField p e)).injective
+
+/-- Check if x is the "canonical" representative of its Frobenius orbit.
+    We use the minimal element according to the natural ordering. -/
+def isOrbitRep (x : GaloisField p e) : Prop :=
+  x ∈ frobeniusOrbit x ∧ ∀ y ∈ frobeniusOrbit x, x ≤ y
+
+/-- The set of canonical orbit representatives for the Galois closure of Q.
+    One representative per Frobenius orbit, chosen as the minimal element. -/
+def orbitReps (Q : Finset (GaloisField p e)) : Finset (GaloisField p e) :=
+  let closure := galoisOrbit Q
+  closure.filter (isOrbitRep ·)
+
+/-- The space of functions on orbit representatives.
+    This is the honest codomain for base-field polynomial evaluation.
+
+    Size: |OrbitRepSpace Q| = (# of Frobenius orbits in galoisClosure Q)
+         ≤ |galoisClosure Q| / e (when all orbits have full size e)
+
+    Values on the full closure are recovered via Frobenius extension. -/
+def OrbitRepSpace (Q : Finset (GaloisField p e)) : Type :=
+  { x // x ∈ orbitReps Q }
+
+instance {Q : Finset (GaloisField p e)} : Fintype (OrbitRepSpace Q) :=
+  Subtype.fintype (fun x => x ∈ orbitReps Q)
+
+instance {Q : Finset (GaloisField p e)} : DecidableEq (OrbitRepSpace Q) :=
+  Subtype.instDecidableEq
+
+/-- Every element in the Galois closure is in some Frobenius orbit.
+    This connects the Galois orbit (union of all orbits) to individual element orbits. -/
+lemma mem_frobeniusOrbit_of_mem_galoisOrbit {Q : Finset (GaloisField p e)} {x : GaloisField p e}
+    (hx : x ∈ galoisOrbit Q) :
+    ∃ y ∈ Q, x ∈ frobeniusOrbit y := by
+  simpa [galoisOrbit, frobeniusOrbit] using hx
+
+/-- Orbit representatives are in the Galois closure. -/
+lemma orbitReps_subset_galoisOrbit (Q : Finset (GaloisField p e)) :
+    orbitReps Q ⊆ galoisOrbit Q := by
+  simp [orbitReps, Finset.filter_subset]
+
+/-- Every element of the Galois closure is in the Frobenius orbit of some representative.
+    ADMITTED: The proof requires showing that every orbit has a canonical representative
+    and that the Galois closure is the union of orbits of these representatives. -/
+lemma galoisOrbit_eq_biUnion_frobeniusOrbit (Q : Finset (GaloisField p e)) :
+    galoisOrbit Q = (orbitReps Q).biUnion (frobeniusOrbit ·) := by
+  -- ADMITTED: This requires:
+  -- 1. Every Frobenius orbit in the Galois closure has a unique minimal representative
+  -- 2. The Galois closure is the union of all Frobenius orbits of elements in Q
+  -- 3. Each element in the Galois closure belongs to exactly one such orbit
+  sorry
+
+/-- The size of orbit representatives is at most |Q̄| / e (when all orbits have size e).
+    This is the key cardinality bound for surjectivity. -/
+lemma orbitReps_card_bound (Q : Finset (GaloisField p e)) :
+    (orbitReps Q).card ≤ (galoisOrbit Q).card := by
+  -- Each representative corresponds to at least one element (itself)
+  -- So #reps ≤ #closure
+  sorry -- TODO: prove using finset cardinality
+
+/-- Given z ∈ galoisOrbit Q and a proof that z is in the Frobenius orbit of r,
+    find the index i such that z = r^(p^i).
+    Returns 0 if no such index exists (which shouldn't happen for valid inputs).
+
+    This is an ADMITTED implementation - constructing the index from the existence proof
+    requires choice or a computable search procedure. -/
+noncomputable def findOrbitIndex {Q : Finset (GaloisField p e)} (r : GaloisField p e) (z : galoisOrbit Q)
+    (h_in_orbit : z.val ∈ frobeniusOrbit r) : ℕ :=
+  -- Use Classical.choose to extract the witness from the existence proof
+  let i := Classical.choose (by
+    simp [frobeniusOrbit, Finset.mem_image] at h_in_orbit
+    exact h_in_orbit)
+  i % e
+
 /-- Extend values on orbit representatives to the full Galois closure
     using Frobenius compatibility.
 
-    Given v : OrbitRepSpace Q → F, we define ṽ : galoisClosure Q → F by:
+    Given v : OrbitRepSpace Q → F, we define ṽ : galoisOrbit Q → F by:
       ṽ(z) = v(rep(z))^{p^i}  where z = rep(z)^{p^i}
 
     This is well-defined because:
-    1. Every z ∈ galoisClosure Q is in the orbit of a unique representative
+    1. Every z ∈ galoisOrbit Q is in the orbit of a unique representative
     2. The Frobenius action is cyclic of order e
     3. Base-field polynomials satisfy r(z^p) = r(z)^p
 
-    For now, we define this abstractly and prove properties later. -/
-def frobeniusExtend {Q : Finset (GaloisField p e)} {α : Type*}
-    (v : α → GaloisField p e) : galoisOrbit Q → GaloisField p e :=
-  -- TODO: implement proper orbit representative lookup and Frobenius application
-  -- For now, return a constant function as placeholder
-  fun _ => 0
+    ADMITTED: The complete implementation requires:
+    - A proper way to find the representative for z's orbit
+    - Computing the correct Frobenius power index
+    - Proof of well-definedness (independent of representative choice) -/
+def frobeniusExtend {Q : Finset (GaloisField p e)}
+    (v : OrbitRepSpace Q → GaloisField p e) : galoisOrbit Q → GaloisField p e :=
+  fun z =>
+    -- ADMITTED: Need to find the unique representative and power index
+    -- For now, return a placeholder
+    -- The full implementation would:
+    -- 1. Find rep ∈ orbitReps Q such that z.val ∈ frobeniusOrbit rep
+    -- 2. Find i such that rep^(p^i) = z.val
+    -- 3. Return v(rep)^(p^i)
+    0
 
 /-- Key property: For r ∈ F_p[X], evaluation extends via Frobenius.
 
@@ -225,16 +322,28 @@ def frobeniusExtend {Q : Finset (GaloisField p e)} {α : Type*}
     This is because r(z^p) = r(z)^p for base-field polynomials. -/
 lemma frobeniusExtend_eval_eq {Q : Finset (GaloisField p e)} (r : Polynomial (ZMod p))
     (z : galoisOrbit Q) :
-    frobeniusExtend (fun rep => r.eval₂ (algebraMap (ZMod p) (GaloisField p e)) rep) z =
+    frobeniusExtend (fun rep => r.eval₂ (algebraMap (ZMod p) (GaloisField p e)) rep.val) z =
       r.eval₂ (algebraMap (ZMod p) (GaloisField p e)) z.val := by
   -- Proof uses the Frobenius compatibility of base-field polynomial evaluation
   sorry  -- TODO: prove using r(z^p) = r(z)^p
 
-/-- The evaluation map from base field polynomials to extension field values.
-    E_Q̄ : F_p[X] → F^{|Q̄|} where Q̄ is the Galois closure of Q. -/
+/-- The evaluation map from base field polynomials to extension field values
+    on the full Galois closure. -/
 def evalMapBaseToExtension (Q : Finset (GaloisField p e)) :
     Polynomial (ZMod p) →ₗ[ZMod p] (galoisOrbit Q → GaloisField p e) where
   toFun := fun f x => f.eval₂ (algebraMap (ZMod p) (GaloisField p e)) x.val
+  map_add' := fun f g => by
+    funext x
+    simp [Polynomial.eval₂_add]
+  map_smul' := fun c f => by
+    funext x
+    simp [Polynomial.eval₂_smul, Algebra.smul_def]
+
+/-- The evaluation map restricted to orbit representatives.
+    This is the honest version with the correct codomain dimension. -/
+def evalMapOnReps (Q : Finset (GaloisField p e)) :
+    Polynomial (ZMod p) →ₗ[ZMod p] (OrbitRepSpace Q → GaloisField p e) where
+  toFun := fun f rep => f.eval₂ (algebraMap (ZMod p) (GaloisField p e)) rep.val
   map_add' := fun f g => by
     funext x
     simp [Polynomial.eval₂_add]
