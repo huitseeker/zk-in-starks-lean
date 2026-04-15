@@ -72,4 +72,4 @@ lake build
 ## References
 
 - Paper: "A note on adding zero-knowledge to STARK" (Haböck & Kindi, 2024)
-- [Original splat repo](https://github.com/ZeroSync/splat): Succinct proofs preliminaries
+- [Original splat repo](https://github.com/bkase/splat): Succinct proofs preliminaries
