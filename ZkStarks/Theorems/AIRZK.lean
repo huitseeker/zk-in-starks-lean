@@ -83,13 +83,86 @@ structure VerifierChallenges (p e : ℕ) [Fact p.Prime] [Fact (e > 0)] where
   /-- In-domain query points x_i ∈ D -/
   in_domain_queries : List (GaloisField p e)
 
+/-! ## DEEP-ALI Transcript Measures
+
+**IMPORTANT MODELING LIMITATION:**
+The current formalization only models witness evaluations on Q_F, which is identical
+to the ToyZK model. The full DEEP-ALI protocol transcript includes:
+- Witness evaluations ŵ_i(z) for z ∈ Q_F
+- Quotient polynomial evaluations q_i(z) for z ∈ Q_D (from AIR constraints)
+- Batched polynomial h(X) = Σ λ^{i-1} · ŵ_i(X) + Σ λ^{M+i-1} · q_i(X)
+- FRI proof for h(X) (commitments, query responses, etc.)
+
+The current `JointEvaluationSpace p e qs.Q_F M` only captures the witness evaluations.
+This means the ZK property proved here is strictly weaker than the paper's Theorem 6:
+- We prove: the witness evaluation distribution is witness-independent
+- Paper claims: the full DEEP-ALI transcript (with FRI) is witness-independent
+
+The proof uses the same witness-independence argument as ToyZK (Lemma 1), which is
+valid for the witness component but does not address the FRI/quotient components.
+-/
+
+/-- The honest transcript measure for DEEP-ALI witness evaluations.
+
+    This is the distribution of (ŵ_i(z))_{i ∈ [M], z ∈ Q_F} when each
+    ŵ_i = w_i + v_H · r_i with uniform randomizers r_i.
+
+    **Note:** This only models witness evaluations. The full DEEP-ALI transcript
+    would include quotient evaluations and FRI proof components. -/
+def airHonestTranscriptMeasure
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)}
+    {hdeg : ℕ}
+    {M : ℕ}
+    {n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (w : Fin M → Polynomial (ZMod p))
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)] :
+    Measure (JointEvaluationSpace p e qs.Q_F M) :=
+  jointRandomizedWitnessEvaluationMeasure H w qs.Q_F hdeg
+
+/-- The simulator transcript measure for DEEP-ALI witness evaluations.
+
+    The simulator (without knowing the witnesses) produces the same distribution
+    as honest execution by using zero witnesses. By witness independence (Lemma 1),
+    this equals the honest transcript measure.
+
+    **Note:** This only models witness evaluations, not the full DEEP-ALI transcript. -/
+def airSimulatorTranscriptMeasure
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)}
+    {hdeg : ℕ}
+    {M : ℕ}
+    {n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)] :
+    Measure (JointEvaluationSpace p e qs.Q_F M) :=
+  -- The simulator uses zero witnesses; by witness independence (Lemma 1),
+  -- this produces the same distribution as any other witness
+  jointRandomizedWitnessEvaluationMeasure H (fun _ => 0) qs.Q_F hdeg
+
 /-- Theorem 6 - DEEP-ALI is honest-verifier ZK.
 
-    This structure captures the ZK property. Proved from Lemma 1:
-    - Witness evaluation uniformity (h_simulator_uniform)
+    This structure captures the ZK property for witness evaluations.
 
-    Blocked on measure layer:
-    - Simulator correctness with full measure equality (h_simulator_correct) -/
+    **Modeling gap:** The full DEEP-ALI protocol includes quotient evaluations
+    and FRI proofs, which are not modeled here. The current formalization only
+    proves witness-independence for the evaluation component.
+
+    **Proved (from Lemma 1):**
+    - Witness evaluation uniformity (h_simulator_uniform)
+    - Simulator correctness for witness evaluations (h_simulator_correct)
+
+    **Not modeled (gaps from paper):**
+    - Quotient polynomial evaluations q_i(z) for z ∈ Q_D
+    - Batched polynomial h(X) with λ weighting
+    - FRI transcript (commitments, query responses, etc.) -/
 structure AIRProtocolZK
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -110,22 +183,36 @@ structure AIRProtocolZK
     [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
     EvaluationsUniform H (w i) qs.Q_F hdeg
 
-  /-- Simulator correctness: produces same distribution as honest execution.
-      Blocked: needs full simulator construction and measure equality. -/
+  /-- Simulator correctness: the simulator produces the same witness evaluation
+      distribution as honest execution.
+
+      This states that `airSimulatorTranscriptMeasure qs = airHonestTranscriptMeasure qs w`.
+      The equality follows from witness independence (Lemma 1).
+
+      **Important limitation:** This only equates the witness evaluation measures.
+      The full DEEP-ALI transcript includes quotient evaluations and FRI proofs
+      which are not modeled in the current formalization. -/
   h_simulator_correct :
     ∀ (w : Fin M → Polynomial (ZMod p)),
-    ∃ (μ_simulator μ_honest : @MeasureTheory.Measure
-        (JointEvaluationSpace p e qs.Q_F M) ⊤),
-    ∃ (_h_sim : IsProbabilityMeasure μ_simulator) (_h_honest : IsProbabilityMeasure μ_honest),
-    μ_simulator = μ_honest
+    ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
+    airSimulatorTranscriptMeasure qs = airHonestTranscriptMeasure qs w
 
-/-- Theorem 6 - The DEEP-ALI protocol is perfect honest-verifier ZK.
+/-- Theorem 6 - The DEEP-ALI protocol witness evaluations are witness-independent.
 
     Constructs an AIRProtocolZK structure. Proved from Lemma 1:
     - h_simulator_uniform: witness evaluations are uniform
+    - h_simulator_correct: simulator equals honest measure (witness independence)
 
-    Blocked on measure layer:
-    - h_simulator_correct: needs full simulator construction -/
+    **Modeling limitation:** This only proves ZK for witness evaluations. The full
+    DEEP-ALI protocol includes quotient evaluations and FRI proofs which are not
+    modeled here. The proof uses the same witness-independence argument as ToyZK.
+
+    The transcript model is currently identical to ToyZK (witness evaluations only).
+    The additional DEEP-ALI components (λ batching, quotient polynomials, FRI)
+    are not represented in the measure equality. -/
 theorem air_protocol_zk
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -146,9 +233,31 @@ theorem air_protocol_zk
     intro _ _ _ _
     have h_card : (ZkStarks.galoisClosure qs.Q_F).card ≤ hdeg := galoisClosure_card_le_h qs h_bound
     exact ⟨h_card, randomizedEval_eq_uniform H (w i) (qs.Q_F) hdeg h_card qs.h_Q_F_disjoint⟩
-  · -- h_simulator_correct: Blocked - needs measure layer
+  · -- h_simulator_correct: The simulator measure equals the honest measure
+    -- This follows from witness independence (Lemma 1): all witnesses produce
+    -- the same randomized evaluation distribution.
+    -- NOTE: This only applies to witness evaluations. The full DEEP-ALI transcript
+    -- (with quotient polynomials and FRI) is not modeled.
     intro w
-    sorry
+    intro _ _ _ _
+    -- Expand definitions: both are jointRandomizedWitnessEvaluationMeasure
+    unfold airSimulatorTranscriptMeasure airHonestTranscriptMeasure
+    -- By witness independence, each coordinate measure is equal
+    have h_coord_eq : ∀ i : Fin M,
+      randomizedWitnessEvaluationMeasure H (w i) qs.Q_F hdeg =
+      randomizedWitnessEvaluationMeasure H 0 qs.Q_F hdeg := by
+      intro i
+      apply witness_independence
+      · -- The cardinality bound applies to the Galois closure
+        have h_card : (Prob.galoisClosure qs.Q_F).card ≤ hdeg := by
+          unfold Prob.galoisClosure
+          exact galoisClosure_card_le_h qs h_bound
+        exact h_card
+      · -- witness_independence needs disjointness for Q directly
+        exact qs.h_Q_F_disjoint
+    -- Now prove the two product measures are equal by showing their coordinate
+    -- measure functions are equal
+    simp [jointRandomizedWitnessEvaluationMeasure, h_coord_eq]
 
 end AIRZKProof
 
