@@ -28,12 +28,12 @@ The IOP from Protocol 3 (DEEP-ALI) is perfect honest-verifier zero-knowledge.
 **FORMALIZATION STATUS:**
 - Witness uniformity: proved from Lemma 1
 - Simulator correctness: blocked on measure layer
-- Efficiency claims: structural bounds only
 
 **Gaps from paper:**
 - The joint tuple of witness and quotient evaluations (with g·z shifts) is not represented
 - Q_D is present in definitions but not integrated into the ZK claim
 - λ (batching randomness) is not incorporated into distributional claims
+- Efficiency/complexity claims not formalized
 -/
 
 variable {p : ℕ} [Fact p.Prime] {e : ℕ} [he : Fact (e > 0)]
@@ -92,10 +92,7 @@ structure VerifierChallenges (p e : ℕ) [Fact p.Prime] [Fact (e > 0)] where
     - Witness evaluation uniformity (h_simulator_uniform)
 
     **Blocked (needs measure layer):**
-    - Full simulator construction with measure equality (h_simulator_correct)
-
-    **Structural only:**
-    - Efficiency claims (h_simulator_efficient) are bounds, not proved complexity -/
+    - Full simulator construction with measure equality (h_simulator_correct) -/
 structure AIRProtocolZK
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -125,19 +122,9 @@ structure AIRProtocolZK
     ∃ (_h_sim : IsProbabilityMeasure μ_simulator) (_h_honest : IsProbabilityMeasure μ_honest),
     μ_simulator = μ_honest
 
-  /-- Efficiency claims as structural bounds.
-      The paper claims the simulator runs in probabilistic polynomial time.
-      These bounds are structural, not proved complexity guarantees. -/
-  h_simulator_efficient :
-    ∃ (factorization_cost extension_cost roots_cost preimage_cost : ℕ),
-      factorization_cost ≤ (D.vanishing_poly.natDegree)^2 ∧
-      extension_cost ≤ e * n_F ∧
-      roots_cost ≤ n_D * (D.vanishing_poly.natDegree) ∧
-      preimage_cost ≤ n_D
-
 /-- Theorem 6 - The DEEP-ALI protocol is perfect honest-verifier ZK.
 
-    Constructs an AIRProtocolZK structure. Proved fields from Lemma 1:
+    Constructs an AIRProtocolZK structure. Proved from Lemma 1:
     - h_simulator_uniform: witness evaluations are uniform
 
     Blocked on measure layer:
@@ -165,72 +152,6 @@ theorem air_protocol_zk
   · -- h_simulator_correct: Blocked - needs measure layer
     intro w
     sorry
-  · -- h_simulator_efficient: Structural bounds (not proved complexity)
-    use (D.vanishing_poly.natDegree)^2, e * n_F, n_D * (D.vanishing_poly.natDegree), n_D
-    all_goals simp
-
-/-- Remark on computational complexity:
-    All steps run in probabilistic polynomial time with respect to the
-    size of the AIR and the security parameter.
-
-    **STATUS:** The efficiency claims below are structural definitions only.
-    The actual complexity proofs are not completed. -/
-structure AIRSimulatorEfficient
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (D : Domain p)
-    (hdeg : ℕ)
-    (n_F n_D : ℕ)
-    (qs : QuerySet' p e H hdeg n_F n_D)
-    (h_bound : e * n_F + n_D ≤ hdeg) where
-  /-- Factorization of v_D(X^d): claimed polynomial time in degree -/
-  h_factorization_ppt :
-    ∃ (time_bound deg_bound : ℕ),
-      deg_bound = D.vanishing_poly.natDegree ∧
-      time_bound ≤ deg_bound ^ 3
-  /-- Extension field construction: claimed bounded -/
-  h_extension_ppt :
-    e > 0 ∧ e ≤ hdeg
-  /-- Finding roots of unity: claimed probabilistic polynomial time -/
-  h_roots_ppt :
-    ∃ (time_bound field_size : ℕ),
-      field_size = p ^ e ∧
-      time_bound ≤ n_D * field_size
-  /-- Computing d-th roots: claimed polynomial -/
-  h_preimage_ppt :
-    ∃ (preimage_size domain_size : ℕ),
-      domain_size = D.carrier.card ∧
-      preimage_size ≤ domain_size * n_D
-
-/-- Efficiency of the AIR simulator: structural bounds.
-
-    This theorem provides structural bounds. The actual complexity
-    proofs are not completed. -/
-theorem air_simulator_efficient
-    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (D : Domain p)
-    (hdeg : ℕ)
-    (n_F n_D : ℕ)
-    (h_n_F_pos : n_F ≥ 1)
-    (qs : QuerySet' p e H hdeg n_F n_D)
-    (h_bound : e * n_F + n_D ≤ hdeg) :
-    AIRSimulatorEfficient H D hdeg n_F n_D qs h_bound := by
-  -- ADMITTED: These are structural bounds, not proved complexity results.
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · -- Factorization bound
-    use D.vanishing_poly.natDegree ^ 3, D.vanishing_poly.natDegree
-    all_goals simp
-  · -- Extension field bound
-    constructor
-    · exact he.out
-    · nlinarith [h_bound, h_n_F_pos]
-  · -- Roots computation bound
-    use n_D * (p ^ e), p ^ e
-    all_goals simp
-  · -- Preimage size bound
-    use D.carrier.card * n_D, D.carrier.card
-    all_goals simp
 
 end AIRZKProof
 

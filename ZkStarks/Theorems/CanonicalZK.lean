@@ -165,25 +165,18 @@ structure CanonicalProtocolZK
       ∃ (_h_sim : IsProbabilityMeasure μ_simulator) (_h_honest : IsProbabilityMeasure μ_honest),
         μ_simulator E = μ_honest E
 
-  /-- FRI transcript independence.
-      Blocked: needs Decoupling lemma measure infrastructure. -/
-  h_simulator_fri_independent :
-    ∀ (w : Fin M → Polynomial (ZMod p)),
-    let Q_D_ext := embedFinsetToExtension qs.Q_D
-    ∀ (E : Set (CanonicalProtocolTranscript M d_air (galoisClosure qs.Q_F) Q_D_ext)),
-      ∃ (μ_fri : @Measure (CanonicalProtocolTranscript M d_air (galoisClosure qs.Q_F) Q_D_ext) ⊤),
-      ∃ (_h_fri : IsProbabilityMeasure μ_fri),
-        ∀ (w1 w2 : Fin M → Polynomial (ZMod p)),
-          μ_fri E = μ_fri E
+-- Note: FRI transcript independence (from Lemma 2/Decoupling) is a key ZK property
+-- but requires the measure infrastructure to state meaningfully. The current
+-- statement would be tautological (μ_fri E = μ_fri E). Omitted pending proper
+-- measure layer support.
 
 /-- Theorem 7 - Protocol with canonical decomposition is perfect HVZK.
 
-    Constructs a CanonicalProtocolZK structure. Fields proved from Lemma 1:
+    Constructs a CanonicalProtocolZK structure. Proved from Lemma 1:
     - h_simulator_uniform: witness evaluations are uniform
 
     Blocked on measure layer:
-    - h_simulator_distribution_correct: needs full simulator construction
-    - h_simulator_fri_independent: needs Decoupling lemma infrastructure -/
+    - h_simulator_distribution_correct: needs full simulator construction -/
 theorem canonical_protocol_zk
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -206,48 +199,6 @@ theorem canonical_protocol_zk
   · -- h_simulator_distribution_correct: Blocked - needs measure layer
     intro w
     sorry
-  · -- h_simulator_fri_independent: Blocked - needs measure layer
-    intro w
-    sorry
-
-/-- Simplification claims for canonical decomposition.
-
-    These are structural observations, not proofs that the canonical
-    decomposition proof is actually simpler than FFT decomposition. -/
-structure CanonicalProofSimple
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (hdeg : ℕ)
-    (n_F n_D : ℕ)
-    (qs : QuerySet' p e H hdeg n_F n_D)
-    (h_bound : e * n_F + n_D ≤ hdeg) where
-  /-- Vanishing polynomial exists with correct degree -/
-  h_no_splitting_field :
-    ∃ (v_H : Polynomial (GaloisField p e)), v_H.natDegree = H.card
-  /-- H is non-empty -/
-  h_powers_simple : H.Nonempty
-  /-- Galois closure cardinality bound -/
-  h_evaluation_simple : (galoisClosure qs.Q_F).card ≤ e * qs.Q_F.card
-
-/-- Simplification of canonical decomposition proof.
-    Structural observations only, not comparative proofs. -/
-def canonical_proof_simplicity
-    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (hdeg : ℕ)
-    (n_F n_D : ℕ)
-    (qs : QuerySet' p e H hdeg n_F n_D)
-    (h_bound : e * n_F + n_D ≤ hdeg)
-    (h_H_nonempty : H.Nonempty) :
-    CanonicalProofSimple H hdeg n_F n_D qs h_bound := by
-  refine ⟨?_, ?_, ?_⟩
-  · -- Vanishing polynomial exists
-    use ((Finset.prod H (fun h => Polynomial.X - Polynomial.C h)).map (algebraMap (ZMod p) (GaloisField p e)))
-    all_goals simp
-  · -- H is non-empty
-    exact h_H_nonempty
-  · -- Cardinality bound
-    simpa using galoisClosure_card_bound qs.Q_F
 
 end CanonicalZKProof
 
