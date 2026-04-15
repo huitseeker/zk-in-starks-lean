@@ -85,21 +85,30 @@ structure VerifierChallenges (p e : ℕ) [Fact p.Prime] [Fact (e > 0)] where
 
 /-! ## DEEP-ALI Transcript Measures
 
-**IMPORTANT MODELING LIMITATION:**
-The current formalization only models witness evaluations on Q_F, which is identical
-to the ToyZK model. The full DEEP-ALI protocol transcript includes:
-- Witness evaluations ŵ_i(z) for z ∈ Q_F
-- Quotient polynomial evaluations q_i(z) for z ∈ Q_D (from AIR constraints)
-- Batched polynomial h(X) = Σ λ^{i-1} · ŵ_i(X) + Σ λ^{M+i-1} · q_i(X)
-- FRI proof for h(X) (commitments, query responses, etc.)
+**CURRENT MODELED TRANSCRIPT:**
+- Witness evaluations ŵ_i(z) for z ∈ Q_F (out-of-domain queries)
 
-The current `JointEvaluationSpace p e qs.Q_F M` only captures the witness evaluations.
-This means the ZK property proved here is strictly weaker than the paper's Theorem 6:
-- We prove: the witness evaluation distribution is witness-independent
-- Paper claims: the full DEEP-ALI transcript (with FRI) is witness-independent
+**MISSING FROM MODEL:**
+- Quotient polynomial evaluations q_i(z) for z ∈ Q_D (in-domain queries)
+- Joint distribution combining witness + quotient evaluations
+- Batched polynomial h(X) measure and FRI transcript
 
-The proof uses the same witness-independence argument as ToyZK (Lemma 1), which is
-valid for the witness component but does not address the FRI/quotient components.
+**PRECISE BLOCKER for quotient evaluations:**
+To model quotient evaluations honestly, the following would need to exist:
+1. `quotientEvaluationMeasure` in the measure layer (ZkStarks/Prob/)
+   - Type: `Measure ((Fin d → Q_D → F) × (Fin M → Q_F → F))` or similar
+   - Represents: distribution of quotient polynomial evaluations at Q_D
+2. `quotientEvaluationsIndependent` theorem in the lemma layer (ZkStarks/Lemmas/)
+   - States: quotient evaluations are uniform and witness-independent
+   - Depends on: AIR constraint system linking witness → quotient
+3. `jointWitnessQuotientMeasure` combining both components
+   - Product of witness evaluation measure and quotient evaluation measure
+   - Currently only witness component exists
+
+**STATUS:**
+- Witness evaluations: PROVED (via Lemma 1, witness independence)
+- Quotient evaluations: NOT MODELED (no measure definition available)
+- Joint transcript: NOT MODELED (no joint measure available)
 -/
 
 /-- The honest transcript measure for DEEP-ALI witness evaluations.

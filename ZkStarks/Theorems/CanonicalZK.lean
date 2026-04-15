@@ -117,25 +117,31 @@ def embedFinsetToExtension {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
 
 /-! ## Canonical Protocol Transcript Measures
 
-**IMPORTANT MODELING LIMITATION:**
-The `CanonicalProtocolTranscript` type models a rich transcript structure including:
-- Witness commitments (Merkle roots)
-- Quotient component commitments (Merkle roots)
-- Verifier challenges (λ, z_F)
-- Evaluation responses (witness + quotient evaluations)
-- FRI transcript (commitments, query responses)
+**TYPE vs MODEL GAP:**
+The `CanonicalProtocolTranscript` type (lines 95-110) includes:
+- `witness_evals : Fin M → Q_F → F` (witness evaluations on Q_F)
+- `quotient_evals : Fin (d_air - 1) → Q_D → F` (quotient evaluations on Q_D)
+- FRI transcript components
 
-However, the measure layer currently only supports witness evaluations. The quotient
-polynomial evaluations q_i(z) depend on the witness through the AIR constraint
-system, and the FRI transcript depends on the batched polynomial h(X).
+But the measure layer only models:
+- `JointEvaluationSpace p e Q_F M` (witness evaluations only)
 
-The current formalization can only prove witness-independence for the witness
-evaluation component. The full ZK claim for the canonical protocol (including
-quotient evaluations and FRI) requires additional modeling that is not yet present.
+**PRECISE BLOCKER for quotient evaluations:**
+The `quotient_evals` field in `CanonicalEvaluationResponses` has no corresponding measure.
+To model it honestly, the following would need to exist:
+1. `quotientEvaluationMeasure` in the measure layer (ZkStarks/Prob/)
+   - Type: `Measure (Fin (d-1) → Q_D → F)`
+   - Represents: distribution of q_i(z) evaluations at z ∈ Q_D
+2. `canonicalQuotientIndependent` theorem in the lemma layer (ZkStarks/Lemmas/)
+   - States: canonical quotient evaluations are uniform and witness-independent
+   - Depends on: canonical decomposition linking witness → quotient components
+3. `jointWitnessQuotientMeasure` on `CanonicalEvaluationResponses`
+   - Product measure combining witness and quotient evaluation components
 
-This means the ZK property proved here is strictly weaker than the paper's Theorem 7:
-- We prove: the witness evaluation distribution is witness-independent
-- Paper claims: the full canonical protocol transcript (with quotient/FRI) is witness-independent
+**CURRENT STATUS:**
+- Witness evaluations (ŵ_i on Q_F): PROVED (via Lemma 1)
+- Quotient evaluations (q_i on Q_D): NOT MODELED (type field exists, no measure)
+- FRI transcript: NOT MODELED (type field exists, no measure)
 -/
 
 /-- The honest witness evaluation measure for the canonical protocol.
