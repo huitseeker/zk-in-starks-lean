@@ -115,7 +115,7 @@ structure AIRProtocolZK
   h_simulator_correct :
     ∀ (w : Fin M → Polynomial (ZMod p)),
     ∃ (μ_simulator μ_honest : @MeasureTheory.Measure
-        (Fin M → qs.Q_F → GaloisField p e) ⊤),
+        (JointEvaluationSpace p e qs.Q_F M) ⊤),
     ∃ (_h_sim : IsProbabilityMeasure μ_simulator) (_h_honest : IsProbabilityMeasure μ_honest),
     μ_simulator = μ_honest
 
