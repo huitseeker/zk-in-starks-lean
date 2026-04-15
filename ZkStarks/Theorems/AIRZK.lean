@@ -192,7 +192,7 @@ structure AIRProtocolZK
 
       **Important limitation:** This only equates the witness evaluation measures.
       The full DEEP-ALI transcript includes quotient evaluations and FRI proofs
-      which are not modeled in the current formalization.
+      which are not modeled in the current formalization. -/
   h_simulator_correct :
     ∀ (w : Fin M → Polynomial (ZMod p)),
     ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
