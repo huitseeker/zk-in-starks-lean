@@ -148,9 +148,15 @@ theorem canonical_decomposition_lemma
     exact h_unif
   · -- Witness evaluations are independent of which witness was used (by Lemma 1)
     intro w _ms1 _ms2 _ms3 _ms4
-    -- Apply Lemma 1: all witnesses produce the same evaluation distribution
-    obtain ⟨_, h_indep⟩ := lemma1_extension_field_evaluation p e H hdeg M w n_F n_D qs h_bound h_H_nonempty h_h_pos ⟨0, by linarith⟩
-    exact h_indep
+    -- EvaluationsIndependent doesn't depend on a specific witness index.
+    -- It states that ALL pairs of witnesses produce the same measure.
+    -- Prove directly from witness_independence theorem.
+    have h_card : (galoisClosure qs.Q_F).card ≤ hdeg :=
+      galoisClosure_card_le_h qs h_bound
+    exact { h_card_le := h_card,
+            h_disjoint := fun q hq => qs.h_Q_F_disjoint q hq,
+            h_independent := fun w1 w2 =>
+              witness_independence H w1 w2 qs.Q_F hdeg h_card qs.h_Q_F_disjoint }
 
 /-- Corollary: The proof of Lemma 4 carries over verbatim from Lemma 3.
 
@@ -170,13 +176,22 @@ theorem canonical_proof_by_reference
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg)
     (h_H_nonempty : H.Nonempty)
-    (h_h_pos : hdeg > 0) :
+    (h_h_pos : hdeg > 0)
+    (w : Polynomial (ZMod p))           -- Single non-randomized witness
+    (w_hat : Polynomial (ZMod p))       -- Single randomized witness
+    (q : Polynomial (GaloisField p e)) :  -- Single quotient component
     -- The proof structure follows Lemma 3 exactly
     CanonicalJointDistributionIndependent H hdeg 1 1 n_F n_D qs h_bound := by
   -- Proof: Single-witness case of Lemma 4 (M = 1, d_air = 1)
   -- Direct application of canonical_decomposition_lemma with single witness
-  apply canonical_decomposition_lemma p e H hdeg 1 1
-    (fun _ => default) (fun _ => default) (fun _ => default) n_F n_D qs h_bound h_H_nonempty h_h_pos
+  let w_fin : Fin 1 → Polynomial (ZMod p) := fun _ => w
+  let w_hat_fin : Fin 1 → Polynomial (ZMod p) := fun _ => w_hat
+  -- No quotient components when d_air - 1 = 0
+  have h_zero : 1 - 1 = 0 := by rfl
+  -- Use Eq.rec to handle the type equality
+  let q_fin : Fin (1 - 1) → Polynomial (GaloisField p e) :=
+    h_zero ▸ (fun (i : Fin 0) => Fin.elim0 i)
+  apply canonical_decomposition_lemma p e H hdeg 1 1 w_fin w_hat_fin q_fin n_F n_D qs h_bound h_H_nonempty h_h_pos
 
 end CanonicalSetup
 
