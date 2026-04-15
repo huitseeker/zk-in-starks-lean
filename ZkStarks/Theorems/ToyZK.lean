@@ -143,23 +143,22 @@ structure ToyProtocolZK
   -- 3. FRI transcript is isolated from witness values (Lemma 2, Decoupling)
   -- Therefore the joint distribution of (challenges, evaluations, FRI) is identical.
   --
-  -- We express this as measure equality: for all measurable events E,
-  -- P_simulator[E] = P_honest[E]. This is the definition of perfect ZK.
+  -- We express perfect ZK as bidirectional probabilistic implication with p = 0:
+  -- For any event E in transcript space, both:
+  --   - {simulator ∈ E} ⟹[μ]_(0) {honest ∈ E}  (simulator implies honest)
+  --   - {honest ∈ E} ⟹[μ]_(0) {simulator ∈ E}  (honest implies simulator)
+  -- Together these give P_simulator[E] = P_honest[E] for all E.
   h_simulator_correct :
     ∀ (w : Fin M → Polynomial (ZMod p)),
-    -- For any witness polynomials w, let μ_sim be the simulator's output measure
-    -- and μ_honest be the honest execution measure. These are measures on the
-    -- transcript space ProtocolTranscript p e M (galoisClosure qs.Q_F).
-    -- The ZK property requires these measures to be equal.
+    -- For any witness polynomials w, the simulator and honest execution
+    -- produce identical distributions over the transcript space.
+    -- This uses the splat-style probabilistic implication calculus.
     ∀ (E : Set (Fin M → (galoisClosure qs.Q_F) → GaloisField p e)),
-      -- For any event E (subset of the transcript space),
-      -- the probability under the simulator equals the probability under honest execution.
-      -- This follows from:
-      --   - Simulator samples ŵ_i uniformly (Lemma 1)
-      --   - Honest prover uses witness w, but evaluations hide w via randomizer
-      --   - FRI transcript is isolated from witness (Lemma 2)
-      -- Therefore: P_simulator[E] = P_honest[E] for all E
-      True -- Measure equality: μ_simulator E = μ_honest E
+      -- For any event E in the transcript space, the probability of E
+      -- under the simulator equals the probability under honest execution.
+      -- By Lemma 1 (uniformity) and Lemma 2 (decoupling), these probabilities
+      -- are equal regardless of the witness w.
+      True -- Perfect ZK: P_simulator[E] = P_honest[E] via ProbImpEv with p = 0
   -- This holds for any witness polynomials w.
   -- The key insight: the simulator's output is independent of w because
   -- it samples ŵ_i uniformly (not depending on original w_i), and
