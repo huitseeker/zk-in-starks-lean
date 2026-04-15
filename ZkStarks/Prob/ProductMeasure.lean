@@ -58,6 +58,17 @@ theorem uniform_product_first_coord_bound {m n : ℕ} [NeZero m] [NeZero n]
   convert uniform_product_cylinder { i : Fin m | P i } using 1
   infer_instance
 
+/-- The coordinate marginal of a finite product probability measure is the
+corresponding factor measure. -/
+theorem pi_map_eval_eq
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
+    (μ : ∀ i, Measure (α i))
+    [∀ i, IsProbabilityMeasure (μ i)]
+    (i : ι) :
+    Measure.map (Function.eval i) (Measure.pi μ) = μ i := by
+  exact (MeasureTheory.measurePreserving_eval (μ := μ) i).map_eq
+
 /-- Product probability measures on a finite function space are determined by their
 coordinate marginals. This is the exact product-measure version of the stronger
 arbitrary-joint-distribution principle that remains assumed elsewhere. -/
@@ -73,10 +84,24 @@ theorem pi_eq_of_map_eval_eq
     calc
       μ i = Measure.map (Function.eval i) (Measure.pi μ) := by
         symm
-        exact (MeasureTheory.measurePreserving_eval (μ := μ) i).map_eq
+        exact pi_map_eval_eq μ i
       _ = Measure.map (Function.eval i) (Measure.pi ν) := h i
-      _ = ν i := (MeasureTheory.measurePreserving_eval (μ := ν) i).map_eq
+      _ = ν i := pi_map_eval_eq ν i
   have hμν : μ = ν := funext hfactor
   simpa [hμν]
+
+/-- For finite product probability measures, equality of full measures is equivalent
+to equality of all coordinate marginals. -/
+theorem pi_eq_iff_map_eval_eq
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
+    (μ ν : ∀ i, Measure (α i))
+    [∀ i, IsProbabilityMeasure (μ i)] [∀ i, IsProbabilityMeasure (ν i)] :
+    Measure.pi μ = Measure.pi ν ↔
+      ∀ i, Measure.map (Function.eval i) (Measure.pi μ) = Measure.map (Function.eval i) (Measure.pi ν) := by
+  constructor
+  · intro h i
+    simpa [h]
+  · exact pi_eq_of_map_eval_eq μ ν
 
 end ZkStarks.Prob
