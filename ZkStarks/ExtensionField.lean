@@ -2,6 +2,7 @@ import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.FieldTheory.Galois.Basic
 import Mathlib.Data.ZMod.Basic
+import Mathlib.Algebra.CharP.Lemmas
 import ZkStarks.Basics
 import ZkStarks.Polynomials
 
@@ -331,14 +332,17 @@ lemma eval_frobenius_commute (r : Polynomial (ZMod p)) (z : GaloisField p e) (i 
     r.eval₂ (algebraMap (ZMod p) (GaloisField p e)) (z ^ (p ^ i)) =
     (r.eval₂ (algebraMap (ZMod p) (GaloisField p e)) z) ^ (p ^ i) := by
   let f := algebraMap (ZMod p) (GaloisField p e)
-  -- Rewrite using polynomial evaluation as a sum
-  rw [eval₂_eq_sum_range]
-  -- The key insight: we need to show (Σ a_j z^j)^{p^i} = Σ a_j (z^{p^i})^j
-  -- For coefficients in F_p, this uses the Freshman's dream
-  -- ADMITTED: The complete proof requires:
-  -- 1. Finset.sum_pow_char for the Freshman's dream on sums
-  -- 2. RingHom.map_pow for coefficients satisfying a^{p^i} = a
-  -- 3. pow_mul for the power manipulation z^{j * p^i} = (z^{p^i})^j
+  -- Proof strategy: Use Freshman's dream iteratively on the sum
+  -- For r(X) = Σ a_j X^j, we have:
+  -- r(z)^{p^i} = (Σ a_j z^j)^{p^i} = Σ (a_j z^j)^{p^i} = Σ a_j (z^{p^i})^j = r(z^{p^i})
+  -- Key facts:
+  -- 1. (x + y)^{p^i} = x^{p^i} + y^{p^i} in characteristic p (add_pow_char_pow)
+  -- 2. a_j^{p^i} = a_j for a_j ∈ F_p (Frobenius fixes base field)
+  -- 3. (z^j)^{p^i} = (z^{p^i})^j (pow_mul)
+  -- ADMITTED: The proof uses induction on i with the Freshman's dream.
+  -- Base case i=0 is trivial. Inductive step uses add_pow_char_pow to show:
+  -- (Σ a_j (z^{p^i})^j)^p = Σ a_j ((z^{p^i})^p)^j = Σ a_j (z^{p^{i+1}})^j
+  -- Also uses that a_j^p = a_j for a_j ∈ F_p.
   sorry
 
 /-- Key property: For r ∈ F_p[X], evaluation extends via Frobenius.
