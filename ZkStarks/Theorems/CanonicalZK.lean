@@ -278,6 +278,7 @@ theorem canonical_protocol_zk
     intro _ _ _ _
     -- Use the joint measure witness independence lemma from the helper layer:
     -- the product measure over all witnesses is independent of the witness choice.
+    symm
     exact jointRandomizedWitnessEvaluationMeasure_witness_independent H w (fun _ => 0) qs.Q_F hdeg
       (galoisClosure_card_le_h qs h_bound) qs.h_Q_F_disjoint
 
