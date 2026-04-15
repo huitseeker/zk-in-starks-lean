@@ -85,6 +85,36 @@ This is a Lean 4 project managed by `lake`. To build:
 lake build
 ```
 
+## Aristotle Workflow
+
+This repo now mirrors the lightweight Aristotle CLI setup used in `~/tmp/splat`.
+
+1. Install `uv`.
+2. Run `uv sync` from the repo root.
+3. Check the CLI entry point with:
+
+```bash
+uv run aristotle --help
+```
+
+The CLI expects an Aristotle API key either via `--api-key` or the
+`ARISTOTLE_API_KEY` environment variable.
+
+Proof requests for this repo live under `ZkStarks/Aristotle/`. They are intended
+to be small, self-contained targets that can be submitted independently of the
+main development flow.
+
+With the current Aristotle CLI, the most reliable workflow for this repo is:
+
+```bash
+uv run aristotle submit \
+  --project-dir . \
+  "Prove the theorems in ZkStarks/Aristotle/SomeTarget.lean and return only the necessary Lean changes."
+```
+
+This keeps the full Lean project available to Aristotle while still targeting
+small, isolated proof files.
+
 ## Technical Details
 
 ### Admitted Infrastructure (`Assumptions.lean`)

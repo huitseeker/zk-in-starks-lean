@@ -1,2 +1,4 @@
 .lake/
 .prose/
+.venv/
+ARISTOTLE_POLL.log
