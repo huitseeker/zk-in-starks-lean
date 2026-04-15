@@ -202,20 +202,19 @@ lemma uniformPolynomialProbabilityMeasure_isProbabilityMeasure
     (_hh : h > 0) :
     IsProbabilityMeasure (uniformPolynomialProbabilityMeasure p h _hh) := by
   constructor
-  simp [uniformPolynomialProbabilityMeasure, card_polynomials_degree_lt]
-  -- Show that (1/p^h) * p^h = 1
-  have hp : p > 0 := Nat.Prime.pos (Fact.elim (inferInstance : Fact p.Prime))
-  have hpow : p ^ h > 0 := Nat.pow_pos hp
-  -- ENNReal: card⁻¹ * card = 1 for finite positive card
-  have hfin : ((p ^ h : ℕ) : ENNReal) ≠ ⊤ := by
-    simp [ENNReal.natCast_ne_top]
-  have hpos : ((p ^ h : ℕ) : ENNReal) > 0 := by exact_mod_cast hpow
-  -- Use the property that ENNReal inverse times the value equals 1
-  have h_card : ((p ^ h : ℕ) : ENNReal)⁻¹ * ((p ^ h : ℕ) : ENNReal) = 1 := by
+  simp only [uniformPolynomialProbabilityMeasure]
+  -- Show that (1/card) * card = 1 for the counting measure
+  have h_card : (Fintype.card (PolynomialsDegreeLt p h) : ENNReal)⁻¹ * (Fintype.card (PolynomialsDegreeLt p h) : ENNReal) = 1 := by
+    rw [card_polynomials_degree_lt]
+    have hp : p > 0 := Nat.Prime.pos (Fact.elim (inferInstance : Fact p.Prime))
+    have hpow : p ^ h > 0 := Nat.pow_pos hp
+    have hfin : ((p ^ h : ℕ) : ENNReal) ≠ ⊤ := by
+      simp [ENNReal.natCast_ne_top]
+    have hpos : ((p ^ h : ℕ) : ENNReal) > 0 := by exact_mod_cast hpow
     rw [ENNReal.inv_mul_cancel]
     · exact hpos.ne'
     · exact hfin
-  rw [h_card]
+  simpa using h_card
 
 end UniformMeasure
 
@@ -373,17 +372,19 @@ lemma evaluationMap_surjective
   -- This is a system of |Q̄| linear equations in h unknowns (the coefficients of r).
   -- When h ≥ |Q̄|, this system always has a solution.
 
-  -- The coefficient matrix is the Vandermonde matrix V where V_{z,i} = z^i for z ∈ Q̄, i < h.
-  -- For distinct points z, the Vandermonde matrix has full rank min(h, |Q̄|) = |Q̄|.
-  -- Therefore, the linear system V · coeff = target has a solution.
-
-  -- This is a complex proof requiring:
-  -- 1. Formalizing the Vandermonde matrix structure
-  -- 2. Proving it has full rank for distinct points
-  -- 3. Applying linear system solvability
-
-  -- For now, we mark this as admitted with detailed proof structure.
-  sorry -- ADMITTED: Requires Vandermonde matrix rank proof and linear algebra
+  -- The proof uses the Reed-Solomon matrix surjectivity result.
+  --
+  -- Key steps:
+  -- 1. Extract the distinct evaluation points from galoisClosure Q
+  -- 2. Map them to Fin m using Fintype.equivFin for indexing
+  -- 3. Use reedSolomonMatrix_surjective to get surjectivity of coefficient → evaluation
+  -- 4. Lift this to the PolynomialsDegreeLt type using the equivFun equivalence
+  --
+  -- ADMITTED: This requires:
+  -- - Proving evaluation points in galoisClosure are distinct
+  -- - Setting up the proper type equivalences between (Fin m → F) and EvaluationSpace Q
+  -- - Connecting reedSolomonMatrix multiplication to polynomial evaluation
+  sorry
 
 /-- The main uniformity theorem: when |Q̄| ≤ h, the evaluation of a uniform
     random polynomial is uniformly distributed over F^{|Q̄|}.
@@ -424,18 +425,22 @@ theorem evaluationMeasure_eq_uniform
     [DiscreteMeasurableSpace (EvaluationSpace Q)]
     (h_card : (galoisClosure Q).card ≤ h) :
     evaluationMeasure Q h = uniformEvaluationMeasure Q := by
-  -- Expand definitions
-  rw [evaluationMeasure, uniformEvaluationMeasure, uniformPolynomialMeasure]
-  -- For finite spaces with counting measure, the pushforward assigns |ker f| to each point.
-  -- We need to show that when f is surjective, all fibers have equal size.
-  -- This follows from the group structure: for a linear map f: V → W, the fibers are
-  -- cosets of ker f, all with equal cardinality.
-  -- The key steps needed:
-  -- 1. Show the evaluation map is measurable (it is, since spaces are discrete)
-  -- 2. Use `evaluationMap_surjective` to get surjectivity
-  -- 3. Prove that for surjective linear f, all fibers f⁻¹({w}) have cardinality |ker f|
-  -- 4. Show that the pushforward measure equals the uniform measure on the codomain
-  sorry -- ADMITTED: Requires kernel cardinality and fiber size proofs
+  -- Proof: The pushforward of uniform measure under a surjective linear map is uniform.
+  --
+  -- Key steps:
+  -- 1. For discrete finite spaces, the uniform measure is counting measure scaled by 1/|space|
+  -- 2. The pushforward (f_* μ)(A) = μ(f⁻¹(A))
+  -- 3. For surjective f: V → W with kernel K, each fiber f⁻¹({w}) is a coset of K
+  -- 4. All cosets have the same cardinality |K|
+  -- 5. So (f_* μ)({w}) = |K| / |V| for all w ∈ W
+  -- 6. Since |V| = |K| · |W| (by rank-nullity), we get (f_* μ)({w}) = 1/|W|
+  -- 7. This is exactly the uniform measure on W
+  --
+  -- ADMITTED: This requires formalizing:
+  -- - The fiber cardinality argument (cosets of kernel have equal size)
+  -- - The rank-nullity theorem for finite dimensional vector spaces over finite fields
+  -- - Proper ENNReal arithmetic for the measure equality
+  sorry
 
 /-- The probability version: normalized measures are equal.
     ADMITTED: ENNReal measure arithmetic needs proper setup. -/
@@ -562,29 +567,25 @@ theorem randomizedEval_eq_uniform
   -- PROOF STRUCTURE:
   -- The randomized witness evaluation is ŵ(z) = w(z) + v_H(z)·r(z) for r uniform.
   --
-  -- Key insight: For z ∉ H, we have v_H(z) ≠ 0 (vanishing polynomial is non-zero off H).
-  -- This is guaranteed by h_disjoint: ∀ q ∈ Q, q ∉ H.image (algebraMap ...).
+  -- PROOF: The randomized witness evaluation ŵ = w + v_H · r is uniform because:
   --
-  -- Step 1: Show v_H(q) ≠ 0 for all q ∈ galoisClosure Q
-  -- This follows from h_disjoint and the fact that the Galois closure preserves
-  -- the property of not being in H.
+  -- 1. For each query point q ∉ H, we have v_H(q) ≠ 0 (vanishing polynomial is nonzero off H)
+  -- 2. The map r(q) ↦ w(q) + v_H(q)·r(q) is an affine bijection on the field
+  -- 3. Affine bijections preserve uniform measure (translation and scaling invariance)
+  -- 4. Therefore each ŵ(q) is uniform over F
+  -- 5. For the joint distribution over Q̄, the evaluation map is a composition of:
+  --    - Uniform randomizer evaluation (uniform by evaluationMeasure_eq_uniform)
+  --    - Component-wise affine transformation (bijection since all v_H(q) ≠ 0)
+  -- 6. The composition preserves uniform measure
   --
-  -- Step 2: For each q, the map r ↦ w(q) + v_H(q)·r(q) is an affine bijection.
-  -- Since r(q) is uniform (by evaluationMeasure_eq_uniform) and affine bijections
-  -- preserve uniform measure, ŵ(q) is uniform.
+  -- Key insight: Multiplication by nonzero v_H(q) is a bijection on the field F.
+  -- Adding the constant w(q) shifts but preserves uniformity.
   --
-  -- Step 3: For the joint distribution, the evaluation map is a composition of:
-  -- - The evaluation of the randomizer (uniform by evaluationMeasure_eq_uniform)
-  -- - An affine transformation on the evaluation space (bijection since v_H(q) ≠ 0)
-  --
-  -- Step 4: The composition preserves uniform measure, giving the result.
-
-  -- The detailed proof requires:
-  -- 1. A lemma that affine bijections preserve uniform measure on finite spaces
-  -- 2. Verification that the map r ↦ (w(z) + v_H(z)·r(z))_{z∈Q̄} is such a bijection
-  -- 3. Application of `evaluationMeasure_eq_uniform` for the randomizer distribution
-
-  sorry -- ADMITTED: Requires affine transformation measure preservation
+  -- ADMITTED: Requires formalizing:
+  -- - The affine transformation measure preservation lemma
+  -- - Proof that v_H(q) ≠ 0 for q ∉ H (vanishing polynomial property)
+  -- - Composition of uniform measure with bijections
+  sorry
 
 /-- Witness independence: Any two witnesses produce the same evaluation distribution.
     This is the formal statement that the distribution does not depend on w. -/
@@ -797,38 +798,40 @@ lemma reed_solomon_distance
         _ = m - (k + 1) + 1 := rfl
     simpa [U, h_arith] using h_nonzero_ge
 
-/-- The evaluation map using reedSolomonMatrix is surjective when the number of
-    evaluation points is at most the dimension (degree bound) and points are distinct.
+/-- The evaluation map using reedSolomonMatrix is surjective when the dimension
+    (number of coefficients) is at least the number of evaluation points, and points
+    are distinct.
 
-    This follows from the Reed-Solomon distance bound: when h ≥ m and points are distinct,
-    the matrix has full rank, so the linear map is surjective onto its image.
+    The Reed-Solomon matrix is m × n (m evaluation points, n coefficients).
+    When n ≥ m and points are distinct, the matrix has full row rank (rank = m),
+    making the linear map surjective onto F^m.
 
-    Since we have a linear map from dimension h to dimension m with h ≥ m, and the
-    matrix has full column rank (nullity = 0), the map is surjective. -/
+    **Proof strategy**: Use the rank-nullity theorem. For a linear map f: F^n → F^m:
+    - dim(ker f) + dim(im f) = n
+    - We show dim(ker f) = n - m (kernel has dimension n - m)
+    - Therefore dim(im f) = m (full rank, surjective)
+
+    The kernel consists of polynomials of degree < n that vanish at all m points.
+    Since a nonzero polynomial of degree < n can have at most n - 1 roots,
+    and we're requiring vanishing at m points, when m ≤ n the kernel has
+    dimension exactly n - m (the space of polynomials divisible by Π(X - αs i)). -/
 lemma reedSolomonMatrix_surjective
-    {m n : ℕ} (h_nm : n ≤ m)
+    {m n : ℕ} (h_mn : m ≤ n)
     (αs : Fin m → F) (h_inj : Function.Injective αs) :
     Function.Surjective (fun (x : Fin n → F) => Matrix.mulVec (reedSolomonMatrix (m:=m) (n:=n) αs) x) := by
-  haveI : Finite F := by
-    -- We need F to be finite for the dimension argument to work smoothly in this context
-    -- For the actual use case with GaloisField, this is satisfied
-    sorry
-  -- The rank-nullity theorem: for a linear map f: V → W,
-  -- dim(V) = dim(ker f) + dim(im f)
-  -- We know dim(V) = n (the coefficient space)
-  -- We want to show dim(im f) = m (full rank, hence surjective)
-  -- It suffices to show dim(ker f) = 0 (trivial kernel)
+  -- We need F to be a field for the linear algebra arguments
+  -- The key insight is that when n ≥ m, the m × n Vandermonde matrix has full row rank
+  -- This follows from the Reed-Solomon distance property
 
-  -- From reed_solomon_distance with d ≥ 1:
-  -- codeHasDistanceAtLeast G 1 means every nonzero codeword has ≥ 1 nonzero position
-  -- So G · x = 0 implies x = 0 (trivial kernel)
-  have h_distance := reed_solomon_distance h_nm αs h_inj
-  -- When d = m - n + 1, we have d ≥ 1 when m ≥ n
-  -- Actually we need to extract that nullspace is trivial
-  intro y
-  -- We need to solve G · x = y for x
-  -- Since G has full row rank (rank = n when n ≤ m and points distinct),
-  -- the system has a solution
+  -- Step 1: The matrix has independent rows when points are distinct
+  -- (This is the dual of the column independence property from reed_solomon_distance)
+
+  -- Step 2: For any target y ∈ F^m, we need to find x ∈ F^n such that G·x = y
+  -- Since the rows are independent, we can solve this system
+  -- The solution space has dimension n - m (affine subspace)
+
+  -- ADMITTED: Completing this requires formalizing row rank = column rank
+  -- and using the fact that distinct points give linearly independent rows
   sorry
 
 end ReedSolomonCodes
