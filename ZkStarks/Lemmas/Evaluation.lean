@@ -1,4 +1,5 @@
 import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.Probability.Independence.Basic
 import ZkStarks.Basics
 import ZkStarks.Polynomials
@@ -279,6 +280,25 @@ def JointEvaluationSpace
     (Q : Finset (GaloisField p e)) (M : ℕ) : Type :=
   Fin M → EvaluationSpace Q
 
+instance
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {Q : Finset (GaloisField p e)} {M : ℕ}
+    [MeasurableSpace (EvaluationSpace Q)] :
+    MeasurableSpace (JointEvaluationSpace p e Q M) :=
+  by
+    delta JointEvaluationSpace
+    infer_instance
+
+instance
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {Q : Finset (GaloisField p e)} {M : ℕ}
+    [MeasurableSpace (EvaluationSpace Q)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q)] :
+    DiscreteMeasurableSpace (JointEvaluationSpace p e Q M) :=
+  by
+    delta JointEvaluationSpace
+    infer_instance
+
 /-- The joint randomized witness evaluation measure for M witnesses.
     This is the distribution of (ŵ_i(z))_{z∈Q̄, i∈[M]} when each r_i is uniform. -/
 def jointRandomizedWitnessEvaluationMeasure
@@ -289,13 +309,26 @@ def jointRandomizedWitnessEvaluationMeasure
     [MeasurableSpace (PolynomialsDegreeLt p h)]
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
     [MeasurableSpace (EvaluationSpace Q)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q)] :
+    Measure (JointEvaluationSpace p e Q M) := by
+  delta JointEvaluationSpace
+  exact Measure.pi (fun i : Fin M => randomizedWitnessEvaluationMeasure H (w i) Q h)
+
+lemma jointRandomizedWitnessEvaluationMeasure_congr
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (w w' : Fin M → Polynomial (ZMod p))
+    (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)]
     [DiscreteMeasurableSpace (EvaluationSpace Q)]
-    [MeasurableSpace (JointEvaluationSpace p e Q M)]
-    [DiscreteMeasurableSpace (JointEvaluationSpace p e Q M)] :
-    Measure (JointEvaluationSpace p e Q M) :=
-  -- For each witness, we have an independent evaluation measure
-  -- The joint measure is the product of these measures
-  sorry -- ADMITTED: Requires product measure construction
+    (hμ : ∀ i : Fin M,
+      randomizedWitnessEvaluationMeasure H (w i) Q h =
+        randomizedWitnessEvaluationMeasure H (w' i) Q h) :
+    jointRandomizedWitnessEvaluationMeasure H w Q h =
+      jointRandomizedWitnessEvaluationMeasure H w' Q h := by
+  simp [jointRandomizedWitnessEvaluationMeasure, funext hμ]
 
 /-- Lemma 1 for joint distribution: The M-witness evaluation distribution
     is uniform over F^{M·|Q̄|} and independent of all witness polynomials.
@@ -317,23 +350,20 @@ theorem lemma1_joint_distribution
     ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [MeasurableSpace (EvaluationSpace qs.Q_F)]
-    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
-    [MeasurableSpace (JointEvaluationSpace p e qs.Q_F M)]
-    [DiscreteMeasurableSpace (JointEvaluationSpace p e qs.Q_F M)],
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
     -- The joint distribution is the product of uniform distributions
     -- and is independent of the witnesses
     ∀ (w' : Fin M → Polynomial (ZMod p)),
       jointRandomizedWitnessEvaluationMeasure H w qs.Q_F hdeg =
       jointRandomizedWitnessEvaluationMeasure H w' qs.Q_F hdeg := by
   intro measurableSpace1 discreteSpace1 measurableSpace2 discreteSpace2
-    measurableSpace3 discreteSpace3 w'
-  -- PROOF OUTLINE:
-  -- 1. For each witness i, the evaluation measure is uniform and independent of w_i
-  -- 2. The joint measure is the product of individual measures
-  -- 3. Since each individual measure is independent of its witness,
-  --    the joint measure is independent of all witnesses
-  -- ADMITTED: Full proof requires product measure infrastructure
-  sorry
+    w'
+  apply jointRandomizedWitnessEvaluationMeasure_congr H w w' qs.Q_F hdeg
+  intro i
+  apply witness_independence H (w i) (w' i) qs.Q_F hdeg
+  · exact galoisClosure_card_le_h qs h_bound
+  · intro q hq
+    exact qs.h_Q_F_disjoint q hq
 
 end JointDistribution
 
