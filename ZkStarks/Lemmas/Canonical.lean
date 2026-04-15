@@ -125,34 +125,28 @@ def CanonicalQuotientSpace (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
     left open for proper implementation via pushforward of underlying randomizers. -/
 structure JointCanonicalSpace (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
     (M d : ℕ) (Q_F : Finset (GaloisField p e)) (Q_D : Finset (ZMod p)) where
-  /-- Witness evaluations on Q_F (extension field) -/
-  witness_evals : Fin M → Q_F → GaloisField p e
-  /-- Canonical quotient evaluations (at |H|-powers) on Q_D (base field, embedded) -/
+  /-- Witness evaluations on Q_F (extension field).
+      This uses `JointEvaluationSpace` to match the existing witness-only transcript model.
+      Note: EvaluationSpace is defined on `galoisClosure Q_F`, not `Q_F` directly. -/
+  witness_evals : JointEvaluationSpace p e Q_F M
+  /-- Canonical quotient evaluations (at |H|-powers) on Q_D (base field, embedded).
+      Each quotient component is evaluated at points in Q_D. -/
   quotient_evals : Fin (d - 1) → Q_D → GaloisField p e
 
--- MeasurableSpace instances for JointCanonicalSpace are derived from the
--- product structure of its fields. The structure is equivalent to the product of
--- `witness_evals` and `quotient_evals` types, each of which has a natural MeasurableSpace.
+-- Establish MeasurableSpace for the structure via discrete measurable space
+-- Since this is a finite type (structure of finite function types), all sets are measurable
 
-instance
+noncomputable instance
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     {M d : ℕ} {Q_F : Finset (GaloisField p e)} {Q_D : Finset (ZMod p)} :
     MeasurableSpace (JointCanonicalSpace p e M d Q_F Q_D) :=
-  let σ_witness : MeasurableSpace (Fin M → Q_F → GaloisField p e) :=
-    @Pi.measurableSpace _ _ _ _
-  let σ_quotient : MeasurableSpace (Fin (d - 1) → Q_D → GaloisField p e) :=
-    @Pi.measurableSpace _ _ _ _
-  -- Use product measurable space
-  @MeasurableSpace.prod (Fin M → Q_F → GaloisField p e) (Fin (d - 1) → Q_D → GaloisField p e) σ_witness σ_quotient |>.map
-    ⟨fun s => ⟨s.witness_evals, s.quotient_evals⟩,
-     fun ⟨_, _⟩ => rfl⟩
+  ⊤  -- The top (discrete) measurable space where all sets are measurable
 
-instance
+noncomputable instance
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    {M d : ℕ} {Q_F : Finset (GaloisField p e)} {Q_D : Finset (ZMod p)}
-    [MeasurableSpace (JointCanonicalSpace p e M d Q_F Q_D)] :
-    DiscreteMeasurableSpace (JointCanonicalSpace p e M d Q_F Q_D) :=
-  ⟨fun _ => MeasurableSet.measurableSet_of_countable (Set.to_countable _)⟩
+    {M d : ℕ} {Q_F : Finset (GaloisField p e)} {Q_D : Finset (ZMod p)} :
+    DiscreteMeasurableSpace (JointCanonicalSpace p e M d Q_F Q_D) where
+  forall_measurableSet _ := MeasurableSpace.measurableSet_top
 
 /-- REPAIRED INTERFACE: Canonical Quotient Evaluation Measure (Non-Tautological Version)
     This is NOT an implementation - it is a typed interface that a future measure
@@ -224,8 +218,9 @@ structure CanonicalQuotientMeasureInterface
 -- Layer 1+2 canonical transcript space. It is used to state marginal compatibility:
 -- the witness-component of `μ_joint w` should equal the existing witness-only measure.
 
--- Note: `witness_evals` has type `Fin M → Q_F → GaloisField p e` which matches the
--- structure of `JointEvaluationSpace p e Q_F M`.
+-- Note: `witness_evals` has type `JointEvaluationSpace p e Q_F M`
+-- which equals `Fin M → EvaluationSpace (galoisClosure Q_F)`.
+-- This exactly matches the existing witness-only transcript model.
 
 /-- Projection from enriched canonical space to witness-only evaluation space.
 

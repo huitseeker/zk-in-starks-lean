@@ -579,12 +579,13 @@ theorem canonical_layer_two_honest_projection
     [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
     [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
     (q_interface : @CanonicalQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound)
-    (marg_compat : @CanonicalMarginalCompatibility p _ e _ H hdeg M d_air n_F n_D qs h_bound q_interface) :
+    (marg_compat : @CanonicalMarginalCompatibility p _ e _ H hdeg M d_air n_F n_D qs h_bound
+      _ _ _ _ _ _ q_interface) :
     -- Projecting enriched honest measure recovers witness-only honest measure
     Measure.map projectCanonicalToWitness (canonicalLayerTwoHonestMeasure qs w h_bound q_interface) =
       canonicalHonestWitnessMeasure qs w := by
   -- Proof: By definition of canonicalLayerTwoHonestMeasure and marginal compatibility.
-  unfold canonicalLayerTwoHonestMeasure canonicalHonestWitnessMeasure
+  simp only [canonicalLayerTwoHonestMeasure, canonicalHonestWitnessMeasure]
   -- The marginal compatibility field gives exactly this equality
   exact marg_compat.h_marginal_compatible w
 
@@ -613,12 +614,13 @@ theorem canonical_layer_two_simulator_projection
     [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
     [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
     (q_interface : @CanonicalQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound)
-    (marg_compat : @CanonicalMarginalCompatibility p _ e _ H hdeg M d_air n_F n_D qs h_bound q_interface) :
+    (marg_compat : @CanonicalMarginalCompatibility p _ e _ H hdeg M d_air n_F n_D qs h_bound
+      _ _ _ _ _ _ q_interface) :
     -- Projecting enriched simulator measure recovers witness-only simulator measure
     Measure.map projectCanonicalToWitness (canonicalLayerTwoSimulatorMeasure qs h_bound q_interface) =
       canonicalSimulatorWitnessMeasure qs := by
   -- Proof: By definition of canonicalLayerTwoSimulatorMeasure and marginal compatibility.
-  unfold canonicalLayerTwoSimulatorMeasure canonicalSimulatorWitnessMeasure
+  simp only [canonicalLayerTwoSimulatorMeasure, canonicalSimulatorWitnessMeasure]
   -- The marginal compatibility applied to zero witnesses gives this equality
   exact marg_compat.h_marginal_compatible (fun _ => 0)
 

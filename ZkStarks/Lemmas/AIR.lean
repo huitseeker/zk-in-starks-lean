@@ -165,34 +165,28 @@ def QuotientEvaluationSpace (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
     left open for proper implementation via pushforward of underlying randomizers. -/
 structure JointWitnessQuotientSpace (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
     (M d : ℕ) (Q_F : Finset (GaloisField p e)) (Q_D : Finset (ZMod p)) where
-  /-- Witness evaluations on Q_F (extension field) -/
-  witness_evals : Fin M → Q_F → GaloisField p e
-  /-- Quotient evaluations on Q_D (base field, embedded into extension for evaluation) -/
+  /-- Witness evaluations on Q_F (extension field).
+      This uses `JointEvaluationSpace` to match the existing witness-only transcript model.
+      Note: EvaluationSpace is defined on `galoisClosure Q_F`, not `Q_F` directly. -/
+  witness_evals : JointEvaluationSpace p e Q_F M
+  /-- Quotient evaluations on Q_D (base field, embedded into extension for evaluation).
+      Each quotient component is evaluated at points in Q_D. -/
   quotient_evals : Fin d → Q_D → GaloisField p e
 
--- MeasurableSpace instances for JointWitnessQuotientSpace are derived from the
--- product structure of its fields. The structure is equivalent to the product of
--- `witness_evals` and `quotient_evals` types, each of which has a natural MeasurableSpace.
+-- Establish MeasurableSpace for the structure via discrete measurable space
+-- Since this is a finite type (structure of finite function types), all sets are measurable
 
-instance
+noncomputable instance
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     {M d : ℕ} {Q_F : Finset (GaloisField p e)} {Q_D : Finset (ZMod p)} :
     MeasurableSpace (JointWitnessQuotientSpace p e M d Q_F Q_D) :=
-  let σ_witness : MeasurableSpace (Fin M → Q_F → GaloisField p e) :=
-    @Pi.measurableSpace _ _ _ _
-  let σ_quotient : MeasurableSpace (Fin d → Q_D → GaloisField p e) :=
-    @Pi.measurableSpace _ _ _ _
-  -- Use product measurable space
-  @MeasurableSpace.prod (Fin M → Q_F → GaloisField p e) (Fin d → Q_D → GaloisField p e) σ_witness σ_quotient |>.map
-    ⟨fun s => ⟨s.witness_evals, s.quotient_evals⟩,
-     fun ⟨_, _⟩ => rfl⟩
+  ⊤  -- The top (discrete) measurable space where all sets are measurable
 
-instance
+noncomputable instance
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    {M d : ℕ} {Q_F : Finset (GaloisField p e)} {Q_D : Finset (ZMod p)}
-    [MeasurableSpace (JointWitnessQuotientSpace p e M d Q_F Q_D)] :
-    DiscreteMeasurableSpace (JointWitnessQuotientSpace p e M d Q_F Q_D) :=
-  ⟨fun _ => MeasurableSet.measurableSet_of_countable (Set.to_countable _)⟩
+    {M d : ℕ} {Q_F : Finset (GaloisField p e)} {Q_D : Finset (ZMod p)} :
+    DiscreteMeasurableSpace (JointWitnessQuotientSpace p e M d Q_F Q_D) where
+  forall_measurableSet _ := MeasurableSpace.measurableSet_top
 
 /-- REPAIRED INTERFACE: Quotient Evaluation Measure (Non-Tautological Version)
     This is NOT an implementation - it is a typed interface that a future measure
@@ -264,9 +258,9 @@ structure AIRQuotientMeasureInterface
 -- Layer 1+2 transcript space. It is used to state marginal compatibility:
 -- the witness-component of `μ_joint w` should equal the existing witness-only measure.
 
--- Note: `witness_evals` has type `Fin M → Q_F → GaloisField p e` which matches the
--- structure of `JointEvaluationSpace p e Q_F M` (which is `Fin M → EvaluationSpace Q_F`).
--- The coercion from `Q_F` (as a Finset) to the subtype `{ x // x ∈ Q_F }` is handled automatically.
+-- Note: `witness_evals` has type `JointEvaluationSpace p e Q_F M`
+-- which equals `Fin M → EvaluationSpace (galoisClosure Q_F)`.
+-- This exactly matches the existing witness-only transcript model.
 
 /-- Projection from enriched witness+quotient space to witness-only evaluation space.
 
@@ -283,7 +277,7 @@ def projectToWitnessOnly {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
 
     This is an alias for the witness-only measure type that matches the projection output.
     The projection `projectToWitnessOnly` produces `JointEvaluationSpace p e Q_F M`
-    (which is definitionally `Fin M → Q_F → GaloisField p e`). -/
+    (which is `Fin M → EvaluationSpace (galoisClosure Q_F)`). -/
 def WitnessOnlyTranscriptType (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
     (M : ℕ) (Q_F : Finset (GaloisField p e)) : Type :=
   JointEvaluationSpace p e Q_F M

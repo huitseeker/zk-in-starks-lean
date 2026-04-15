@@ -549,12 +549,13 @@ theorem air_layer_two_honest_projection
     [MeasurableSpace (QuotientEvaluationSpace p e d_air qs.Q_D)]
     [MeasurableSpace (JointWitnessQuotientSpace p e M d_air qs.Q_F qs.Q_D)]
     (q_interface : @AIRQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound)
-    (marg_compat : @AIRMarginalCompatibility p _ e _ H hdeg M d_air n_F n_D qs h_bound q_interface) :
+    (marg_compat : @AIRMarginalCompatibility p _ e _ H hdeg M d_air n_F n_D qs h_bound
+      _ _ _ _ _ _ q_interface) :
     -- Projecting enriched honest measure recovers witness-only honest measure
     Measure.map projectToWitnessOnly (airLayerTwoHonestMeasure qs w h_bound q_interface) =
       airHonestTranscriptMeasure qs w := by
   -- Proof: By definition of airLayerTwoHonestMeasure and marginal compatibility.
-  unfold airLayerTwoHonestMeasure airHonestTranscriptMeasure
+  simp only [airLayerTwoHonestMeasure, airHonestTranscriptMeasure]
   -- The marginal compatibility field gives exactly this equality
   exact marg_compat.h_marginal_compatible w
 
@@ -583,12 +584,13 @@ theorem air_layer_two_simulator_projection
     [MeasurableSpace (QuotientEvaluationSpace p e d_air qs.Q_D)]
     [MeasurableSpace (JointWitnessQuotientSpace p e M d_air qs.Q_F qs.Q_D)]
     (q_interface : @AIRQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound)
-    (marg_compat : @AIRMarginalCompatibility p _ e _ H hdeg M d_air n_F n_D qs h_bound q_interface) :
+    (marg_compat : @AIRMarginalCompatibility p _ e _ H hdeg M d_air n_F n_D qs h_bound
+      _ _ _ _ _ _ q_interface) :
     -- Projecting enriched simulator measure recovers witness-only simulator measure
     Measure.map projectToWitnessOnly (airLayerTwoSimulatorMeasure qs h_bound q_interface) =
       airSimulatorTranscriptMeasure qs := by
   -- Proof: By definition of airLayerTwoSimulatorMeasure and marginal compatibility.
-  unfold airLayerTwoSimulatorMeasure airSimulatorTranscriptMeasure
+  simp only [airLayerTwoSimulatorMeasure, airSimulatorTranscriptMeasure]
   -- The marginal compatibility applied to zero witnesses gives this equality
   exact marg_compat.h_marginal_compatible (fun _ => 0)
 
