@@ -69,6 +69,47 @@ lemma evalCode_encode_eq_eval {m n : ℕ} (α : EvalPoints m F) (x : Vec F n) :
     (evalCode α) ⇀ₑ x = fun i : Fin m => evalPolyOfVec x (α i) := by
   simpa [evalCode, encode] using (eval_vec_eq_vandermonde_mul (F := F) α x).symm
 
+/-- Zero-extend a coefficient vector on `Fin m` to one on `Fin h`. -/
+def zeroExtendVec {m h : ℕ} (_hm : m ≤ h) (x : Vec F m) : Vec F h :=
+  fun i =>
+    if hi : i.1 < m then
+      x ⟨i.1, hi⟩
+    else
+      0
+
+/-- Zero extension does not change polynomial evaluation. -/
+lemma evalPolyOfVec_zeroExtend
+    {m h : ℕ} (hm : m ≤ h) (x : Vec F m) (β : F) :
+    evalPolyOfVec (zeroExtendVec (F := F) hm x) β = evalPolyOfVec x β := by
+  unfold evalPolyOfVec zeroExtendVec
+  rw [Finset.sum_fin_eq_sum_range]
+  have hleft :
+      (∑ i ∈ Finset.range h,
+        if h_1 : i < h then (if hi : i < m then x ⟨i, hi⟩ else 0) * β ^ i else 0) =
+      ∑ i ∈ Finset.range h, (if hi : i < m then x ⟨i, hi⟩ else 0) * β ^ i :=
+    Finset.sum_congr rfl (by
+      intro i hi
+      simp [Finset.mem_range.mp hi])
+  rw [hleft]
+  conv_rhs => rw [Finset.sum_fin_eq_sum_range]
+  rw [← Finset.sum_range_add_sum_Ico (f := fun i => (if hi : i < m then x ⟨i, hi⟩ else 0) * β ^ i) hm]
+  have hzero :
+      (∑ x_1 ∈ Finset.Ico m h, (if h_1 : x_1 < m then x ⟨x_1, h_1⟩ else 0) * β ^ x_1) = 0 := by
+    apply Finset.sum_eq_zero
+    intro i hi
+    have h_im : ¬ i < m := not_lt.mpr (Finset.mem_Ico.mp hi).1
+    simp [h_im]
+  simpa using hzero
+
+/-- Zero extension commutes with the evaluation code on the same evaluation points. -/
+lemma evalCode_zeroExtend_eq
+    {m h : ℕ} (α : EvalPoints m F) (hm : m ≤ h) (x : Vec F m) :
+    (evalCode (F := F) (n := h) α) ⇀ₑ (zeroExtendVec (F := F) hm x) =
+      (evalCode (F := F) (n := m) α) ⇀ₑ x := by
+  ext i
+  rw [evalCode_encode_eq_eval, evalCode_encode_eq_eval]
+  simpa using (evalPolyOfVec_zeroExtend (F := F) hm x (α i))
+
 end Vandermonde
 
 section PolyVec
