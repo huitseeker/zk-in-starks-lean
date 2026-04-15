@@ -263,39 +263,159 @@ lemma orbitReps_card_bound (Q : Finset (GaloisField p e)) :
     (orbitReps Q).card ≤ (galoisOrbit Q).card := by
   exact Finset.card_le_card (orbitReps_subset_galoisOrbit Q)
 
+lemma self_mem_frobeniusOrbit (x : GaloisField p e) :
+    x ∈ frobeniusOrbit x := by
+  simp only [frobeniusOrbit, Finset.mem_image, Finset.mem_range]
+  exact ⟨0, he.1, by simp⟩
+
+lemma mem_frobeniusOrbit_iff {x z : GaloisField p e} :
+    z ∈ frobeniusOrbit x ↔ ∃ i : Fin e, x ^ (p ^ (i : ℕ)) = z := by
+  constructor
+  · intro hz
+    simp only [frobeniusOrbit, Finset.mem_image, Finset.mem_range] at hz
+    rcases hz with ⟨i, hi, rfl⟩
+    exact ⟨⟨i, hi⟩, rfl⟩
+  · rintro ⟨i, hi⟩
+    simp only [frobeniusOrbit, Finset.mem_image, Finset.mem_range]
+    exact ⟨i, i.2, hi⟩
+
+lemma frobenius_periodic (x : GaloisField p e) :
+    x ^ (p ^ e) = x := by
+  haveI : Finite (GaloisField p e) := by infer_instance
+  haveI : Fintype (GaloisField p e) := Fintype.ofFinite (GaloisField p e)
+  have h_card : Fintype.card (GaloisField p e) = p ^ e := by
+    rw [Nat.card_eq_fintype_card.symm]
+    exact GaloisField.card p e (ne_of_gt he.1)
+  rw [← h_card]
+  exact FiniteField.pow_card x
+
+lemma frobenius_pow_mod (x : GaloisField p e) (n : ℕ) :
+    x ^ (p ^ (n % e)) = x ^ (p ^ n) := by
+  have h_key : ∀ q : ℕ, x ^ (p ^ (n % e)) = x ^ (p ^ (n % e + e * q)) := by
+    intro q
+    induction q with
+    | zero =>
+        simp
+    | succ q ih =>
+        have h_step : n % e + e * (q + 1) = (n % e + e * q) + e := by ring
+        rw [h_step]
+        have h_reduce : x ^ (p ^ ((n % e + e * q) + e)) = x ^ (p ^ (n % e + e * q)) := by
+          rw [show p ^ ((n % e + e * q) + e) = p ^ (n % e + e * q) * p ^ e by rw [pow_add]]
+          rw [pow_mul]
+          exact frobenius_periodic (x := x ^ p ^ (n % e + e * q))
+        rw [h_reduce]
+        exact ih
+  have h_apply := h_key (n / e)
+  have h_div_mod : e * (n / e) + n % e = n := Nat.div_add_mod n e
+  have h_eq : n % e + e * (n / e) = n := by
+    have : n % e + e * (n / e) = e * (n / e) + n % e := by ring
+    rw [this, h_div_mod]
+  rw [h_eq] at h_apply
+  exact h_apply
+
+lemma mem_galoisOrbit_of_mem_frobeniusOrbit {Q : Finset (GaloisField p e)}
+    {x z : GaloisField p e} (hx : x ∈ Q) (hz : z ∈ frobeniusOrbit x) :
+    z ∈ galoisOrbit Q := by
+  rcases mem_frobeniusOrbit_iff.mp hz with ⟨i, hi⟩
+  simp only [galoisOrbit, Finset.mem_biUnion, frobeniusOrbit, Finset.mem_image, Finset.mem_range]
+  exact ⟨x, hx, (i : ℕ), i.2, hi⟩
+
+lemma mem_frobeniusOrbit_trans {x y z : GaloisField p e}
+    (hy : y ∈ frobeniusOrbit x) (hz : z ∈ frobeniusOrbit y) :
+    z ∈ frobeniusOrbit x := by
+  rcases mem_frobeniusOrbit_iff.mp hy with ⟨i, rfl⟩
+  rcases mem_frobeniusOrbit_iff.mp hz with ⟨j, rfl⟩
+  refine mem_frobeniusOrbit_iff.mpr ?_
+  refine ⟨⟨((i : ℕ) + (j : ℕ)) % e, Nat.mod_lt _ he.1⟩, ?_⟩
+  rw [frobenius_pow_mod (x := x) (n := (i : ℕ) + (j : ℕ))]
+  rw [pow_add, ← pow_mul]
+
+lemma frobeniusOrbit_eq_of_mem {x y : GaloisField p e}
+    (hy : y ∈ frobeniusOrbit x) :
+    frobeniusOrbit y = frobeniusOrbit x := by
+  have hx : x ∈ frobeniusOrbit y := by
+    rcases mem_frobeniusOrbit_iff.mp hy with ⟨i, hix⟩
+    refine mem_frobeniusOrbit_iff.mpr ?_
+    refine ⟨⟨(e - (i : ℕ)) % e, Nat.mod_lt _ he.1⟩, ?_⟩
+    rw [frobenius_pow_mod (x := y) (n := e - (i : ℕ))]
+    rw [← hix, ← pow_mul]
+    have hi_le : (i : ℕ) ≤ e := Nat.le_of_lt i.2
+    rw [show p ^ (i : ℕ) * p ^ (e - (i : ℕ)) = p ^ e by
+      rw [← pow_add, Nat.add_sub_of_le hi_le]]
+    exact frobenius_periodic (x := x)
+  ext z
+  constructor
+  · intro hz
+    exact mem_frobeniusOrbit_trans hy hz
+  · intro hz
+    exact mem_frobeniusOrbit_trans hx hz
+
+lemma min_frobeniusOrbit_mem_orbitReps {Q : Finset (GaloisField p e)}
+    {y : GaloisField p e} (hy : y ∈ galoisOrbit Q) :
+    (frobeniusOrbit y).min' (by
+      exact Finset.nonempty_iff_ne_empty.mpr (by
+        intro h
+        simpa [h] using self_mem_frobeniusOrbit (p := p) (e := e) y)) ∈ orbitReps Q := by
+  let rep := (frobeniusOrbit y).min' (by
+    exact Finset.nonempty_iff_ne_empty.mpr (by
+      intro h
+      simpa [h] using self_mem_frobeniusOrbit (p := p) (e := e) y))
+  have hrep_mem : rep ∈ frobeniusOrbit y := by
+    exact Finset.min'_mem _ _
+  have hrep_orbit : frobeniusOrbit rep = frobeniusOrbit y :=
+    frobeniusOrbit_eq_of_mem hrep_mem
+  have hrep_in_closure : rep ∈ galoisOrbit Q := by
+    rcases mem_frobeniusOrbit_of_mem_galoisOrbit hy with ⟨x, hxQ, hyx⟩
+    exact mem_galoisOrbit_of_mem_frobeniusOrbit hxQ (mem_frobeniusOrbit_trans hyx hrep_mem)
+  have hrep_isRep : isOrbitRep rep := by
+    constructor
+    · simpa [hrep_orbit] using hrep_mem
+    · intro w hw
+      have hw' : w ∈ frobeniusOrbit y := by
+        simpa [hrep_orbit] using hw
+      exact Finset.min'_le _ _ hw'
+  change rep ∈ Finset.filter (isOrbitRep ·) (galoisOrbit Q)
+  simp [hrep_in_closure, hrep_isRep]
+
+lemma exists_orbitRep_power {Q : Finset (GaloisField p e)} (z : galoisOrbit Q) :
+    ∃ rep : OrbitRepSpace Q, ∃ i : Fin e, rep.val ^ (p ^ (i : ℕ)) = z.val := by
+  rcases mem_frobeniusOrbit_of_mem_galoisOrbit z.property with ⟨y, hyQ, hz_in⟩
+  have hne : (frobeniusOrbit y).Nonempty := ⟨y, self_mem_frobeniusOrbit (p := p) (e := e) y⟩
+  let repVal := (frobeniusOrbit y).min' (by
+    exact Finset.nonempty_iff_ne_empty.mpr (by
+      intro h
+      simpa [h] using self_mem_frobeniusOrbit (p := p) (e := e) y))
+  have hy_closure : y ∈ galoisOrbit Q := mem_galoisOrbit_of_mem_frobeniusOrbit hyQ (self_mem_frobeniusOrbit (p := p) (e := e) y)
+  have hrep_mem : repVal ∈ orbitReps Q :=
+    min_frobeniusOrbit_mem_orbitReps (p := p) (e := e) hy_closure
+  let rep : OrbitRepSpace Q := ⟨repVal, hrep_mem⟩
+  have hrep_in_y : rep.val ∈ frobeniusOrbit y := by
+    exact Finset.min'_mem _ hne
+  have hz_in_rep : z.val ∈ frobeniusOrbit rep.val := by
+    simpa [frobeniusOrbit_eq_of_mem hrep_in_y] using hz_in
+  rcases mem_frobeniusOrbit_iff.mp hz_in_rep with ⟨i, hi⟩
+  exact ⟨rep, i, hi⟩
+
 /-- For a given z in the Galois closure, find a representative and power index.
     Returns (rep, i) such that z = rep^(p^i) and rep is an orbit representative.
 
     Every element of the Galois closure is in the Frobenius orbit of some element of Q,
-    and the orbit representatives cover all orbits.
-
-    ADMITTED: The actual computation of the power index requires showing
-    that z.val is in the Frobenius orbit of the chosen representative. -/
+    and the orbit representatives cover all orbits. -/
 def findOrbitRepAndPower {Q : Finset (GaloisField p e)} (z : galoisOrbit Q) :
     OrbitRepSpace Q × ℕ :=
-  -- First find some y ∈ Q such that z ∈ frobeniusOrbit y
-  have h_mem : ∃ y ∈ Q, z.val ∈ frobeniusOrbit y :=
-    mem_frobeniusOrbit_of_mem_galoisOrbit z.property
-  let y := (Classical.choose h_mem)
-  let hyQ := (Classical.choose_spec h_mem).1
-  let hz_in_orbit := (Classical.choose_spec h_mem).2
+  let h := exists_orbitRep_power (p := p) (e := e) z
+  let rep := Classical.choose h
+  let i := Classical.choose (Classical.choose_spec h)
+  (rep, (i : ℕ))
 
-  -- Now find the orbit representative for y's orbit
-  -- The representative is the minimal element of the Frobenius orbit
-  -- ADMITTED: Need to show orbitReps Q is nonempty (it contains y's rep)
-  let rep := (orbitReps Q).min' (by
-    -- ADMITTED: Show orbitReps is nonempty
-    -- This requires showing:
-    -- 1. y ∈ galoisOrbit Q (true since y ∈ Q)
-    -- 2. y is minimal in its Frobenius orbit (need LinearOrder reasoning)
-    sorry
-  )
-
-  -- Find the power i such that rep^(p^i) = z.val
-  -- ADMITTED: This requires showing z is in rep's Frobenius orbit
-  let i := 0
-
-  (⟨rep, by sorry⟩, i)
+lemma findOrbitRepAndPower_spec {Q : Finset (GaloisField p e)} (z : galoisOrbit Q) :
+    (findOrbitRepAndPower (p := p) (e := e) z).1.val ^
+      (p ^ (findOrbitRepAndPower (p := p) (e := e) z).2) = z.val := by
+  unfold findOrbitRepAndPower
+  let h := exists_orbitRep_power (p := p) (e := e) z
+  let rep := Classical.choose h
+  let i := Classical.choose (Classical.choose_spec h)
+  simpa [h, rep, i] using Classical.choose_spec (Classical.choose_spec h)
 
 /-- Extend values on orbit representatives to the full Galois closure
     using Frobenius compatibility.
@@ -353,18 +473,14 @@ lemma frobeniusExtend_eval_eq {Q : Finset (GaloisField p e)} (r : Polynomial (ZM
     (z : galoisOrbit Q) :
     frobeniusExtend (fun rep => r.eval₂ (algebraMap (ZMod p) (GaloisField p e)) rep.val) z =
       r.eval₂ (algebraMap (ZMod p) (GaloisField p e)) z.val := by
-  -- The frobeniusExtend function, given values v(rep) on representatives,
-  -- extends them to the full closure by ṽ(z) = v(rep(z))^{p^i} where z = rep(z)^{p^i}.
-  -- For polynomial evaluation: v(rep) = r.eval₂ rep, so ṽ(z) = (r.eval₂ rep)^{p^i}.
-  -- By eval_frobenius_commute: (r.eval₂ rep)^{p^i} = r.eval₂ (rep^{p^i}) = r.eval₂ z.
-  simp [frobeniusExtend, findOrbitRepAndPower]
-  -- After simplification, we have (r.eval₂ rep)^{p^i} on the left and r.eval₂ z on the right
-  -- where rep is the representative and z = rep^{p^i} for some power i.
-  -- The proof reduces to showing (r.eval₂ rep)^{p^i} = r.eval₂ (rep^{p^i}),
-  -- which is exactly eval_frobenius_commute.
-  -- ADMITTED: The complete proof requires showing that the power index from
-  -- findOrbitRepAndPower correctly relates z to its representative.
-  sorry
+  let repPower := findOrbitRepAndPower (p := p) (e := e) z
+  let rep := repPower.1
+  let i := repPower.2
+  have hpow : rep.val ^ (p ^ i) = z.val := by
+    simpa [repPower, rep, i] using findOrbitRepAndPower_spec (p := p) (e := e) z
+  have h_eval := eval_frobenius_commute (p := p) (e := e) r rep.val i
+  rw [hpow] at h_eval
+  simpa [frobeniusExtend, repPower, rep, i] using h_eval.symm
 
 /-- The evaluation map from base field polynomials to extension field values
     on the full Galois closure. -/
@@ -389,5 +505,13 @@ def evalMapOnReps (Q : Finset (GaloisField p e)) :
   map_smul' := fun c f => by
     funext x
     simp [Polynomial.eval₂_smul, Algebra.smul_def]
+
+lemma evalMapBaseToExtension_eq_frobeniusExtend_evalMapOnReps
+    {Q : Finset (GaloisField p e)} (r : Polynomial (ZMod p)) :
+    evalMapBaseToExtension Q r =
+      frobeniusExtend ((evalMapOnReps Q) r) := by
+  funext z
+  symm
+  exact frobeniusExtend_eval_eq (p := p) (e := e) r z
 
 end ZkStarks
