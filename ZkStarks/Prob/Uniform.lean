@@ -6,8 +6,11 @@ import Mathlib.Probability.ProbabilityMassFunction.Basic
 import Mathlib.Probability.ProbabilityMassFunction.Constructions
 import ZkStarks.Basics
 import ZkStarks.Polynomials
+import ZkStarks.Assumptions
 
 /-! # Uniform Distributions over Finite Vector Spaces
+
+**STATUS: PARTIAL FORMALIZATION**
 
 This module defines uniform probability distributions over finite-dimensional
 vector spaces, which is needed for random sampling of polynomials.
@@ -17,9 +20,24 @@ Key definitions:
 - `uniformRandomizer H h` - Uniform distribution on v_H · F_p[X]^{< h}
 - Evaluation random variables and their distributions
 
-For Lemma 1, we need the uniform distribution on the randomizer space
-v_H(X) · F_p[X]^{< h} to be uniform over the evaluation space F^{|Q̄|}.
+## Current Limitations
+
+The statements in this module do NOT fully capture the paper's claims:
+
+1. `EvaluationsUniformStatement` only proves a cardinality bound, not actual uniformity
+   (Paper Lemma 1 claims uniform distribution over F^{|Q̄|})
+
+2. `EvaluationsIndependentStatement` is a tautology (deterministic equality)
+   (Paper claims probabilistic independence of joint distributions)
+
+3. Measure equality infrastructure is admitted (see `Assumptions.lean`)
+
+For the actual paper claims, see:
+- Lemma 1 (Extension field evaluation): joint distribution over Q_F ∪ Q_D is independent of witnesses
+- This requires proper measure-theoretic uniformity, not just cardinality bounds
 -/
+
+open ZkStarks.Assumptions
 
 noncomputable section
 

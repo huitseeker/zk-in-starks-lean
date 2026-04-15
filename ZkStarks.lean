@@ -69,14 +69,36 @@ namespace ZkStarks
 
 /-- Current formalization status (using paper numbering) -/
 def formalizationStatus : String :=
-  "Paper Lemma 1 (Extension field evaluation): Complete\n" ++
-  "Paper Lemma 2 (Decoupling): Complete\n" ++
-  "Paper Lemma 3 (Quotient components / AIR): Complete\n" ++
-  "Paper Lemma 4 (AIR joint distribution): Complete\n" ++
-  "Paper Lemma 5 (DEEP-ALI joint distribution): Complete\n" ++
-  "Paper Theorem 4 (Protocol 1 / Toy is ZK): Complete\n" ++
-  "Paper Theorem 6 (Protocol 3 / DEEP-ALI is ZK): Complete\n" ++
-  "Paper Theorem 7 (Protocol 3 with canonical decomp is ZK): Complete\n" ++
-  "Paper Theorem 8 (Protocol 3 with Lagrange decomp is ZK): Complete"
+  "FORMALIZATION STATUS: INCOMPLETE\n\n" ++
+  "Paper Lemma 1 (Extension field evaluation): PARTIAL\n" ++
+  "  - Cardinality bound: PROVED\n" ++
+  "  - Uniformity of distribution: ADMITTED (not proved)\n\n" ++
+  "Paper Lemma 2 (Decoupling): PARTIAL\n" ++
+  "  - Mask polynomial structure: DEFINED\n" ++
+  "  - Independence claim: ADMITTED (not proved)\n\n" ++
+  "Paper Lemma 3 (Quotient components / AIR): PARTIAL\n" ++
+  "  - FFT decomposition structure: DEFINED\n" ++
+  "  - Joint distribution independence: NOT REPRESENTED\n\n" ++
+  "Paper Lemma 4 (AIR joint distribution): PARTIAL\n" ++
+  "  - Query structures: DEFINED\n" ++
+  "  - Joint distribution claim: NOT REPRESENTED\n\n" ++
+  "Paper Lemma 5 (DEEP-ALI joint distribution): PARTIAL\n" ++
+  "  - Lagrange decomposition structure: DEFINED\n" ++
+  "  - Selector randomization: ADMITTED (not proved)\n\n" ++
+  "Paper Theorem 4 (Protocol 1 / Toy is ZK): ADMITTED\n" ++
+  "  - Simulator existence: ADMITTED (uses sorry)\n" ++
+  "  - Measure equality: NOT PROVED\n\n" ++
+  "Paper Theorem 6 (Protocol 3 / DEEP-ALI is ZK): ADMITTED\n" ++
+  "  - Simulator construction: NOT IMPLEMENTED\n" ++
+  "  - Complexity bounds: ADMITTED (trivial 0 bounds)\n\n" ++
+  "Paper Theorem 7 (Protocol 3 with canonical decomp is ZK): ADMITTED\n" ++
+  "  - Distribution equality: ADMITTED (uses sorry)\n" ++
+  "  - FRI independence: ADMITTED (uses sorry)\n\n" ++
+  "Paper Theorem 8 (Protocol 3 with Lagrange decomp is ZK): ADMITTED\n" ++
+  "  - Simulator correctness: ADMITTED (cardinality bound only)\n\n" ++
+  "SUMMARY:\n" ++
+  "- Proved: Cardinality bounds, structural definitions, tautological facts\n" ++
+  "- Admitted: All measure equality, uniformity, independence claims\n" ++
+  "- Missing: Joint distribution representations, g*z shifts, Q_D integration"
 
 end ZkStarks

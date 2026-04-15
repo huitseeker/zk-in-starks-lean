@@ -225,7 +225,7 @@ theorem lagrange_evaluation_independent
 
 end Lemma5
 
-section Theorem4
+section Theorem8
 
 variable {H : Finset (ZMod p)}  -- Trace domain
 variable {hdeg : ℕ}             -- Randomization degree
@@ -233,11 +233,22 @@ variable {M : ℕ}               -- Number of witness columns
 variable {d_air : ℕ}           -- AIR degree
 variable {n_F n_D : ℕ}         -- Query count bounds
 
-/-- Structure representing Theorem 4: ZK for Lagrange decomposition.
+/-- **ADMITTED / STRUCTURE ONLY**: Theorem 8 - ZK for Lagrange decomposition.
+
+    **PAPER REFERENCE:** Theorem 8 from "A note on adding zero-knowledge to STARK"
 
     The IOP from Protocol deep_ali, with quotient decomposition
     (e:zk:quotient:lagrange) instead of (e:quotient:decomposition),
-    is perfect honest-verifier zero-knowledge. -/
+    is claimed to be perfect honest-verifier zero-knowledge.
+
+    **STATUS:** Structure only. The simulator correctness claim only proves
+    a cardinality bound, not actual distribution equality.
+
+    **Gaps:**
+    - No proof that simulator produces same distribution as honest execution
+    - Joint distribution over (ŵ_i(z), ŵ_i(g·z), q̂_j(z)) not represented
+    - λ (batching randomness) not incorporated
+    - Selector polynomial randomization not modeled -/
 structure LagrangeProtocolZK
     (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -247,22 +258,13 @@ structure LagrangeProtocolZK
     (n_F n_D : ℕ)
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : n_F + n_D ≤ hdeg) where
-  /-- Simulator produces correct distribution (by Lemma 5)
-
-      The simulator samples:
-      1. Verifier challenges uniformly (batching randomness λ, query points z)
-      2. Randomized witnesses ŵ_i uniformly from F_p[X]^{<|H|+hdeg}
-      3. Quotient components using Lagrange decomposition
-
-      By Lemma 5, the evaluation distribution is correct and witness-independent. -/
+  /-- **ADMITTED**: Witness evaluation cardinality bound only.
+      Note: This is NOT a proof that simulator produces correct distribution. -/
   h_simulator_correct :
     ∀ (w : Fin M → Polynomial (ZMod p)),
     ∀ (i : Fin M), EvaluationsUniformStatement H (w i) (galoisClosure qs.Q_F) hdeg
 
-  -- Remark: Lagrange decomposition is more efficient than FFT (no d-th roots needed).
-  -- Remark: Lagrange supports flexible evaluation domains (non-group cosets, non-two-adic).
-
-/-- Paper Theorem 8: The IOP from Protocol 3 with Lagrange quotient decomposition (15) is ZK.
+/-- **ADMITTED**: Theorem 8 - Lagrange decomposition is perfect HVZK.
 
 This theorem follows from Lemma 5 in the same way that:
 - Theorem 6 follows from Lemma 3 (AIR)
@@ -327,6 +329,6 @@ theorem lagrange_protocol_zk
     -- The zero polynomial evaluates to 0 at all points (ring homomorphism property).
     simp [Polynomial.eval₂_zero]⟩⟩
 
-end Theorem4
+end Theorem8
 
 end ZkStarks

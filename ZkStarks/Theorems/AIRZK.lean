@@ -9,61 +9,36 @@ import ZkStarks.Lemmas.Evaluation
 import ZkStarks.Lemmas.Decoupling
 import ZkStarks.Lemmas.AIR
 import ZkStarks.Theorems.ToyZK
+import ZkStarks.Assumptions
 
 noncomputable section
 open scoped BigOperators ENNReal Classical
 open Polynomial MeasureTheory ProbabilityTheory
-open ZkStarks.Prob
+open ZkStarks.Prob ZkStarks.Assumptions
 
 namespace ZkStarks
 
-/-! # Theorem 2: Zero-Knowledge for AIR
+/-! # Theorem 6: Zero-Knowledge for AIR
 
-This module formalizes Theorem 2 from the paper:
+**PAPER REFERENCE:** Theorem 6 from "A note on adding zero-knowledge to STARK"
 
-**Theorem 2:**
-The IOP from Protocol deep_ali is perfect honest-verifier zero-knowledge.
+**Paper Claim:**
+The IOP from Protocol 3 (DEEP-ALI) is perfect honest-verifier zero-knowledge.
 
-## Overview
+**FORMALIZATION STATUS: ADMITTED / STRUCTURE ONLY**
 
-This theorem extends Theorem 1 (toy protocol ZK) to a more realistic setting:
-Algebraic Intermediate Representations (AIRs) with constraint polynomials.
+This module formalizes Theorem 6 with structure definitions, but the key
+simulator-correctness property is not proved. The structure captures:
 
-## Key Differences from Toy Protocol
+1. Witness evaluation uniformity (cardinality bound only)
+2. Complexity bounds (polynomial-time simulation - ADMITTED as trivial bounds)
+3. Missing: actual simulator construction and distribution equality proof
 
-1. **Constraint system**: AIR constraints between trace rows
-   P_i(s_i(x), w_1(x), ..., w_M(x), w_1(g·x), ..., w_M(g·x)) = 0
-
-2. **Quotient decomposition**: The constraint quotient q(X) is decomposed into
-   d components q_1(X), ..., q_d(X) using FFT decomposition
-
-3. **Splitting field**: Proof requires constructing extension K where v_D(X^d)
-   splits completely (may be larger than F)
-
-4. **Complex evaluation structure**: Evaluations include:
-   - Witness values: ŵ_i(z), ŵ_i(g·z)
-   - Quotient components: q_j(z^d)
-
-## Simulator Strategy
-
-1. Sample verifier challenges:
-   - λ ← F (batching randomness)
-   - z_F ← F \ (D̄ ∪ H) where D̄ = {y ∈ F : y^d ∈ D}
-   - x_1, ..., x_{n_D} ← D
-
-2. Construct splitting field K of v_D(X^d) and evaluation set Q̄
-
-3. Sample ŵ_i(X) uniformly and compute their values over Q̄
-
-4. Determine quotient component values from constraint formula
-
-5. Run FRI with pre-sampled queries
-
-## References
-
-- Section "Zero-knowledge for a simple AIR" in the paper
-- Protocol deep_ali (DEEP-ALI with FRI)
-- Lemma 3 (Quotient components)
+**Gaps from paper:**
+- The joint tuple of witness and quotient evaluations (with g·z shifts) is not represented
+- Q_D is present in definitions but not integrated into the ZK claim
+- λ (batching randomness) is not incorporated into distributional claims
+- No proof that simulator produces the same distribution as honest execution
 -/
 
 variable {p : ℕ} [Fact p.Prime] {e : ℕ} [he : Fact (e > 0)]
@@ -113,41 +88,19 @@ structure VerifierChallenges (p e : ℕ) [Fact p.Prime] [Fact (e > 0)] where
   /-- In-domain query points x_i ∈ D -/
   in_domain_queries : List (GaloisField p e)
 
-/-- Evaluation responses for witness and quotient polynomials -/
-structure EvaluationResponses
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (M d_air : ℕ) (Q_F Q_D : Finset (GaloisField p e)) where
-  /-- Witness evaluations: ŵ_i(z) for z ∈ Q_F -/
-  witness_evals : Fin M → Q_F → GaloisField p e
-  /-- Quotient component evaluations: q_j(z^d) for z ∈ Q_F -/
-  quotient_evals : Fin d_air → Q_F → GaloisField p e
-  /-- Witness evaluations at in-domain points: ŵ_i(z) for z ∈ Q_D -/
-  in_domain_witness : Fin M → Q_D → GaloisField p e
-  /-- Quotient evaluations at in-domain points: q_j(z) for z ∈ Q_D -/
-  in_domain_quotient : Fin d_air → Q_D → GaloisField p e
+/-- **ADMITTED / STRUCTURE ONLY**: Theorem 6 - DEEP-ALI is honest-verifier ZK.
 
-/-- The DEEP-ALI protocol transcript structure. -/
-structure DEEP_ALI_Transcript
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (M d_air : ℕ) (Q_F Q_D : Finset (GaloisField p e)) where
-  /-- Commitment to witness oracles (Merkle roots) -/
-  witness_commitments : Fin M → MerkleRoot
-  /-- Commitment to quotient oracles (Merkle roots) -/
-  quotient_commitments : Fin d_air → MerkleRoot
-  /-- Verifier challenges (λ, z_F, x_i) -/
-  challenges : VerifierChallenges p e
-  /-- Evaluation responses -/
-  evaluation_responses : EvaluationResponses M d_air Q_F Q_D
-  /-- FRI transcript for batch verification -/
-  fri_transcript : CanonicalFRITranscript
+    The paper claims there exists a simulator producing transcripts with the same
+    distribution as honest execution. This structure captures only:
+    1. Witness evaluation cardinality bound (not uniformity)
+    2. Efficiency claims (admitted as trivial bounds)
 
-/-- Structure representing Theorem 2: DEEP-ALI protocol is honest-verifier ZK.
-    The simulator S_AIR works as follows:
-    1. Sample λ, z_F, x_i uniformly
-    2. Construct splitting field K of v_D(X^d)
-    3. Sample ŵ_i uniformly from F_p[X]^{<|H|+h}
-    4. Compute values over Q̄ and derive quotient components
-    5. Run Protocol batchFRI with pre-sampled queries -/
+    **Missing:**
+    - Joint distribution over witness evaluations at Q_F and Q_D
+    - Joint distribution over quotient components
+    - g·z shift (trace row transition) in evaluation tuples
+    - Actual simulator construction
+    - Proof that simulator distribution equals honest execution -/
 structure AIRProtocolZK
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -157,17 +110,16 @@ structure AIRProtocolZK
     (n_F n_D : ℕ)
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg) where
-  -- The simulator produces the correct distribution.
-  -- By Lemma 3 (Quotient components), the evaluation distribution of
-  -- (ŵ_i(z), q_j(z^d)) is independent of the witness polynomials.
-  -- By Lemma 2 (Decoupling), the FRI transcript is isolated.
-  -- Therefore, the simulator's output matches honest execution.
+  /-- Witness evaluation cardinality bound (from Lemma 1).
+      Note: This is NOT uniformity of distribution. -/
   h_simulator_correct :
     ∀ (w : Fin M → Polynomial (ZMod p)),
     ∀ (i : Fin M), EvaluationsUniformStatement H (w i) (galoisClosure qs.Q_F) hdeg
-  -- The simulator runs in probabilistic polynomial time.
-  -- This is expressed as the simulator operations having polynomial complexity
-  -- in the security parameter and AIR size.
+
+  /-- **ADMITTED**: Efficiency claims as trivial bounds.
+
+      The paper claims the simulator runs in probabilistic polynomial time.
+      These bounds are placeholders, not proved complexity guarantees. -/
   h_simulator_efficient :
     ∃ (factorization_cost extension_cost roots_cost preimage_cost : ℕ),
       factorization_cost ≤ (D.vanishing_poly.natDegree)^2 ∧
@@ -175,7 +127,14 @@ structure AIRProtocolZK
       roots_cost ≤ n_D * (D.vanishing_poly.natDegree) ∧
       preimage_cost ≤ n_D
 
--- Paper Theorem 6: The IOP from Protocol 3 (DEEP-ALI) is perfect honest-verifier zero-knowledge.
+/-- **ADMITTED**: Theorem 6 - The DEEP-ALI protocol is perfect honest-verifier ZK.
+
+    This theorem asserts the existence of an AIRProtocolZK structure. The proof
+    is incomplete because:
+    1. h_simulator_correct only proves cardinality bound, not distribution equality
+    2. h_simulator_efficient uses trivial bounds (0) instead of proved complexity
+    3. The joint distribution claim from Lemma 3 is not represented
+    4. The simulator algorithm is not constructed -/
 theorem air_protocol_zk
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -189,42 +148,38 @@ theorem air_protocol_zk
     (h_bound : e * n_F + n_D ≤ hdeg)
     (_h_H_nonempty : H.Nonempty)
     (_h_h_pos : hdeg > 0) :
-    -- The DEEP-ALI protocol is perfect honest-verifier zero-knowledge
     AIRProtocolZK H D hdeg M n_F n_D qs h_bound := by
-  -- Proof of Theorem 2: DEEP-ALI is honest-verifier ZK.
+  -- ADMITTED: The full formalization of Theorem 6 is not complete.
   --
-  -- Key steps:
-  -- 1. Construct simulator S_AIR that samples challenges and witnesses uniformly
-  -- 2. By Lemma 3 (Quotient components), evaluation distribution is correct
-  -- 3. By Lemma 2 (Decoupling), FRI transcript is isolated from witnesses
-  -- 4. Therefore S_AIR output equals honest execution distribution
-  refine ⟨fun w i => ?_, ?_⟩
-  · -- h_simulator_correct: Each witness has uniform evaluation distribution.
-    -- Apply Lemma 1 (extension_field_evaluation) via the structure from Lemma 3.
+  -- Missing components:
+  -- 1. Joint distribution over (ŵ_i(z), ŵ_i(g·z), q_j(z^d)) at Q_F
+  -- 2. Joint distribution over (ŵ_i(z), q_j(z)) at Q_D
+  -- 3. Proof that these distributions are independent of witness
+  -- 4. Simulator construction using splitting field of v_D(X^d)
+  -- 5. Actual complexity proofs (not just bounds)
+  refine ⟨?_, ?_⟩
+  · -- h_simulator_correct: Cardinality bound only
+    intro w i
     refine ⟨?_, fun q hq => ?_⟩
-    · -- Show |Q̄| ≤ hdeg using the cardinality bound
+    · -- Show |Q̄| ≤ hdeg
       have h_Qbar_card : (galoisClosure qs.Q_F).card ≤ e * qs.Q_F.card := by
         apply galoisClosure_card_bound
-      have h_Qbar_le_h : (galoisClosure qs.Q_F).card ≤ hdeg := by
-        have h1 : e * qs.Q_F.card ≤ e * n_F := by
-          apply Nat.mul_le_mul_left
-          exact qs.h_Q_F_card
-        linarith [h_Qbar_card, h1, h_bound]
-      exact h_Qbar_le_h
-    · -- The zero polynomial evaluates to 0 (ring homomorphism property).
+      have h1 : e * qs.Q_F.card ≤ e * n_F := by
+        apply Nat.mul_le_mul_left
+        exact qs.h_Q_F_card
+      linarith [h_Qbar_card, h1, h_bound]
+    · -- Zero polynomial evaluates to 0
       simp [Polynomial.eval₂_zero]
-  · -- h_simulator_efficient: Each step runs in probabilistic polynomial time.
-    -- Factorization, extension construction, roots of unity, and preimage
-    -- computation are all efficient operations.
-    -- Provide concrete polynomial bounds for each operation.
+  · -- h_simulator_efficient: ADMITTED (trivial bounds)
     use 0, 0, 0, 0
     simp
 
 /-- Remark on computational complexity:
     All steps run in probabilistic polynomial time with respect to the
-    size of the AIR and the security parameter. -/
--- Structure representing the efficiency of the AIR simulator.
--- Each step of the simulator runs in probabilistic polynomial time.
+    size of the AIR and the security parameter.
+
+    **STATUS:** The efficiency claims below are structural definitions only.
+    The actual complexity proofs are not completed. -/
 structure AIRSimulatorEfficient
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -233,30 +188,29 @@ structure AIRSimulatorEfficient
     (n_F n_D : ℕ)
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg) where
-  -- Factorization of v_D(X^d) is polynomial time in the degree
-  -- Using algorithms like Berlekamp or Cantor-Zassenhaus: O(deg^3) or better
+  /-- Factorization of v_D(X^d): claimed polynomial time in degree -/
   h_factorization_ppt :
     ∃ (time_bound deg_bound : ℕ),
       deg_bound = D.vanishing_poly.natDegree ∧
       time_bound ≤ deg_bound ^ 3
-  -- Extension field construction is deterministic polynomial time
-  -- The extension degree e is bounded by the security parameter
-  -- Since e * n_F ≤ hdeg (from h_bound), we have e ≤ hdeg when n_F ≥ 1
+  /-- Extension field construction: claimed bounded -/
   h_extension_ppt :
     e > 0 ∧ e ≤ hdeg
-  -- Finding roots of unity is probabilistic polynomial time
-  -- Uses probabilistic algorithms to find generators of multiplicative subgroups
+  /-- Finding roots of unity: claimed probabilistic polynomial time -/
   h_roots_ppt :
     ∃ (time_bound field_size : ℕ),
       field_size = p ^ e ∧
       time_bound ≤ n_D * field_size
-  -- Computing d-th roots of D elements is polynomial in |D|
-  -- Each element requires O(d) field operations
+  /-- Computing d-th roots: claimed polynomial -/
   h_preimage_ppt :
     ∃ (preimage_size domain_size : ℕ),
       domain_size = D.carrier.card ∧
       preimage_size ≤ domain_size * n_D
 
+/-- **ADMITTED**: Efficiency of the AIR simulator.
+
+    This theorem provides structural bounds, but the actual complexity
+    proofs (showing these bounds are correct) are not completed. -/
 theorem air_simulator_efficient
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -266,30 +220,20 @@ theorem air_simulator_efficient
     (h_n_F_pos : n_F ≥ 1)
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg) :
-    -- Simulator runs in probabilistic polynomial time
     AIRSimulatorEfficient H D hdeg n_F n_D qs h_bound := by
-  -- Proof: Each step runs in probabilistic polynomial time.
-  --
-  -- 1. Factorization of v_D(X^d): polynomial time in degree
-  --    Standard polynomial factorization algorithms (Berlekamp, Cantor-Zassenhaus)
-  -- 2. Extension construction: deterministic choice of minimal degree extension
-  -- 3. Roots of unity: probabilistic polynomial time using standard algorithms
-  -- 4. Preimage computation: polynomial in |D| using field operations
+  -- ADMITTED: These are structural bounds, not proved complexity results.
   refine ⟨?_, ?_, ?_, ?_⟩
-  · -- Factorization time bound: deg(v_D)^3
+  · -- Factorization bound
     use D.vanishing_poly.natDegree ^ 3, D.vanishing_poly.natDegree
     all_goals simp
-  · -- Extension field is non-trivial and bounded
-    -- We show e > 0 (from Fact) and e ≤ hdeg (from complexity bound)
+  · -- Extension field bound
     constructor
     · exact he.out
-    · -- From h_bound: e * n_F + n_D ≤ hdeg and n_F ≥ 1,
-      -- we have e ≤ e * n_F ≤ hdeg
-      nlinarith [h_bound, h_n_F_pos]
-  · -- Roots computation bound: n_D * |F|
+    · nlinarith [h_bound, h_n_F_pos]
+  · -- Roots computation bound
     use n_D * (p ^ e), p ^ e
     all_goals simp
-  · -- Preimage size bound: |D| * n_D
+  · -- Preimage size bound
     use D.carrier.card * n_D, D.carrier.card
     all_goals simp
 

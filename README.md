@@ -7,7 +7,9 @@ This repository contains a Lean 4 formalization of the zero-knowledge properties
 
 ## Overview
 
-STARKs are cryptographic proof systems that allow one to prove knowledge of a computation trace satisfying certain constraints, without revealing the trace itself (zero-knowledge). This formalization proves that certain STARK constructions achieve the zero-knowledge property.
+STARKs are cryptographic proof systems that allow one to prove knowledge of a computation trace satisfying certain constraints, without revealing the trace itself (zero-knowledge). This formalization **partially models** the zero-knowledge property proofs from the paper.
+
+**IMPORTANT:** This formalization is **incomplete**. The main theorems (4, 6, 7, 8) are admitted (not proved) and many lemma statements do not fully capture the paper's claims.
 
 ## Mathematical Background
 
@@ -17,27 +19,39 @@ The core idea is that a witness polynomial $f(X)$ encoding a computation trace c
 - $r(X)$ is a random polynomial
 - The randomization hides the witness while preserving the proof of correct computation
 
-## Formalized Results
+## Formalization Status
 
-Per the paper's numbering (Lemmas and Theorems share a counter):
+### What is Proved
+- **Cardinality bounds**: $|\\bar{Q}| \leq e \cdot n_F + n_D$ for query sets
+- **Structural definitions**: Protocol transcripts, challenges, evaluation responses
+- **Tautological facts**: Zero polynomial evaluates to zero
 
-### Lemmas
-- **Lemma 1** (Extension field evaluation): Fix query sets $Q_F \subseteq F \setminus H$ and $Q_D \subseteq D$. The joint distribution of randomized witness evaluations is uniform and independent of the original witness polynomials.
-- **Lemma 2** (Decoupling): The mask polynomial $R(X)$ isolates the FRI transcript from witness polynomials.
-- **Lemma 3** (Quotient components / AIR): For AIR with FFT decomposition $q(X) = \sum_{i=1}^d X^{(i-1)\cdot|H|} \cdot q_i(X^d)$, the joint distribution of witness and quotient evaluations is independent of witness polynomials.
-- **Lemma 4** (AIR joint distribution): Fix $\lambda \in F$ and query sets $Q_F, Q_D$ satisfying Equations (9) and (10). The joint distribution of $(\hat{w}_i(z), \hat{w}_i(g \cdot z), \hat{q}_j(z))$ is independent of witnesses.
-- **Lemma 5** (DEEP-ALI joint distribution): Fix $\lambda \in F$ and query sets $Q_F, Q_D$ satisfying Equations (16) and (17). The joint distribution for DEEP-ALI is independent of witnesses.
+### What is Admitted (Not Proved)
+- **Measure equality**: No proofs that distributions are equal
+- **Uniformity**: No proofs that evaluations are uniformly distributed
+- **Independence**: No proofs of probabilistic independence
+- **Simulator construction**: No algorithmic simulator definitions
+- **Transcript equality**: No proofs that simulator and honest execution produce same distribution
 
-### Protocols (paper reference)
-- **Protocol 1**: Toy IOP using FRI
-- **Protocol 2**: FRI batch evaluation proof with zk [BSCR+19]
-- **Protocol 3**: IOP for AIR using DEEP-ALI
+### Paper-to-Lean Coverage Matrix
 
-### Theorems
-- **Theorem 4** (Toy Protocol ZK): The IOP from Protocol 1 is perfect honest-verifier zero-knowledge.
-- **Theorem 6** (AIR ZK): The IOP from Protocol 3 is perfect honest-verifier zero-knowledge.
-- **Theorem 7** (Canonical ZK): The IOP from Protocol 3, with canonical quotient decomposition, is perfect honest-verifier zero-knowledge.
-- **Theorem 8** (Lagrange ZK): The IOP from Protocol 3, with Lagrange quotient decomposition, is perfect honest-verifier zero-knowledge.
+| Paper Reference | File | Status | Notes |
+|-----------------|------|--------|-------|
+| Lemma 1 | `Lemmas/Evaluation.lean` | **Partial** | Cardinality bound proved; uniformity admitted |
+| Lemma 2 | `Lemmas/Decoupling.lean` | **Partial** | Structure only; independence not proved |
+| Lemma 3 | `Lemmas/AIR.lean` | **Partial** | Structure only; joint distribution not represented |
+| Lemma 4 | `Lemmas/Canonical.lean` | **Partial** | Structure only; canonical decomposition not linked to ZK |
+| Lemma 5 | `Lemmas/Lagrange.lean` | **Partial** | Structure only; selector randomization not proved |
+| Theorem 4 | `Theorems/ToyZK.lean` | **Admitted** | Uses `sorry` for simulator existence |
+| Theorem 6 | `Theorems/AIRZK.lean` | **Admitted** | Uses trivial bounds (0) for complexity |
+| Theorem 7 | `Theorems/CanonicalZK.lean` | **Admitted** | Uses `sorry` for distribution equality |
+| Theorem 8 | `Lemmas/Lagrange.lean` | **Admitted** | Uses cardinality bound only |
+
+**Legend:**
+- **Proved**: Mathematical claim is fully formalized and proved
+- **Partial**: Some components formalized, key claims admitted
+- **Admitted**: Main claim stated but not proved (uses `sorry`)
+- **Missing**: Not represented in the formalization
 
 ## Project Structure
 
@@ -46,20 +60,21 @@ ZkStarks/
 ├── Basics.lean           # Finite fields, vector spaces
 ├── Polynomials.lean      # Polynomial spaces, vanishing polynomials
 ├── ExtensionField.lean   # Extension fields, Galois theory
+├── Assumptions.lean      # **ADMITTED** measure theory infrastructure
 ├── Prob/                 # Probabilistic framework
-│   ├── Uniform.lean      # Uniform distributions (Lemma 1)
+│   ├── Uniform.lean      # Uniform distributions (partial - cardinality bounds only)
 │   ├── Implication.lean   # Probabilistic implication
-│   └── Decoupling.lean   # Lemma 2: Decoupling (mask polynomial)
+│   └── Decoupling.lean   # Decoupling structures (independence not proved)
 ├── Lemmas/
-│   ├── Evaluation.lean   # Lemma 1: Extension field evaluation
+│   ├── Evaluation.lean   # Lemma 1: Cardinality bounds (uniformity admitted)
 │   ├── Decoupling.lean   # (re-exports from Prob.Decoupling)
-│   ├── AIR.lean          # Lemma 3: Quotient components, Lemma 4: AIR joint distribution
-│   ├── Canonical.lean    # Lemma 4: Canonical decomposition (for Theorem 7)
-│   └── Lagrange.lean     # Lemma 5: DEEP-ALI joint distribution, Theorem 8: Lagrange ZK
+│   ├── AIR.lean          # Lemma 3: Structures only
+│   ├── Canonical.lean    # Lemma 4: Structures only
+│   └── Lagrange.lean     # Lemma 5, Theorem 8: Structures only
 └── Theorems/
-    ├── ToyZK.lean        # Theorem 4: Protocol 1 (Toy) is ZK
-    ├── AIRZK.lean        # Theorem 6: Protocol 3 (DEEP-ALI) is ZK
-    └── CanonicalZK.lean  # Theorem 7: Protocol 3 with canonical decomp is ZK
+    ├── ToyZK.lean        # Theorem 4: **ADMITTED** (uses sorry)
+    ├── AIRZK.lean        # Theorem 6: **ADMITTED** (trivial bounds)
+    └── CanonicalZK.lean  # Theorem 7: **ADMITTED** (uses sorry)
 ```
 
 ## Building
@@ -70,26 +85,37 @@ This is a Lean 4 project managed by `lake`. To build:
 lake build
 ```
 
-## Status
+## Technical Details
 
-| Paper Reference | Component | Status |
-|-----------------|-----------|--------|
-| Lemma 1 | Extension field evaluation | Complete |
-| Lemma 2 | Decoupling | Complete |
-| Lemma 3 | Quotient components / AIR | Complete |
-| Lemma 4 | AIR joint distribution | Complete |
-| Lemma 5 | DEEP-ALI joint distribution | Complete |
-| Theorem 4 | Protocol 1 (Toy) is ZK | Complete |
-| Theorem 6 | Protocol 3 (DEEP-ALI) is ZK | Complete |
-| Theorem 7 | Protocol 3 with canonical decomp (8) is ZK | Complete |
-| Theorem 8 | Protocol 3 with Lagrange decomp (15) is ZK | Complete |
+### Admitted Infrastructure (`Assumptions.lean`)
 
-**Build Status**: 100% (2535 jobs) - No sorries
+The `Assumptions.lean` module contains axioms for measure theory results that are not proved:
 
-**Completeness Notes**:
-- Core ZK proofs are complete (Lemmas 1-5, Theorems 4,6,7,8)
-- `measuresEqualFromSingletons` is stated as a definition/axiom (measure theory extensionality)
-- Two structure fields in Theorem 7 use placeholder measures (existence is sound, construction not provided)
+- `measuresEqualFromSingletons`: Measure equality on finite spaces follows from singleton equality
+- `independenceCharacterization`: Joint distributions factor as product of marginals
+- `distributionEqualityOnFunctionSpace`: Equality of distributions on function spaces
+
+These are genuine mathematical gaps. They represent standard measure theory results that would require significant additional formalization work.
+
+### What Each File Proves vs Admits
+
+| File | Proved | Admitted |
+|------|--------|----------|
+| `Basics.lean` | Finite field operations, vector space basics | — |
+| `Polynomials.lean` | Vanishing polynomial definition, degree bounds | — |
+| `ExtensionField.lean` | Galois closure cardinality bound | — |
+| `Assumptions.lean` | — | All measure theory axioms |
+| `Prob/Uniform.lean` | Cardinality condition, zero polynomial evaluation | Uniformity, independence |
+| `Lemmas/Evaluation.lean` | Lemma 1 cardinality bound | Uniformity of evaluations |
+| `Lemmas/Decoupling.lean` | Structure definitions | Independence claims |
+| `Lemmas/AIR.lean` | Structure definitions | Joint distribution |
+| `Lemmas/Canonical.lean` | Structure definitions | ZK proof |
+| `Lemmas/Lagrange.lean` | Structure definitions, cardinality | Theorem 8 proof |
+| `Theorems/ToyZK.lean` | Cardinality bound | Simulator existence (sorry) |
+| `Theorems/AIRZK.lean` | Cardinality bound | Simulator correctness, complexity |
+| `Theorems/CanonicalZK.lean` | Structure definitions | Distribution equality (sorry) |
+
+**Build Status**: Compiles with warnings (uses `sorry` for admitted claims)
 
 ## References
 
