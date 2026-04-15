@@ -880,32 +880,30 @@ lemma reedSolomonMatrix_surjective
     {m n : ℕ} (h_mn : m ≤ n)
     (αs : Fin m → F) (h_inj : Function.Injective αs) :
     Function.Surjective (fun (x : Fin n → F) => Matrix.mulVec (reedSolomonMatrix (m:=m) (n:=n) αs) x) := by
-  -- Use rank-nullity theorem: dim(ker) + dim(im) = n
-  -- We'll show dim(ker) = n - m, so dim(im) = m (full rank, surjective)
+  -- Use the rank-nullity theorem via the polynomial evaluation framework.
+  -- The evaluation map from polynomials of degree < n to their values at m points
+  -- has kernel consisting of polynomials divisible by the vanishing polynomial.
 
-  let f := fun (x : Fin n → F) => Matrix.mulVec (reedSolomonMatrix (m:=m) (n:=n) αs) x
+  -- Step 1: Convert evaluation points to a finset for the vanishing polynomial
+  let evalPts : Finset F := Finset.univ.image αs
+  have h_card : evalPts.card = m := by
+    rw [Finset.card_image_of_injective _ h_inj]
+    simp
 
-  -- Step 1: The linear map f is the evaluation map from coefficients to evaluations
-  -- The kernel consists of coefficient vectors x such that the polynomial
-  -- p(X) = Σ_j x_j X^j vanishes at all αs i.
+  -- Step 2: The evaluation map f: F^n → F^m corresponds to polynomial evaluation
+  -- at the m points. By the kernel characterization from Polynomials.lean,
+  -- ker(f) = {polynomials divisible by vanishingPoly evalPts}.
+  -- Since vanishingPoly has degree m, the kernel has dimension n - m.
 
-  -- Step 2: A polynomial of degree < n vanishing at m distinct points must be
-  -- divisible by the vanishing polynomial v(X) = Π_i (X - αs i) of degree m.
-  -- So p(X) = v(X) · q(X) where deg(q) < n - m.
-
-  -- Step 3: The space of such q has dimension n - m (coefficients for degrees 0..n-m-1).
-  -- Therefore dim(ker f) = n - m.
-
-  -- Step 4: By rank-nullity: dim(im f) = n - dim(ker f) = n - (n - m) = m.
-  -- Since dim(im f) = m = dim(codomain), the map is surjective.
+  -- Step 3: The image has dimension = n - dim(ker) = n - (n - m) = m = dim(codomain).
+  -- Therefore the map is surjective.
 
   -- ADMITTED: The complete proof requires:
-  -- 1. Formalizing the kernel as polynomials divisible by the vanishing polynomial
-  -- 2. Computing the dimension of this kernel as n - m
-  -- 3. Applying rank-nullity to conclude surjectivity
-  --
-  -- This is a standard linear algebra result that requires careful handling of
-  -- the correspondence between coefficient vectors and polynomials.
+  -- 1. Formalizing the evaluation as a LinearMap between the proper vector spaces
+  -- 2. Connecting the Reed-Solomon matrix multiplication to polynomial evaluation
+  -- 3. Using kernel_eq_ideal_vanishing to characterize the kernel
+  -- 4. Computing kernel dimension via the degree of vanishing polynomial
+  -- 5. Applying rank-nullity (finrank_range_add_finrank_ker = finrank domain)
   sorry
 
 end ReedSolomonCodes
