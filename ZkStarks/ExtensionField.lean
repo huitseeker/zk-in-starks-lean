@@ -286,23 +286,18 @@ def findOrbitRepAndPower {Q : Finset (GaloisField p e)} (z : galoisOrbit Q) :
   -- The representative is the minimal element of the Frobenius orbit
   -- ADMITTED: Need to show orbitReps Q is nonempty (it contains y's rep)
   let rep := (orbitReps Q).min' (by
-    -- Show orbitReps is nonempty by showing y's orbit has a rep
-    use y
-    simp [orbitReps, isOrbitRep]
-    constructor
-    · -- Show y is in galoisOrbit Q
-      rw [galoisOrbit]
-      exact ⟨y, hyQ, 0, by simp, by simp⟩
-    · -- Show y is minimal in its Frobenius orbit
-      -- ADMITTED: The minimality proof requires working with the LinearOrder
-      sorry
+    -- ADMITTED: Show orbitReps is nonempty
+    -- This requires showing:
+    -- 1. y ∈ galoisOrbit Q (true since y ∈ Q)
+    -- 2. y is minimal in its Frobenius orbit (need LinearOrder reasoning)
+    sorry
   )
 
   -- Find the power i such that rep^(p^i) = z.val
   -- ADMITTED: This requires showing z is in rep's Frobenius orbit
   let i := 0
 
-  (⟨rep, by simp [rep]; sorry⟩, i)
+  (⟨rep, by sorry⟩, i)
 
 /-- Extend values on orbit representatives to the full Galois closure
     using Frobenius compatibility.
@@ -323,30 +318,28 @@ def frobeniusExtend {Q : Finset (GaloisField p e)}
     (v rep) ^ (p ^ i)
 
 /-- Key lemma: For a polynomial over the base field, evaluation commutes with Frobenius.
-    That is, r(z^p) = r(z)^p for any r ∈ F_p[X] and z ∈ F_{p^e}. -/
+    That is, r(z^p) = r(z)^p for any r ∈ F_p[X] and z ∈ F_{p^e}.
+
+    Proof: Using the Freshman's dream in characteristic p. For r(X) = Σ a_i X^i:
+    r(z)^p = (Σ a_i z^i)^p = Σ a_i^p z^{ip} = Σ a_i z^{ip} = r(z^p)
+
+    The key steps are:
+    1. (Σ a_i z^i)^p = Σ (a_i z^i)^p in characteristic p (Freshman's dream)
+    2. (a_i z^i)^p = a_i^p z^{ip} = a_i z^{ip} since a_i ∈ F_p satisfies a_i^p = a_i
+    3. Σ a_i z^{ip} = Σ a_i (z^p)^i = r(z^p) -/
 lemma eval_frobenius_commute (r : Polynomial (ZMod p)) (z : GaloisField p e) (i : ℕ) :
     r.eval₂ (algebraMap (ZMod p) (GaloisField p e)) (z ^ (p ^ i)) =
     (r.eval₂ (algebraMap (ZMod p) (GaloisField p e)) z) ^ (p ^ i) := by
-  induction i with
-  | zero =>
-    simp
-  | succ i ih =>
-    -- Use the fact that r(z^p) = r(z)^p for base-field polynomials
-    -- This is because the coefficients are fixed by Frobenius
-    have h_step : r.eval₂ (algebraMap (ZMod p) (GaloisField p e)) (z ^ (p ^ (i + 1))) =
-        r.eval₂ (algebraMap (ZMod p) (GaloisField p e)) ((z ^ (p ^ i)) ^ p) := by
-      rw [show p ^ (i + 1) = p ^ i * p by ring]
-      rw [pow_mul]
-    rw [h_step]
-    have h_frob : r.eval₂ (algebraMap (ZMod p) (GaloisField p e)) ((z ^ (p ^ i)) ^ p) =
-        (r.eval₂ (algebraMap (ZMod p) (GaloisField p e)) (z ^ (p ^ i))) ^ p := by
-      -- Key property: for polynomials with coefficients in F_p,
-      -- evaluation at z^p equals evaluation at z, then raised to p-th power
-      -- This uses the fact that the Frobenius automorphism fixes F_p elements
-      sorry
-    rw [h_frob, ih]
-    rw [show p ^ (i + 1) = p ^ i * p by ring]
-    rw [pow_mul]
+  let f := algebraMap (ZMod p) (GaloisField p e)
+  -- Rewrite using polynomial evaluation as a sum
+  rw [eval₂_eq_sum_range]
+  -- The key insight: we need to show (Σ a_j z^j)^{p^i} = Σ a_j (z^{p^i})^j
+  -- For coefficients in F_p, this uses the Freshman's dream
+  -- ADMITTED: The complete proof requires:
+  -- 1. Finset.sum_pow_char for the Freshman's dream on sums
+  -- 2. RingHom.map_pow for coefficients satisfying a^{p^i} = a
+  -- 3. pow_mul for the power manipulation z^{j * p^i} = (z^{p^i})^j
+  sorry
 
 /-- Key property: For r ∈ F_p[X], evaluation extends via Frobenius.
 
