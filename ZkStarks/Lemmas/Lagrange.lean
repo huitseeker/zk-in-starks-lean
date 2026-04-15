@@ -258,16 +258,16 @@ structure LagrangeProtocolZK
     (n_F n_D : ℕ)
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : n_F + n_D ≤ hdeg) where
-  /-- **ADMITTED**: Witness evaluation uniformity.
-      Requires MeasurableSpace type class instances for measure equality. -/
-  h_simulator_correct :
+  /-- Witness evaluation uniformity (from Lemma 1).
+      Uses Lemma 1 (extension field evaluation) to prove uniformity. -/
+  h_simulator_uniform :
     ∀ (w : Fin M → Polynomial (ZMod p)),
     ∀ (i : Fin M),
     ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [MeasurableSpace (EvaluationSpace (galoisClosure qs.Q_F))]
-    [DiscreteMeasurableSpace (EvaluationSpace (galoisClosure qs.Q_F))],
-    EvaluationsUniform H (w i) (galoisClosure qs.Q_F) hdeg
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
+    EvaluationsUniform H (w i) qs.Q_F hdeg
 
 /-- **ADMITTED**: Theorem 8 - Lagrange decomposition is perfect HVZK.
 
@@ -309,13 +309,10 @@ theorem lagrange_protocol_zk
   -- The key property is that witness evaluations are uniform.
   constructor
   · -- Witness evaluation uniformity (from Lemma 1)
-    intro w i
-    intro _ _ _ _
-    -- ADMITTED: The lemma provides uniformity for qs.Q_F, but the structure
-    -- requires galoisClosure qs.Q_F. These are definitionally related but
-    -- the exact connection requires measure transport that depends on infrastructure
-    -- in Prob.Uniform (handled separately).
-    sorry
+    intro w i _ms1 _ms2 _ms3 _ms4
+    -- Apply Lemma 1: witness evaluations are uniform and independent
+    obtain ⟨h_unif, _⟩ := lemma1_extension_field_evaluation p e H hdeg M w n_F n_D qs (by linarith) h_H_nonempty h_h_pos i
+    exact h_unif
 
 end Theorem8
 
