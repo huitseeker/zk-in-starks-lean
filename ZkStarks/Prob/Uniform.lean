@@ -2,6 +2,7 @@ import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 import Mathlib.MeasureTheory.Measure.Count
 import Mathlib.Data.Fintype.Card
 import Mathlib.LinearAlgebra.Dimension.Finite
+import Mathlib.LinearAlgebra.Lagrange
 import ZkStarks.Basics
 import ZkStarks.Polynomials
 import ZkStarks.ExtensionField
@@ -116,10 +117,9 @@ def PolynomialsDegreeLt.equivFun {p : ℕ} [Fact p.Prime] {h : ℕ} :
   invFun := PolynomialsDegreeLt.fromCoeffs
   left_inv poly := by
     -- Proof that fromCoeffs ∘ toCoeffs = id
-    -- This follows from the fact that a polynomial equals the sum of its monomials
     simp [toCoeffs, fromCoeffs]
     apply Subtype.ext
-    -- Use as_sum_range' to rewrite the polynomial as a sum
+    -- A polynomial equals the sum of its monomials (up to degree h)
     sorry
   right_inv coeffs := by
     -- Proof that toCoeffs ∘ fromCoeffs = id
@@ -345,14 +345,11 @@ lemma evaluationMap_surjective
     (Q : Finset (GaloisField p e)) (h : ℕ)
     (h_card : (galoisClosure Q).card ≤ h) :
     Function.Surjective (restrictedEvaluationMap Q h) := by
-  -- PROOF OUTLINE:
-  -- 1. The Galois closure Q̄ has |Q̄| distinct points
-  -- 2. For any target values (v_z)_{z ∈ Q̄} in F^{|Q̄|},
-  --    use Lagrange interpolation to find a polynomial r of degree < |Q̄|
-  --    such that r(z) = v_z for all z ∈ Q̄
-  -- 3. Since |Q̄| ≤ h, this polynomial has degree < h
-  -- 4. Therefore r ∈ F_p[X]^{< h} and evaluates to the target vector
-  sorry -- ADMITTED: Requires Lagrange interpolation and surjectivity proof
+  intro target
+  -- We need to find a polynomial r ∈ F_p[X]^{<h} such that r(z) = target(z) for all z ∈ Q̄
+  -- This requires interpolation over the extension field with base field coefficients
+  -- The Lagrange interpolation polynomial has degree < |Q̄| ≤ h
+  sorry -- ADMITTED: Requires extension field interpolation
 
 /-- The main uniformity theorem: when |Q̄| ≤ h, the evaluation of a uniform
     random polynomial is uniformly distributed over F^{|Q̄|}.
