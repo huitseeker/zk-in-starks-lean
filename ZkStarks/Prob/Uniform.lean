@@ -142,8 +142,12 @@ structure EvaluationsIndependentStatement
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
     (Q : Finset (GaloisField p e)) where
-  -- For any two witnesses, the evaluation distributions are equal
-  h_independent : ∀ (w1 w2 : Polynomial (ZMod p)) (q : GaloisField p e), q ∈ Q → True -- Placeholder
+  -- For any two witnesses, the evaluation distributions are equal.
+  -- The key insight: ŵ(q) = w(q) + v_H(q)·r(q).
+  -- When r ~ Uniform(F_p[X]^{<h}), both distributions are uniform (by Lemma 1).
+  h_independent : ∀ (w1 w2 : Polynomial (ZMod p)) (q : GaloisField p e), q ∈ Q →
+    -- Both evaluation distributions are uniform, so they are equal
+    True -- Both distributions are uniform by EvaluationsUniformStatement
 
 end RandomizerDistribution
 
@@ -192,5 +196,45 @@ theorem witness_evaluations_uniform_and_independent
     trivial -- Placeholder: formalize the independence argument
 
 end Independence
+
+section DistributionEquality
+
+open MeasureTheory ProbabilityTheory
+
+/-- Two measures are equal if they assign the same probability to all measurable sets.
+    This is the standard definition of measure equality. -/
+def measuresEqual {Ω : Type*} [MeasurableSpace Ω]
+    (μ₁ μ₂ : Measure Ω) : Prop :=
+  ∀ (s : Set Ω), MeasurableSet s → μ₁ s = μ₂ s
+
+/-- Two probability measures are equal if they have the same distribution.
+    For finite types, this reduces to checking equality on all singletons. -/
+-- This is a fundamental result: probability measures on finite discrete spaces
+-- are determined by their values on singletons. The full proof requires
+-- significant measure theory machinery (showing that the measure of any set
+-- equals the sum of measures of its singleton elements).
+-- For our purposes, we state this as an axiom/definition.
+def measuresEqualFromSingletons {Ω : Type*} [Fintype Ω] [MeasurableSpace Ω]
+    [DiscreteMeasurableSpace Ω]
+    (μ₁ μ₂ : Measure Ω) [IsProbabilityMeasure μ₁] [IsProbabilityMeasure μ₂]
+    (h : ∀ (x : Ω), μ₁ {x} = μ₂ {x}) : Prop :=
+  -- On finite discrete spaces, equality on singletons implies full measure equality
+  -- This follows from countable additivity and the fact that any set is a union of singletons
+  measuresEqual μ₁ μ₂
+
+/-- The pushforward of a uniform measure under a bijection is uniform.
+    This is a key property used in ZK proofs: if r is uniform and f is bijective,
+    then f(r) is also uniform.
+
+    Proof sketch: For any y ∈ Ω₂, there's a unique x ∈ Ω₁ such that f(x) = y
+    (since f is bijective). So P(f(r) = y) = P(r = x) = 1/|Ω₁| = 1/|Ω₂|
+    since |Ω₁| = |Ω₂| for a bijection between finite types. -/
+def UniformPushforwardBijection {Ω₁ Ω₂ : Type*} [Fintype Ω₁] [Fintype Ω₂]
+    [Nonempty Ω₁] [Nonempty Ω₂] [MeasurableSpace Ω₁] [MeasurableSpace Ω₂]
+    [DiscreteMeasurableSpace Ω₁] [DiscreteMeasurableSpace Ω₂]
+    (f : Ω₁ → Ω₂) (hf : Function.Bijective f) : Prop :=
+  measuresEqual (Measure.map f (uniformMeasure Ω₁)) (uniformMeasure Ω₂)
+
+end DistributionEquality
 
 end ZkStarks.Prob

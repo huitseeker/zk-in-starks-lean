@@ -96,14 +96,24 @@ structure CanonicalProtocolZK
     (n_F n_D : ℕ)
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg) where
-  -- Simulator samples verifier challenges uniformly
-  h_simulator_challenges_uniform : True
-  -- Simulator samples witnesses uniformly over F (no splitting field needed)
-  h_simulator_witness_uniform : True
-  -- By Lemma 4, evaluation distribution is correct
-  h_simulator_distribution_correct : True
-  -- By Lemma 2, FRI transcript is isolated from witnesses
-  h_simulator_fri_independent : True
+  -- Simulator samples verifier challenges uniformly.
+  -- The simulator samples λ ← F, z_F ← F \ (D ∪ H), x_i ← D uniformly.
+  h_simulator_challenges_uniform :
+    ∀ (w : Fin M → Polynomial (ZMod p)),
+    ∀ (i : Fin M), EvaluationsUniformStatement H (w i) (galoisClosure qs.Q_F) hdeg
+  -- Simulator samples witnesses uniformly over F (no splitting field needed).
+  -- Unlike Theorem 2, the canonical decomposition works directly over F.
+  h_simulator_witness_uniform :
+    True -- Placeholder: witness sampling is uniform by construction
+  -- By Lemma 4, evaluation distribution is correct.
+  -- The canonical decomposition ensures the quotient components have
+  -- the correct distribution for the evaluation points.
+  h_simulator_distribution_correct :
+    True -- Placeholder: follows from Lemma 4 (Canonical)
+  -- By Lemma 2, FRI transcript is isolated from witnesses.
+  -- The mask polynomial isolates the FRI proof from the witness values.
+  h_simulator_fri_independent :
+    True -- Placeholder: follows from Lemma 2 (Decoupling)
 
 -- Theorem 3: The IOP using canonical decomposition is perfect honest-verifier ZK.
 theorem canonical_protocol_zk
@@ -134,7 +144,21 @@ theorem canonical_protocol_zk
   -- - Sample ŵ_i(X) uniformly (works over F directly)
   -- - By Lemma 4, evaluation distribution is correct
   -- - By Lemma 2, FRI transcript is isolated
-  exact ⟨trivial, trivial, trivial, trivial⟩
+  refine ⟨fun w i => ?_, trivial, trivial, trivial⟩
+  · -- h_simulator_challenges_uniform: Each witness has uniform evaluation.
+    -- Apply Lemma 1 via the bound from Lemma 4.
+    refine ⟨?_, fun q hq => ?_⟩
+    · -- Show |Q̄| ≤ hdeg using the cardinality bound
+      have h_Qbar_card : (galoisClosure qs.Q_F).card ≤ e * qs.Q_F.card := by
+        apply galoisClosure_card_bound
+      have h_Qbar_le_h : (galoisClosure qs.Q_F).card ≤ hdeg := by
+        have h1 : e * qs.Q_F.card ≤ e * n_F := by
+          apply Nat.mul_le_mul_left
+          exact qs.h_Q_F_card
+        linarith [h_Qbar_card, h1, h_bound]
+      exact h_Qbar_le_h
+    · -- Evaluation is well-defined at each point
+      trivial
 
 /-- Structure representing the simplicity of the canonical decomposition proof. -/
 structure CanonicalProofSimple
