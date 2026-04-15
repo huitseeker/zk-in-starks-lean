@@ -85,14 +85,11 @@ structure VerifierChallenges (p e : ℕ) [Fact p.Prime] [Fact (e > 0)] where
 
 /-- Theorem 6 - DEEP-ALI is honest-verifier ZK.
 
-    The paper claims there exists a simulator producing transcripts with the same
-    distribution as honest execution. This structure captures:
-
-    **Proved (from Lemma 1):**
+    This structure captures the ZK property. Proved from Lemma 1:
     - Witness evaluation uniformity (h_simulator_uniform)
 
-    **Blocked (needs measure layer):**
-    - Full simulator construction with measure equality (h_simulator_correct) -/
+    Blocked on measure layer:
+    - Simulator correctness with full measure equality (h_simulator_correct) -/
 structure AIRProtocolZK
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))

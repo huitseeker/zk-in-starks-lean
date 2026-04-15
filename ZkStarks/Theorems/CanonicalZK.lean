@@ -29,7 +29,6 @@ The IOP from Protocol 3 with canonical quotient decomposition is perfect honest-
 **FORMALIZATION STATUS:**
 - Witness uniformity: proved from Lemma 1
 - Simulator correctness: blocked on measure layer
-- FRI independence: blocked on measure layer
 
 **Gaps from paper:**
 - The joint distribution claim from Lemma 4 is not represented

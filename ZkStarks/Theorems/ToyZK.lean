@@ -26,17 +26,14 @@ The IOP from Protocol 1 is perfect honest-verifier zero-knowledge.
 **FORMALIZATION STATUS:**
 - Witness uniformity: proved from Lemma 1
 - Witness independence: proved from Lemma 1
-- Simulator correctness: blocked on measure layer
+- Simulator correctness: blocked on measure layer (needs measure equality)
 
-The structure captures:
+Proved properties:
 1. Uniformity of witness evaluations (from Lemma 1)
-2. Existence of a simulator with correct transcript distribution (blocked)
-3. Independence from witness polynomials (from Lemma 1)
+2. Independence from witness polynomials (from Lemma 1)
 
-The missing proof would:
-- Construct the simulator algorithm as described in the paper
-- Prove measure equality between simulator and honest execution
-- Use Lemma 1 (Evaluation) and Lemma 2 (Decoupling) as components
+Blocked properties:
+- Simulator correctness (needs measure equality infrastructure)
 -/
 
 variable {p : ℕ} [Fact p.Prime] {e : ℕ} [he : Fact (e > 0)]
