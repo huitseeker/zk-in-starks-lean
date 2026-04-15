@@ -101,7 +101,7 @@ structure CanonicalEvaluationResponses
 structure CanonicalFRITranscript
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] where
   /-- Commitments at each FRI round (Merkle roots of folded polynomials) -/
-  round_commitments : List Type  -- Placeholder: Merkle root type
+  round_commitments : List MerkleRoot
   /-- Constant polynomial at end of FRI (degree 0) -/
   final_constant : GaloisField p e
   /-- Query responses: (y, y_shift) pairs for consistency checks -/
@@ -122,10 +122,10 @@ structure CanonicalProtocolTranscript
     (Q_F Q_D : Finset (GaloisField p e)) where
   /-- Commitment to witness oracles (Merkle roots of ŵ_i evaluations).
       For each witness polynomial ŵ_i, a commitment to its evaluation tree. -/
-  witness_commitments : Fin M → Type  -- Merkle root type (to be defined)
+  witness_commitments : Fin M → MerkleRoot
   /-- Commitment to quotient component oracles q_i(X).
       For each component q_i, a commitment to its evaluation tree. -/
-  quotient_commitments : Fin (d_air - 1) → Type  -- Merkle root type
+  quotient_commitments : Fin (d_air - 1) → MerkleRoot
   /-- Verifier challenges (batching randomness and query points). -/
   challenges : CanonicalChallenges Q_D
   /-- Evaluation responses: ŵ_i(z) and q_i(z) for all query points z. -/

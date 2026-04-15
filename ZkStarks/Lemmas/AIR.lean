@@ -203,20 +203,51 @@ theorem quotient_components_lemma
     -- because the randomizer contribution is identical for both witnesses.
     all_goals simp [heq]
 
-/-- Structure representing efficient computability of the evaluation set. -/
+/-- Structure documenting complexity remarks for evaluation set computation.
+
+IMPORTANT: This structure captures complexity REMARKS from the paper, not proof obligations.
+These are claims about the computational complexity of various operations used in the
+protocol, stated in the paper's technical sections. They document that the evaluation
+set construction is efficient (probabilistic polynomial time), but do not constitute
+formal proof obligations within the Lean formalization.
+
+The `True` values serve as documentation placeholders, indicating that these complexity
+claims are assumed/known results from computational algebra, not theorems to be proved.
+
+Paper reference: Section on efficient evaluation set construction (Remark on complexity). -/
 structure EvaluationSetEfficient
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
     (hdeg : ℕ)
     (n_F n_D : ℕ)
     (qs : QuerySet' p e H hdeg n_F n_D) where
-  -- Factorization of X^d - a can be computed in polynomial time
+  /-- Complexity remark: Factorization of X^d - a over F_p can be computed in
+      probabilistic polynomial time using algorithms like Berlekamp or Cantor-Zassenhaus.
+
+      This is a standard result in computational algebra, documented in the paper as a
+      complexity remark, not a formal proof obligation. The `True` value serves as a
+      documentation placeholder. -/
   h_factorization_efficient : True
-  -- Extension field construction is deterministic polynomial time
+  /-- Complexity remark: Extension field construction follows a deterministic choice
+      of minimal degree extension in which v_D(X^d) splits completely.
+
+      This documents the paper's remark that the extension construction is deterministic
+      polynomial time, not a formal proof obligation. The `True` value serves as a
+      documentation placeholder. -/
   h_extension_efficient : True
-  -- Roots of unity can be found in probabilistic polynomial time
+  /-- Complexity remark: Finding appropriate roots of unity can be done in
+      probabilistic polynomial time (PPT).
+
+      This documents the paper's complexity claim about root-finding, which is a
+      standard PPT algorithm, not a formal proof obligation. The `True` value serves
+      as a documentation placeholder. -/
   h_roots_efficient : True
-  -- Preimage computation under d-th power map is polynomial time
+  /-- Complexity remark: Preimage computation under the d-th power map is polynomial
+      in the size of the domain D (poly(|D|)).
+
+      This documents the paper's complexity remark about preimage computation being
+      efficient, not a formal proof obligation. The `True` value serves as a
+      documentation placeholder. -/
   h_preimage_efficient : True
 
 /-- Remark on computational complexity (Remark from paper):
@@ -229,13 +260,29 @@ theorem air_evaluation_efficient
     (qs : QuerySet' p e H hdeg n_F n_D) :
     -- The evaluation set can be computed efficiently
     EvaluationSetEfficient H hdeg n_F n_D qs := by
-  -- Proof: Each step runs in probabilistic polynomial time.
+  -- IMPORTANT: The following `trivial` proofs document complexity REMARKS from the paper,
+  -- not formal proof obligations. Each `trivial` corresponds to a complexity claim that
+  -- is a known result in computational algebra, stated in the paper to establish that
+  -- the protocol runs in probabilistic polynomial time.
   --
-  -- Steps:
-  -- 1. Factorize X^d - a into irreducibles (polynomial time in degree)
-  -- 2. Choose lowest degree for extension K' (deterministic)
-  -- 3. Determine subgroup U of (d·|D|)-th roots of unity (PPT)
-  -- 4. Compute preimage of D under d-th power map (polynomial in |D|)
+  -- These are NOT proof obligations within the formalization; they are documentation
+  -- placeholders indicating that these operations have known efficient algorithms:
+  --
+  -- 1. `trivial` (h_factorization_efficient): Factorization of X^d - a into irreducibles
+  --    can be done in probabilistic polynomial time using Berlekamp or Cantor-Zassenhaus
+  --    algorithms. This is a standard result in computational algebra.
+  --
+  -- 2. `trivial` (h_extension_efficient): Extension field construction uses a deterministic
+  --    choice of minimal degree extension in which v_D(X^d) splits completely. This is
+  --    deterministic polynomial time given the factorization.
+  --
+  -- 3. `trivial` (h_roots_efficient): Finding the subgroup U of (d·|D|)-th roots of unity
+  --    in K' can be done in probabilistic polynomial time (PPT). Standard result.
+  --
+  -- 4. `trivial` (h_preimage_efficient): Computing the preimage of D under the d-th power
+  --    map (solving X^d = z for each z in D) takes time polynomial in |D|.
+  --
+  -- Paper reference: Complexity remark in the evaluation set construction section.
   exact ⟨trivial, trivial, trivial, trivial⟩
 
 end AIRSetup

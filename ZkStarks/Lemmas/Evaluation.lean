@@ -7,7 +7,7 @@ import ZkStarks.Prob.Implication
 import ZkStarks.Prob.Uniform
 
 noncomputable section
-open scoped BigOperators ENNReal
+open scoped BigOperators ENNReal Classical
 open Polynomial MeasureTheory ProbabilityTheory
 open ZkStarks.Prob
 
@@ -87,10 +87,12 @@ structure QuerySet' (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
   h_Q_F_card : Q_F.card ≤ n_F
   /-- Cardinality bound: |Q_D| ≤ n_D -/
   h_Q_D_card : Q_D.card ≤ n_D
-  /-- Q_F is disjoint from H (the trace domain) -/
-  h_Q_F_disjoint : True -- Simplified for now
-  /-- Q_D is disjoint from H -/
-  h_Q_D_disjoint : True -- Simplified for now
+  /-- Q_F is disjoint from H (the trace domain), i.e., Q_F ∩ H = ∅ when H is embedded in F.
+      Since Q_F ⊆ F and H ⊆ F_p, this means no element of Q_F equals any element of H
+      when H is viewed as a subset of F via the natural embedding. -/
+  h_Q_F_disjoint : Disjoint Q_F (H.image (algebraMap (ZMod p) (GaloisField p e)))
+  /-- Q_D is disjoint from H (the trace domain) -/
+  h_Q_D_disjoint : Disjoint Q_D H
 
 section Lemma1Statement
 
@@ -102,10 +104,32 @@ variable {n_F n_D : ℕ}        -- Query count bounds
 abbrev QuerySet := QuerySet' p e H h n_F n_D
 
 /-- The size of the Galois closure satisfies the key bound:
-    |Q̄| ≤ e·n_F + n_D ≤ h (when the condition from the paper holds). -/
-lemma galoisClosure_card_le_h_for_QuerySet :
-    True := by
-  trivial
+    |Q̄| ≤ e·n_F + n_D ≤ h (when the condition from the paper holds).
+
+    This lemma is critical for the security proof: it ensures that when the randomizer
+    degree h satisfies e·n_F + n_D ≤ h, the evaluation space is properly filled. -/
+lemma galoisClosure_card_le_h_for_QuerySet
+    {H : Finset (ZMod p)}
+    {h : ℕ}
+    {n_F n_D : ℕ}
+    (qs : QuerySet' p e H h n_F n_D)
+    (h_bound : e * n_F + n_D ≤ h) :
+    (galoisClosure qs.Q_F).card ≤ h := by
+  -- Step 1: |Q̄| ≤ e · |Q_F| (each element has at most e conjugates)
+  have h_Qbar_card : (galoisClosure qs.Q_F).card ≤ e * qs.Q_F.card := by
+    apply galoisClosure_card_bound
+  -- Step 2: |Q_F| ≤ n_F (by the query set bound)
+  have h_Q_F_le_n_F : qs.Q_F.card ≤ n_F := qs.h_Q_F_card
+  -- Step 3: e · |Q_F| ≤ e · n_F (multiply the inequality)
+  have h_e_Q_F_le_e_n_F : e * qs.Q_F.card ≤ e * n_F := by
+    apply Nat.mul_le_mul_left
+    exact h_Q_F_le_n_F
+  -- Step 4: e · n_F ≤ e · n_F + n_D (trivial)
+  have h_e_n_F_le_sum : e * n_F ≤ e * n_F + n_D := by
+    linarith
+  -- Step 5: e · n_F + n_D ≤ h (by hypothesis)
+  -- Combine all inequalities: |Q̄| ≤ e · |Q_F| ≤ e · n_F ≤ e · n_F + n_D ≤ h
+  linarith [h_Qbar_card, h_e_Q_F_le_e_n_F, h_e_n_F_le_sum, h_bound]
 
 -- Lemma 1 (Extension field evaluation) - Probabilistic Version:
 -- Fix query sets Q_F ⊆ F \ H and Q_D ⊆ D with |Q_F| ≤ n_F and |Q_D| ≤ n_D.

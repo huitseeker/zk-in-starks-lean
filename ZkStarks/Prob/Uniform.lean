@@ -24,7 +24,7 @@ v_H(X) · F_p[X]^{< h} to be uniform over the evaluation space F^{|Q̄|}.
 noncomputable section
 
 open MeasureTheory ProbabilityTheory PMF
-open scoped ENNReal
+open scoped ENNReal Classical
 
 namespace ZkStarks.Prob
 
@@ -191,7 +191,7 @@ theorem witness_evaluations_uniform_and_independent
     (w : Polynomial (ZMod p))
     (Q : Finset (GaloisField p e))
     (h_Q_card : Q.card ≤ h) -- Key condition: query set is small enough
-    (h_Q_disjoint : True) : -- Placeholder: Q should be disjoint from H in extension field
+    (h_Q_disjoint : Disjoint Q (H.image (algebraMap (ZMod p) (GaloisField p e)))) :
     -- The evaluations are uniform and independent of w
     EvaluationsUniformStatement H w Q h ∧ EvaluationsIndependentStatement H Q := by
   -- Proof: The evaluation map produces uniform distribution when |Q| ≤ h.
