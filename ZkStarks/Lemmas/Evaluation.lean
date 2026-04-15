@@ -189,7 +189,7 @@ theorem lemma1_extension_field_evaluation
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg)
     (_h_H_nonempty : H.Nonempty)
-    (h_h_pos : hdeg > 0) :
+    (_h_h_pos : hdeg > 0) :
     -- Assume measurable space structures exist
     ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]

@@ -42,7 +42,7 @@ namespace ZkStarks.Assumptions
 
 section MeasureTheoryInfrastructure
 
-variable {Ω : Type*} [Fintype Ω] [Nonempty Ω] [MeasurableSpace Ω] [DiscreteMeasurableSpace Ω]
+variable {Ω : Type*} [Fintype Ω] [MeasurableSpace Ω]
 
 /-- Two probability measures on a finite discrete space are equal if they agree
     on all singletons. -/
@@ -72,8 +72,8 @@ end ProbabilityInfrastructure
 
 section DistributionEquality
 
-variable {Q F : Type*} [Fintype Q] [Fintype F]
-    [MeasurableSpace F] [DiscreteMeasurableSpace F]
+variable {Q F : Type*} [Fintype Q]
+    [MeasurableSpace F]
 
 /-- Equality of finite product probability measures on function spaces follows from
 equality of the coordinate marginals. This is the proved product-measure analogue
