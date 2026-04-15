@@ -244,9 +244,10 @@ def EvaluationSpace
 
 instance {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] {Q : Finset (GaloisField p e)} :
     Fintype (EvaluationSpace Q) := by
-  -- ADMITTED: Function space from finite type to finite type is finite
+  -- Function space from finite type to finite type is finite
   unfold EvaluationSpace galoisClosure
-  sorry
+  -- Use the Fintype instance for functions from a finite type to a finite type
+  exact Fintype.ofFinite (galoisOrbit Q → GaloisField p e)
 
 instance {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] {Q : Finset (GaloisField p e)} :
     Nonempty (EvaluationSpace Q) := by
