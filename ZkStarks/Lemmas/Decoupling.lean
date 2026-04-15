@@ -123,6 +123,13 @@ structure BatchingRandomness (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)] w
   -- This ensures the batching randomness provides strong mixing properties
   h_uniform : lambda ≠ 0  -- Non-zero ensures invertibility for proper batching
 
+/-- Any positive batching scalar power remains nonzero. -/
+lemma batchingRandomness_pow_nonzero
+    (M : ℕ)
+    (lambda : BatchingRandomness p e) :
+    lambda.lambda ^ (M + 1) ≠ 0 :=
+  pow_ne_zero _ lambda.h_lambda_ne_zero
+
 /-- The batch polynomial h(X) ∈ F[X] formed from witnesses and mask.
 
     In Protocol batchFRI, the batch polynomial is:
@@ -206,12 +213,7 @@ theorem batch_polynomial_uniform
   · -- Lambda is non-zero (from BatchingRandomness)
     exact lambda.h_lambda_ne_zero
   · -- λ^{M+1} ≠ 0 since λ ≠ 0 and field has no zero divisors
-    -- Proof: In a field, a product is zero iff one factor is zero.
-    -- Since λ ≠ 0, any positive power of λ is also non-zero.
-    have h_lambda_pow : lambda.lambda ^ (M + 1) ≠ 0 := by
-      apply pow_ne_zero
-      exact lambda.h_lambda_ne_zero
-    exact h_lambda_pow
+    exact batchingRandomness_pow_nonzero M lambda
   · -- R has correct degree bound (provided as hypothesis)
     exact h_R_degree
 
