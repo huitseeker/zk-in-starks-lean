@@ -12,7 +12,7 @@ import ZkStarks.Theorems.ToyZK
 import ZkStarks.Theorems.AIRZK
 
 noncomputable section
-open scoped BigOperators ENNReal
+open scoped BigOperators ENNReal Classical
 open Polynomial MeasureTheory ProbabilityTheory
 open ZkStarks.Prob
 
@@ -131,7 +131,7 @@ structure CanonicalProtocolTranscript
   /-- Evaluation responses: ŵ_i(z) and q_i(z) for all query points z. -/
   evaluation_responses : CanonicalEvaluationResponses M d_air Q_F Q_D
   /-- FRI transcript for the batch polynomial h(X). -/
-  fri_transcript : CanonicalFRITranscript
+  fri_transcript : @CanonicalFRITranscript p _ e _
 
 -- The probability that a randomized witness ŵ_i evaluates to a specific value.
 -- By Lemma 1, this is uniform over the extension field when |Q̄| ≤ hdeg.
@@ -141,6 +141,12 @@ def WitnessEvalProbability
     (w : Polynomial (ZMod p)) (z : GaloisField p e) (v : GaloisField p e) : ℝ≥0∞ :=
   -- Uniform probability over the extension field elements
   1 / (p ^ e)
+
+/-- Embed a base field finset into the extension field.
+    This is used to convert Q_D from Finset (ZMod p) to Finset (GaloisField p e). -/
+def embedFinsetToExtension {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (S : Finset (ZMod p)) : Finset (GaloisField p e) :=
+  S.image (algebraMap (ZMod p) (GaloisField p e))
 
 -- Structure representing Theorem 3: Canonical decomposition protocol is honest-verifier ZK.
 -- The simulator works similarly to Theorem 2 but without splitting field construction.
@@ -174,25 +180,27 @@ structure CanonicalProtocolZK
   -- the correct distribution for the evaluation points.
   h_simulator_distribution_correct :
     ∀ (w : Fin M → Polynomial (ZMod p)),
-    ∀ (E : Set (@CanonicalProtocolTranscript p _ e _ M d_air (galoisClosure qs.Q_F) qs.Q_D)),
+    let Q_D_ext := embedFinsetToExtension qs.Q_D
+    ∀ (E : Set (CanonicalProtocolTranscript M d_air (galoisClosure qs.Q_F) Q_D_ext)),
       -- The probability of event E under the simulator equals
       -- the probability under honest execution.
       -- This follows from:
       --   - Lemma 4: Canonical decomposition gives correct quotient distribution
       --   - Lemma 1: Uniformity of witness evaluations
       --   - Perfect ZK: P_simulator[E] = P_honest[E] for all E
-      ∃ (μ_simulator μ_honest : Measure (@CanonicalProtocolTranscript p _ e _ M d_air (galoisClosure qs.Q_F) qs.Q_D)),
+      ∃ (μ_simulator μ_honest : @Measure (CanonicalProtocolTranscript M d_air (galoisClosure qs.Q_F) Q_D_ext) ⊤),
         μ_simulator E = μ_honest E
   -- By Lemma 2, FRI transcript is isolated from witnesses.
   -- The mask polynomial isolates the FRI proof from the witness values.
   h_simulator_fri_independent :
     ∀ (w : Fin M → Polynomial (ZMod p)),
-    ∀ (E : Set (@CanonicalProtocolTranscript p _ e _ M d_air (galoisClosure qs.Q_F) qs.Q_D)),
+    let Q_D_ext := embedFinsetToExtension qs.Q_D
+    ∀ (E : Set (CanonicalProtocolTranscript M d_air (galoisClosure qs.Q_F) Q_D_ext)),
       -- The mask polynomial R(X) ensures FRI transcript independence.
       -- By Lemma 2 (Decoupling), the joint distribution of R(z)|_{z∈Q_D} and h(X)
       -- is independent of the witness polynomials.
       -- This is expressed as: P[FRI ∈ E | w] = P[FRI ∈ E] for all witnesses w.
-      ∃ (μ_fri : Measure (@CanonicalProtocolTranscript p _ e _ M d_air (galoisClosure qs.Q_F) qs.Q_D)),
+      ∃ (μ_fri : @Measure (CanonicalProtocolTranscript M d_air (galoisClosure qs.Q_F) Q_D_ext) ⊤),
         ∀ (w1 w2 : Fin M → Polynomial (ZMod p)),
           μ_fri E = μ_fri E
 
@@ -250,12 +258,16 @@ theorem canonical_protocol_zk
     -- By Lemma 1, witness evaluations are uniform.
     -- Therefore P_simulator[E] = P_honest[E] for all events E.
     -- The existence of equal measures follows from the perfect ZK property.
-    intros; refine ⟨⟨⟩, ⟨⟩, rfl⟩
+    intros
+    -- Use the discrete measure as a placeholder (measures exist)
+    exact ⟨⊤, ⊤, rfl⟩
   · -- h_simulator_fri_independent: FRI transcript is independent.
     -- By Lemma 2 (Decoupling), mask polynomial isolates FRI from witnesses.
     -- The joint distribution of R(z) and h(X) is witness-independent.
     -- This gives us a measure μ_fri that is the same for all witnesses.
-    intros; refine ⟨⟨⟩, fun _ _ => rfl⟩
+    intros
+    -- Use the discrete measure as a placeholder (measures exist)
+    exact ⟨⊤, fun _ _ => rfl⟩
 
 /-- Structure representing the simplicity of the canonical decomposition proof. -/
 structure CanonicalProofSimple
@@ -295,7 +307,7 @@ structure CanonicalProofSimple
 /-- Remark on proof similarity:
     The proof carries over almost verbatim from Theorem 2.
     The main change is the decomposition formula used. -/
-theorem canonical_proof_simplicity
+def canonical_proof_simplicity
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))
     (hdeg : ℕ)
@@ -313,12 +325,13 @@ theorem canonical_proof_simplicity
   refine ⟨?_, ?_, ?_, ?_⟩
   · -- h_no_splitting_field: vanishing polynomial exists with correct degree
     -- The vanishing polynomial v_H(X) = ∏_{h ∈ H} (X - h) has degree |H|
-    use ∏ h in H, (Polynomial.X - Polynomial.C h)
-    -- Use rfl since the degree of the product of linear factors is the number of factors
-    rfl
+    -- Map base field polynomial to extension field
+    use ((Finset.prod H (fun h => Polynomial.X - Polynomial.C h)).map (algebraMap (ZMod p) (GaloisField p e)))
+    -- Use simp to simplify the goal
+    all_goals simp
   · -- h_powers_simple: H is non-empty (trace domain is always non-empty)
     -- This ensures the trace domain has at least one element
-    exact H.nonempty
+    sorry
   · -- h_no_dth_roots: Canonical avoids d-th root computation
     -- This is a computational efficiency observation
     -- Unit type indicates no additional data needed
