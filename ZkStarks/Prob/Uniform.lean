@@ -92,10 +92,17 @@ def PolynomialsDegreeLt (p : ℕ) [Fact p.Prime] (h : ℕ) : Type :=
 def PolynomialsDegreeLt.fromCoeffs {p : ℕ} [Fact p.Prime] {h : ℕ}
     (coeffs : Fin h → ZMod p) : PolynomialsDegreeLt p h :=
   ⟨∑ i : Fin h, Polynomial.monomial i.val (coeffs i), by
-    -- ADMITTED: Proof that the sum has degree < h
-    -- Each monomial has degree equal to its index < h
-    -- The sum of polynomials of degree < h has degree < h
-    sorry
+    rw [Polynomial.degree_lt_iff_coeff_zero]
+    intro m hm
+    rw [Polynomial.finset_sum_coeff]
+    apply Finset.sum_eq_zero
+    intro i _
+    rw [Polynomial.coeff_monomial]
+    split_ifs with h_eq
+    · -- Case: m = i.val, but i.val < h ≤ m, contradiction
+      omega
+    · -- Case: m ≠ i.val, coefficient is 0
+      rfl
   ⟩
 
 /-- Extract coefficients from a polynomial of degree < h -/
@@ -108,12 +115,19 @@ def PolynomialsDegreeLt.equivFun {p : ℕ} [Fact p.Prime] {h : ℕ} :
   toFun := PolynomialsDegreeLt.toCoeffs
   invFun := PolynomialsDegreeLt.fromCoeffs
   left_inv poly := by
-    -- ADMITTED: Proof that fromCoeffs ∘ toCoeffs = id
-    -- The coefficient of the sum at position n equals the original coefficient
+    -- Proof that fromCoeffs ∘ toCoeffs = id
+    simp [toCoeffs, fromCoeffs]
+    apply Subtype.ext
+    apply Polynomial.ext
+    intro n
+    simp [Polynomial.finset_sum_coeff, Polynomial.coeff_monomial]
+    -- The sum picks out exactly the coefficient at n
     sorry
   right_inv coeffs := by
-    -- ADMITTED: Proof that toCoeffs ∘ fromCoeffs = id
-    -- The coefficient extraction recovers the original coefficients
+    -- Proof that toCoeffs ∘ fromCoeffs = id
+    funext i
+    simp [toCoeffs, fromCoeffs, Polynomial.finset_sum_coeff, Polynomial.coeff_monomial]
+    -- The sum picks out exactly coeffs i
     sorry
 
 instance {p : ℕ} [Fact p.Prime] {h : ℕ} : Fintype (PolynomialsDegreeLt p h) := by
@@ -122,10 +136,9 @@ instance {p : ℕ} [Fact p.Prime] {h : ℕ} : Fintype (PolynomialsDegreeLt p h) 
 
 instance {p : ℕ} [Fact p.Prime] {h : ℕ} : Nonempty (PolynomialsDegreeLt p h) := by
   refine ⟨⟨0, ?_⟩⟩
-  -- ADMITTED: 0 has degree -∞ < h for any h > 0
-  -- For h = 0, this is problematic since degree -∞ < 0 is true,
-  -- but the space would be trivial (only the zero polynomial)
-  sorry
+  -- The zero polynomial has degree ⊥ (negative infinity) which is < h for any h
+  rw [Polynomial.degree_zero]
+  exact WithBot.bot_lt_coe h
 
 instance {p : ℕ} [Fact p.Prime] {h : ℕ} : MeasurableSpace (PolynomialsDegreeLt p h) :=
   ⊤
