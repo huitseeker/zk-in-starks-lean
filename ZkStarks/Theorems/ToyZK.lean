@@ -149,11 +149,11 @@ structure ToyProtocolZK
   --   - {honest ∈ E} ⟹[μ]_(0) {simulator ∈ E}  (honest implies simulator)
   -- Together these give P_simulator[E] = P_honest[E] for all E.
   h_simulator_correct :
-    ∀ (w : Fin M → Polynomial (ZMod p)),
+    ∀ (_w : Fin M → Polynomial (ZMod p)),
     -- For any witness polynomials w, the simulator and honest execution
     -- produce identical distributions over the transcript space.
     -- This uses the splat-style probabilistic implication calculus.
-    ∀ (E : Set (Fin M → (galoisClosure qs.Q_F) → GaloisField p e)),
+    ∀ (_E : Set (Fin M → (galoisClosure qs.Q_F) → GaloisField p e)),
       -- For any event E in the transcript space, the probability of E
       -- under the simulator equals the probability under honest execution.
       -- By Lemma 1 (uniformity) and Lemma 2 (decoupling), these probabilities
@@ -164,9 +164,9 @@ structure ToyProtocolZK
   -- it samples ŵ_i uniformly (not depending on original w_i), and
   -- the FRI proof only sees the batched polynomial h(X).
   h_simulator_independent :
-    ∀ (w : Fin M → Polynomial (ZMod p)),
+    ∀ (_w : Fin M → Polynomial (ZMod p)),
     -- The evaluation distribution is the same for any witness
-    ∀ (i : Fin M), EvaluationsIndependentStatement H (galoisClosure qs.Q_F)
+    ∀ (_i : Fin M), EvaluationsIndependentStatement H (galoisClosure qs.Q_F)
 
 -- Theorem 1: The IOP from Protocol toy is perfect honest-verifier zero-knowledge.
 --
@@ -183,7 +183,7 @@ theorem toy_protocol_zk
     (H : Finset (ZMod p))
     (hdeg : ℕ)
     (M : ℕ)
-    (w : Fin M → Polynomial (ZMod p))  -- Non-randomized witnesses
+    (_w : Fin M → Polynomial (ZMod p))  -- Non-randomized witnesses
     (n_F n_D : ℕ)
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg)

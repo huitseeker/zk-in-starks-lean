@@ -111,11 +111,11 @@ structure QuotientComponentsIndependent
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg) where
   -- Witness evaluations are uniform over the extension field
-  h_witness_eval_uniform : ∀ (i : Fin M), EvaluationsUniformStatement H (default : Polynomial (ZMod p)) (galoisClosure qs.Q_F) hdeg
+  h_witness_eval_uniform : ∀ (_i : Fin M), EvaluationsUniformStatement H (default : Polynomial (ZMod p)) (galoisClosure qs.Q_F) hdeg
   -- Quotient component evaluations are uniform
-  h_quotient_eval_uniform : ∀ (j : Fin d_air), EvaluationsUniformStatement H (default : Polynomial (ZMod p)) (galoisClosure qs.Q_F) hdeg
+  h_quotient_eval_uniform : ∀ (_j : Fin d_air), EvaluationsUniformStatement H (default : Polynomial (ZMod p)) (galoisClosure qs.Q_F) hdeg
   -- The joint distribution is independent of the original witnesses
-  h_joint_independent : ∀ (w : Fin M → Polynomial (ZMod p)), EvaluationsIndependentStatement H (galoisClosure qs.Q_F)
+  h_joint_independent : ∀ (_w : Fin M → Polynomial (ZMod p)), EvaluationsIndependentStatement H (galoisClosure qs.Q_F)
 
 -- Lemma 3 (Quotient components):
 -- Fix λ ∈ F and query sets Q_F and Q_D of size |Q_F| ≤ n_F and |Q_D| ≤ n_D
@@ -128,15 +128,15 @@ theorem quotient_components_lemma
     (hdeg : ℕ)
     (M : ℕ)                       -- Number of witness columns
     (d_air : ℕ)                   -- Reduced degree of AIR
-    (w : Fin M → Polynomial (ZMod p))  -- Non-randomized witnesses
-    (w_hat : Fin M → Polynomial (ZMod p))  -- Randomized witnesses
-    (q : Fin d_air → Polynomial (GaloisField p e))  -- Quotient components
+    (_w : Fin M → Polynomial (ZMod p))  -- Non-randomized witnesses
+    (_w_hat : Fin M → Polynomial (ZMod p))  -- Randomized witnesses
+    (_q : Fin d_air → Polynomial (GaloisField p e))  -- Quotient components
     (n_F n_D : ℕ)
     (qs : QuerySet' p e H hdeg n_F n_D)
-    (lambda : GaloisField p e)  -- Batching randomness
+    (_lambda : GaloisField p e)  -- Batching randomness
     (h_bound : e * n_F + n_D ≤ hdeg)
-    (h_H_nonempty : H.Nonempty)
-    (h_h_pos : hdeg > 0) :
+    (_h_H_nonempty : H.Nonempty)
+    (_h_h_pos : hdeg > 0) :
     -- The joint distribution of the evaluations is independent of witnesses
     QuotientComponentsIndependent H hdeg M d_air n_F n_D qs h_bound := by
   -- Proof: Apply extension field evaluation (Lemma 1) to both witnesses and quotient components.
@@ -210,11 +210,11 @@ theorem quotient_components_lemma
     Factorization, extension construction, root-finding, and preimage computation
     are all known polynomial-time operations in computational algebra. -/
 theorem air_evaluation_efficient
-    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [_he : Fact (e > 0)]
     (H : Finset (ZMod p))
     (hdeg : ℕ)
     (n_F n_D : ℕ)
-    (qs : QuerySet' p e H hdeg n_F n_D) :
+    (_qs : QuerySet' p e H hdeg n_F n_D) :
     True := by
   trivial
 

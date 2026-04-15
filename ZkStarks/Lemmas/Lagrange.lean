@@ -196,7 +196,7 @@ theorem lagrange_evaluation_independent
     (M d : ℕ)
     (n_F n_D : ℕ)
     (qs : QuerySet' p e H hdeg n_F n_D)
-    (h_bound : e * n_F + n_D ≤ hdeg) :
+    (_h_bound : e * n_F + n_D ≤ hdeg) :
     @LagrangeEvaluationIndependent p _ e _ H hdeg M d n_F n_D qs := by
   -- Proof: Witness uniformity follows from Lagrange decomposition properties.
   --
@@ -276,12 +276,12 @@ theorem lagrange_protocol_zk
     (hdeg : ℕ)
     (M : ℕ)
     (d_air : ℕ)
-    (w : Fin M → Polynomial (ZMod p))
+    (_w : Fin M → Polynomial (ZMod p))
     (n_F n_D : ℕ)
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg)
-    (h_H_nonempty : H.Nonempty)
-    (h_h_pos : hdeg > 0) :
+    (_h_H_nonempty : H.Nonempty)
+    (_h_h_pos : hdeg > 0) :
     @LagrangeProtocolZK p _ e _ H hdeg M d_air n_F n_D qs
       (by
         -- Derive n_F + n_D ≤ hdeg from e * n_F + n_D ≤ hdeg

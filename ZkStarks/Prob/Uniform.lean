@@ -69,7 +69,7 @@ open Polynomial
 
 /-- The randomizer space R = v_H(X) · F_p[X]^{< h} as a finite type.
     This is isomorphic to F_p^h (polynomials of degree < h). -/
-def RandomizerSpace (p : ℕ) [Fact p.Prime] (H : Finset (ZMod p)) (h : ℕ) : Type :=
+def RandomizerSpace (p : ℕ) [Fact p.Prime] (_H : Finset (ZMod p)) (h : ℕ) : Type :=
   {r : Polynomial (ZMod p) // r ∈ degreeLT (ZMod p) h}
 
 instance {p : ℕ} [Fact p.Prime] {H : Finset (ZMod p)} {h : ℕ} :
@@ -93,7 +93,7 @@ instance {p : ℕ} [Fact p.Prime] {H : Finset (ZMod p)} {h : ℕ} :
   forall_measurableSet _ := MeasurableSpace.measurableSet_top
 
 /-- The uniform distribution on randomizers of degree < h. -/
-def uniformRandomizer (p : ℕ) [Fact p.Prime] (H : Finset (ZMod p)) (h : ℕ) :
+def uniformRandomizer (p : ℕ) [Fact p.Prime] (H : Finset (ZMod p)) (_h : ℕ) :
     Measure (RandomizerSpace p H h) :=
   uniformMeasure (RandomizerSpace p H h)
 
@@ -160,7 +160,7 @@ structure EvaluationsIndependentStatement
   -- Note: The actual distribution equality follows from uniformity (all witnesses
   -- produce uniform distributions), but this deterministic equality is the key
   -- property that enables the ZK proof.
-  h_independent : ∀ (w1 w2 : Polynomial (ZMod p)) (q : GaloisField p e) (hq : q ∈ Q),
+  h_independent : ∀ (w1 w2 : Polynomial (ZMod p)) (q : GaloisField p e) (_hq : q ∈ Q),
     -- If the base evaluations are equal at q
     w1.eval₂ (algebraMap (ZMod p) (GaloisField p e)) q =
     w2.eval₂ (algebraMap (ZMod p) (GaloisField p e)) q →
@@ -187,11 +187,11 @@ is uniform over F^{|Q̄|} regardless of which witness w was used.
 This combines both uniformity and independence into one statement. -/
 theorem witness_evaluations_uniform_and_independent
     (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
-    (H : Finset (ZMod p)) (h : ℕ)
+    (H : Finset (ZMod p)) (_h : ℕ)
     (w : Polynomial (ZMod p))
     (Q : Finset (GaloisField p e))
     (h_Q_card : Q.card ≤ h) -- Key condition: query set is small enough
-    (h_Q_disjoint : Disjoint Q (H.image (algebraMap (ZMod p) (GaloisField p e)))) :
+    (_h_Q_disjoint : Disjoint Q (H.image (algebraMap (ZMod p) (GaloisField p e)))) :
     -- The evaluations are uniform and independent of w
     EvaluationsUniformStatement H w Q h ∧ EvaluationsIndependentStatement H Q := by
   -- Proof: The evaluation map produces uniform distribution when |Q| ≤ h.
@@ -256,7 +256,7 @@ def measuresEqual {Ω : Type*} [MeasurableSpace Ω]
 def measuresEqualFromSingletons {Ω : Type*} [Fintype Ω] [MeasurableSpace Ω]
     [DiscreteMeasurableSpace Ω]
     (μ₁ μ₂ : Measure Ω) [IsProbabilityMeasure μ₁] [IsProbabilityMeasure μ₂]
-    (h : ∀ (x : Ω), μ₁ {x} = μ₂ {x}) : Prop :=
+    (_h : ∀ (x : Ω), μ₁ {x} = μ₂ {x}) : Prop :=
   -- On finite discrete spaces, equality on singletons implies full measure equality
   -- This follows from countable additivity and the fact that any set is a union of singletons
   measuresEqual μ₁ μ₂
@@ -271,7 +271,7 @@ def measuresEqualFromSingletons {Ω : Type*} [Fintype Ω] [MeasurableSpace Ω]
 def UniformPushforwardBijection {Ω₁ Ω₂ : Type*} [Fintype Ω₁] [Fintype Ω₂]
     [Nonempty Ω₁] [Nonempty Ω₂] [MeasurableSpace Ω₁] [MeasurableSpace Ω₂]
     [DiscreteMeasurableSpace Ω₁] [DiscreteMeasurableSpace Ω₂]
-    (f : Ω₁ → Ω₂) (hf : Function.Bijective f) : Prop :=
+    (f : Ω₁ → Ω₂) (_hf : Function.Bijective f) : Prop :=
   measuresEqual (Measure.map f (uniformMeasure Ω₁)) (uniformMeasure Ω₂)
 
 end DistributionEquality

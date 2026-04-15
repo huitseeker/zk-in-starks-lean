@@ -182,13 +182,13 @@ theorem air_protocol_zk
     (D : Domain p)
     (hdeg : ℕ)
     (M : ℕ)
-    (d_air : ℕ)
-    (w : Fin M → Polynomial (ZMod p))  -- Non-randomized witnesses
+    (_d_air : ℕ)
+    (_w : Fin M → Polynomial (ZMod p))  -- Non-randomized witnesses
     (n_F n_D : ℕ)
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg)
-    (h_H_nonempty : H.Nonempty)
-    (h_h_pos : hdeg > 0) :
+    (_h_H_nonempty : H.Nonempty)
+    (_h_h_pos : hdeg > 0) :
     -- The DEEP-ALI protocol is perfect honest-verifier zero-knowledge
     AIRProtocolZK H D hdeg M n_F n_D qs h_bound := by
   -- Proof of Theorem 2: DEEP-ALI is honest-verifier ZK.

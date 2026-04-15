@@ -90,9 +90,9 @@ structure CanonicalJointDistributionIndependent
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg) where
   -- Witness evaluations are uniform
-  h_witness_uniform : ∀ (i : Fin M), EvaluationsUniformStatement H (default : Polynomial (ZMod p)) (galoisClosure qs.Q_F) hdeg
+  h_witness_uniform : ∀ (_i : Fin M), EvaluationsUniformStatement H (default : Polynomial (ZMod p)) (galoisClosure qs.Q_F) hdeg
   -- Witness evaluations are independent of which witness was used
-  h_witness_independent : ∀ (i : Fin M), EvaluationsIndependentStatement H (galoisClosure qs.Q_F)
+  h_witness_independent : ∀ (_i : Fin M), EvaluationsIndependentStatement H (galoisClosure qs.Q_F)
 
 -- Theorem: Lemma 4 - Canonical Decomposition Evaluation.
 -- Fix query sets Q_F and Q_D as in Lemma 3.
@@ -110,14 +110,14 @@ theorem canonical_decomposition_lemma
     (hdeg : ℕ)
     (M : ℕ)                       -- Number of witness columns
     (d_air : ℕ)                   -- Reduced degree
-    (w : Fin M → Polynomial (ZMod p))  -- Non-randomized witnesses
-    (w_hat : Fin M → Polynomial (ZMod p))  -- Randomized witnesses
-    (q : Fin (d_air - 1) → Polynomial (GaloisField p e))  -- Canonical components
+    (_w : Fin M → Polynomial (ZMod p))  -- Non-randomized witnesses
+    (_w_hat : Fin M → Polynomial (ZMod p))  -- Randomized witnesses
+    (_q : Fin (d_air - 1) → Polynomial (GaloisField p e))  -- Canonical components
     (n_F n_D : ℕ)
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg)
-    (h_H_nonempty : H.Nonempty)
-    (h_h_pos : hdeg > 0) :
+    (_h_H_nonempty : H.Nonempty)
+    (_h_h_pos : hdeg > 0) :
     -- The joint distribution of evaluations is independent of witnesses
     CanonicalJointDistributionIndependent H hdeg M d_air n_F n_D qs h_bound := by
   -- Proof of Lemma 4: Canonical decomposition independence.

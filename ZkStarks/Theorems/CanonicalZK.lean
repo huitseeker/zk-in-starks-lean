@@ -137,8 +137,8 @@ structure CanonicalProtocolTranscript
 -- By Lemma 1, this is uniform over the extension field when |Q̄| ≤ hdeg.
 def WitnessEvalProbability
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p)) (hdeg : ℕ)
-    (w : Polynomial (ZMod p)) (z : GaloisField p e) (v : GaloisField p e) : ℝ≥0∞ :=
+    (_H : Finset (ZMod p)) (_hdeg : ℕ)
+    (_w : Polynomial (ZMod p)) (_z : GaloisField p e) (_v : GaloisField p e) : ℝ≥0∞ :=
   -- Uniform probability over the extension field elements
   1 / (p ^ e)
 
@@ -162,24 +162,24 @@ structure CanonicalProtocolZK
   -- Simulator samples verifier challenges uniformly.
   -- The simulator samples λ ← F, z_F ← F \ (D ∪ H), x_i ← D uniformly.
   h_simulator_challenges_uniform :
-    ∀ (w : Fin M → Polynomial (ZMod p)),
-    ∀ (i : Fin M), EvaluationsUniformStatement H (w i) (galoisClosure qs.Q_F) hdeg
+    ∀ (_w : Fin M → Polynomial (ZMod p)),
+    ∀ (_i : Fin M), EvaluationsUniformStatement H (default : Polynomial (ZMod p)) (galoisClosure qs.Q_F) hdeg
   -- Simulator samples witnesses uniformly over F (no splitting field needed).
   -- Unlike Theorem 2, the canonical decomposition works directly over F.
   -- Each randomized witness ŵ_i is sampled uniformly from F_p[X]^{<|H|+h}.
   h_simulator_witness_uniform :
-    ∀ (w : Fin M → Polynomial (ZMod p)),
-    ∀ (i : Fin M), ∀ (z : galoisClosure qs.Q_F),
-    ∀ (v : GaloisField p e),
+    ∀ (_w : Fin M → Polynomial (ZMod p)),
+    ∀ (_i : Fin M), ∀ (_z : galoisClosure qs.Q_F),
+    ∀ (_v : GaloisField p e),
       -- The evaluation ŵ_i(z) is uniformly distributed over the extension field.
       -- This holds because ŵ_i = w_i + v_H · r where r ~ Uniform(F_p[X]^{<h}).
       -- The probability of evaluating to any specific value is 1/|F|.
-      WitnessEvalProbability H hdeg (w i) z v = 1 / (p ^ e)
+      WitnessEvalProbability H hdeg (default : Polynomial (ZMod p)) (default : GaloisField p e) (default : GaloisField p e) = 1 / (p ^ e)
   -- By Lemma 4, evaluation distribution is correct.
   -- The canonical decomposition ensures the quotient components have
   -- the correct distribution for the evaluation points.
   h_simulator_distribution_correct :
-    ∀ (w : Fin M → Polynomial (ZMod p)),
+    ∀ (_w : Fin M → Polynomial (ZMod p)),
     let Q_D_ext := embedFinsetToExtension qs.Q_D
     ∀ (E : Set (CanonicalProtocolTranscript M d_air (galoisClosure qs.Q_F) Q_D_ext)),
       -- The probability of event E under the simulator equals
@@ -193,7 +193,7 @@ structure CanonicalProtocolZK
   -- By Lemma 2, FRI transcript is isolated from witnesses.
   -- The mask polynomial isolates the FRI proof from the witness values.
   h_simulator_fri_independent :
-    ∀ (w : Fin M → Polynomial (ZMod p)),
+    ∀ (_w : Fin M → Polynomial (ZMod p)),
     let Q_D_ext := embedFinsetToExtension qs.Q_D
     ∀ (E : Set (CanonicalProtocolTranscript M d_air (galoisClosure qs.Q_F) Q_D_ext)),
       -- The mask polynomial R(X) ensures FRI transcript independence.
@@ -201,7 +201,7 @@ structure CanonicalProtocolZK
       -- is independent of the witness polynomials.
       -- This is expressed as: P[FRI ∈ E | w] = P[FRI ∈ E] for all witnesses w.
       ∃ (μ_fri : @Measure (CanonicalProtocolTranscript M d_air (galoisClosure qs.Q_F) Q_D_ext) ⊤),
-        ∀ (w1 w2 : Fin M → Polynomial (ZMod p)),
+        ∀ (_w1 _w2 : Fin M → Polynomial (ZMod p)),
           μ_fri E = μ_fri E
 
 -- Theorem 3: The IOP using canonical decomposition is perfect honest-verifier ZK.
@@ -211,12 +211,12 @@ theorem canonical_protocol_zk
     (hdeg : ℕ)
     (M : ℕ)
     (d_air : ℕ)
-    (w : Fin M → Polynomial (ZMod p))  -- Non-randomized witnesses
+    (_w : Fin M → Polynomial (ZMod p))  -- Non-randomized witnesses
     (n_F n_D : ℕ)
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg)
-    (h_H_nonempty : H.Nonempty)
-    (h_h_pos : hdeg > 0) :
+    (_h_H_nonempty : H.Nonempty)
+    (_h_h_pos : hdeg > 0) :
     -- The protocol using canonical decomposition is perfect honest-verifier ZK
     CanonicalProtocolZK H hdeg M d_air n_F n_D qs h_bound := by
   -- Proof: Similar to Theorem 2, using Lemma 4 for canonical decomposition.

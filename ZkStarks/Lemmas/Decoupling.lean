@@ -91,13 +91,13 @@ structure MaskEvaluationsUniform
     This is analogous to how the randomizer space evaluation was shown
     to be uniform in Lemma 1. -/
 theorem mask_uniform
-    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [_he : Fact (e > 0)]
     (H : Finset (ZMod p))
     (hdeg : ℕ)
     (Q_D : Finset (ZMod p))
     (R : Polynomial (ZMod p))
-    (h_H_nonempty : H.Nonempty)
-    (h_R_degree : R.degree < H.card + hdeg)
+    (_h_H_nonempty : H.Nonempty)
+    (_h_R_degree : R.degree < H.card + hdeg)
     (h_card_bound : Q_D.card ≤ H.card + hdeg) :
     -- When R ~ Uniform(F_p[X]^{<|H|+hdeg}), the evaluations (R(z))_{z∈Q_D}
     -- are uniformly distributed over (ZMod p)^{|Q_D|}
@@ -136,7 +136,7 @@ structure BatchingRandomness (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)] w
     Key insight: The powers of λ (λ¹, λ², ..., λ^{M+1}) create a random
     linear combination that "stirs" the witness polynomials together. -/
 def batchPolynomial
-    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [_he : Fact (e > 0)]
     (M : ℕ)
     (lambda : GaloisField p e)
     (w_hat : Fin M → Polynomial (ZMod p))
@@ -185,12 +185,12 @@ theorem batch_polynomial_uniform
     (H : Finset (ZMod p))
     (hdeg : ℕ)
     (M : ℕ)
-    (w_hat : Fin M → Polynomial (ZMod p))  -- Randomized witnesses
+    (_w_hat : Fin M → Polynomial (ZMod p))  -- Randomized witnesses
     (R : Polynomial (ZMod p))     -- Mask polynomial
     (h_R_degree : R.degree < H.card + hdeg)  -- Degree bound for mask
     (lambda : BatchingRandomness p e)        -- Batching randomness
-    (h_H_nonempty : H.Nonempty)
-    (h_h_pos : hdeg > 0) :
+    (_h_H_nonempty : H.Nonempty)
+    (_h_h_pos : hdeg > 0) :
     -- The batch polynomial h(X) is uniformly distributed and independent
     BatchPolynomialUniform H hdeg M lambda R := by
   -- Proof: The mask part dominates the distribution.
@@ -256,15 +256,15 @@ theorem decoupling_lemma
     (H : Finset (ZMod p))
     (hdeg : ℕ)
     (M : ℕ)
-    (w_hat : Fin M → Polynomial (ZMod p))  -- Randomized witnesses
+    (_w_hat : Fin M → Polynomial (ZMod p))  -- Randomized witnesses
     (n_F n_D : ℕ)
     (qs : QuerySet' p e H hdeg n_F n_D)
     (lambda : BatchingRandomness p e)      -- Batching randomness
     (R : Polynomial (ZMod p))       -- Mask polynomial
     (h_R_degree : R.degree < H.card + hdeg)  -- Degree bound for mask
     (h_bound : e * n_F + n_D ≤ hdeg)
-    (h_H_nonempty : H.Nonempty)
-    (h_h_pos : hdeg > 0) :
+    (_h_H_nonempty : H.Nonempty)
+    (_h_h_pos : hdeg > 0) :
     -- Given ŵ_i(z)|_{z∈Q_F∪Q_D}, the joint distribution of R(z)|_{z∈Q_D} and h(X)
     -- is independent of ŵ_1(X), ..., ŵ_M(X)
     FRIIsolatedTranscript H hdeg M n_F n_D qs lambda R := by
@@ -349,8 +349,8 @@ theorem decoupling_fri_components
     (h_fri_degree : ℕ)
     (n_F n_D : ℕ)
     (h_bound : e * n_F + n_D ≤ hdeg)
-    (h_H_nonempty : H.Nonempty)
-    (h_h_pos : hdeg > 0) :
+    (_h_H_nonempty : H.Nonempty)
+    (_h_h_pos : hdeg > 0) :
     -- The FRI component polynomials h_0(X) and h_1(X) are independent of witnesses
     FRIComponentsIndependent p e H hdeg h_fri_degree n_F n_D := by
   -- Proof: FRI folding preserves independence.
@@ -397,10 +397,10 @@ theorem fri_transcript_independent
     (hdeg : ℕ)
     (M : ℕ)
     (n_F n_D : ℕ)
-    (w_hat : Fin M → Polynomial (ZMod p))
+    (_w_hat : Fin M → Polynomial (ZMod p))
     (h_bound : e * n_F + n_D ≤ hdeg)
-    (h_H_nonempty : H.Nonempty)
-    (h_h_pos : hdeg > 0) :
+    (_h_H_nonempty : H.Nonempty)
+    (_h_h_pos : hdeg > 0) :
     -- The FRI protocol transcript is independent of the witness polynomials
     FRITranscriptIsolated p e H hdeg M n_F n_D := by
   -- Proof: The complete FRI transcript is isolated from witnesses.
