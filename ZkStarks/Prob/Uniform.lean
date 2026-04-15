@@ -576,42 +576,186 @@ def randomizedWitnessEvaluationMeasure
   Measure.map (fun r : PolynomialsDegreeLt p h => randomizedWitnessEvaluationFun H w Q r.val)
     (uniformPolynomialMeasure p h)
 
+/-- The base-field vanishing polynomial vanishes in the extension field exactly on
+the embedded trace-domain points. -/
+lemma vanishingPoly_eval₂_eq_zero_iff_mem_image
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p)) (q : GaloisField p e) :
+    (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q = 0 ↔
+      q ∈ H.image (algebraMap (ZMod p) (GaloisField p e)) := by
+  classical
+  induction H using Finset.induction_on with
+  | empty =>
+      simp [vanishingPoly]
+  | insert a H ha ih =>
+      rw [vanishingPoly, Finset.prod_insert ha, eval₂_mul, eval₂_sub, eval₂_X, eval₂_C]
+      rw [mul_eq_zero, Finset.image_insert]
+      constructor
+      · intro h
+        rcases h with hq | hq
+        · exact Finset.mem_insert.mpr (Or.inl (sub_eq_zero.mp hq))
+        · have hq' : q ∈ H.image (algebraMap (ZMod p) (GaloisField p e)) := by
+            simpa [vanishingPoly] using (ih.mp hq)
+          exact Finset.mem_insert.mpr (Or.inr hq')
+      · intro h
+        rcases Finset.mem_insert.mp h with hq | hq
+        · exact Or.inl (sub_eq_zero.mpr hq)
+        · exact Or.inr (by simpa [vanishingPoly] using (ih.mpr hq))
+
+/-- A reformulation of `vanishingPoly_eval₂_eq_zero_iff_mem_image` for nonvanishing. -/
+lemma vanishingPoly_eval₂_ne_zero_of_not_mem_image
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p)) {q : GaloisField p e}
+    (hq : q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
+    (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q ≠ 0 := by
+  simpa [vanishingPoly_eval₂_eq_zero_iff_mem_image H q] using hq
+
+/-- If the original query set is disjoint from the embedded trace-domain points, then so
+is its full Galois closure. Base-field points are fixed by Frobenius, so any conjugate in
+the trace domain forces the original query point itself into the trace domain. -/
+lemma galoisClosure_disjoint_from_trace_image
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [he : Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (Q : Finset (GaloisField p e))
+    (h_disjoint : ∀ q ∈ Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
+    ∀ q ∈ galoisClosure Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)) := by
+  classical
+  intro q hq hqH
+  rw [galoisClosure, galoisOrbit] at hq
+  simp only [Finset.mem_biUnion, Finset.mem_image, Finset.mem_range] at hq
+  rcases hq with ⟨x, hxQ, i, hi, hqi⟩
+  rcases Finset.mem_image.mp hqH with ⟨a, haH, hqa⟩
+  have hpow_ext : x ^ (p ^ e) = x := by
+    haveI : Fintype (GaloisField p e) := Fintype.ofFinite (GaloisField p e)
+    have h_card : Fintype.card (GaloisField p e) = p ^ e := by
+      rw [Nat.card_eq_fintype_card.symm]
+      exact GaloisField.card p e (ne_of_gt he.1)
+    rw [← h_card]
+    exact FiniteField.pow_card x
+  have hpow_base :
+      (algebraMap (ZMod p) (GaloisField p e) a) ^ (p ^ (e - i)) =
+        algebraMap (ZMod p) (GaloisField p e) a := by
+    rw [← map_pow]
+    simpa using (ZMod.pow_card_pow (p := p) (n := e - i) a)
+  have hi_le : i ≤ e := le_of_lt hi
+  have hx_eq : x = algebraMap (ZMod p) (GaloisField p e) a := by
+    calc
+      x = x ^ (p ^ e) := by symm; exact hpow_ext
+      _ = (x ^ (p ^ i)) ^ (p ^ (e - i)) := by
+            rw [← pow_mul, show p ^ i * p ^ (e - i) = p ^ e by
+              rw [← pow_add, Nat.add_sub_of_le hi_le]]
+      _ = (algebraMap (ZMod p) (GaloisField p e) a) ^ (p ^ (e - i)) := by rw [hqi, hqa]
+      _ = algebraMap (ZMod p) (GaloisField p e) a := hpow_base
+  exact h_disjoint x hxQ (Finset.mem_image.mpr ⟨a, haH, hx_eq.symm⟩)
+
+/-- The pointwise affine change of variables induced by the randomized witness formula. -/
+def evaluationAffineEquiv
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (w : Polynomial (ZMod p))
+    (Q : Finset (GaloisField p e))
+    (h_nonzero : ∀ q : galoisClosure Q,
+      (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q ≠ 0) :
+    EvaluationSpace Q ≃ EvaluationSpace Q where
+  toFun := fun a q =>
+    w.eval₂ (algebraMap (ZMod p) (GaloisField p e)) q +
+      (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q * a q
+  invFun := fun b q =>
+    ((vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q)⁻¹ *
+      (b q - w.eval₂ (algebraMap (ZMod p) (GaloisField p e)) q)
+  left_inv := by
+    intro a
+    funext q
+    field_simp [h_nonzero q]
+    ring
+  right_inv := by
+    intro b
+    funext q
+    field_simp [h_nonzero q]
+    ring
+
+/-- Counting measure on a finite discrete space is invariant under any equivalence. -/
+lemma map_count_eq_of_equiv
+    {α : Type*}
+    [MeasurableSpace α] [DiscreteMeasurableSpace α]
+    (f : α ≃ α) :
+    Measure.map f Measure.count = Measure.count := by
+  ext s hs
+  rw [Measure.map_apply_of_aemeasurable (Measurable.of_discrete.aemeasurable) hs,
+    Measure.count_apply (DiscreteMeasurableSpace.forall_measurableSet _),
+    Measure.count_apply hs]
+  congr 1
+  have hpre : f ⁻¹' s = f.symm '' s := by
+    ext x
+    simp [Set.mem_preimage]
+  rw [hpre]
+  exact f.symm.injective.encard_image s
+
+/-- Uniform counting measure on the evaluation space is invariant under the affine change
+of variables from `evaluationAffineEquiv`. -/
+lemma map_uniformEvaluationMeasure_affine_eq
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (w : Polynomial (ZMod p))
+    (Q : Finset (GaloisField p e))
+    [MeasurableSpace (EvaluationSpace Q)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q)]
+    (h_nonzero : ∀ q : galoisClosure Q,
+      (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q ≠ 0) :
+    Measure.map (evaluationAffineEquiv H w Q h_nonzero) (uniformEvaluationMeasure Q) =
+      uniformEvaluationMeasure Q := by
+  simpa [uniformEvaluationMeasure] using
+    (map_count_eq_of_equiv (evaluationAffineEquiv H w Q h_nonzero))
+
+/-- Randomized witness evaluation is plain evaluation followed by the affine bijection. -/
+lemma randomizedWitnessEvaluationMeasure_eq_map_evaluationMeasure
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (w : Polynomial (ZMod p))
+    (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q)]
+    (h_nonzero : ∀ q : galoisClosure Q,
+      (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q ≠ 0) :
+    randomizedWitnessEvaluationMeasure H w Q h =
+      Measure.map (evaluationAffineEquiv H w Q h_nonzero) (evaluationMeasure Q h) := by
+  rw [randomizedWitnessEvaluationMeasure, evaluationMeasure, Measure.map_map
+    Measurable.of_discrete Measurable.of_discrete]
+  rfl
+
+/-- Downstream of `evaluationMeasure_eq_uniform`, the randomized witness measure is uniform
+once the affine change of variables is shown to be bijective on the evaluation space. -/
+theorem randomizedEval_eq_uniform_of_nonzero
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (w : Polynomial (ZMod p))
+    (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q)]
+    (h_card : (galoisClosure Q).card ≤ h)
+    (h_nonzero : ∀ q : galoisClosure Q,
+      (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q ≠ 0) :
+    randomizedWitnessEvaluationMeasure H w Q h = uniformEvaluationMeasure Q := by
+  calc
+    randomizedWitnessEvaluationMeasure H w Q h
+      = Measure.map (evaluationAffineEquiv H w Q h_nonzero) (evaluationMeasure Q h) := by
+          exact randomizedWitnessEvaluationMeasure_eq_map_evaluationMeasure H w Q h h_nonzero
+    _ = Measure.map (evaluationAffineEquiv H w Q h_nonzero) (uniformEvaluationMeasure Q) := by
+          rw [evaluationMeasure_eq_uniform Q h h_card]
+    _ = uniformEvaluationMeasure Q := by
+          exact map_uniformEvaluationMeasure_affine_eq H w Q h_nonzero
+
 /-- Independence theorem: For q ∉ H, the distribution of ŵ(q) is uniform
     and independent of w(q).
 
-    **Proof idea**: When q ∉ H, we have v_H(q) ≠ 0. The randomizer evaluation r(q)
-    is uniform (by the uniformity theorem). Multiplying by the non-zero constant
-    v_H(q) preserves uniformity. Adding the constant w(q) shifts the distribution
-    but preserves uniformity (and probability of each value).
-
-    Therefore ŵ(q) = w(q) + v_H(q)·r(q) is uniform regardless of w(q).
-
-    **PROOF OUTLINE**:
-    The randomized witness is ŵ = w + v_H · r where r ~ Uniform(F_p[X]^{<h}).
-
-    For any query point q ∈ Q̄:
-    1. Since q ∉ H (by the disjointness hypothesis), we have v_H(q) ≠ 0
-    2. The randomizer evaluation r(q) is uniformly distributed over F = GaloisField p e
-       (this follows from `evaluationMeasure_eq_uniform`)
-    3. Multiplication by v_H(q) ≠ 0 is a bijection on F, so v_H(q)·r(q) is uniform
-    4. Adding the constant w(q) gives ŵ(q) = w(q) + v_H(q)·r(q), which is also uniform
-       (adding a constant shifts the distribution but preserves uniformity)
-
-    For the joint distribution over all of Q̄:
-    5. The evaluation map r ↦ (ŵ(z))_{z∈Q̄} is the composition of:
-       - The uniform randomizer evaluation r ↦ (r(z))_{z∈Q̄}
-       - The affine transformation (a_z) ↦ (w(z) + v_H(z)·a_z) for each z
-    6. The first map gives uniform distribution by `evaluationMeasure_eq_uniform`
-    7. The second map is a bijection (since v_H(z) ≠ 0 for all z ∈ Q̄)
-    8. Therefore, the composition gives uniform distribution
-
-    **NOTE**: This proof requires:
-    1. Formalizing affine transformations of measures
-    2. Proving that bijections preserve uniform measure
-    3. Showing that multiplication by non-zero constants is a bijection
-    4. Composing these results for the joint distribution
-
-    This is complex measure-theoretic infrastructure for affine transformations.
+    Proof strategy: first show that randomized witness evaluation is plain evaluation
+    followed by a pointwise affine equivalence on `EvaluationSpace Q`. Then use
+    `evaluationMeasure_eq_uniform` together with invariance of counting measure under
+    equivalences to transport uniformity through that affine change of variables.
     -/
 theorem randomizedEval_eq_uniform
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
@@ -625,28 +769,10 @@ theorem randomizedEval_eq_uniform
     (h_card : (galoisClosure Q).card ≤ h)
     (h_disjoint : ∀ q ∈ Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
     randomizedWitnessEvaluationMeasure H w Q h = uniformEvaluationMeasure Q := by
-  -- PROOF STRUCTURE:
-  -- The randomized witness evaluation is ŵ(z) = w(z) + v_H(z)·r(z) for r uniform.
-  --
-  -- PROOF: The randomized witness evaluation ŵ = w + v_H · r is uniform because:
-  --
-  -- 1. For each query point q ∉ H, we have v_H(q) ≠ 0 (vanishing polynomial is nonzero off H)
-  -- 2. The map r(q) ↦ w(q) + v_H(q)·r(q) is an affine bijection on the field
-  -- 3. Affine bijections preserve uniform measure (translation and scaling invariance)
-  -- 4. Therefore each ŵ(q) is uniform over F
-  -- 5. For the joint distribution over Q̄, the evaluation map is a composition of:
-  --    - Uniform randomizer evaluation (uniform by evaluationMeasure_eq_uniform)
-  --    - Component-wise affine transformation (bijection since all v_H(q) ≠ 0)
-  -- 6. The composition preserves uniform measure
-  --
-  -- Key insight: Multiplication by nonzero v_H(q) is a bijection on the field F.
-  -- Adding the constant w(q) shifts but preserves uniformity.
-  --
-  -- ADMITTED: Requires formalizing:
-  -- - The affine transformation measure preservation lemma
-  -- - Proof that v_H(q) ≠ 0 for q ∉ H (vanishing polynomial property)
-  -- - Composition of uniform measure with bijections
-  sorry
+  apply randomizedEval_eq_uniform_of_nonzero H w Q h h_card
+  intro q
+  exact vanishingPoly_eval₂_ne_zero_of_not_mem_image H
+    (galoisClosure_disjoint_from_trace_image H Q h_disjoint q q.property)
 
 /-- Witness independence: Any two witnesses produce the same evaluation distribution.
     This is the formal statement that the distribution does not depend on w. -/
