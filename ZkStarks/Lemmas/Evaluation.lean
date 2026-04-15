@@ -395,6 +395,56 @@ lemma jointRandomizedWitnessEvaluationMeasure_eq_pi_uniform
             exact randomizedEval_eq_uniform H 0 Q h h_card h_disjoint
           simp [jointRandomizedWitnessEvaluationMeasure, hfactor]
 
+lemma jointRandomizedWitnessEvaluationMeasure_map_eval_eq_uniform
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (w : Fin M → Polynomial (ZMod p))
+    (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q)]
+    (h_card : (galoisClosure Q).card ≤ h)
+    (h_disjoint : ∀ q ∈ Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
+    (i : Fin M) :
+    Measure.map (Function.eval i) (jointRandomizedWitnessEvaluationMeasure H w Q h) =
+      ((∏ j ∈ Finset.univ.erase i, uniformEvaluationMeasure Q Set.univ) : ℝ≥0∞) •
+        uniformEvaluationMeasure Q := by
+  have hfactor : ∀ j : Fin M,
+      randomizedWitnessEvaluationMeasure H (w j) Q h = uniformEvaluationMeasure Q := by
+    intro j
+    exact randomizedEval_eq_uniform H (w j) Q h h_card h_disjoint
+  calc
+    Measure.map (Function.eval i) (jointRandomizedWitnessEvaluationMeasure H w Q h)
+      = ((∏ j ∈ Finset.univ.erase i,
+            randomizedWitnessEvaluationMeasure H (w j) Q h Set.univ) : ℝ≥0∞) •
+          randomizedWitnessEvaluationMeasure H (w i) Q h := by
+            exact jointRandomizedWitnessEvaluationMeasure_map_eval H w Q h i
+    _ = ((∏ j ∈ Finset.univ.erase i, uniformEvaluationMeasure Q Set.univ) : ℝ≥0∞) •
+          uniformEvaluationMeasure Q := by
+            simp [hfactor]
+
+lemma jointRandomizedWitnessEvaluationMeasure_witness_independent
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (w w' : Fin M → Polynomial (ZMod p))
+    (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q)]
+    (h_card : (galoisClosure Q).card ≤ h)
+    (h_disjoint : ∀ q ∈ Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
+    jointRandomizedWitnessEvaluationMeasure H w Q h =
+      jointRandomizedWitnessEvaluationMeasure H w' Q h := by
+  calc
+    jointRandomizedWitnessEvaluationMeasure H w Q h =
+        Measure.pi (fun _ : Fin M => uniformEvaluationMeasure Q) := by
+          exact jointRandomizedWitnessEvaluationMeasure_eq_pi_uniform H w Q h h_card h_disjoint
+    _ = jointRandomizedWitnessEvaluationMeasure H w' Q h := by
+          symm
+          exact jointRandomizedWitnessEvaluationMeasure_eq_pi_uniform H w' Q h h_card h_disjoint
+
 /-- Lemma 1 for joint distribution: The M-witness evaluation distribution
     is uniform over F^{M·|Q̄|} and independent of all witness polynomials.
 
@@ -423,12 +473,8 @@ theorem lemma1_joint_distribution
       jointRandomizedWitnessEvaluationMeasure H w' qs.Q_F hdeg := by
   intro measurableSpace1 discreteSpace1 measurableSpace2 discreteSpace2
     w'
-  apply jointRandomizedWitnessEvaluationMeasure_congr H w w' qs.Q_F hdeg
-  intro i
-  apply witness_independence H (w i) (w' i) qs.Q_F hdeg
-  · exact galoisClosure_card_le_h qs h_bound
-  · intro q hq
-    exact qs.h_Q_F_disjoint q hq
+  exact jointRandomizedWitnessEvaluationMeasure_witness_independent H w w' qs.Q_F hdeg
+    (galoisClosure_card_le_h qs h_bound) qs.h_Q_F_disjoint
 
 end JointDistribution
 
