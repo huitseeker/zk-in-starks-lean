@@ -182,10 +182,11 @@ structure LagrangeEvaluationIndependent
       multiplication by v_H(z) ≠ 0 is a bijection on F. -/
   h_witness_uniform :
     ∀ (w : Fin M → Polynomial (ZMod p)),
-    ∀ (i : Fin M), ∀ (z : galoisClosure qs.Q_F),
-    ∀ (v : GaloisField p e),
-      -- The probability of ŵ_i(z) = v is uniform over F
-      WitnessEvalProbability H hdeg (w i) z v = 1 / (p ^ e)
+    ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
+    ∀ (i : Fin M), EvaluationsUniform H (w i) qs.Q_F hdeg
 
   -- Remark: Quotient component evaluations are correctly distributed by randomization.
   -- Remark: Joint distribution is witness-independent by uniformity and constraints.
@@ -203,7 +204,9 @@ theorem lagrange_evaluation_independent
     (M d : ℕ)
     (n_F n_D : ℕ)
     (qs : QuerySet' p e H hdeg n_F n_D)
-    (_h_bound : e * n_F + n_D ≤ hdeg) :
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    (h_H_nonempty : H.Nonempty)
+    (h_h_pos : hdeg > 0) :
     @LagrangeEvaluationIndependent p _ e _ H hdeg M d n_F n_D qs := by
   -- Proof: Witness uniformity follows from Lagrange decomposition properties.
   --
@@ -221,7 +224,11 @@ theorem lagrange_evaluation_independent
   --    - Each ŵ_i is uniform regardless of witness (by construction)
   --    - Quotient components are determined by constraint equations
   --    - Therefore the joint (witness, quotient) distribution is witness-independent
-  exact ⟨fun w i z v => by simp [WitnessEvalProbability]⟩
+  constructor
+  intro w _ms1 _ms2 _ms3 _ms4 i
+  obtain ⟨h_unif, _⟩ :=
+    lemma1_extension_field_evaluation p e H hdeg M w n_F n_D qs h_bound h_H_nonempty h_h_pos i
+  exact h_unif
 
 end Lemma5
 

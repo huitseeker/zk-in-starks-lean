@@ -5,6 +5,7 @@ import ZkStarks.Basics
 import ZkStarks.Polynomials
 import ZkStarks.ExtensionField
 import ZkStarks.Prob.Implication
+import ZkStarks.Prob.ProductMeasure
 import ZkStarks.Prob.Uniform
 
 /-! # Lemma 1: Extension Field Evaluation
@@ -314,6 +315,21 @@ def jointRandomizedWitnessEvaluationMeasure
   delta JointEvaluationSpace
   exact Measure.pi (fun i : Fin M => randomizedWitnessEvaluationMeasure H (w i) Q h)
 
+/-- The normalized joint randomized witness evaluation measure on the finite
+    joint evaluation space. -/
+def jointRandomizedWitnessEvaluationProbabilityMeasure
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (w : Fin M → Polynomial (ZMod p))
+    (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q)] :
+    Measure (JointEvaluationSpace p e Q M) :=
+  let card := Fintype.card (Fin M → EvaluationSpace Q)
+  ((card : ENNReal)⁻¹) • jointRandomizedWitnessEvaluationMeasure H w Q h
+
 lemma jointRandomizedWitnessEvaluationMeasure_congr
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -424,6 +440,24 @@ lemma jointRandomizedWitnessEvaluationMeasure_map_eval_eq_uniform
           uniformEvaluationMeasure Q := by
             simp [hfactor]
 
+lemma uniformEvaluationProbabilityMeasure_isProbabilityMeasure
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (Q : Finset (GaloisField p e))
+    [MeasurableSpace (EvaluationSpace Q)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q)] :
+    IsProbabilityMeasure (uniformEvaluationProbabilityMeasure Q) := by
+  constructor
+  rw [uniformEvaluationProbabilityMeasure, Measure.smul_apply]
+  have h_univ :
+      (Measure.count : Measure (EvaluationSpace Q)) Set.univ = Fintype.card (EvaluationSpace Q) := by
+    simp
+  rw [h_univ]
+  have h_card_pos : 0 < Fintype.card (EvaluationSpace Q) := Fintype.card_pos_iff.mpr inferInstance
+  have h_card_ne_top : ((Fintype.card (EvaluationSpace Q) : ℕ) : ENNReal) ≠ ⊤ := by
+    simp
+  simpa using ENNReal.inv_mul_cancel (by
+    exact_mod_cast Nat.ne_of_gt h_card_pos) h_card_ne_top
+
 lemma jointRandomizedWitnessEvaluationMeasure_witness_independent
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -444,6 +478,102 @@ lemma jointRandomizedWitnessEvaluationMeasure_witness_independent
     _ = jointRandomizedWitnessEvaluationMeasure H w' Q h := by
           symm
           exact jointRandomizedWitnessEvaluationMeasure_eq_pi_uniform H w' Q h h_card h_disjoint
+
+lemma jointRandomizedWitnessEvaluationProbabilityMeasure_eq_pi_uniform
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (w : Fin M → Polynomial (ZMod p))
+    (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q)]
+    (h_card : (galoisClosure Q).card ≤ h)
+    (h_disjoint : ∀ q ∈ Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
+    jointRandomizedWitnessEvaluationProbabilityMeasure H w Q h =
+      Measure.pi (fun _ : Fin M => uniformEvaluationProbabilityMeasure Q) := by
+  classical
+  haveI : Countable (JointEvaluationSpace p e Q M) := by
+    delta JointEvaluationSpace
+    infer_instance
+  refine Measure.ext_iff_singleton.mpr ?_
+  intro x
+  have h_singleton :
+      ({x} : Set (JointEvaluationSpace p e Q M)) =
+        Set.univ.pi (fun i : Fin M => ({x i} : Set (EvaluationSpace Q))) := by
+    ext y
+    constructor
+    · intro hy
+      subst hy
+      intro i hi
+      simp
+    · intro hy
+      apply _root_.funext
+      intro i
+      have hyi : y i ∈ ({x i} : Set (EvaluationSpace Q)) := hy i (by simp)
+      simpa using hyi
+  have h_card_joint :
+      Fintype.card (Fin M → EvaluationSpace Q) =
+        (Fintype.card (EvaluationSpace Q)) ^ M := by
+    simp
+  haveI : IsFiniteMeasure (uniformEvaluationMeasure Q) := by
+    dsimp [uniformEvaluationMeasure]
+    infer_instance
+  haveI : SigmaFinite (uniformEvaluationMeasure Q) := by
+    infer_instance
+  haveI : IsProbabilityMeasure (uniformEvaluationProbabilityMeasure Q) :=
+    uniformEvaluationProbabilityMeasure_isProbabilityMeasure Q
+  haveI : SigmaFinite (uniformEvaluationProbabilityMeasure Q) := by
+    infer_instance
+  rw [jointRandomizedWitnessEvaluationProbabilityMeasure, Measure.smul_apply, h_singleton,
+    jointRandomizedWitnessEvaluationMeasure_eq_pi_uniform H w Q h h_card h_disjoint]
+  have h_left :
+      (Measure.pi (fun _ : Fin M => uniformEvaluationMeasure Q))
+        (Set.univ.pi (fun i : Fin M => ({x i} : Set (EvaluationSpace Q)))) = 1 := by
+    rw [Measure.pi_pi]
+    simp [uniformEvaluationMeasure]
+  have h_right :
+      (Measure.pi (fun _ : Fin M => uniformEvaluationProbabilityMeasure Q))
+        (Set.univ.pi (fun i : Fin M => ({x i} : Set (EvaluationSpace Q)))) =
+          (((Fintype.card (EvaluationSpace Q) : ENNReal)⁻¹) ^ M) := by
+    rw [Measure.pi_pi]
+    simp [uniformEvaluationProbabilityMeasure, Finset.prod_const]
+  calc
+    ((Fintype.card (Fin M → EvaluationSpace Q) : ENNReal)⁻¹) •
+        (Measure.pi (fun _ : Fin M => uniformEvaluationMeasure Q))
+          (Set.univ.pi (fun i : Fin M => ({x i} : Set (EvaluationSpace Q))))
+      = ((Fintype.card (Fin M → EvaluationSpace Q) : ENNReal)⁻¹) := by
+          simp [h_left]
+    _ = (((Fintype.card (EvaluationSpace Q) : ENNReal)⁻¹) ^ M) := by
+          simp [h_card_joint, ENNReal.inv_pow]
+    _ = (Measure.pi (fun _ : Fin M => uniformEvaluationProbabilityMeasure Q))
+          (Set.univ.pi (fun i : Fin M => ({x i} : Set (EvaluationSpace Q)))) := by
+          rw [h_right]
+
+lemma jointRandomizedWitnessEvaluationProbabilityMeasure_map_eval_eq_uniform
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (w : Fin M → Polynomial (ZMod p))
+    (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q)]
+    (h_card : (galoisClosure Q).card ≤ h)
+    (h_disjoint : ∀ q ∈ Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
+    (i : Fin M) :
+    Measure.map (Function.eval i) (jointRandomizedWitnessEvaluationProbabilityMeasure H w Q h) =
+      uniformEvaluationProbabilityMeasure Q := by
+  haveI : IsProbabilityMeasure (uniformEvaluationProbabilityMeasure Q) :=
+    uniformEvaluationProbabilityMeasure_isProbabilityMeasure Q
+  calc
+    Measure.map (Function.eval i) (jointRandomizedWitnessEvaluationProbabilityMeasure H w Q h)
+      = Measure.map (Function.eval i) (Measure.pi (fun _ : Fin M => uniformEvaluationProbabilityMeasure Q)) := by
+          rw [jointRandomizedWitnessEvaluationProbabilityMeasure_eq_pi_uniform
+            H w Q h h_card h_disjoint]
+    _ = uniformEvaluationProbabilityMeasure Q := by
+          simpa using pi_map_eval_eq
+            (fun _ : Fin M => uniformEvaluationProbabilityMeasure Q) i
 
 /-- Lemma 1 for joint distribution: The M-witness evaluation distribution
     is uniform over F^{M·|Q̄|} and independent of all witness polynomials.
