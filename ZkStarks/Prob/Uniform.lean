@@ -123,14 +123,13 @@ lemma PolynomialsDegreeLt.fromCoeffs_toCoeffs {p : ℕ} [Fact p.Prime] {h : ℕ}
   · let i : Fin h := ⟨m, hm⟩
     rw [Polynomial.finset_sum_coeff]
     rw [Finset.sum_eq_single i]
-    · simp [PolynomialsDegreeLt.fromCoeffs, PolynomialsDegreeLt.toCoeffs, i,
-        Polynomial.coeff_monomial]
+    · simp [i]
     · intro j _ hji
       have hne : j.val ≠ m := by
         intro h_eq
         apply hji
         exact Fin.eq_of_val_eq (h_eq.trans rfl)
-      simp [PolynomialsDegreeLt.toCoeffs, Polynomial.coeff_monomial, hne]
+      simp [Polynomial.coeff_monomial, hne]
     · simp [i]
   · have hzero : poly.val.coeff m = 0 := by
       have hdeg : poly.val.degree < h := poly.2
@@ -193,8 +192,7 @@ lemma card_polynomials_degree_lt (p : ℕ) [Fact p.Prime] (h : ℕ) :
   rw [Fintype.card_congr h_eq]
   -- The cardinality of (Fin h → ZMod p) is p^h
   -- Fintype.card_fun gives us |F^h| = |F|^h, and ZMod.card gives |F| = p
-  simp [Fintype.card_fun, Fintype.card_fin, ZMod.card]
-  all_goals rfl
+  simp [Fintype.card_fin, ZMod.card]
 
 instance {p : ℕ} [Fact p.Prime] {h : ℕ} : MeasurableSpace (PolynomialsDegreeLt p h) :=
   ⊤
