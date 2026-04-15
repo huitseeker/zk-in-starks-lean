@@ -39,18 +39,11 @@ section MeasureTheoryInfrastructure
 
 variable {Ω : Type*} [Fintype Ω] [Nonempty Ω] [MeasurableSpace Ω] [DiscreteMeasurableSpace Ω]
 
-/-- **ADMITTED**: Two probability measures on a finite discrete space are equal if they agree
-    on all singletons.
-
-    This is a standard result in measure theory: for finite discrete spaces, measures are
-determined by their values on singletons. A full proof would use:
-    1. Every set is a union of its singleton elements
-    2. Countable additivity for disjoint unions
-    3. The fact that any probability measure on a finite space is determined by its mass function
-
-    **Status**: Admitted. Would require building out measure theory infrastructure. -/
-axiom measuresEqualFromSingletons {μ₁ μ₂ : Measure Ω} [IsProbabilityMeasure μ₁] [IsProbabilityMeasure μ₂]
-    (h : ∀ (x : Ω), μ₁ {x} = μ₂ {x}) : μ₁ = μ₂
+/-- Two probability measures on a finite discrete space are equal if they agree
+    on all singletons. -/
+theorem measuresEqualFromSingletons {μ₁ μ₂ : Measure Ω} [IsProbabilityMeasure μ₁] [IsProbabilityMeasure μ₂]
+    (h : ∀ (x : Ω), μ₁ {x} = μ₂ {x}) : μ₁ = μ₂ := by
+  exact Measure.ext_iff_singleton.mpr h
 
 end MeasureTheoryInfrastructure
 
@@ -77,12 +70,11 @@ section DistributionEquality
 variable {Q F : Type*} [Fintype Q] [Fintype F]
     [MeasurableSpace F] [DiscreteMeasurableSpace F]
 
-/-- **ADMITTED**: Equality of probability distributions on function spaces.
+/-- **ADMITTED**: Equality of arbitrary probability distributions on function spaces.
 
-    For distributions over function spaces (like Q → F), equality can be characterized
-    by agreement on all finite-dimensional projections.
-
-    **Status**: Admitted. -/
+    Warning: coordinate marginals do not determine an arbitrary joint distribution in general.
+    This assumption is strictly stronger than what is available from the current
+    proved product-measure infrastructure and should only be used with explicit care. -/
 axiom distributionEqualityOnFunctionSpace
     {μ₁ μ₂ : Measure (Q → F)} [IsProbabilityMeasure μ₁] [IsProbabilityMeasure μ₂]
     (h : ∀ (q : Q), Measure.map (fun f => f q) μ₁ = Measure.map (fun f => f q) μ₂) :
