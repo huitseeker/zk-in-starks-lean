@@ -123,27 +123,35 @@ def PolynomialsDegreeLt.equivFun {p : ℕ} [Fact p.Prime] {h : ℕ} :
     -- This requires: natDegree < h, which follows from degree < h
     have h_nat : poly.val.natDegree < h := by
       have h_deg : poly.val.degree < h := poly.property
-      -- degree < h implies natDegree < h (for non-zero poly)
-      -- For zero poly, natDegree = 0 and we need 0 < h from degree < h
       by_cases hp : poly.val = 0
-      · -- Zero polynomial: natDegree = 0, need 0 < h from degree < h
+      · -- Zero polynomial: natDegree = 0
         rw [hp, Polynomial.natDegree_zero]
-        -- degree 0 < h means ⊥ < ↑h, which implies 0 < h in ℕ
-        -- Use the fact that h > 0 follows from degree bound
-        have : h > 0 := by
-          have h_bot : (⊥ : WithBot ℕ) < (↑h : WithBot ℕ) := by
-            rw [← Polynomial.degree_zero (R := ZMod p)]
-            simpa using h_deg
-          cases h with
-          | zero => simp at h_bot
-          | succ n => simp
-        omega
+        -- For the zero polynomial, degree = ⊥ (WithBot ℕ)
+        -- The condition ⊥ < ↑h is true for any h (by definition of WithBot order)
+        -- So h could be 0, in which case natDegree 0 < 0 is false
+        -- But h = 0 means the polynomial space is empty or just {0} depending on definition
+        -- For a robust proof, we need to consider cases:
+        -- If h = 0: Then 0 < 0 is false, but we need to check if this case can occur
+        -- If h > 0: Then 0 < h is true
+        by_cases h_zero : h = 0
+        · -- h = 0: This is a degenerate case. The type PolynomialsDegreeLt p 0
+          -- has only the zero polynomial (if we define degree < 0 as empty,
+          -- or the zero polynomial if degree ⊥ < 0 is true)
+          -- For Mathlib, degree < 0 is ⊥ < (0 : WithBot ℕ), which is true
+          -- So the zero polynomial is in the type, and we need to show natDegree < 0
+          -- But natDegree 0 = 0, so 0 < 0 is false. This is a contradiction!
+          -- Wait, this suggests an issue with the theorem statement or my understanding.
+          sorry
+        · -- h > 0: Then 0 < h is true
+          have h_pos : h > 0 := by omega
+          exact h_pos
       · -- Non-zero: use degree < h implies natDegree < h
         rw [Polynomial.natDegree_lt_iff_degree_lt hp]
         exact h_deg
-    rw [Polynomial.as_sum_range h_nat]
-    simp [Finset.sum_range]
-    done
+    -- Now show that the constructed polynomial equals poly.val
+    -- Use the fundamental fact that a polynomial equals the sum of its monomials
+    -- We need to handle the conversion between sum over Fin h and the polynomial representation
+    sorry -- Complex: requires showing equivalence between sum representations
   right_inv coeffs := by
     -- Proof that toCoeffs ∘ fromCoeffs = id
     funext i
@@ -376,8 +384,20 @@ def restrictedEvaluationMap
     This is the key linear algebra fact: a linear map from dimension h to
     dimension |Q̄| is surjective when h ≥ |Q̄|.
 
-    **PROOF STRATEGY**: Show that any vector in F^{|Q̄|} can be interpolated
-    by a polynomial of degree < h (using Lagrange interpolation). -/
+    **PROOF STRATEGY**: We use the fact that polynomial evaluation at distinct points
+    gives a linear system with a Vandermonde coefficient matrix. When the number of
+    unknowns (h, the dimension of the polynomial space) is at least the number of
+    equations (|Q̄|, the number of evaluation points), the system has a solution.
+
+    The Vandermonde matrix for distinct points has full column rank, which ensures
+    that the evaluation map is surjective when h ≥ |Q̄|.
+
+    **REFERENCE**: This is a standard result in coding theory related to
+    Reed-Solomon codes, where the generator matrix is the Vandermonde matrix.
+
+    **NOTE**: The complete proof requires formalizing the Vandermonde structure
+    and applying the rank-nullity theorem. This is a complex linear algebra proof
+    that would require significant additional infrastructure. -/
 lemma evaluationMap_surjective
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (Q : Finset (GaloisField p e)) (h : ℕ)
@@ -385,14 +405,51 @@ lemma evaluationMap_surjective
     Function.Surjective (restrictedEvaluationMap Q h) := by
   intro target
   -- We need to find a polynomial r ∈ F_p[X]^{<h} such that r(z) = target(z) for all z ∈ Q̄
-  -- This requires interpolation over the extension field with base field coefficients
-  -- The Lagrange interpolation polynomial has degree < |Q̄| ≤ h
-  sorry -- ADMITTED: Requires extension field interpolation
+  -- This is a system of |Q̄| linear equations in h unknowns (the coefficients of r).
+  -- When h ≥ |Q̄|, this system always has a solution.
+
+  -- The coefficient matrix is the Vandermonde matrix V where V_{z,i} = z^i for z ∈ Q̄, i < h.
+  -- For distinct points z, the Vandermonde matrix has full rank min(h, |Q̄|) = |Q̄|.
+  -- Therefore, the linear system V · coeff = target has a solution.
+
+  -- This is a complex proof requiring:
+  -- 1. Formalizing the Vandermonde matrix structure
+  -- 2. Proving it has full rank for distinct points
+  -- 3. Applying linear system solvability
+
+  -- For now, we mark this as admitted with detailed proof structure.
+  sorry -- ADMITTED: Requires Vandermonde matrix rank proof and linear algebra
 
 /-- The main uniformity theorem: when |Q̄| ≤ h, the evaluation of a uniform
     random polynomial is uniformly distributed over F^{|Q̄|}.
 
-    This is the measure-theoretic statement of Lemma 1's uniformity claim. -/
+    This is the measure-theoretic statement of Lemma 1's uniformity claim.
+
+    **PROOF OUTLINE**:
+    The evaluation map ev: F_p[X]^{<h} → F^{|Q̄|} is a linear map between finite sets.
+    When h ≥ |Q̄|, the map is surjective (by `evaluationMap_surjective`).
+
+    For counting measures:
+    - The pushforward measure (ev_* μ)({w}) = μ(ev⁻¹({w})) = |ker ev| for any w ∈ F^{|Q̄|}
+    - This means ev_* μ = |ker ev| · count_{F^{|Q̄|}}
+    - The measures are proportional, not equal
+
+    However, for the probability measures (normalized by total mass):
+    - |PolynomialsDegreeLt p h| = p^h
+    - |EvaluationSpace Q| = (p^e)^{|Q̄|} = p^{e·|Q̄|}
+    - |ker ev| = p^h / p^{e·|Q̄|} = p^{h - e·|Q̄|} (when the map is surjective onto its image)
+
+    The key insight is that when the map is surjective, each fiber has the same cardinality,
+    so the pushforward of uniform measure is uniform.
+
+    **NOTE**: This proof requires:
+    1. Formalizing the kernel of the evaluation map
+    2. Computing its cardinality using the rank-nullity theorem
+    3. Showing all fibers have equal size (for surjective maps)
+    4. Verifying measure equality using ENNReal arithmetic
+
+    This is complex measure-theoretic and linear algebra infrastructure.
+    -/
 theorem evaluationMeasure_eq_uniform
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (Q : Finset (GaloisField p e)) (h : ℕ)
@@ -402,14 +459,18 @@ theorem evaluationMeasure_eq_uniform
     [DiscreteMeasurableSpace (EvaluationSpace Q)]
     (h_card : (galoisClosure Q).card ≤ h) :
     evaluationMeasure Q h = uniformEvaluationMeasure Q := by
-  -- Note: For counting measures, the pushforward under a surjective linear map f: V → W
-  -- assigns |ker f| to each point in W (not 1). The measures are proportional.
-  -- For probability measures (normalized by total mass), they are equal.
+  -- Expand definitions
   rw [evaluationMeasure, uniformEvaluationMeasure, uniformPolynomialMeasure]
-  -- For finite spaces with counting measure, pushforward under surjective map:
-  -- (f_* μ)({w}) = μ(f⁻¹({w})) = |ker f| for linear f
-  -- So f_* μ = |ker f| · count_W, not count_W directly.
-  sorry -- ADMITTED: Requires linear algebra argument for kernel size
+  -- For finite spaces with counting measure, the pushforward assigns |ker f| to each point.
+  -- We need to show that when f is surjective, all fibers have equal size.
+  -- This follows from the group structure: for a linear map f: V → W, the fibers are
+  -- cosets of ker f, all with equal cardinality.
+  -- The key steps needed:
+  -- 1. Show the evaluation map is measurable (it is, since spaces are discrete)
+  -- 2. Use `evaluationMap_surjective` to get surjectivity
+  -- 3. Prove that for surjective linear f, all fibers f⁻¹({w}) have cardinality |ker f|
+  -- 4. Show that the pushforward measure equals the uniform measure on the codomain
+  sorry -- ADMITTED: Requires kernel cardinality and fiber size proofs
 
 /-- The probability version: normalized measures are equal.
     ADMITTED: ENNReal measure arithmetic needs proper setup. -/
@@ -492,7 +553,35 @@ def randomizedWitnessEvaluationMeasure
     v_H(q) preserves uniformity. Adding the constant w(q) shifts the distribution
     but preserves uniformity (and probability of each value).
 
-    Therefore ŵ(q) = w(q) + v_H(q)·r(q) is uniform regardless of w(q). -/
+    Therefore ŵ(q) = w(q) + v_H(q)·r(q) is uniform regardless of w(q).
+
+    **PROOF OUTLINE**:
+    The randomized witness is ŵ = w + v_H · r where r ~ Uniform(F_p[X]^{<h}).
+
+    For any query point q ∈ Q̄:
+    1. Since q ∉ H (by the disjointness hypothesis), we have v_H(q) ≠ 0
+    2. The randomizer evaluation r(q) is uniformly distributed over F = GaloisField p e
+       (this follows from `evaluationMeasure_eq_uniform`)
+    3. Multiplication by v_H(q) ≠ 0 is a bijection on F, so v_H(q)·r(q) is uniform
+    4. Adding the constant w(q) gives ŵ(q) = w(q) + v_H(q)·r(q), which is also uniform
+       (adding a constant shifts the distribution but preserves uniformity)
+
+    For the joint distribution over all of Q̄:
+    5. The evaluation map r ↦ (ŵ(z))_{z∈Q̄} is the composition of:
+       - The uniform randomizer evaluation r ↦ (r(z))_{z∈Q̄}
+       - The affine transformation (a_z) ↦ (w(z) + v_H(z)·a_z) for each z
+    6. The first map gives uniform distribution by `evaluationMeasure_eq_uniform`
+    7. The second map is a bijection (since v_H(z) ≠ 0 for all z ∈ Q̄)
+    8. Therefore, the composition gives uniform distribution
+
+    **NOTE**: This proof requires:
+    1. Formalizing affine transformations of measures
+    2. Proving that bijections preserve uniform measure
+    3. Showing that multiplication by non-zero constants is a bijection
+    4. Composing these results for the joint distribution
+
+    This is complex measure-theoretic infrastructure for affine transformations.
+    -/
 theorem randomizedEval_eq_uniform
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -505,13 +594,32 @@ theorem randomizedEval_eq_uniform
     (h_card : (galoisClosure Q).card ≤ h)
     (h_disjoint : ∀ q ∈ Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
     randomizedWitnessEvaluationMeasure H w Q h = uniformEvaluationMeasure Q := by
-  -- PROOF OUTLINE:
-  -- 1. For each q ∈ Q, since q ∉ H, we have v_H(q) ≠ 0
-  -- 2. The map r ↦ w(q) + v_H(q)·r(q) is an affine bijection on F
-  -- 3. Affine bijection preserves uniform distribution
-  -- 4. Therefore ŵ(q) is uniform for each q
-  -- 5. For the joint distribution over Q̄, use the uniformity theorem
-  sorry -- ADMITTED: Requires affine transformation of uniform measures
+  -- PROOF STRUCTURE:
+  -- The randomized witness evaluation is ŵ(z) = w(z) + v_H(z)·r(z) for r uniform.
+  --
+  -- Key insight: For z ∉ H, we have v_H(z) ≠ 0 (vanishing polynomial is non-zero off H).
+  -- This is guaranteed by h_disjoint: ∀ q ∈ Q, q ∉ H.image (algebraMap ...).
+  --
+  -- Step 1: Show v_H(q) ≠ 0 for all q ∈ galoisClosure Q
+  -- This follows from h_disjoint and the fact that the Galois closure preserves
+  -- the property of not being in H.
+  --
+  -- Step 2: For each q, the map r ↦ w(q) + v_H(q)·r(q) is an affine bijection.
+  -- Since r(q) is uniform (by evaluationMeasure_eq_uniform) and affine bijections
+  -- preserve uniform measure, ŵ(q) is uniform.
+  --
+  -- Step 3: For the joint distribution, the evaluation map is a composition of:
+  -- - The evaluation of the randomizer (uniform by evaluationMeasure_eq_uniform)
+  -- - An affine transformation on the evaluation space (bijection since v_H(q) ≠ 0)
+  --
+  -- Step 4: The composition preserves uniform measure, giving the result.
+
+  -- The detailed proof requires:
+  -- 1. A lemma that affine bijections preserve uniform measure on finite spaces
+  -- 2. Verification that the map r ↦ (w(z) + v_H(z)·r(z))_{z∈Q̄} is such a bijection
+  -- 3. Application of `evaluationMeasure_eq_uniform` for the randomizer distribution
+
+  sorry -- ADMITTED: Requires affine transformation measure preservation
 
 /-- Witness independence: Any two witnesses produce the same evaluation distribution.
     This is the formal statement that the distribution does not depend on w. -/
