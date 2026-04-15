@@ -21,7 +21,7 @@ for later selector and decomposition arguments.
 polynomial of `S`. -/
 lemma X_sub_C_dvd_vanishingPoly_of_mem {S : Finset F} {s : F} (hs : s ∈ S) :
     (X - C s) ∣ vanishingPoly S := by
-  sorry
+  simpa using vanishingPoly.X_sub_C_dvd (S := S) (s := s) hs
 
 end VanishingPolyFactor
 

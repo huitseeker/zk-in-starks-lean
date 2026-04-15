@@ -396,8 +396,9 @@ theorem extension_field_evaluation
     (h_H_nonempty : H.Nonempty)
     (h_h_pos : hdeg > 0) :
     MultiWitnessEvaluationUniform p e H hdeg M w n_F n_D qs := by
-  -- ADMITTED: Type class instance passing is complex; proof uses same infrastructure as lemma1
-  sorry
+  intro _ _ _ _ i
+  exact
+    lemma1_extension_field_evaluation p e H hdeg M w n_F n_D qs h_bound h_H_nonempty h_h_pos i
 
 /-- Legacy theorem name for backward compatibility.
     This is now an alias for `lemma1_single_witness`. -/
@@ -417,7 +418,8 @@ theorem uniform_distribution_eval
     [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
     EvaluationsUniform H w qs.Q_F hdeg ∧
     EvaluationsIndependent H qs.Q_F hdeg := by
-  -- ADMITTED: Type class instance passing is complex; proof uses same infrastructure as lemma1_single_witness
-  sorry
+  intro _ _ _ _
+  exact
+    lemma1_single_witness p e H hdeg w n_F n_D qs h_bound h_H_nonempty h_h_pos
 
 end ZkStarks

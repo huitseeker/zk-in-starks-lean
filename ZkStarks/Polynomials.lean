@@ -56,6 +56,38 @@ lemma vanishes_on {S : Finset F} (s : F) (hs : s ∈ S) : (vanishingPoly S).eval
   · exact hs
   · simp
 
+/-- If `s ∈ S`, then `(X - C s)` divides the vanishing polynomial of `S`. -/
+lemma X_sub_C_dvd {S : Finset F} {s : F} (hs : s ∈ S) :
+    (X - C s) ∣ vanishingPoly S := by
+  classical
+  induction S using Finset.induction_on with
+  | empty =>
+      cases hs
+  | @insert a S ha ih =>
+      rw [vanishingPoly, Finset.prod_insert ha]
+      rcases Finset.mem_insert.mp hs with rfl | hs'
+      · exact dvd_mul_right _ _
+      · exact dvd_mul_of_dvd_right (ih hs') _
+
+/-- A point is a root of `vanishingPoly S` exactly when it belongs to `S`. -/
+lemma eval_eq_zero_iff_mem {S : Finset F} {x : F} :
+    (vanishingPoly S).eval x = 0 ↔ x ∈ S := by
+  classical
+  induction S using Finset.induction_on with
+  | empty =>
+      simp [vanishingPoly]
+  | @insert a S ha ih =>
+      rw [vanishingPoly, Finset.prod_insert ha, eval_mul, eval_sub, eval_X, eval_C]
+      constructor
+      · intro hx
+        rcases mul_eq_zero.mp hx with hxa | hS
+        · exact Finset.mem_insert.mpr <| Or.inl (sub_eq_zero.mp hxa)
+        · exact Finset.mem_insert.mpr <| Or.inr (ih.mp hS)
+      · intro hx
+        rcases Finset.mem_insert.mp hx with rfl | hx
+        · simp
+        · exact mul_eq_zero.mpr <| Or.inr (ih.mpr hx)
+
 /-- The vanishing polynomial is coprime with another vanishing polynomial
     if their root sets are disjoint.
 
@@ -110,6 +142,17 @@ lemma monic {S : Finset F} : (vanishingPoly S).Monic := by
 end vanishingPoly
 
 end VanishingPolynomials
+
+section RootBounds
+
+variable {F : Type*} [Field F] [DecidableEq F]
+
+/-- Copied from `splat`: a nonzero polynomial has at most `natDegree` distinct roots. -/
+lemma poly_roots_card_bound (p : Polynomial F) (hp : p ≠ 0) :
+    p.roots.toFinset.card ≤ p.natDegree := by
+  exact le_trans (Multiset.toFinset_card_le _) (Polynomial.card_roots' p)
+
+end RootBounds
 
 section EvaluationMaps
 

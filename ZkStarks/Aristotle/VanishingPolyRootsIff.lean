@@ -20,7 +20,7 @@ It does not depend on the measure/distribution work in `Prob/Uniform.lean`.
 underlying finite set. -/
 lemma vanishingPoly_eval_eq_zero_iff_mem {S : Finset F} {x : F} :
     (vanishingPoly S).eval x = 0 ↔ x ∈ S := by
-  sorry
+  simpa using vanishingPoly.eval_eq_zero_iff_mem (S := S) (x := x)
 
 end VanishingPolyRootsIff
 

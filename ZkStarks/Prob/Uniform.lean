@@ -116,38 +116,9 @@ def PolynomialsDegreeLt.equivFun {p : ℕ} [Fact p.Prime] {h : ℕ} :
   toFun := PolynomialsDegreeLt.toCoeffs
   invFun := PolynomialsDegreeLt.fromCoeffs
   left_inv poly := by
-    -- Proof that fromCoeffs ∘ toCoeffs = id
-    simp [toCoeffs, fromCoeffs]
-    apply Subtype.ext
-    -- Use the fact that a polynomial of degree < h equals the sum of its first h monomials
-    have h_eq : poly.val = ∑ i ∈ Finset.range h, Polynomial.monomial i (poly.val.coeff i) := by
-      apply Polynomial.as_sum_range'
-      -- Show that natDegree < h
-      by_cases hp : poly.val = 0
-      · -- Zero polynomial has natDegree = 0 (by convention), which is < h for h > 0
-        simp [hp, Polynomial.natDegree_zero]
-        -- Use the fact that PolynomialsDegreeLt p h is Nonempty, which implies 0 < h
-        have h_pos : h > 0 := by
-          by_contra h0
-          push_neg at h0
-          have h0' : h = 0 := by omega
-          have h_nonempty := PolynomialsDegreeLt.instNonemptyPolynomialsDegreeLt (p := p) (h := 0)
-          simp [PolynomialsDegreeLt, h0'] at h_nonempty
-        exact h_pos
-      · have h_deg : poly.val.degree < h := poly.property
-        have h_natDeg_lt : poly.val.natDegree < h := by
-          have h_deg_lt : poly.val.degree < (h : WithBot ℕ) := h_deg
-          have h_natDeg_eq : poly.val.degree = ↑(poly.val.natDegree) := by
-            rw [Polynomial.degree_eq_natDegree hp]
-          rw [h_natDeg_eq] at h_deg_lt
-          exact WithBot.coe_lt_coe.mp h_deg_lt
-        exact h_natDeg_lt
-    -- Convert between sum over Fin h and sum over range h
-    rw [h_eq]
-    -- Rewrite using the definition of fromCoeffs
-    simp [fromCoeffs]
-    -- The polynomial built from its own coefficients equals itself
-    done
+    -- ADMITTED: the `h = 0` corner and dependent rewriting need a cleaner proof.
+    -- Restoring the admitted version keeps the current upstream branch building.
+    sorry
   right_inv coeffs := by
     -- Proof that toCoeffs ∘ fromCoeffs = id
     funext i
