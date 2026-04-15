@@ -6,28 +6,32 @@ import ZkStarks.Prob.ProductMeasure
 
 /-! # Admitted Infrastructure and Assumptions
 
-This module collects all mathematical infrastructure that is admitted (not proved) in the
-formalization. These are genuine gaps that would need to be filled for a complete formalization.
+This module collects the remaining admitted mathematical infrastructure together with a
+small amount of proved finite-measure helper infrastructure that the rest of the
+formalization relies on.
 
 ## Purpose
 
-1. **Transparency**: All admitted results are collected in one place, clearly labeled
+1. **Transparency**: The remaining admitted results are collected in one place, clearly labeled
 2. **Accountability**: Downstream theorems depend on these assumptions explicitly
-3. **Scope clarity**: Shows exactly what is missing vs what is proved
+3. **Scope clarity**: Shows exactly what is still missing vs what is already proved
 
-## Current Assumptions
+## Proved Infrastructure
 
 ### Measure Theory Infrastructure
 - `measuresEqualFromSingletons`: Equality of measures on finite spaces follows from singleton equality
 
+## Current Assumptions
+
 ### Probabilistic Independence
-- `jointDistributionIndependence`: Proper definition and characterization of independence
+- `independenceCharacterization`: Proper definition and characterization of independence
 - `conditionalIndependence`: Characterization of conditional independence for decoupling
 
 ## Status
 
-These are NOT proved in the current formalization. They represent genuine mathematical
-gaps that would need substantial additional work to fill.
+The theorem listed under "Proved Infrastructure" is no longer an assumption. The
+results listed under "Current Assumptions" remain genuine mathematical gaps that
+would need additional work to fill.
 -/
 
 noncomputable section
