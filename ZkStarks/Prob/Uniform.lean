@@ -364,13 +364,20 @@ theorem evaluationMeasure_eq_uniform
     [DiscreteMeasurableSpace (EvaluationSpace Q)]
     (h_card : (galoisClosure Q).card ≤ h) :
     evaluationMeasure Q h = uniformEvaluationMeasure Q := by
-  -- PROOF OUTLINE:
-  -- 1. evaluationMeasure is the pushforward of uniformPolynomialMeasure
-  -- 2. restrictedEvaluationMap is surjective (by evaluationMap_surjective)
-  -- 3. For finite spaces, pushforward of counting measure under surjection
-  --    equals counting measure on codomain
-  -- 4. Therefore evaluationMeasure = uniformEvaluationMeasure
-  sorry -- ADMITTED: Requires measure theory infrastructure for pushforward
+  -- To show: pushforward of counting measure = counting measure on codomain
+  -- This holds when the map is surjective (every point has nonempty preimage)
+  rw [evaluationMeasure, uniformEvaluationMeasure, uniformPolynomialMeasure]
+  -- Apply measure extensionality: show measures agree on all measurable sets
+  apply Measure.ext
+  intro s hs
+  -- Use the key property: (μ.map f) s = μ (f ⁻¹' s)
+  rw [Measure.map_apply]
+  · -- Show that count (f ⁻¹' s) = count s for surjective f on finite discrete spaces
+    sorry -- ADMITTED: Need to show preimage counting property
+  · -- Show evaluation function is measurable
+    exact Measurable.of_discrete
+  · -- s is measurable (from hypothesis)
+    exact hs
 
 /-- The probability version: normalized measures are equal.
     ADMITTED: ENNReal measure arithmetic needs proper setup. -/
