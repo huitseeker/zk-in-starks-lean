@@ -125,8 +125,23 @@ def PolynomialsDegreeLt.equivFun {p : ℕ} [Fact p.Prime] {h : ℕ} :
     -- Proof that toCoeffs ∘ fromCoeffs = id
     funext i
     simp [toCoeffs, fromCoeffs, Polynomial.finset_sum_coeff, Polynomial.coeff_monomial]
-    -- The sum reduces to coeffs i because only x = i contributes
-    sorry
+    -- After simplification, we have a sum over Fin h where each term is:
+    -- if x.val = i.val then coeffs x else 0
+    -- Only x = i contributes, giving coeffs i
+    rw [Finset.sum_eq_single i]
+    · -- Case x = i: the if condition is true, giving coeffs i
+      simp
+    · -- Case x ≠ i: the if condition is false, giving 0
+      intro x hx_ne _
+      have h_ne : x.val ≠ i.val := by
+        intro h_eq
+        have h_x_eq_i : x = i := by
+          apply Fin.eq_of_val_eq
+          exact h_eq
+        contradiction
+      simp [h_ne]
+    · -- Show i ∈ Finset.univ (trivial)
+      simp
 
 instance {p : ℕ} [Fact p.Prime] {h : ℕ} : Fintype (PolynomialsDegreeLt p h) := by
   have h_eq : PolynomialsDegreeLt p h ≃ (Fin h → ZMod p) := PolynomialsDegreeLt.equivFun
