@@ -532,6 +532,52 @@ lemma randomizedWitnessEvaluationMeasure_univ
       MeasurableSet.univ]
   simp [uniformPolynomialMeasure]
 
+lemma jointRandomizedWitnessEvaluationMeasure_univ
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (w : Fin M → Polynomial (ZMod p))
+    (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q)] :
+    jointRandomizedWitnessEvaluationMeasure H w Q h Set.univ =
+      Fintype.card (Fin M → PolynomialsDegreeLt p h) := by
+  rw [jointRandomizedWitnessEvaluationMeasure,
+    Measure.map_apply_of_aemeasurable (AEMeasurable.of_discrete : AEMeasurable _ _)
+      MeasurableSet.univ, Set.preimage_univ]
+  haveI : IsFiniteMeasure (uniformPolynomialMeasure p h) := by
+    dsimp [uniformPolynomialMeasure]
+    infer_instance
+  haveI : SigmaFinite (uniformPolynomialMeasure p h) := by
+    infer_instance
+  haveI : ∀ i : Fin M, SigmaFinite (uniformPolynomialMeasure p h) := by
+    intro i
+    infer_instance
+  rw [Measure.pi_univ]
+  simp [uniformPolynomialMeasure]
+
+lemma jointRandomizedWitnessEvaluationProbabilityMeasure_isProbabilityMeasure
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (w : Fin M → Polynomial (ZMod p))
+    (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q)] :
+    IsProbabilityMeasure (jointRandomizedWitnessEvaluationProbabilityMeasure H w Q h) := by
+  constructor
+  rw [jointRandomizedWitnessEvaluationProbabilityMeasure, Measure.smul_apply,
+    jointRandomizedWitnessEvaluationMeasure_univ]
+  have h_card_pos : 0 < Fintype.card (Fin M → PolynomialsDegreeLt p h) :=
+    Fintype.card_pos_iff.mpr inferInstance
+  have h_card_ne_top :
+      ((Fintype.card (Fin M → PolynomialsDegreeLt p h) : ℕ) : ENNReal) ≠ ⊤ := by
+    simp
+  simpa using ENNReal.inv_mul_cancel
+    (by exact_mod_cast Nat.ne_of_gt h_card_pos) h_card_ne_top
+
 lemma jointRandomizedWitnessEvaluationMeasure_witness_independent
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
