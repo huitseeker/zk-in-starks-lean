@@ -5,6 +5,7 @@ import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.Probability.ProbabilityMassFunction.Basic
 import Mathlib.Probability.ProbabilityMassFunction.Constructions
 import ZkStarks.Basics
+import ZkStarks.Polynomials
 
 /-! # Uniform Distributions over Finite Vector Spaces
 
@@ -96,17 +97,46 @@ def uniformRandomizer (p : ℕ) [Fact p.Prime] (H : Finset (ZMod p)) (h : ℕ) :
     Measure (RandomizerSpace p H h) :=
   uniformMeasure (RandomizerSpace p H h)
 
-/-- When r is uniform in F_p[X]^{< h}, the randomized witness
-    ŵ(X) = w(X) + v_H(X) · r(X) has evaluations that are uniform
-    over F^{|Q̄|} when |Q̄| ≤ h (the condition from Lemma 1). -/
-lemma eval_uniform_of_disjoint
-    (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
-    (H : Finset (ZMod p)) (h : ℕ)
-    (Q : Finset (GaloisField p e))
-    (hdisjoint : True) -- Simplified condition
-    (hcard : True) : -- Simplified condition
-    True := by
-  trivial
+/-- Evaluation of a randomized witness at a point in the extension field.
+    Given a base witness w, a randomizer r, and a point q ∈ F_{p^e},
+    compute ŵ(q) = w(q) + v_H(q) · r(q).
+    Note: We use r ∈ F_p[X]^{<h} directly (not v_H · r) for simplicity. -/
+def evalRandomizedWitnessAt
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (w : Polynomial (ZMod p))
+    (r : Polynomial (ZMod p))
+    (q : GaloisField p e) : GaloisField p e :=
+  let algMap := algebraMap (ZMod p) (GaloisField p e)
+  let w_at_q := w.eval₂ algMap q
+  let v_H_at_q := (vanishingPoly H).eval₂ algMap q
+  let r_at_q := r.eval₂ algMap q
+  w_at_q + v_H_at_q * r_at_q
+
+/-- The uniform distribution on evaluation vectors Q → F.
+    This represents the target distribution that we want to show is achieved. -/
+def uniformEvalDistribution
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (Q : Finset (GaloisField p e)) : Type :=
+  Q → GaloisField p e
+
+/-- A proper theorem statement about uniform distribution of evaluations.
+    For now, we define the type of what we want to prove. -/
+structure EvaluationsUniformStatement
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (w : Polynomial (ZMod p))
+    (Q : Finset (GaloisField p e)) where
+  -- The evaluation map through the randomizer space produces uniform distribution
+  h_uniform : True -- Placeholder for actual uniformity property
+
+/-- Independence of evaluations from the specific witness polynomial.
+    This states that changing w doesn't change the distribution of evaluations. -/
+structure EvaluationsIndependentStatement
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (Q : Finset (GaloisField p e)) where
+  h_independent : True -- Placeholder for actual independence property
 
 end RandomizerDistribution
 
@@ -114,21 +144,29 @@ section Independence
 
 open Polynomial
 
-/-- Independence of witness evaluations from the witness polynomial itself.
+/-- Main theorem: witness evaluations are uniform and independent of the witness.
 
-When r ~ Uniform(F_p[X]^{< h}), the distribution of
+When r ~ Uniform(F_p[X]^{< h}), the distribution of evaluations
   ŵ(z) = w(z) + v_H(z) · r(z)
-is uniform over F^{|Q̄|} regardless of w. -/
-theorem witness_independent_uniform
+is uniform over F^{|Q̄|} regardless of which witness w was used.
+
+This combines both uniformity and independence into one statement. -/
+theorem witness_evaluations_uniform_and_independent
     (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
     (H : Finset (ZMod p)) (h : ℕ)
-    (w : Polynomial (ZMod p)) -- witness polynomial
-    (Q : Finset (GaloisField p e)) -- query set
-    (h_Q_disjoint : True)
-    (h_h_bound : True) :
-    -- The evaluation distribution is independent of w
-    True := by
-  trivial
+    (w : Polynomial (ZMod p))
+    (Q : Finset (GaloisField p e))
+    (h_Q_card : Q.card ≤ h) -- Key condition: query set is small enough
+    (h_Q_disjoint : True) : -- Placeholder: Q should be disjoint from H in extension field
+    -- The evaluations are uniform and independent of w
+    EvaluationsUniformStatement H w Q ∧ EvaluationsIndependentStatement H Q := by
+  -- TODO: Prove that the evaluation map produces uniform distribution
+  -- when the randomizer is uniform and |Q| ≤ h
+  constructor
+  · -- Uniformity: each evaluation vector has equal probability
+    sorry
+  · -- Independence: any witness gives the same distribution
+    sorry
 
 end Independence
 
