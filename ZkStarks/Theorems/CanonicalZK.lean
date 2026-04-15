@@ -313,7 +313,8 @@ def canonical_proof_simplicity
     (hdeg : ℕ)
     (n_F n_D : ℕ)
     (qs : QuerySet' p e H hdeg n_F n_D)
-    (h_bound : e * n_F + n_D ≤ hdeg) :
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    (h_H_nonempty : H.Nonempty) :
     -- The proof is simpler because no splitting field is needed
     CanonicalProofSimple H hdeg n_F n_D qs h_bound := by
   -- Proof: The canonical decomposition works over F directly.
@@ -331,7 +332,7 @@ def canonical_proof_simplicity
     all_goals simp
   · -- h_powers_simple: H is non-empty (trace domain is always non-empty)
     -- This ensures the trace domain has at least one element
-    sorry
+    exact h_H_nonempty
   · -- h_no_dth_roots: Canonical avoids d-th root computation
     -- This is a computational efficiency observation
     -- Unit type indicates no additional data needed

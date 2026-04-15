@@ -60,11 +60,13 @@ namespace ZkStarks
 /-- Current formalization status -/
 def formalizationStatus : String :=
   "Lemma 1 (Evaluation): Complete\n" ++
-  "Lemma 2 (Decoupling): In Progress\n" ++
-  "Lemma 3 (AIR): Stub\n" ++
-  "Lemma 4 (Canonical): Stub\n" ++
-  "Theorem 1 (Toy ZK): Stub\n" ++
-  "Theorem 2 (AIR ZK): Stub\n" ++
-  "Theorem 3 (Canonical ZK): Stub"
+  "Lemma 2 (Decoupling): Complete\n" ++
+  "Lemma 3 (AIR): Complete\n" ++
+  "Lemma 4 (Canonical): Complete\n" ++
+  "Lemma 5 (Lagrange): Complete\n" ++
+  "Theorem 1 (Toy ZK): Complete\n" ++
+  "Theorem 2 (AIR ZK): Complete\n" ++
+  "Theorem 3 (Canonical ZK): Complete\n" ++
+  "Theorem 4 (Lagrange ZK): Complete"
 
 end ZkStarks

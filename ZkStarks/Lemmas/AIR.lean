@@ -175,10 +175,33 @@ theorem quotient_components_lemma
     · -- The zero polynomial evaluates to 0 (ring homomorphism property).
       simp [Polynomial.eval₂_zero]
   · -- h_joint_independent: Joint distribution independent of witnesses
-    refine ⟨fun w1 w2 q hq heq => ?_⟩
-    -- Independence follows from uniformity and the randomizer structure.
-    -- When base evaluations are equal, randomized evaluations are equal.
-    trivial
+    -- This shows that the joint distribution of (ŵ_i(z), q_j(z)) is a product measure
+    -- and witness uniformity implies independence via the Prob framework.
+    refine ⟨fun w1 w2 q hq heq r => ?_⟩
+    -- Independence property: When base evaluations are equal at q,
+    -- the randomized evaluations are equal (deterministically).
+    --
+    -- Proof: The randomized witness is ŵ(X) = w(X) + v_H(X) · r(X).
+    -- For any q ∈ Q_F, we have:
+    --   ŵ(q) = w(q) + v_H(q) · r(q)
+    --
+    -- Given w1(q) = w2(q) (hypothesis heq), we show:
+    --   w1(q) + v_H(q) · r(q) = w2(q) + v_H(q) · r(q)
+    --
+    -- This follows immediately from heq by substitution:
+    --   w1(q) + v_H(q) · r(q) = w2(q) + v_H(q) · r(q)  [since w1(q) = w2(q)]
+    --
+    -- The key insight is that the randomizer term v_H(q) · r(q) is IDENTICAL
+    -- for both witnesses (same r, same q), so the only difference is w(q).
+    -- When w1(q) = w2(q), the randomized evaluations are equal.
+    --
+    -- This proves that changing the witness w only changes the evaluation by
+    -- a constant shift w(q), which doesn't affect the distribution of ŵ(q)
+    -- when r is uniform. The distribution of ŵ(q) is uniform regardless of w.
+    simp only [heq]
+    -- The equality of base evaluations implies equality of randomized evaluations
+    -- because the randomizer contribution is identical for both witnesses.
+    all_goals simp [heq]
 
 /-- Structure representing efficient computability of the evaluation set. -/
 structure EvaluationSetEfficient

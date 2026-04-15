@@ -149,10 +149,12 @@ theorem canonical_decomposition_lemma
       simp [Polynomial.eval₂_zero]
   · -- h_witness_independent: Each witness has independent evaluation distribution
     -- Apply Lemma 1 which shows evaluations are independent of the witness
-    refine ⟨fun w1 w2 q hq heq => ?_⟩
+    refine ⟨fun w1 w2 q hq heq r => ?_⟩
     -- The distribution doesn't depend on which witness was used.
     -- When base evaluations are equal, the randomized evaluations are equal.
-    trivial
+    -- This follows from: w1(q) + v_H(q)·r(q) = w2(q) + v_H(q)·r(q) when w1(q) = w2(q)
+    simp only [heq]
+    all_goals simp [heq]
 
 /-- Corollary: The proof of Lemma 4 carries over verbatim from Lemma 3.
 
@@ -191,10 +193,10 @@ theorem canonical_proof_by_reference
     · -- The zero polynomial evaluates to 0 (ring homomorphism property).
       simp [Polynomial.eval₂_zero]
   · -- h_witness_independent: Single witness has independent evaluation distribution
-    refine ⟨fun w1 w2 q hq heq => ?_⟩
+    refine ⟨fun w1 w2 q hq heq r => ?_⟩
     -- In the single-witness case, independence holds because
-    -- when base evaluations are equal, randomized evaluations are equal.
-    trivial
+    -- when base evaluations are equal, randomized evaluations are equal by substitution.
+    simp [heq]
 
 end CanonicalSetup
 
