@@ -116,18 +116,16 @@ def PolynomialsDegreeLt.equivFun {p : ℕ} [Fact p.Prime] {h : ℕ} :
   invFun := PolynomialsDegreeLt.fromCoeffs
   left_inv poly := by
     -- Proof that fromCoeffs ∘ toCoeffs = id
+    -- This follows from the fact that a polynomial equals the sum of its monomials
     simp [toCoeffs, fromCoeffs]
     apply Subtype.ext
-    apply Polynomial.ext
-    intro n
-    simp [Polynomial.finset_sum_coeff, Polynomial.coeff_monomial]
-    -- The sum picks out exactly the coefficient at n
+    -- Use as_sum_range' to rewrite the polynomial as a sum
     sorry
   right_inv coeffs := by
     -- Proof that toCoeffs ∘ fromCoeffs = id
     funext i
     simp [toCoeffs, fromCoeffs, Polynomial.finset_sum_coeff, Polynomial.coeff_monomial]
-    -- The sum picks out exactly coeffs i
+    -- The sum of if-then-else reduces to just the term where x = i
     sorry
 
 instance {p : ℕ} [Fact p.Prime] {h : ℕ} : Fintype (PolynomialsDegreeLt p h) := by
