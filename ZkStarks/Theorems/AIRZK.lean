@@ -790,6 +790,142 @@ theorem air_conservative_extension
             apply air_layer_two_simulator_projection
             all_goals assumption
 
+/-! ## Typed Handoff for Future Layer 2 AIR Implementations
+
+This section provides the theorem-layer entry point for future `Prob/`
+implementations of the AIR quotient-measure layer.
+
+Given:
+- a concrete `AIRQuotientMeasureInterface`
+- a proof of `AIRMarginalCompatibility`
+
+the structures below package the full Layer 1+2 theorem consequences:
+- enriched simulator-correctness
+- conservative extension back to the witness-only theorem
+
+Layer 3 (FRI / batching) remains out of scope in the current formalization.
+-/
+
+/-- A complete Layer 2 implementation for AIR.
+
+    A future `Prob/` implementation constructs this bundle by providing:
+    - a witness-parameterized quotient/joint measure interface
+    - a marginal compatibility proof showing the witness projection recovers the
+      existing witness-only transcript measure -/
+structure AIRLayerTwoImplementation
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (hdeg : ℕ)
+    (M : ℕ)
+    (d_air : ℕ)
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (QuotientEvaluationSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointWitnessQuotientSpace p e M d_air qs.Q_F qs.Q_D)] where
+  /-- Concrete quotient/joint measures with witness-independence proofs. -/
+  h_interface :
+    @AIRQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound
+  /-- The enriched joint measure projects to the witness-only AIR transcript law. -/
+  h_marginal_compat :
+    @AIRMarginalCompatibility p _ e _ H hdeg M d_air n_F n_D qs h_bound
+      _ _ _ _ _ _ h_interface
+
+/-- All theorem-layer Layer 1+2 ZK consequences of a complete AIR implementation.
+
+    This packages:
+    - the enriched witness+quotient ZK theorem
+    - the conservative-extension theorem recovering the witness-only theorem
+    - an explicit marker that Layer 3 (FRI / batching) is still missing -/
+structure AIRLayerTwoZKResults
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (D : Domain p)
+    (hdeg : ℕ)
+    (M : ℕ)
+    (d_air : ℕ)
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    {_h_H_nonempty : H.Nonempty}
+    {_h_h_pos : hdeg > 0}
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (QuotientEvaluationSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointWitnessQuotientSpace p e M d_air qs.Q_F qs.Q_D)]
+    (witness_only : AIRProtocolZK H D hdeg M n_F n_D qs h_bound)
+    (layer_two_impl : AIRLayerTwoImplementation H hdeg M d_air n_F n_D qs h_bound) where
+  /-- Enriched Layer 1+2 ZK on witness and quotient evaluations. -/
+  h_layer_two_zk :
+    AIRLayerTwoZK H D hdeg M d_air n_F n_D qs h_bound layer_two_impl.h_interface
+  /-- The recovered witness-only simulator-correctness theorem. -/
+  h_conservative_ext :
+    ∀ (w : Fin M → Polynomial (ZMod p)),
+      airHonestTranscriptMeasure qs w = airSimulatorTranscriptMeasure qs
+  /-- Layer 3 (FRI / batching) is still not modeled. -/
+  h_blocked_at_layer_three : Unit
+
+/-- Instantiate all Layer 1+2 AIR theorem consequences from a complete
+    quotient-measure implementation bundle. -/
+def air_instantiate_layer_two
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)}
+    {D : Domain p}
+    {hdeg : ℕ}
+    {M : ℕ}
+    {d_air : ℕ}
+    {n_F n_D : ℕ}
+    {qs : QuerySet' p e H hdeg n_F n_D}
+    {h_bound : e * n_F + n_D ≤ hdeg}
+    {_h_H_nonempty : H.Nonempty}
+    {_h_h_pos : hdeg > 0}
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (QuotientEvaluationSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointWitnessQuotientSpace p e M d_air qs.Q_F qs.Q_D)]
+    (witness_only : AIRProtocolZK H D hdeg M n_F n_D qs h_bound)
+    (layer_two_impl : AIRLayerTwoImplementation H hdeg M d_air n_F n_D qs h_bound) :
+    @AIRLayerTwoZKResults p _ e _ H D hdeg M d_air n_F n_D qs h_bound _h_H_nonempty _h_h_pos
+      _ _ _ _ _ _ witness_only layer_two_impl := by
+  have h_layer_two : AIRLayerTwoZK H D hdeg M d_air n_F n_D qs h_bound layer_two_impl.h_interface :=
+    air_layer_two_zk p e H D hdeg M d_air (fun _ => 0) n_F n_D qs h_bound
+      _h_H_nonempty _h_h_pos layer_two_impl.h_interface
+  have h_marginal :
+      @AIRMarginalCompatibility p _ e _ H hdeg M d_air n_F n_D qs h_bound
+        _ _ _ _ _ _ layer_two_impl.h_interface :=
+    layer_two_impl.h_marginal_compat
+  have h_conservative :
+      ∀ (w : Fin M → Polynomial (ZMod p)),
+        airHonestTranscriptMeasure qs w = airSimulatorTranscriptMeasure qs := by
+    intro w
+    calc
+      airHonestTranscriptMeasure qs w
+          = Measure.map projectToWitnessOnly
+              (airLayerTwoHonestMeasure qs w h_bound layer_two_impl.h_interface) := by
+              symm
+              exact air_layer_two_honest_projection
+                (w := w) (q_interface := layer_two_impl.h_interface) h_marginal
+      _ = Measure.map projectToWitnessOnly
+            (airLayerTwoSimulatorMeasure qs h_bound layer_two_impl.h_interface) := by
+              rw [air_layer_two_simulator_correct p e H hdeg M d_air w n_F n_D qs h_bound
+                layer_two_impl.h_interface]
+      _ = airSimulatorTranscriptMeasure qs := by
+              exact air_layer_two_simulator_projection
+                (q_interface := layer_two_impl.h_interface) h_marginal
+  exact {
+    h_layer_two_zk := h_layer_two
+    h_conservative_ext := h_conservative
+    h_blocked_at_layer_three := ()
+  }
+
 end AIRZKProof
 
 end ZkStarks
