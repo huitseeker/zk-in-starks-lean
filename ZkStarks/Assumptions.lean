@@ -23,14 +23,13 @@ formalization relies on.
 
 ## Current Assumptions
 
-### Probabilistic Independence
-- `independenceCharacterization`: Proper definition and characterization of independence
-- `conditionalIndependence`: Characterization of conditional independence for decoupling
+### Function-Space Distribution Equality
+- `distributionEqualityOnFunctionSpace`: Equality of arbitrary joint laws from coordinate marginals
 
 ## Status
 
-The theorem listed under "Proved Infrastructure" is no longer an assumption. The
-results listed under "Current Assumptions" remain genuine mathematical gaps that
+The theorems listed under "Proved Infrastructure" are no longer assumptions. The
+result listed under "Current Assumptions" remains a genuine mathematical gap that
 would need additional work to fill.
 -/
 

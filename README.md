@@ -144,11 +144,11 @@ small, isolated proof files.
 The `Assumptions.lean` module still contains some admitted infrastructure, but not all of it is admitted anymore.
 
 Still admitted:
-- `independenceCharacterization`
 - `distributionEqualityOnFunctionSpace`
 
 Now proved there:
 - `measuresEqualFromSingletons`
+- `independenceCharacterization`
 - `distributionEqualityOnFunctionSpaceOfProduct`
 
 These are genuine mathematical gaps. They represent standard measure theory results that would require significant additional formalization work.

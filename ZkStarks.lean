@@ -111,6 +111,7 @@ def formalizationStatus : String :=
   "SUMMARY:\n" ++
   "- Proved above the remaining bridge layer: Lemma 1 witness-evaluation results, normalized joint measure facts, Theorems 4/6/7 on the current modeled transcript\n" ++
   "- Remaining explicit sorrys: 2 bridge theorems in Prob.Uniform\n" ++
+  "- Remaining centralized assumption: distributionEqualityOnFunctionSpace in Assumptions.lean\n" ++
   "- Missing: full paper transcript modeling (quotient evaluations, g*z shifts, Q_D integration, FRI)"
 
 end ZkStarks
