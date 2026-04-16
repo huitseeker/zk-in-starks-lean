@@ -9,6 +9,7 @@ import ZkStarks.Aristotle.UniformRandomizedEvalEqUniform
 import ZkStarks.Lemmas.Evaluation
 import ZkStarks.Lemmas.Decoupling
 import ZkStarks.Lemmas.AIR
+import ZkStarks.Prob.AIRQuotient
 import ZkStarks.Lemmas.Canonical
 import ZkStarks.Lemmas.Lagrange
 import ZkStarks.Theorems.ToyZK
