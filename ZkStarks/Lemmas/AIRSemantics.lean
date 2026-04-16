@@ -2477,6 +2477,16 @@ lemma AIRSplittingFieldSetup.mem_Qbar_of_airQ3_eq
   rw [Polynomial.map_prod, Polynomial.eval_prod]
   exact Finset.prod_eq_zero hx (by simp)
 
+/-- The DEEP query set `Q_F` lifted from the protocol field into a splitting field. -/
+def liftedProtocolQueries
+    (Ksplit : Type*)
+    [Semiring Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (Q_F : Finset (AIRProtocolField p e)) :
+    Finset Ksplit :=
+  Q_F.image (fun z => algebraMap (AIRProtocolField p e) Ksplit z)
+
 -- ================================================================================
 -- Lane A: Splitting-Field Environment for Layer 2 Reconstruction
 -- ================================================================================
@@ -2491,8 +2501,8 @@ to instantiate the three blocker interfaces:
 
 It serves as the concrete handoff target for the paper's actual splitting-field
 construction. Qbar membership is now derived from the envelope polynomial factors; the
-mathematical obligations that remain as fields are root choices, base-query nonzeroness,
-FRI target nonzeroness, and `Z_H` nonvanishing on the recovery cosets.
+mathematical obligations that remain as fields are root choices, zero-avoidance for query
+sets, and `Z_H` nonvanishing on the recovery cosets.
 
 The algebra tower is: ZMod p → AIRProtocolField p e → Ksplit -/
 structure AIRLayerTwoSplittingFieldEnvironment
@@ -2524,17 +2534,9 @@ structure AIRLayerTwoSplittingFieldEnvironment
   /-- The reduced degree is invertible in Ksplit (needed for inverse-DFT). -/
   h_degree_nonzero : (air.reducedDegree : Ksplit) ≠ 0
 
-  /-- DEEP queries lifted/embed into Ksplit.
-      These are the query points z ∈ Q_F viewed in the splitting field. -/
-  liftedQF : Finset Ksplit
-
-  /-- The lifted DEEP queries correspond to the original Q_F via the tower embedding. -/
-  h_liftedQF_spec :
-    liftedQF = Q_F.image (fun z => algebraMap (AIRProtocolField p e) Ksplit z)
-
-  /-- Every original DEEP query base is nonzero before lifting to Ksplit.
+  /-- The original DEEP query set avoids zero before lifting to Ksplit.
       Lifted nonzeroness is derived from injectivity of the field embedding. -/
-  h_QF_nonzero : ∀ z ∈ Q_F, z ≠ 0
+  h_QF_zero_not_mem : (0 : AIRProtocolField p e) ∉ Q_F
 
   /-- For each x ∈ Q_D, a chosen d-th root of embed(x) in Ksplit.
       These are the coset bases for FRI (in-domain) quotient reconstruction. -/
@@ -2545,14 +2547,15 @@ structure AIRLayerTwoSplittingFieldEnvironment
     ∀ x : Q_D, (friRootBase x) ^ air.reducedDegree =
       algebraMap (ZMod p) Ksplit x.1
 
-  /-- Every FRI target point is nonzero after embedding into Ksplit.
+  /-- The FRI target set avoids zero before embedding into Ksplit.
       Root-base nonzeroness is derived from this and `h_friRootBase_pow`. -/
-  h_QD_target_nonzero : ∀ x : Q_D, algebraMap (ZMod p) Ksplit x.1 ≠ 0
+  h_QD_zero_not_mem : (0 : ZMod p) ∉ Q_D
 
   /-- Z_H nonvanishing: the vanishing polynomial is nonzero on DEEP recovery cosets.
       This is required to recover quotient values from the constraint identity. -/
   h_deep_vanishing_ne_zero :
-    ∀ z ∈ liftedQF, ∀ (i : Fin air.reducedDegree),
+    ∀ z ∈ liftedProtocolQueries (p := p) (e := e) Ksplit Q_F,
+      ∀ (i : Fin air.reducedDegree),
       (vanishingPoly (embeddedTraceDomain (K := Ksplit) H)).eval
         (z * (ζ ^ (i : ℕ))) ≠ 0
 
@@ -2565,7 +2568,7 @@ structure AIRLayerTwoSplittingFieldEnvironment
 /-- Construct `AIRPrimitiveRootFFTEnvironment` from the splitting-field environment.
 
 The primitive root and degree nonzeroness come directly from the environment.
-The lifted query nonzeroness is derived from `h_QF_nonzero` and injectivity of the
+The lifted query nonzeroness is derived from `h_QF_zero_not_mem` and injectivity of the
 field embedding. -/
 def AIRLayerTwoSplittingFieldEnvironment.toPrimitiveRootFFTEnvironment
     {M C : ℕ}
@@ -2583,26 +2586,28 @@ def AIRLayerTwoSplittingFieldEnvironment.toPrimitiveRootFFTEnvironment
     {n_F n_D : ℕ}
     {h_d_pos : 0 < air.reducedDegree}
     (env : AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F Q_D n_F n_D h_d_pos) :
-    AIRPrimitiveRootFFTEnvironment (K := Ksplit) air env.liftedQF where
+    AIRPrimitiveRootFFTEnvironment (K := Ksplit) air
+      (liftedProtocolQueries (p := p) (e := e) Ksplit Q_F) where
   ζ := env.ζ
   h_primitive := env.h_primitive
   h_degree_nonzero := env.h_degree_nonzero
   h_query_nonzero := by
     intro z hz
-    rw [env.h_liftedQF_spec] at hz
+    unfold liftedProtocolQueries at hz
     rcases Finset.mem_image.mp hz with ⟨z0, hz0, rfl⟩
     intro h_zero
     have h_map_zero :
         (algebraMap (AIRProtocolField p e) Ksplit) z0 =
           (algebraMap (AIRProtocolField p e) Ksplit) 0 := by
       simpa using h_zero
-    exact env.h_QF_nonzero z0 hz0
-      ((algebraMap (AIRProtocolField p e) Ksplit).injective h_map_zero)
+    have h_z0_zero : z0 = 0 :=
+      (algebraMap (AIRProtocolField p e) Ksplit).injective h_map_zero
+    exact env.h_QF_zero_not_mem (by simpa [h_z0_zero] using hz0)
 
 /-- Construct `AIRFRIRootBaseEnvironment` from the splitting-field environment.
 
 The root bases and power equations come from `friRootBase` and `h_friRootBase_pow`.
-Root-base nonzeroness is derived from `h_QD_target_nonzero`. -/
+Root-base nonzeroness is derived from `h_QD_zero_not_mem`. -/
 def AIRLayerTwoSplittingFieldEnvironment.toFRIRootBaseEnvironment
     {M C : ℕ}
     {Ksplit : Type*}
@@ -2628,7 +2633,14 @@ def AIRLayerTwoSplittingFieldEnvironment.toFRIRootBaseEnvironment
       (K := Ksplit)
       (Nat.ne_of_gt h_d_pos)
       (env.h_friRootBase_pow x)
-      (env.h_QD_target_nonzero x)
+      (by
+        intro h_zero
+        have h_map_zero :
+            (algebraMap (ZMod p) Ksplit) x.1 =
+              (algebraMap (ZMod p) Ksplit) 0 := by
+          simpa using h_zero
+        have h_x_zero : x.1 = 0 := (algebraMap (ZMod p) Ksplit).injective h_map_zero
+        exact env.h_QD_zero_not_mem (by simpa [h_x_zero] using x.2))
 
 /-- Construct `AIRLayerTwoQbarCompatibility` from the splitting-field environment.
 
@@ -2655,20 +2667,20 @@ def AIRLayerTwoSplittingFieldEnvironment.toQbarCompatibility
     (env : AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F Q_D n_F n_D h_d_pos) :
     AIRLayerTwoQbarCompatibility
       (K := Ksplit)
-      air H g env.liftedQF Q_D
+      air H g (liftedProtocolQueries (p := p) (e := e) Ksplit Q_F) Q_D
       (AIRLayerTwoSplittingFieldEnvironment.toPrimitiveRootFFTEnvironment env).toFFTInterface
       (AIRLayerTwoSplittingFieldEnvironment.toFRIRootBaseEnvironment env) where
   Qbar := env.splitting.Qbar
   h_deep_query_mem := by
     intro z hz
-    rw [env.h_liftedQF_spec] at hz
+    unfold liftedProtocolQueries at hz
     rcases Finset.mem_image.mp hz with ⟨z0, hz0, rfl⟩
     exact env.splitting.mem_Qbar_of_airQ1_pow_eq
       (mem_QF_airQ1 (p := p) (e := e) g Q_F z0 hz0)
       (by simp)
   h_deep_shifted_query_mem := by
     intro z hz
-    rw [env.h_liftedQF_spec] at hz
+    unfold liftedProtocolQueries at hz
     rcases Finset.mem_image.mp hz with ⟨z0, hz0, rfl⟩
     exact env.splitting.mem_Qbar_of_airQ1_pow_eq
       (mem_gz_airQ1 (p := p) (e := e) g Q_F z0 hz0)
@@ -2678,7 +2690,7 @@ def AIRLayerTwoSplittingFieldEnvironment.toQbarCompatibility
         simp)
   h_deep_coset_mem := by
     intro z hz u
-    rw [env.h_liftedQF_spec] at hz
+    unfold liftedProtocolQueries at hz
     rcases Finset.mem_image.mp hz with ⟨z0, hz0, rfl⟩
     have hu : u.1 ∈ primitiveRootSupport (K := Ksplit) air.reducedDegree env.ζ := u.2
     rw [primitiveRootSupport] at hu
@@ -2691,7 +2703,7 @@ def AIRLayerTwoSplittingFieldEnvironment.toQbarCompatibility
       (by simp [mul_pow, hζ_pow])
   h_deep_shifted_coset_mem := by
     intro z hz u
-    rw [env.h_liftedQF_spec] at hz
+    unfold liftedProtocolQueries at hz
     rcases Finset.mem_image.mp hz with ⟨z0, hz0, rfl⟩
     have hu : u.1 ∈ primitiveRootSupport (K := Ksplit) air.reducedDegree env.ζ := u.2
     rw [primitiveRootSupport] at hu
@@ -2788,7 +2800,7 @@ conditions enable transcript determination once such witnesses exist.
 
 **Unproved obligations**: The input `env` contains the mathematical obligations that remain
 for the paper's actual splitting-field construction: primitive-root existence, root choices,
-base nonzeroness, and `Z_H` nonvanishing on the recovery cosets. -/
+zero-avoidance for query sets, and `Z_H` nonvanishing on the recovery cosets. -/
 def airTranscriptDeterminedBySplittingFieldEnvironment
     {M C : ℕ}
     {Ksplit : Type*}
@@ -2810,10 +2822,12 @@ def airTranscriptDeterminedBySplittingFieldEnvironment
     (qw : AIRQuotientWitness (K := Ksplit) air H g w challenges) :
     AIRTranscriptDeterminedByBarWitnessValues
       (K := Ksplit)
-      air H g w challenges qw env.liftedQF Q_D :=
+      air H g w challenges qw
+      (liftedProtocolQueries (p := p) (e := e) Ksplit Q_F) Q_D :=
   airTranscriptDeterminedByEnvironments
     (K := Ksplit)
-    air H g w challenges qw env.liftedQF Q_D
+    air H g w challenges qw
+    (liftedProtocolQueries (p := p) (e := e) Ksplit Q_F) Q_D
     (AIRLayerTwoSplittingFieldEnvironment.toPrimitiveRootFFTEnvironment env)
     (AIRLayerTwoSplittingFieldEnvironment.toFRIRootBaseEnvironment env)
     (AIRLayerTwoSplittingFieldEnvironment.toQbarCompatibility env)
