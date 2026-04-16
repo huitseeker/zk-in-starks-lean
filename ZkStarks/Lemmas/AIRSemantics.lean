@@ -115,6 +115,40 @@ def overallConstraintAt
         (witnessEvalAt (K := K) w x)
         (shiftedWitnessEvalAt (K := K) g w x)
 
+/-- The overall AIR constraint expression evaluated from already-known witness values.
+
+This separates the deterministic constraint evaluator from polynomial evaluation. It is the
+form used when reconstructing transcript fields from an oracle of witness values on `Qbar`. -/
+def overallConstraintFromWitnessValues
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (challenges : AIRChallenges K)
+    (x : K)
+    (witnessValues shiftedWitnessValues : WitnessValueVector K M) :
+    K :=
+  ∑ i : Fin C,
+    challenges.lambda ^ i.1 *
+      (air.constraint i).eval
+        x
+        (selectorEval (K := K) air i x)
+        witnessValues
+        shiftedWitnessValues
+
+/-- `overallConstraintAt` is the specialization of `overallConstraintFromWitnessValues`
+to the actual witness polynomial evaluations. -/
+lemma overallConstraintAt_eq_fromWitnessValues
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (g : ZMod p)
+    (challenges : AIRChallenges K)
+    (w : Fin M → Polynomial (ZMod p))
+    (x : K) :
+    overallConstraintAt (K := K) air g challenges w x =
+      overallConstraintFromWitnessValues (K := K) air challenges x
+        (witnessEvalAt (K := K) w x)
+        (shiftedWitnessEvalAt (K := K) g w x) := by
+  rfl
+
 /-- The trace domain embedded into the ambient field. -/
 def embeddedTraceDomain (H : Finset (ZMod p)) : Finset K :=
   H.image (embedBasePoint (K := K))
@@ -1078,6 +1112,134 @@ def PrimitiveRootFFTCosetRecoveryInterface.toFFTCosetRecoveryInterface
   h_recovers_components := by
     intro z hzQ
     exact fft.recovers_components air H g w challenges qw Q_F hzQ
+
+/-- DEEP quotient components are recovered from constraint-derived quotient values on the
+primitive-root coset.
+
+For each coset point `z * u`, the overall constraint identity gives
+`q(z * u) = overallConstraintAt(z * u) / Z_H(z * u)` when the vanishing polynomial is
+nonzero there. Feeding these derived quotient values into the concrete FFT recovery
+algorithm yields the DEEP transcript component tuple. -/
+lemma PrimitiveRootFFTCosetRecoveryInterface.recovers_components_from_constraints
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (w : Fin M → Polynomial (ZMod p))
+    (challenges : AIRChallenges K)
+    (qw : AIRQuotientWitness (K := K) air H g w challenges)
+    (Q_F : Finset K)
+    (fft : PrimitiveRootFFTCosetRecoveryInterface (K := K) air Q_F)
+    {z : K}
+    (hzQ : z ∈ Q_F)
+    (h_vanishing_ne_zero :
+      ∀ u : fft.support,
+        (vanishingPoly (embeddedTraceDomain (K := K) H)).eval (z * u.1) ≠ 0) :
+    fft.recoverComponents z
+        (fun u =>
+          overallConstraintAt (K := K) air g challenges w (z * u.1) /
+            (vanishingPoly (embeddedTraceDomain (K := K) H)).eval (z * u.1)) =
+      fun j => (qw.components j).eval (z ^ air.reducedDegree) := by
+  have h_values :
+      (fun u : fft.support =>
+          overallConstraintAt (K := K) air g challenges w (z * u.1) /
+            (vanishingPoly (embeddedTraceDomain (K := K) H)).eval (z * u.1)) =
+        (fun u : fft.support => qw.quotient.eval (z * u.1)) := by
+    funext u
+    exact (quotient_value_from_constraint
+      (K := K) air H g w challenges qw (z * u.1) (h_vanishing_ne_zero u)).symm
+  calc
+    fft.recoverComponents z
+        (fun u =>
+          overallConstraintAt (K := K) air g challenges w (z * u.1) /
+            (vanishingPoly (embeddedTraceDomain (K := K) H)).eval (z * u.1)) =
+        fft.recoverComponents z (fun u : fft.support => qw.quotient.eval (z * u.1)) := by
+      exact congrArg (fft.recoverComponents z) h_values
+    _ = fun j => (qw.components j).eval (z ^ air.reducedDegree) := by
+      exact fft.recovers_components air H g w challenges qw Q_F hzQ
+
+/-- Same reconstruction statement using the value-level constraint evaluator. This is the
+form closest to the paper's determinism argument: if witness values on `Qbar` provide the
+two vectors at `x` and `g*x`, then the constraint value, quotient coset values, and DEEP
+component tuple are determined. -/
+lemma PrimitiveRootFFTCosetRecoveryInterface.recovers_components_from_witness_values
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (w : Fin M → Polynomial (ZMod p))
+    (challenges : AIRChallenges K)
+    (qw : AIRQuotientWitness (K := K) air H g w challenges)
+    (Q_F : Finset K)
+    (fft : PrimitiveRootFFTCosetRecoveryInterface (K := K) air Q_F)
+    {z : K}
+    (hzQ : z ∈ Q_F)
+    (h_vanishing_ne_zero :
+      ∀ u : fft.support,
+        (vanishingPoly (embeddedTraceDomain (K := K) H)).eval (z * u.1) ≠ 0) :
+    fft.recoverComponents z
+        (fun u =>
+          overallConstraintFromWitnessValues (K := K) air challenges (z * u.1)
+              (witnessEvalAt (K := K) w (z * u.1))
+              (shiftedWitnessEvalAt (K := K) g w (z * u.1)) /
+            (vanishingPoly (embeddedTraceDomain (K := K) H)).eval (z * u.1)) =
+      fun j => (qw.components j).eval (z ^ air.reducedDegree) := by
+  simpa [overallConstraintAt_eq_fromWitnessValues]
+    using fft.recovers_components_from_constraints
+      air H g w challenges qw Q_F hzQ h_vanishing_ne_zero
+
+/-- Transcript-facing form of the DEEP quotient reconstruction theorem.
+
+The quotient component field of the actual Layer 2 DEEP transcript equals the concrete
+FFT recovery applied to quotient values derived from AIR constraints on the coset. -/
+lemma PrimitiveRootFFTCosetRecoveryInterface.deep_transcript_quotient_values_from_constraints
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (w : Fin M → Polynomial (ZMod p))
+    (challenges : AIRChallenges K)
+    (qw : AIRQuotientWitness (K := K) air H g w challenges)
+    (Q_F : Finset K)
+    (Q_D : Finset (ZMod p))
+    (fft : PrimitiveRootFFTCosetRecoveryInterface (K := K) air Q_F)
+    (z : Q_F)
+    (h_vanishing_ne_zero :
+      ∀ u : fft.support,
+        (vanishingPoly (embeddedTraceDomain (K := K) H)).eval (z.1 * u.1) ≠ 0) :
+    ((layerTwoQueryTranscriptMap air H g w challenges qw Q_F Q_D).deep_values z).quotient_values =
+      fft.recoverComponents z.1
+        (fun u =>
+          overallConstraintAt (K := K) air g challenges w (z.1 * u.1) /
+            (vanishingPoly (embeddedTraceDomain (K := K) H)).eval (z.1 * u.1)) := by
+  exact (fft.recovers_components_from_constraints
+    air H g w challenges qw Q_F z.2 h_vanishing_ne_zero).symm
+
+/-- Transcript-facing form using the value-level constraint evaluator. -/
+lemma PrimitiveRootFFTCosetRecoveryInterface.deep_transcript_quotient_values_from_witness_values
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (w : Fin M → Polynomial (ZMod p))
+    (challenges : AIRChallenges K)
+    (qw : AIRQuotientWitness (K := K) air H g w challenges)
+    (Q_F : Finset K)
+    (Q_D : Finset (ZMod p))
+    (fft : PrimitiveRootFFTCosetRecoveryInterface (K := K) air Q_F)
+    (z : Q_F)
+    (h_vanishing_ne_zero :
+      ∀ u : fft.support,
+        (vanishingPoly (embeddedTraceDomain (K := K) H)).eval (z.1 * u.1) ≠ 0) :
+    ((layerTwoQueryTranscriptMap air H g w challenges qw Q_F Q_D).deep_values z).quotient_values =
+      fft.recoverComponents z.1
+        (fun u =>
+          overallConstraintFromWitnessValues (K := K) air challenges (z.1 * u.1)
+              (witnessEvalAt (K := K) w (z.1 * u.1))
+              (shiftedWitnessEvalAt (K := K) g w (z.1 * u.1)) /
+            (vanishingPoly (embeddedTraceDomain (K := K) H)).eval (z.1 * u.1)) := by
+  exact (fft.recovers_components_from_witness_values
+    air H g w challenges qw Q_F z.2 h_vanishing_ne_zero).symm
 
 end AmbientField
 
