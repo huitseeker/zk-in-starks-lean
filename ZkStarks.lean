@@ -115,6 +115,7 @@ def formalizationStatus : String :=
   "- Proved above the remaining bridge layer: Lemma 1 witness-evaluation results, normalized joint measure facts, Theorems 4/6/7 on the current modeled transcript\n" ++
   "- Remaining explicit sorrys: 2 bridge theorems in Prob.Uniform\n" ++
   "- Remaining centralized assumption: distributionEqualityOnFunctionSpace in Assumptions.lean\n" ++
-  "- Missing: concrete Layer 2 / Layer 3 transcript measures and the full paper transcript semantics above those typed handoff surfaces"
+  "- Present lower-layer quotient foundation: Prob.AIRQuotient defines honest auxiliary quotient/joint randomizer pushforwards and projection identities\n" ++
+  "- Missing: protocol-faithful Layer 2 / Layer 3 transcript measures and the full paper transcript semantics above those typed handoff surfaces"
 
 end ZkStarks

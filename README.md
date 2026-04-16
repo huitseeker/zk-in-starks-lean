@@ -169,7 +169,8 @@ The remaining admitted item is a genuine mathematical gap. The proved items abov
 | `Lemmas/Canonical.lean` | Witness-side canonical lemma layer | Full paper quotient/FRI distribution claim still not modeled |
 | `Lemmas/Lagrange.lean` | Witness uniformity side of Lemma 5 / Theorem 8 | Full Lagrange HVZK theorem |
 | `Theorems/ToyZK.lean` | Theorem 4 on current modeled transcript | Paper transcript with `Q_D` / FRI still not modeled |
-| `Theorems/AIRZK.lean` | Theorem 6 on current modeled transcript; typed Layer 2/3 handoff surfaces | Concrete DEEP-ALI quotient/FRI transcript measures |
+| `Theorems/AIRZK.lean` | Theorem 6 on current modeled transcript; typed Layer 2/3 handoff surfaces | Protocol-faithful DEEP-ALI quotient/FRI transcript measures |
+| `Prob/AIRQuotient.lean` | Honest auxiliary AIR quotient/joint randomizer pushforwards; projection identities back to witness-only maps | Concrete constraint-system-driven Layer 2 interface instance |
 | `Theorems/CanonicalZK.lean` | Theorem 7 on current modeled transcript; typed Layer 2/3 handoff surfaces | Concrete canonical quotient/FRI transcript measures |
 
 **Build Status**: Compiles successfully with warnings; remaining explicit `sorry`s are in `ZkStarks/Prob/Uniform.lean`
