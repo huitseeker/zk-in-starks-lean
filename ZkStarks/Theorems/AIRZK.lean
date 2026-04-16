@@ -9,12 +9,11 @@ import ZkStarks.Lemmas.Evaluation
 import ZkStarks.Lemmas.Decoupling
 import ZkStarks.Lemmas.AIR
 import ZkStarks.Theorems.ToyZK
-import ZkStarks.Assumptions
 
 noncomputable section
 open scoped BigOperators ENNReal Classical
 open Polynomial MeasureTheory ProbabilityTheory
-open ZkStarks.Prob ZkStarks.Assumptions
+open ZkStarks.Prob
 
 namespace ZkStarks
 
@@ -247,8 +246,7 @@ theorem air_protocol_zk
     AIRProtocolZK H D hdeg M n_F n_D qs h_bound := by
   constructor
   · -- h_simulator_uniform: Witness evaluations are uniform by Lemma 1
-    intro w i
-    intro _ _ _ _
+    intro w i _ _ _ _
     have h_card : (ZkStarks.galoisClosure qs.Q_F).card ≤ hdeg := galoisClosure_card_le_h qs h_bound
     exact ⟨h_card, randomizedEval_eq_uniform H (w i) (qs.Q_F) hdeg h_card qs.h_Q_F_disjoint⟩
   · -- h_simulator_correct: The simulator measure equals the honest measure
@@ -256,8 +254,7 @@ theorem air_protocol_zk
     -- the same randomized evaluation distribution.
     -- NOTE: This only applies to witness evaluations. The full DEEP-ALI transcript
     -- (with quotient polynomials and FRI) is not modeled.
-    intro w
-    intro _ _ _ _
+    intro w _ _ _ _
     -- Use the joint measure witness independence lemma from the helper layer:
     -- the product measure over all witnesses is independent of the witness choice.
     symm

@@ -7,12 +7,11 @@ import ZkStarks.Prob.Implication
 import ZkStarks.Prob.Uniform
 import ZkStarks.Lemmas.Evaluation
 import ZkStarks.Lemmas.Decoupling
-import ZkStarks.Assumptions
 
 noncomputable section
 open scoped BigOperators ENNReal
 open Polynomial MeasureTheory ProbabilityTheory
-open ZkStarks.Prob ZkStarks.Assumptions
+open ZkStarks.Prob
 
 namespace ZkStarks
 
@@ -212,8 +211,8 @@ structure ToyProtocolZK
   /-- Evaluations are independent of which witness was used.
       Uses Lemma 1 (extension field evaluation) to prove independence. -/
   h_simulator_independent :
-    ∀ (w : Fin M → Polynomial (ZMod p)),
-    ∀ (i : Fin M),
+    ∀ (_w : Fin M → Polynomial (ZMod p)),
+    ∀ (_i : Fin M),
     ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [MeasurableSpace (EvaluationSpace qs.Q_F)]
@@ -240,23 +239,20 @@ theorem toy_protocol_zk
     ToyProtocolZK H hdeg M n_F n_D qs h_bound h_H_nonempty h_h_pos := by
   constructor
   · -- h_simulator_uniform: Witness evaluations are uniform by Lemma 1
-    intro w i
-    intro _ _ _ _
+    intro w i _ _ _ _
     have h_card : (ZkStarks.galoisClosure qs.Q_F).card ≤ hdeg := galoisClosure_card_le_h qs h_bound
     exact ⟨h_card, randomizedEval_eq_uniform H (w i) (qs.Q_F) hdeg h_card qs.h_Q_F_disjoint⟩
   · -- h_simulator_correct: The simulator measure equals the honest measure
     -- This follows from witness independence (Lemma 1): all witnesses produce
     -- the same randomized evaluation distribution.
-    intro w
-    intro _ _ _ _
+    intro w _ _ _ _
     -- Use the joint measure witness independence lemma from the helper layer:
     -- the product measure over all witnesses is independent of the witness choice.
     symm
     exact jointRandomizedWitnessEvaluationMeasure_witness_independent H w (fun _ => 0) qs.Q_F hdeg
       (galoisClosure_card_le_h qs h_bound) qs.h_Q_F_disjoint
   · -- h_simulator_independent: Evaluations are witness-independent by Lemma 1
-    intro w i
-    intro _ _ _ _
+    intro w i _ _ _ _
     have h_card : (ZkStarks.galoisClosure qs.Q_F).card ≤ hdeg := galoisClosure_card_le_h qs h_bound
     exact ⟨h_card, qs.h_Q_F_disjoint,
            fun w1 w2 => witness_independence H w1 w2 (qs.Q_F) hdeg h_card qs.h_Q_F_disjoint⟩
