@@ -1642,6 +1642,97 @@ structure AIRLayerTwoCosetReconstructionData
     ∀ x : Q_D, ∀ u : fft.support,
       (vanishingPoly (embeddedTraceDomain (K := K) H)).eval (friRootBase x * u.1) ≠ 0
 
+/-- Blocker 1/2 packaged together: primitive FFT support and invertible reduced degree in
+the ambient field. -/
+structure AIRPrimitiveRootFFTEnvironment
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (Q_F : Finset K) where
+  ζ : K
+  h_primitive : IsPrimitiveRoot ζ air.reducedDegree
+  h_degree_nonzero : (air.reducedDegree : K) ≠ 0
+  h_query_nonzero : ∀ z ∈ Q_F, z ≠ 0
+
+/-- The primitive FFT environment supplies the concrete FFT recovery interface. -/
+def AIRPrimitiveRootFFTEnvironment.toFFTInterface
+    {M C : ℕ}
+    {air : AIRConstraintSystem p K M C}
+    {Q_F : Finset K}
+    (fftEnv : AIRPrimitiveRootFFTEnvironment (K := K) air Q_F) :
+    PrimitiveRootFFTCosetRecoveryInterface (K := K) air Q_F where
+  ζ := fftEnv.ζ
+  h_primitive := fftEnv.h_primitive
+  h_degree_nonzero := fftEnv.h_degree_nonzero
+  h_query_nonzero := fftEnv.h_query_nonzero
+
+/-- Blocker 3: for each `x ∈ Q_D`, choose a nonzero `d`-th root of `embed(x)`. -/
+structure AIRFRIRootBaseEnvironment
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (Q_D : Finset (ZMod p)) where
+  rootBase : Q_D → K
+  h_root_pow : ∀ x : Q_D, (rootBase x) ^ air.reducedDegree = embedBasePoint (K := K) x.1
+  h_root_nonzero : ∀ x : Q_D, rootBase x ≠ 0
+
+/-- Blocker 4/5: membership and nonvanishing facts supplied by the paper's enlarged
+environment `Qbar` in the chosen ambient/splitting field. -/
+structure AIRLayerTwoQbarCompatibility
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (Q_F : Finset K)
+    (Q_D : Finset (ZMod p))
+    (fft : PrimitiveRootFFTCosetRecoveryInterface (K := K) air Q_F)
+    (friRoots : AIRFRIRootBaseEnvironment (K := K) air Q_D) where
+  Qbar : Finset K
+  h_deep_query_mem : ∀ z : K, z ∈ Q_F → z ∈ Qbar
+  h_deep_shifted_query_mem : ∀ z : K, z ∈ Q_F → (embedBasePoint (K := K) g) * z ∈ Qbar
+  h_deep_coset_mem : ∀ z : K, z ∈ Q_F → ∀ u : fft.support, z * u.1 ∈ Qbar
+  h_deep_shifted_coset_mem :
+    ∀ z : K, z ∈ Q_F → ∀ u : fft.support,
+      (embedBasePoint (K := K) g) * (z * u.1) ∈ Qbar
+  h_deep_vanishing_ne_zero :
+    ∀ z : K, z ∈ Q_F → ∀ u : fft.support,
+      (vanishingPoly (embeddedTraceDomain (K := K) H)).eval (z * u.1) ≠ 0
+  h_fri_query_mem : ∀ x : Q_D, embedBasePoint (K := K) x.1 ∈ Qbar
+  h_fri_coset_mem : ∀ x : Q_D, ∀ u : fft.support, friRoots.rootBase x * u.1 ∈ Qbar
+  h_fri_shifted_coset_mem :
+    ∀ x : Q_D, ∀ u : fft.support,
+      (embedBasePoint (K := K) g) * (friRoots.rootBase x * u.1) ∈ Qbar
+  h_fri_vanishing_ne_zero :
+    ∀ x : Q_D, ∀ u : fft.support,
+      (vanishingPoly (embeddedTraceDomain (K := K) H)).eval (friRoots.rootBase x * u.1) ≠ 0
+
+/-- Assemble the five blocker interfaces into the single reconstruction datum consumed by
+`airTranscriptDeterminedByCosetReconstructionData`. -/
+def AIRLayerTwoCosetReconstructionData.ofEnvironments
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (Q_F : Finset K)
+    (Q_D : Finset (ZMod p))
+    (fftEnv : AIRPrimitiveRootFFTEnvironment (K := K) air Q_F)
+    (friRoots : AIRFRIRootBaseEnvironment (K := K) air Q_D)
+    (qbarCompat : AIRLayerTwoQbarCompatibility
+      (K := K) air H g Q_F Q_D fftEnv.toFFTInterface friRoots) :
+    AIRLayerTwoCosetReconstructionData (K := K) air H g Q_F Q_D where
+  Qbar := qbarCompat.Qbar
+  fft := fftEnv.toFFTInterface
+  h_deep_query_mem := qbarCompat.h_deep_query_mem
+  h_deep_shifted_query_mem := qbarCompat.h_deep_shifted_query_mem
+  h_deep_coset_mem := qbarCompat.h_deep_coset_mem
+  h_deep_shifted_coset_mem := qbarCompat.h_deep_shifted_coset_mem
+  h_deep_vanishing_ne_zero := qbarCompat.h_deep_vanishing_ne_zero
+  friRootBase := friRoots.rootBase
+  h_fri_root_pow := friRoots.h_root_pow
+  h_fri_root_nonzero := friRoots.h_root_nonzero
+  h_fri_query_mem := qbarCompat.h_fri_query_mem
+  h_fri_coset_mem := qbarCompat.h_fri_coset_mem
+  h_fri_shifted_coset_mem := qbarCompat.h_fri_shifted_coset_mem
+  h_fri_vanishing_ne_zero := qbarCompat.h_fri_vanishing_ne_zero
+
 /-- Extract the DEEP reconstruction datum from full Layer 2 reconstruction data. -/
 def AIRLayerTwoCosetReconstructionData.toDeepData
     {M C : ℕ}
@@ -1746,6 +1837,28 @@ def airTranscriptDeterminedByCosetReconstructionData
   h_recovers_layer_two_transcript :=
     reconstructLayerTwoTranscriptFromQbar_correct
       (K := K) air H g w challenges qw Q_F Q_D data
+
+/-- Direct entry point from the five explicit blocker interfaces to full Layer 2 transcript
+determination by witness values on `Qbar`. -/
+def airTranscriptDeterminedByEnvironments
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (w : Fin M → Polynomial (ZMod p))
+    (challenges : AIRChallenges K)
+    (qw : AIRQuotientWitness (K := K) air H g w challenges)
+    (Q_F : Finset K)
+    (Q_D : Finset (ZMod p))
+    (fftEnv : AIRPrimitiveRootFFTEnvironment (K := K) air Q_F)
+    (friRoots : AIRFRIRootBaseEnvironment (K := K) air Q_D)
+    (qbarCompat : AIRLayerTwoQbarCompatibility
+      (K := K) air H g Q_F Q_D fftEnv.toFFTInterface friRoots) :
+    AIRTranscriptDeterminedByBarWitnessValues (K := K) air H g w challenges qw Q_F Q_D :=
+  airTranscriptDeterminedByCosetReconstructionData
+    (K := K) air H g w challenges qw Q_F Q_D
+    (AIRLayerTwoCosetReconstructionData.ofEnvironments
+      (K := K) air H g Q_F Q_D fftEnv friRoots qbarCompat)
 
 end AmbientField
 
