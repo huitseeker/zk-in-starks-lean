@@ -610,10 +610,12 @@ lemma quotient_value_from_constraint
     - `AIRFRIRootBaseEnvironment`: `d`-th root bases for every nonzero `x ∈ Q_D`
     - `AIRLayerTwoQbarCompatibility`: `Qbar` membership and `Z_H ≠ 0` on the recovery cosets
 
-    What remains is instantiating those environments from the paper's splitting-field
-    construction, not proving the reconstruction algebra. -/
+    The algebraic-closure constructors below now instantiate the root-existence parts of
+    those environments: the envelope root set, a primitive FFT root, and FRI root bases.
+    What remains for a concrete protocol instance is proving the protocol-side
+    nonzeroness assumptions and the trace-domain avoidance geometry. -/
 def determinationBlockers : String :=
-  "Layer 2 reconstruction proved conditionally; remaining work is instantiating splitting-field roots, base-field nonzeroness, and trace-domain avoidance"
+  "Layer 2 reconstruction proved conditionally; algebraic-closure constructors supply splitting roots, leaving protocol-side nonzeroness and trace-domain avoidance"
 
 /-- Future-target surface for the key semantic step in the paper's AIR proof:
 the full Layer 2 queried transcript is determined by witness evaluations on an enlarged
@@ -3127,6 +3129,43 @@ def AIRLayerTwoSplittingFieldEnvironment.ofComponents
   h_deep_coset_not_mem_trace := avoidance.h_deep_coset_not_mem_trace
   h_fri_coset_not_mem_trace := avoidance.h_fri_coset_not_mem_trace
 
+/-- One-stop algebraic-closure constructor for the Layer 2 splitting-field environment.
+
+This chooses the protocol algebraic closure as `Ksplit`, constructs the envelope-root
+setup and algebraic root choices automatically, and leaves only the protocol-side
+nonzeroness conditions plus trace-domain avoidance as inputs. -/
+noncomputable def AIRLayerTwoSplittingFieldEnvironment.ofAlgebraicClosure
+    {M C : ℕ}
+    {air : AIRConstraintSystem p (AIRProtocolAlgebraicClosure p e) M C}
+    {H : Finset (ZMod p)}
+    {g : ZMod p}
+    {Q_F : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    {n_F n_D : ℕ}
+    {h_d_pos : 0 < air.reducedDegree}
+    (h_nF : Q_F.card ≤ n_F)
+    (h_nD : Q_D.card ≤ n_D)
+    (side : AIRProtocolSideConditions
+      (p := p) (e := e) (AIRProtocolAlgebraicClosure p e) air Q_F Q_D)
+    (avoidance : AIRRecoveryCosetAvoidance
+      (p := p) (e := e) (AIRProtocolAlgebraicClosure p e) air H Q_F Q_D
+      (protocolAlgebraicClosureRootChoices
+        (p := p) (e := e) air Q_D h_d_pos side.h_degree_base_nonzero)) :
+    AIRLayerTwoSplittingFieldEnvironment M C (AIRProtocolAlgebraicClosure p e)
+      air H g Q_F Q_D n_F n_D h_d_pos :=
+  AIRLayerTwoSplittingFieldEnvironment.ofComponents
+    (p := p) (e := e)
+    (Ksplit := AIRProtocolAlgebraicClosure p e)
+    (air := air) (H := H) (g := g) (Q_F := Q_F) (Q_D := Q_D)
+    (n_F := n_F) (n_D := n_D) (h_d_pos := h_d_pos)
+    (protocolAlgebraicClosureSplittingSetup
+      (p := p) (e := e) g air.reducedDegree Q_F Q_D n_F n_D
+      h_d_pos h_nF h_nD)
+    side
+    (protocolAlgebraicClosureRootChoices
+      (p := p) (e := e) air Q_D h_d_pos side.h_degree_base_nonzero)
+    avoidance
+
 /-- Construct `AIRPrimitiveRootFFTEnvironment` from the splitting-field environment.
 
 The primitive root comes directly from the environment. Degree nonzeroness is lifted from
@@ -3562,6 +3601,48 @@ def airPaperQueryEnvironmentOfComponents
       (ScalarTower := ScalarTower)
       (H := H) (h_d_pos := h_d_pos)
       splitting side roots avoidance)
+    w challenges qw
+
+/-- One-stop algebraic-closure entry point for the paper-shaped Layer 2 query environment.
+
+This is the convenience constructor for protocol implementers after the algebraic Lane C
+work: it automatically supplies the algebraic closure, envelope-root setup, primitive root,
+and FRI root bases. The remaining arguments are exactly the protocol-specific obligations:
+cardinality bookkeeping, side nonzeroness, trace-domain avoidance, and the semantic witness
+data. -/
+noncomputable def airPaperQueryEnvironmentOfAlgebraicClosure
+    {M C : ℕ}
+    {air : AIRConstraintSystem p (AIRProtocolAlgebraicClosure p e) M C}
+    {H : Finset (ZMod p)}
+    {g : ZMod p}
+    {Q_F : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    {n_F n_D : ℕ}
+    {h_d_pos : 0 < air.reducedDegree}
+    (h_nF : Q_F.card ≤ n_F)
+    (h_nD : Q_D.card ≤ n_D)
+    (side : AIRProtocolSideConditions
+      (p := p) (e := e) (AIRProtocolAlgebraicClosure p e) air Q_F Q_D)
+    (avoidance : AIRRecoveryCosetAvoidance
+      (p := p) (e := e) (AIRProtocolAlgebraicClosure p e) air H Q_F Q_D
+      (protocolAlgebraicClosureRootChoices
+        (p := p) (e := e) air Q_D h_d_pos side.h_degree_base_nonzero))
+    (w : Fin M → Polynomial (ZMod p))
+    (challenges : AIRChallenges (AIRProtocolAlgebraicClosure p e))
+    (qw : AIRQuotientWitness
+      (K := AIRProtocolAlgebraicClosure p e) air H g w challenges) :
+    AIRPaperQueryEnvironment
+      (K := AIRProtocolAlgebraicClosure p e)
+      air H g w challenges qw
+      (liftedProtocolQueries (p := p) (e := e) (AIRProtocolAlgebraicClosure p e) Q_F)
+      Q_D e n_F n_D :=
+  airPaperQueryEnvironmentOfSplittingField
+    (Ksplit := AIRProtocolAlgebraicClosure p e)
+    (AIRLayerTwoSplittingFieldEnvironment.ofAlgebraicClosure
+      (p := p) (e := e)
+      (air := air) (H := H) (g := g) (Q_F := Q_F) (Q_D := Q_D)
+      (n_F := n_F) (n_D := n_D) (h_d_pos := h_d_pos)
+      h_nF h_nD side avoidance)
     w challenges qw
 
 end BaseFieldQueryEnvironment
