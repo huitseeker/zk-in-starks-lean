@@ -402,7 +402,7 @@ structure CanonicalJointDistributionIndependent
   -- - `canonicalQuotientMeasure` does not exist in the measure layer
   -- - No theorem shows canonical quotient evaluations are uniform/independent
   h_witness_independent :
-    ∀ (w : Fin M → Polynomial (ZMod p)),
+    ∀ (_w : Fin M → Polynomial (ZMod p)),
     ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [MeasurableSpace (EvaluationSpace qs.Q_F)]
@@ -480,7 +480,7 @@ theorem canonical_proof_by_reference
     (h_h_pos : hdeg > 0)
     (w : Polynomial (ZMod p))           -- Single non-randomized witness
     (w_hat : Polynomial (ZMod p))       -- Single randomized witness
-    (q : Polynomial (GaloisField p e)) :  -- Single quotient component
+    (_q : Polynomial (GaloisField p e)) :  -- Single quotient component
     -- The proof structure follows Lemma 3 exactly
     CanonicalJointDistributionIndependent H hdeg 1 1 n_F n_D qs h_bound := by
   -- Proof: Single-witness case of Lemma 4 (M = 1, d_air = 1)

@@ -105,6 +105,7 @@ structure QuotientDecomposition where
   h_decomposition :
     q = ∑ i : Fin d, (Polynomial.X ^ (i.1 * H.card)) * (components i).comp (Polynomial.X ^ d)
 
+omit he in
 lemma QuotientDecomposition.eval_eq_sum_components
     (qd : QuotientDecomposition (H := H) (d := d) (p := p) (e := e))
     (z : GaloisField p e) :
@@ -451,7 +452,7 @@ structure QuotientComponentsIndependent
   -- - No theorem shows quotient evaluations are uniform/independent
   -- PLACEHOLDER: Currently uses dummy witness (not genuine quotient polynomial)
   h_quotient_eval_uniform :
-    ∀ (w : Fin M → Polynomial (ZMod p)),
+    ∀ (_w : Fin M → Polynomial (ZMod p)),
     ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [MeasurableSpace (EvaluationSpace qs.Q_F)]
@@ -463,7 +464,7 @@ structure QuotientComponentsIndependent
   -- - Proof that joint measure is witness-independent
   -- PLACEHOLDER: Currently only witness independence is proved
   h_joint_independent :
-    ∀ (w : Fin M → Polynomial (ZMod p)),
+    ∀ (_w : Fin M → Polynomial (ZMod p)),
     ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [MeasurableSpace (EvaluationSpace qs.Q_F)]

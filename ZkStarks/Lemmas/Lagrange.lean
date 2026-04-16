@@ -294,7 +294,7 @@ theorem lagrange_protocol_zk
     (hdeg : ℕ)
     (M : ℕ)
     (d_air : ℕ)
-    (w : Fin M → Polynomial (ZMod p))
+    (_w : Fin M → Polynomial (ZMod p))
     (n_F n_D : ℕ)
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg)

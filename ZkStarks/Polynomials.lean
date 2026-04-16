@@ -148,7 +148,7 @@ section RootBounds
 variable {F : Type*} [Field F] [DecidableEq F]
 
 /-- Copied from `splat`: a nonzero polynomial has at most `natDegree` distinct roots. -/
-lemma poly_roots_card_bound (p : Polynomial F) (hp : p ≠ 0) :
+lemma poly_roots_card_bound (p : Polynomial F) (_hp : p ≠ 0) :
     p.roots.toFinset.card ≤ p.natDegree := by
   exact le_trans (Multiset.toFinset_card_le _) (Polynomial.card_roots' p)
 
