@@ -814,6 +814,90 @@ lemma AIRQuotientWitness.primitiveRootRecoverComponents_correct
   intro k _hk
   rw [hpow]
 
+/-- Concrete primitive-root FFT data sufficient for quotient-component recovery on a query set.
+
+Compared with the legacy abstract `FFTCosetRecoveryInterface` below, this structure fixes
+the support to `U = {ζ^i}` and the recovery algorithm to `primitiveRootRecoverComponents`.
+The remaining obligations are exactly the algebraic side conditions needed by the inverse
+DFT proof: Fourier orthogonality, nonzero `(d : K)`, and nonzero query bases. -/
+structure PrimitiveRootFFTCosetRecoveryInterface
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (Q_F : Finset K) where
+  /-- Primitive `d`-th root used to generate the FFT support. -/
+  ζ : K
+  /-- `ζ` is primitive for the AIR reduced-degree parameter. -/
+  h_primitive : IsPrimitiveRoot ζ air.reducedDegree
+  /-- Fourier orthogonality on the primitive-root support. -/
+  h_orthogonality :
+    PrimitiveRootFourierOrthogonality (K := K) air.reducedDegree ζ
+  /-- The reduced degree is invertible enough for the inverse-DFT normalization. -/
+  h_degree_nonzero : (air.reducedDegree : K) ≠ 0
+  /-- Query bases must be nonzero; component recovery at `z = 0` is not determined
+      by coset quotient values. -/
+  h_query_nonzero : ∀ z ∈ Q_F, z ≠ 0
+
+/-- The concrete primitive-root support attached to a recovery interface. -/
+def PrimitiveRootFFTCosetRecoveryInterface.support
+    {M C : ℕ}
+    {air : AIRConstraintSystem p K M C}
+    {Q_F : Finset K}
+    (fft : PrimitiveRootFFTCosetRecoveryInterface (K := K) air Q_F) :
+    Finset K :=
+  primitiveRootSupport (K := K) air.reducedDegree fft.ζ
+
+/-- The concrete support attached to a recovery interface consists of `d`-th roots. -/
+lemma PrimitiveRootFFTCosetRecoveryInterface.support_roots_of_unity
+    {M C : ℕ}
+    {air : AIRConstraintSystem p K M C}
+    {Q_F : Finset K}
+    (fft : PrimitiveRootFFTCosetRecoveryInterface (K := K) air Q_F) :
+    ∀ u ∈ fft.support, u ^ air.reducedDegree = 1 :=
+  primitiveRootSupport_roots_of_unity (K := K) fft.h_primitive
+
+/-- The concrete support attached to a recovery interface has cardinality `d`. -/
+lemma PrimitiveRootFFTCosetRecoveryInterface.support_card
+    {M C : ℕ}
+    {air : AIRConstraintSystem p K M C}
+    {Q_F : Finset K}
+    (fft : PrimitiveRootFFTCosetRecoveryInterface (K := K) air Q_F) :
+    fft.support.card = air.reducedDegree :=
+  primitiveRootSupport_card (K := K) fft.h_primitive
+
+/-- The concrete recovery algorithm attached to a primitive-root FFT interface. -/
+def PrimitiveRootFFTCosetRecoveryInterface.recoverComponents
+    {M C : ℕ}
+    {air : AIRConstraintSystem p K M C}
+    {Q_F : Finset K}
+    (fft : PrimitiveRootFFTCosetRecoveryInterface (K := K) air Q_F)
+    (z : K)
+    (values : PrimitiveRootCosetValues (K := K) air.reducedDegree fft.ζ) :
+    Fin air.reducedDegree → K :=
+  primitiveRootRecoverComponents (K := K) air.reducedDegree fft.ζ z values
+
+/-- Component recovery for every nonzero query in `Q_F` from the concrete primitive-root
+FFT interface. -/
+lemma PrimitiveRootFFTCosetRecoveryInterface.recovers_components
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (w : Fin M → Polynomial (ZMod p))
+    (challenges : AIRChallenges K)
+    (qw : AIRQuotientWitness (K := K) air H g w challenges)
+    (Q_F : Finset K)
+    (fft : PrimitiveRootFFTCosetRecoveryInterface (K := K) air Q_F)
+    {z : K}
+    (hzQ : z ∈ Q_F) :
+    fft.recoverComponents z (fun u => qw.quotient.eval (z * u.1)) =
+      fun j => (qw.components j).eval (z ^ air.reducedDegree) := by
+  exact qw.primitiveRootRecoverComponents_correct
+    air H g w challenges
+    fft.h_primitive
+    fft.h_orthogonality
+    (fft.h_query_nonzero z hzQ)
+    fft.h_degree_nonzero
+
 --/ **FFT/Coset Recovery Interface**: The missing paper ingredient for quotient component recovery.
 --
 --    The paper's Lemma 3 proof requires recovering the component tuple `(q_1(z^d), ..., q_d(z^d))`
