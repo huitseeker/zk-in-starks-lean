@@ -3032,6 +3032,38 @@ def recoveryCosetTraceBadBases
     (embeddedTraceDomain (K := Ksplit) H)).image
       (fun pair => pair.2 / (roots.ζ ^ (pair.1 : ℕ)))
 
+/-- Generic bad-base set for a fixed recovery support root `ζ`.
+
+This is the support-level version of `recoveryCosetTraceBadBases`; it is useful for
+defining concrete query domains before packaging roots into `AIRSplittingRootChoices`. -/
+def recoveryCosetTraceBadBasesForRoot
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    (d : ℕ)
+    (H : Finset (ZMod p))
+    (ζ : Ksplit) :
+    Finset Ksplit :=
+  ((Finset.univ : Finset (Fin d)).product
+    (embeddedTraceDomain (K := Ksplit) H)).image
+      (fun pair => pair.2 / (ζ ^ (pair.1 : ℕ)))
+
+lemma recoveryCosetTraceBadBases_eq_forRoot
+    {M C : ℕ}
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    (air : AIRConstraintSystem p Ksplit M C)
+    (H : Finset (ZMod p))
+    (Q_D : Finset (ZMod p))
+    (roots : AIRSplittingRootChoices (p := p) Ksplit air Q_D) :
+    recoveryCosetTraceBadBases (p := p) Ksplit air H Q_D roots =
+      recoveryCosetTraceBadBasesForRoot
+        (p := p) Ksplit air.reducedDegree H roots.ζ := by
+  rfl
+
 lemma recoveryCosetTraceBadBases_card_le
     {M C : ℕ}
     (Ksplit : Type*)
@@ -3063,6 +3095,90 @@ lemma recoveryCosetTraceBadBases_card_le
               (embeddedTraceDomain (K := Ksplit) H)
     _ ≤ air.reducedDegree * H.card := by
           simpa using Nat.mul_le_mul_left air.reducedDegree h_trace_card
+
+lemma recoveryCosetTraceBadBasesForRoot_card_le
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    (d : ℕ)
+    (H : Finset (ZMod p))
+    (ζ : Ksplit) :
+    (recoveryCosetTraceBadBasesForRoot (p := p) Ksplit d H ζ).card ≤
+      d * H.card := by
+  classical
+  have h_trace_card :
+      (embeddedTraceDomain (K := Ksplit) H).card ≤ H.card := by
+    unfold embeddedTraceDomain
+    exact Finset.card_image_le
+  calc
+    (recoveryCosetTraceBadBasesForRoot (p := p) Ksplit d H ζ).card
+        ≤ ((Finset.univ : Finset (Fin d)).product
+            (embeddedTraceDomain (K := Ksplit) H)).card := by
+          unfold recoveryCosetTraceBadBasesForRoot
+          exact Finset.card_image_le
+    _ = (Finset.univ : Finset (Fin d)).card *
+          (embeddedTraceDomain (K := Ksplit) H).card := by
+          exact
+            Finset.card_product
+              (Finset.univ : Finset (Fin d))
+              (embeddedTraceDomain (K := Ksplit) H)
+    _ ≤ d * H.card := by
+          simpa using Nat.mul_le_mul_left d h_trace_card
+
+/-- Base-field FRI targets embedded into the protocol extension field. -/
+def embeddedFRITargetSet
+    (D : Finset (ZMod p)) :
+    Finset (AIRProtocolField p e) :=
+  D.image (embedBasePoint (K := AIRProtocolField p e))
+
+/-- Paper-style excluded preimage `\bar D = {z ∈ F : z^d ∈ D}` inside the protocol field. -/
+def airDthRootPreimageInProtocolField
+    (d : ℕ)
+    (D : Finset (ZMod p)) :
+    Finset (AIRProtocolField p e) :=
+  (Finset.univ : Finset (AIRProtocolField p e)).filter
+    (fun z => z ^ d ∈ embeddedFRITargetSet (p := p) (e := e) D)
+
+/-- Paper-style DEEP sampling domain.
+
+This formalizes the paper's `F \ (\bar D ∪ H)` condition, with the additional finite
+bad-base exclusion needed by the quotient-component recovery proof. -/
+def airDeepQueryDomain
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (d : ℕ)
+    (H : Finset (ZMod p))
+    (D : Finset (ZMod p))
+    (ζ : Ksplit) :
+    Finset (AIRProtocolField p e) :=
+  (Finset.univ : Finset (AIRProtocolField p e)).filter
+    (fun z =>
+      z ≠ 0 ∧
+      z ∉ embeddedTraceDomain (K := AIRProtocolField p e) H ∧
+      z ∉ airDthRootPreimageInProtocolField (p := p) (e := e) d D ∧
+      algebraMap (AIRProtocolField p e) Ksplit z ∉
+        recoveryCosetTraceBadBasesForRoot (p := p) Ksplit d H ζ)
+
+/-- Paper-style FRI sampling domain with the quotient-recovery bad-base exclusion. -/
+def airFRIQueryDomain
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    (d : ℕ)
+    (H : Finset (ZMod p))
+    (D : Finset (ZMod p))
+    (ζ : Ksplit)
+    (rootBase : ZMod p → Ksplit) :
+    Finset (ZMod p) :=
+  D.filter
+    (fun x =>
+      x ≠ 0 ∧
+      rootBase x ∉ recoveryCosetTraceBadBasesForRoot (p := p) Ksplit d H ζ)
 
 lemma coset_avoids_trace_of_not_mem_recoveryCosetTraceBadBases
     {M C : ℕ}
@@ -3200,6 +3316,70 @@ def AIRQuerySamplingConditions.toRecoveryCosetAvoidance
     (p := p) (e := e) (Ksplit := Ksplit) air H Q_F Q_D roots
     sampling.h_deep_bad_exclusion
     sampling.h_fri_bad_exclusion
+
+/-- Build the concrete sampling contract from paper-style query domains.
+
+The sampler supplies concrete `Q_F ⊆ F \ (\bar D ∪ H ∪ bad)` and
+`Q_D ⊆ D \ bad`. The FRI root-base function may be global; it only has to agree with
+the packaged root choices on the selected `Q_D`. -/
+def AIRQuerySamplingConditions.ofPaperQueryDomains
+    {M C : ℕ}
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (air : AIRConstraintSystem p Ksplit M C)
+    (H : Finset (ZMod p))
+    (D : Finset (ZMod p))
+    (Q_F : Finset (AIRProtocolField p e))
+    (Q_D : Finset (ZMod p))
+    (n_F n_D : ℕ)
+    (roots : AIRSplittingRootChoices (p := p) Ksplit air Q_D)
+    (rootBase : ZMod p → Ksplit)
+    (h_nF : Q_F.card ≤ n_F)
+    (h_nD : Q_D.card ≤ n_D)
+    (h_degree_base_nonzero : (air.reducedDegree : ZMod p) ≠ 0)
+    (h_rootBase_eq : ∀ x : Q_D, roots.friRootBase x = rootBase x.1)
+    (h_QF_subset :
+      Q_F ⊆ airDeepQueryDomain
+        (p := p) (e := e) Ksplit air.reducedDegree H D roots.ζ)
+    (h_QD_subset :
+      Q_D ⊆ airFRIQueryDomain
+        (p := p) Ksplit air.reducedDegree H D roots.ζ rootBase) :
+    AIRQuerySamplingConditions
+      (p := p) (e := e) Ksplit air H Q_F Q_D n_F n_D roots where
+  h_nF := h_nF
+  h_nD := h_nD
+  h_degree_base_nonzero := h_degree_base_nonzero
+  h_QF_zero_not_mem := by
+    intro h_zero_mem
+    have h_allowed := h_QF_subset h_zero_mem
+    have h_nonzero :=
+      (Finset.mem_filter.mp h_allowed).2.1
+    exact h_nonzero rfl
+  h_QD_zero_not_mem := by
+    intro h_zero_mem
+    have h_allowed := h_QD_subset h_zero_mem
+    have h_nonzero :=
+      (Finset.mem_filter.mp h_allowed).2.1
+    exact h_nonzero rfl
+  h_deep_bad_exclusion := by
+    intro z hz
+    unfold liftedProtocolQueries at hz
+    rcases Finset.mem_image.mp hz with ⟨z0, hz0, rfl⟩
+    have h_allowed := h_QF_subset hz0
+    exact (Finset.mem_filter.mp h_allowed).2.2.2.2
+  h_fri_bad_exclusion := by
+    intro x
+    have h_allowed := h_QD_subset x.2
+    have h_root_bad :
+        rootBase x.1 ∉
+          recoveryCosetTraceBadBasesForRoot
+            (p := p) Ksplit air.reducedDegree H roots.ζ :=
+      (Finset.mem_filter.mp h_allowed).2.2
+    rw [h_rootBase_eq x]
+    exact h_root_bad
 
 -- ================================================================================
 -- Lane A: Splitting-Field Environment for Layer 2 Reconstruction
