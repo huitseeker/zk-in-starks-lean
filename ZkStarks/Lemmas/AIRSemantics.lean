@@ -3180,6 +3180,158 @@ def airFRIQueryDomain
       x ≠ 0 ∧
       rootBase x ∉ recoveryCosetTraceBadBasesForRoot (p := p) Ksplit d H ζ)
 
+/-- Executable rejection-sampling core over a candidate stream.
+
+The runtime randomness is represented by `candidates`: filter to the allowed finite domain,
+take at most `n` accepted values, and deduplicate into a `Finset`. -/
+def rejectionSampleFinset
+    {α : Type*}
+    [DecidableEq α]
+    (allowed : Finset α)
+    (n : ℕ)
+    (candidates : List α) :
+    Finset α :=
+  ((candidates.filter (fun x => x ∈ allowed)).take n).toFinset
+
+lemma rejectionSampleFinset_subset_allowed
+    {α : Type*}
+    [DecidableEq α]
+    (allowed : Finset α)
+    (n : ℕ)
+    (candidates : List α) :
+    rejectionSampleFinset allowed n candidates ⊆ allowed := by
+  intro x hx
+  rw [rejectionSampleFinset, List.mem_toFinset] at hx
+  have hx_filter : x ∈ candidates.filter (fun y => y ∈ allowed) := by
+    exact List.mem_of_mem_take hx
+  exact of_decide_eq_true (List.mem_filter.mp hx_filter).2
+
+lemma rejectionSampleFinset_card_le
+    {α : Type*}
+    [DecidableEq α]
+    (allowed : Finset α)
+    (n : ℕ)
+    (candidates : List α) :
+    (rejectionSampleFinset allowed n candidates).card ≤ n := by
+  calc
+    (rejectionSampleFinset allowed n candidates).card
+        ≤ ((candidates.filter (fun x => x ∈ allowed)).take n).length := by
+          unfold rejectionSampleFinset
+          exact List.toFinset_card_le
+            (l := ((candidates.filter (fun x => x ∈ allowed)).take n))
+    _ ≤ n := by
+          simp [List.length_take]
+
+/-- Executable DEEP-query rejection sampler from a candidate stream. -/
+def airDeepQueryRejectionSampler
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (d : ℕ)
+    (H : Finset (ZMod p))
+    (D : Finset (ZMod p))
+    (ζ : Ksplit)
+    (n_F : ℕ)
+    (candidates : List (AIRProtocolField p e)) :
+    Finset (AIRProtocolField p e) :=
+  rejectionSampleFinset
+    (airDeepQueryDomain (p := p) (e := e) Ksplit d H D ζ)
+    n_F
+    candidates
+
+lemma airDeepQueryRejectionSampler_subset_domain
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (d : ℕ)
+    (H : Finset (ZMod p))
+    (D : Finset (ZMod p))
+    (ζ : Ksplit)
+    (n_F : ℕ)
+    (candidates : List (AIRProtocolField p e)) :
+    airDeepQueryRejectionSampler (p := p) (e := e) Ksplit d H D ζ n_F candidates ⊆
+      airDeepQueryDomain (p := p) (e := e) Ksplit d H D ζ := by
+  exact rejectionSampleFinset_subset_allowed
+    (airDeepQueryDomain (p := p) (e := e) Ksplit d H D ζ)
+    n_F candidates
+
+lemma airDeepQueryRejectionSampler_card_le
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (d : ℕ)
+    (H : Finset (ZMod p))
+    (D : Finset (ZMod p))
+    (ζ : Ksplit)
+    (n_F : ℕ)
+    (candidates : List (AIRProtocolField p e)) :
+    (airDeepQueryRejectionSampler (p := p) (e := e) Ksplit d H D ζ n_F candidates).card ≤
+      n_F := by
+  exact rejectionSampleFinset_card_le
+    (airDeepQueryDomain (p := p) (e := e) Ksplit d H D ζ)
+    n_F candidates
+
+/-- Executable FRI-query rejection sampler from a candidate stream. -/
+def airFRIQueryRejectionSampler
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    (d : ℕ)
+    (H : Finset (ZMod p))
+    (D : Finset (ZMod p))
+    (ζ : Ksplit)
+    (rootBase : ZMod p → Ksplit)
+    (n_D : ℕ)
+    (candidates : List (ZMod p)) :
+    Finset (ZMod p) :=
+  rejectionSampleFinset
+    (airFRIQueryDomain (p := p) Ksplit d H D ζ rootBase)
+    n_D
+    candidates
+
+lemma airFRIQueryRejectionSampler_subset_domain
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    (d : ℕ)
+    (H : Finset (ZMod p))
+    (D : Finset (ZMod p))
+    (ζ : Ksplit)
+    (rootBase : ZMod p → Ksplit)
+    (n_D : ℕ)
+    (candidates : List (ZMod p)) :
+    airFRIQueryRejectionSampler (p := p) Ksplit d H D ζ rootBase n_D candidates ⊆
+      airFRIQueryDomain (p := p) Ksplit d H D ζ rootBase := by
+  exact rejectionSampleFinset_subset_allowed
+    (airFRIQueryDomain (p := p) Ksplit d H D ζ rootBase)
+    n_D candidates
+
+lemma airFRIQueryRejectionSampler_card_le
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    (d : ℕ)
+    (H : Finset (ZMod p))
+    (D : Finset (ZMod p))
+    (ζ : Ksplit)
+    (rootBase : ZMod p → Ksplit)
+    (n_D : ℕ)
+    (candidates : List (ZMod p)) :
+    (airFRIQueryRejectionSampler (p := p) Ksplit d H D ζ rootBase n_D candidates).card ≤
+      n_D := by
+  exact rejectionSampleFinset_card_le
+    (airFRIQueryDomain (p := p) Ksplit d H D ζ rootBase)
+    n_D candidates
+
 lemma coset_avoids_trace_of_not_mem_recoveryCosetTraceBadBases
     {M C : ℕ}
     {Ksplit : Type*}
@@ -3380,6 +3532,64 @@ def AIRQuerySamplingConditions.ofPaperQueryDomains
       (Finset.mem_filter.mp h_allowed).2.2
     rw [h_rootBase_eq x]
     exact h_root_bad
+
+/-- Concrete rejection-sampler instantiation of `AIRQuerySamplingConditions`.
+
+Given candidate streams for DEEP and FRI queries, this filters them through the paper-style
+allowed domains, takes at most `n_F` and `n_D` accepted values, and packages the resulting
+query sets into the sampler-side contract. -/
+def AIRQuerySamplingConditions.ofPaperRejectionSampler
+    {M C : ℕ}
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (air : AIRConstraintSystem p Ksplit M C)
+    (H : Finset (ZMod p))
+    (D : Finset (ZMod p))
+    (n_F n_D : ℕ)
+    (ζ : Ksplit)
+    (rootBase : ZMod p → Ksplit)
+    (deepCandidates : List (AIRProtocolField p e))
+    (friCandidates : List (ZMod p))
+    (roots : AIRSplittingRootChoices (p := p) Ksplit air
+      (airFRIQueryRejectionSampler
+        (p := p) Ksplit air.reducedDegree H D ζ rootBase n_D friCandidates))
+    (h_ζ : roots.ζ = ζ)
+    (h_degree_base_nonzero : (air.reducedDegree : ZMod p) ≠ 0)
+    (h_rootBase_eq :
+      ∀ x : airFRIQueryRejectionSampler
+        (p := p) Ksplit air.reducedDegree H D ζ rootBase n_D friCandidates,
+        roots.friRootBase x = rootBase x.1) :
+    AIRQuerySamplingConditions
+      (p := p) (e := e) Ksplit air H
+      (airDeepQueryRejectionSampler
+        (p := p) (e := e) Ksplit air.reducedDegree H D ζ n_F deepCandidates)
+      (airFRIQueryRejectionSampler
+        (p := p) Ksplit air.reducedDegree H D ζ rootBase n_D friCandidates)
+      n_F n_D roots :=
+  AIRQuerySamplingConditions.ofPaperQueryDomains
+    (p := p) (e := e) (Ksplit := Ksplit) air H D
+    (airDeepQueryRejectionSampler
+      (p := p) (e := e) Ksplit air.reducedDegree H D ζ n_F deepCandidates)
+    (airFRIQueryRejectionSampler
+      (p := p) Ksplit air.reducedDegree H D ζ rootBase n_D friCandidates)
+    n_F n_D roots rootBase
+    (airDeepQueryRejectionSampler_card_le
+      (p := p) (e := e) Ksplit air.reducedDegree H D ζ n_F deepCandidates)
+    (airFRIQueryRejectionSampler_card_le
+      (p := p) Ksplit air.reducedDegree H D ζ rootBase n_D friCandidates)
+    h_degree_base_nonzero
+    h_rootBase_eq
+    (by
+      simpa [h_ζ] using
+        airDeepQueryRejectionSampler_subset_domain
+          (p := p) (e := e) Ksplit air.reducedDegree H D ζ n_F deepCandidates)
+    (by
+      simpa [h_ζ] using
+        airFRIQueryRejectionSampler_subset_domain
+          (p := p) Ksplit air.reducedDegree H D ζ rootBase n_D friCandidates)
 
 -- ================================================================================
 -- Lane A: Splitting-Field Environment for Layer 2 Reconstruction
