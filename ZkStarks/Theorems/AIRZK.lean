@@ -961,6 +961,161 @@ def air_instantiate_layer_two
     h_blocked_at_layer_three := ()
   }
 
+/-- Future-target interface for a full AIR transcript implementation extending
+    the current Layer 1+2 model.
+
+    This is the honest next step beyond `AIRFRIProofInterface`: a future measure
+    implementation must not only define the FRI / batching law, but also define
+    the full transcript law and show that its marginals recover:
+    - the existing witness+quotient transcript model
+    - the future FRI / batching component -/
+structure AIRLayerThreeImplementation
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (hdeg : ℕ)
+    (M : ℕ)
+    (d_air : ℕ)
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (QuotientEvaluationSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointWitnessQuotientSpace p e M d_air qs.Q_F qs.Q_D)]
+    (layer_two_impl : AIRLayerTwoImplementation H hdeg M d_air n_F n_D qs h_bound)
+    (fri_interface : AIRFRIProofInterface H hdeg M d_air n_F n_D qs h_bound layer_two_impl.h_interface)
+    where
+  /-- The modeled full transcript type (witness, quotient, batching, FRI, etc.). -/
+  FullTranscript : Type
+  /-- Measurable-space structure on the full transcript. -/
+  full_measurable_space : MeasurableSpace FullTranscript
+  /-- Projection from the full transcript to the existing Layer 1+2 transcript. -/
+  projectToLayerTwo : FullTranscript → AIRLayerTwoTranscript p e M d_air qs.Q_F qs.Q_D
+  /-- Projection from the full transcript to the FRI / batching component. -/
+  projectToFRI : FullTranscript → fri_interface.FRITranscript
+  /-- The witness-parameterized full transcript law. -/
+  μ_full : (w : Fin M → Polynomial (ZMod p)) → Measure FullTranscript
+  /-- Full protocol witness-independence obligation. -/
+  h_full_witness_independent :
+    ∀ (w w' : Fin M → Polynomial (ZMod p)),
+      μ_full w = μ_full w'
+  /-- Projecting the full transcript to Layer 1+2 recovers the existing
+      witness+quotient law. -/
+  h_layer_two_projection :
+    ∀ (w : Fin M → Polynomial (ZMod p)),
+      Measure.map projectToLayerTwo (μ_full w) =
+        airLayerTwoHonestMeasure qs w h_bound layer_two_impl.h_interface
+  /-- Projecting the full transcript to the FRI component recovers the future
+      FRI / batching law. -/
+  h_fri_projection :
+    letI := fri_interface.fri_measurable_space
+    ∀ (w : Fin M → Polynomial (ZMod p)),
+      Measure.map projectToFRI (μ_full w) = fri_interface.μ_fri w
+
+/-- The theorem-layer consequences of supplying a full AIR transcript
+    implementation extending the Layer 1+2 model. -/
+structure AIRLayerThreeZKResults
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (D : Domain p)
+    (hdeg : ℕ)
+    (M : ℕ)
+    (d_air : ℕ)
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    {_h_H_nonempty : H.Nonempty}
+    {_h_h_pos : hdeg > 0}
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (QuotientEvaluationSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointWitnessQuotientSpace p e M d_air qs.Q_F qs.Q_D)]
+    (witness_only : AIRProtocolZK H D hdeg M n_F n_D qs h_bound)
+    (layer_two_impl : AIRLayerTwoImplementation H hdeg M d_air n_F n_D qs h_bound)
+    (fri_interface : AIRFRIProofInterface H hdeg M d_air n_F n_D qs h_bound layer_two_impl.h_interface)
+    (layer_three_impl : AIRLayerThreeImplementation H hdeg M d_air n_F n_D qs h_bound
+      layer_two_impl fri_interface) where
+  /-- Full transcript simulator-correctness. -/
+  h_full_simulator_correct :
+    ∀ (w : Fin M → Polynomial (ZMod p)),
+      layer_three_impl.μ_full w = layer_three_impl.μ_full (fun _ => 0)
+  /-- Projecting the full transcript recovers Layer 1+2 simulator-correctness. -/
+  h_layer_two_recovered :
+    ∀ (w : Fin M → Polynomial (ZMod p)),
+      airLayerTwoHonestMeasure qs w h_bound layer_two_impl.h_interface =
+        airLayerTwoSimulatorMeasure qs h_bound layer_two_impl.h_interface
+  /-- Projecting further recovers the witness-only simulator-correctness theorem. -/
+  h_witness_only_recovered :
+    ∀ (w : Fin M → Polynomial (ZMod p)),
+      airHonestTranscriptMeasure qs w = airSimulatorTranscriptMeasure qs
+
+/-- Instantiate the theorem-layer consequences of a future full AIR transcript
+    implementation.
+
+    This is the wrapper-level entry point once both:
+    - a Layer 2 quotient implementation
+    - a Layer 3 full transcript implementation
+    are available. -/
+def air_instantiate_layer_three
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)}
+    {D : Domain p}
+    {hdeg : ℕ}
+    {M : ℕ}
+    {d_air : ℕ}
+    {n_F n_D : ℕ}
+    {qs : QuerySet' p e H hdeg n_F n_D}
+    {h_bound : e * n_F + n_D ≤ hdeg}
+    {_h_H_nonempty : H.Nonempty}
+    {_h_h_pos : hdeg > 0}
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (QuotientEvaluationSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointWitnessQuotientSpace p e M d_air qs.Q_F qs.Q_D)]
+    (witness_only : AIRProtocolZK H D hdeg M n_F n_D qs h_bound)
+    (layer_two_impl : AIRLayerTwoImplementation H hdeg M d_air n_F n_D qs h_bound)
+    (fri_interface : AIRFRIProofInterface H hdeg M d_air n_F n_D qs h_bound layer_two_impl.h_interface)
+    (layer_three_impl : AIRLayerThreeImplementation H hdeg M d_air n_F n_D qs h_bound
+      layer_two_impl fri_interface) :
+    @AIRLayerThreeZKResults p _ e _ H D hdeg M d_air n_F n_D qs h_bound _h_H_nonempty _h_h_pos
+      _ _ _ _ _ _ witness_only layer_two_impl fri_interface layer_three_impl := by
+  letI := layer_three_impl.full_measurable_space
+  let layer_two_results :
+      AIRLayerTwoZKResults H D hdeg M d_air n_F n_D qs h_bound witness_only layer_two_impl :=
+    air_instantiate_layer_two (_h_H_nonempty := _h_H_nonempty) (_h_h_pos := _h_h_pos)
+      witness_only layer_two_impl
+  have h_layer_two_recovered :
+      ∀ (w : Fin M → Polynomial (ZMod p)),
+        airLayerTwoHonestMeasure qs w h_bound layer_two_impl.h_interface =
+          airLayerTwoSimulatorMeasure qs h_bound layer_two_impl.h_interface := by
+    intro w
+    calc
+      airLayerTwoHonestMeasure qs w h_bound layer_two_impl.h_interface
+          = Measure.map layer_three_impl.projectToLayerTwo (layer_three_impl.μ_full w) := by
+              symm
+              exact layer_three_impl.h_layer_two_projection w
+      _ = Measure.map layer_three_impl.projectToLayerTwo (layer_three_impl.μ_full (fun _ => 0)) := by
+              rw [layer_three_impl.h_full_witness_independent w (fun _ => 0)]
+      _ = airLayerTwoHonestMeasure qs (fun _ => 0) h_bound layer_two_impl.h_interface := by
+              exact layer_three_impl.h_layer_two_projection (fun _ => 0)
+      _ = airLayerTwoSimulatorMeasure qs h_bound layer_two_impl.h_interface := by
+              simp [airLayerTwoHonestMeasure, airLayerTwoSimulatorMeasure]
+  exact {
+    h_full_simulator_correct := by
+      intro w
+      exact layer_three_impl.h_full_witness_independent w (fun _ => 0)
+    h_layer_two_recovered := h_layer_two_recovered
+    h_witness_only_recovered := by
+      intro w
+      exact layer_two_results.h_conservative_ext w
+  }
+
 end AIRZKProof
 
 end ZkStarks

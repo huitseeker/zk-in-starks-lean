@@ -1043,6 +1043,150 @@ def canonical_instantiate_layer_two
     h_blocked_at_layer_three := ()
   }
 
+/-- Future-target interface for a full canonical transcript implementation
+    extending the current Layer 1+2 model. -/
+structure CanonicalLayerThreeImplementation
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (hdeg : ℕ)
+    (M : ℕ)
+    (d_air : ℕ)
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
+    (layer_two_impl : CanonicalLayerTwoImplementation H hdeg M d_air n_F n_D qs h_bound)
+    (fri_interface : CanonicalFRIProofInterface H hdeg M d_air n_F n_D qs h_bound
+      layer_two_impl.h_interface) where
+  /-- The modeled full transcript type. -/
+  FullTranscript : Type
+  /-- Measurable-space structure on the full transcript. -/
+  full_measurable_space : MeasurableSpace FullTranscript
+  /-- Projection to the existing Layer 1+2 transcript model. -/
+  projectToLayerTwo : FullTranscript → JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D
+  /-- Projection to the FRI / batching component. -/
+  projectToFRI : FullTranscript → fri_interface.FRITranscript
+  /-- Witness-parameterized full transcript law. -/
+  μ_full : (w : Fin M → Polynomial (ZMod p)) → Measure FullTranscript
+  /-- Full protocol witness-independence obligation. -/
+  h_full_witness_independent :
+    ∀ (w w' : Fin M → Polynomial (ZMod p)),
+      μ_full w = μ_full w'
+  /-- Projecting the full transcript to Layer 1+2 recovers the current
+      witness+quotient law. -/
+  h_layer_two_projection :
+    ∀ (w : Fin M → Polynomial (ZMod p)),
+      Measure.map projectToLayerTwo (μ_full w) =
+        canonicalLayerTwoHonestMeasure qs w h_bound layer_two_impl.h_interface
+  /-- Projecting the full transcript to the FRI component recovers the future
+      FRI / batching law. -/
+  h_fri_projection :
+    letI := fri_interface.fri_measurable_space
+    ∀ (w : Fin M → Polynomial (ZMod p)),
+      Measure.map projectToFRI (μ_full w) = fri_interface.μ_fri w
+
+/-- The theorem-layer consequences of supplying a full canonical transcript
+    implementation extending the Layer 1+2 model. -/
+structure CanonicalLayerThreeZKResults
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (hdeg : ℕ)
+    (M : ℕ)
+    (d_air : ℕ)
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    {_h_H_nonempty : H.Nonempty}
+    {_h_h_pos : hdeg > 0}
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
+    (witness_only : CanonicalProtocolZK H hdeg M d_air n_F n_D qs h_bound)
+    (layer_two_impl : CanonicalLayerTwoImplementation H hdeg M d_air n_F n_D qs h_bound)
+    (fri_interface : CanonicalFRIProofInterface H hdeg M d_air n_F n_D qs h_bound
+      layer_two_impl.h_interface)
+    (layer_three_impl : CanonicalLayerThreeImplementation H hdeg M d_air n_F n_D qs h_bound
+      layer_two_impl fri_interface) where
+  /-- Full transcript simulator-correctness. -/
+  h_full_simulator_correct :
+    ∀ (w : Fin M → Polynomial (ZMod p)),
+      layer_three_impl.μ_full w = layer_three_impl.μ_full (fun _ => 0)
+  /-- Projecting the full transcript recovers Layer 1+2 simulator-correctness. -/
+  h_layer_two_recovered :
+    ∀ (w : Fin M → Polynomial (ZMod p)),
+      canonicalLayerTwoHonestMeasure qs w h_bound layer_two_impl.h_interface =
+        canonicalLayerTwoSimulatorMeasure qs h_bound layer_two_impl.h_interface
+  /-- Projecting further recovers the witness-only simulator-correctness theorem. -/
+  h_witness_only_recovered :
+    ∀ (w : Fin M → Polynomial (ZMod p)),
+      canonicalHonestWitnessMeasure qs w = canonicalSimulatorWitnessMeasure qs
+
+/-- Instantiate the theorem-layer consequences of a future full canonical
+    transcript implementation. -/
+def canonical_instantiate_layer_three
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)}
+    {hdeg : ℕ}
+    {M : ℕ}
+    {d_air : ℕ}
+    {n_F n_D : ℕ}
+    {qs : QuerySet' p e H hdeg n_F n_D}
+    {h_bound : e * n_F + n_D ≤ hdeg}
+    {_h_H_nonempty : H.Nonempty}
+    {_h_h_pos : hdeg > 0}
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
+    (witness_only : CanonicalProtocolZK H hdeg M d_air n_F n_D qs h_bound)
+    (layer_two_impl : CanonicalLayerTwoImplementation H hdeg M d_air n_F n_D qs h_bound)
+    (fri_interface : CanonicalFRIProofInterface H hdeg M d_air n_F n_D qs h_bound
+      layer_two_impl.h_interface)
+    (layer_three_impl : CanonicalLayerThreeImplementation H hdeg M d_air n_F n_D qs h_bound
+      layer_two_impl fri_interface) :
+    @CanonicalLayerThreeZKResults p _ e _ H hdeg M d_air n_F n_D qs h_bound _h_H_nonempty _h_h_pos
+      _ _ _ _ _ _ witness_only layer_two_impl fri_interface layer_three_impl := by
+  letI := layer_three_impl.full_measurable_space
+  let layer_two_results :
+      CanonicalLayerTwoZKResults H hdeg M d_air n_F n_D qs h_bound witness_only layer_two_impl :=
+    canonical_instantiate_layer_two (_h_H_nonempty := _h_H_nonempty) (_h_h_pos := _h_h_pos)
+      witness_only layer_two_impl
+  have h_layer_two_recovered :
+      ∀ (w : Fin M → Polynomial (ZMod p)),
+        canonicalLayerTwoHonestMeasure qs w h_bound layer_two_impl.h_interface =
+          canonicalLayerTwoSimulatorMeasure qs h_bound layer_two_impl.h_interface := by
+    intro w
+    calc
+      canonicalLayerTwoHonestMeasure qs w h_bound layer_two_impl.h_interface
+          = Measure.map layer_three_impl.projectToLayerTwo (layer_three_impl.μ_full w) := by
+              symm
+              exact layer_three_impl.h_layer_two_projection w
+      _ = Measure.map layer_three_impl.projectToLayerTwo (layer_three_impl.μ_full (fun _ => 0)) := by
+              rw [layer_three_impl.h_full_witness_independent w (fun _ => 0)]
+      _ = canonicalLayerTwoHonestMeasure qs (fun _ => 0) h_bound layer_two_impl.h_interface := by
+              exact layer_three_impl.h_layer_two_projection (fun _ => 0)
+      _ = canonicalLayerTwoSimulatorMeasure qs h_bound layer_two_impl.h_interface := by
+              simp [canonicalLayerTwoHonestMeasure, canonicalLayerTwoSimulatorMeasure]
+  exact {
+    h_full_simulator_correct := by
+      intro w
+      exact layer_three_impl.h_full_witness_independent w (fun _ => 0)
+    h_layer_two_recovered := h_layer_two_recovered
+    h_witness_only_recovered := by
+      intro w
+      exact layer_two_results.h_conservative_ext w
+  }
+
 end CanonicalZKProof
 
 end ZkStarks
