@@ -2501,8 +2501,9 @@ to instantiate the three blocker interfaces:
 
 It serves as the concrete handoff target for the paper's actual splitting-field
 construction. Qbar membership is now derived from the envelope polynomial factors; the
-mathematical obligations that remain as fields are root choices, zero-avoidance for query
-sets, and `Z_H` nonvanishing on the recovery cosets.
+mathematical obligations that remain as fields are root choices, reduced-degree
+nonzeroness in the base field, zero-avoidance for query sets, and `Z_H` nonvanishing on
+the recovery cosets.
 
 The algebra tower is: ZMod p → AIRProtocolField p e → Ksplit -/
 structure AIRLayerTwoSplittingFieldEnvironment
@@ -2531,8 +2532,9 @@ structure AIRLayerTwoSplittingFieldEnvironment
   /-- ζ is primitive for the AIR reduced degree. -/
   h_primitive : IsPrimitiveRoot ζ air.reducedDegree
 
-  /-- The reduced degree is invertible in Ksplit (needed for inverse-DFT). -/
-  h_degree_nonzero : (air.reducedDegree : Ksplit) ≠ 0
+  /-- The reduced degree is nonzero in the base field, hence in Ksplit.
+      This is the characteristic-side condition needed for inverse-DFT. -/
+  h_degree_base_nonzero : (air.reducedDegree : ZMod p) ≠ 0
 
   /-- The original DEEP query set avoids zero before lifting to Ksplit.
       Lifted nonzeroness is derived from injectivity of the field embedding. -/
@@ -2567,7 +2569,8 @@ structure AIRLayerTwoSplittingFieldEnvironment
 
 /-- Construct `AIRPrimitiveRootFFTEnvironment` from the splitting-field environment.
 
-The primitive root and degree nonzeroness come directly from the environment.
+The primitive root comes directly from the environment. Degree nonzeroness is lifted from
+the base-field condition `h_degree_base_nonzero`.
 The lifted query nonzeroness is derived from `h_QF_zero_not_mem` and injectivity of the
 field embedding. -/
 def AIRLayerTwoSplittingFieldEnvironment.toPrimitiveRootFFTEnvironment
@@ -2590,7 +2593,13 @@ def AIRLayerTwoSplittingFieldEnvironment.toPrimitiveRootFFTEnvironment
       (liftedProtocolQueries (p := p) (e := e) Ksplit Q_F) where
   ζ := env.ζ
   h_primitive := env.h_primitive
-  h_degree_nonzero := env.h_degree_nonzero
+  h_degree_nonzero := by
+    intro h_zero
+    have h_map_zero :
+        (algebraMap (ZMod p) Ksplit) (air.reducedDegree : ZMod p) =
+          (algebraMap (ZMod p) Ksplit) 0 := by
+      simpa using h_zero
+    exact env.h_degree_base_nonzero ((algebraMap (ZMod p) Ksplit).injective h_map_zero)
   h_query_nonzero := by
     intro z hz
     unfold liftedProtocolQueries at hz
@@ -2800,7 +2809,8 @@ conditions enable transcript determination once such witnesses exist.
 
 **Unproved obligations**: The input `env` contains the mathematical obligations that remain
 for the paper's actual splitting-field construction: primitive-root existence, root choices,
-zero-avoidance for query sets, and `Z_H` nonvanishing on the recovery cosets. -/
+base-field reduced-degree nonzeroness, zero-avoidance for query sets, and `Z_H`
+nonvanishing on the recovery cosets. -/
 def airTranscriptDeterminedBySplittingFieldEnvironment
     {M C : ℕ}
     {Ksplit : Type*}
