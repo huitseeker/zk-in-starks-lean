@@ -57,16 +57,39 @@ section ProbabilityInfrastructure
 variable {α β : Type*} [Fintype α] [Fintype β]
     [MeasurableSpace α] [MeasurableSpace β] [DiscreteMeasurableSpace α] [DiscreteMeasurableSpace β]
 
-/-- **ADMITTED**: Characterization of independence for joint distributions.
+/-- Characterization of independence for finite discrete joint distributions.
 
-    Two random variables X and Y are independent iff their joint distribution
-    factors as the product of marginals.
-
-    **Status**: Admitted. -/
-axiom independenceCharacterization
+    Two random variables `X` and `Y` are independent iff their joint distribution
+    factors as the product of marginals. In this finite discrete setting, it is
+    enough to check the factorization on singleton events. -/
+theorem independenceCharacterization
     (μ : Measure (α × β)) [IsProbabilityMeasure μ] :
     (∀ (a : α) (b : β), μ {(a, b)} = μ (Prod.fst ⁻¹' {a}) * μ (Prod.snd ⁻¹' {b})) ↔
-    μ = Measure.prod (Measure.map Prod.fst μ) (Measure.map Prod.snd μ)
+    μ = Measure.prod (Measure.map Prod.fst μ) (Measure.map Prod.snd μ) := by
+  constructor
+  · intro h
+    apply Measure.ext_iff_singleton.mpr
+    intro x
+    rcases x with ⟨a, b⟩
+    calc
+      μ {(a, b)} = μ (Prod.fst ⁻¹' {a}) * μ (Prod.snd ⁻¹' {b}) := h a b
+      _ = Measure.prod (Measure.map Prod.fst μ) (Measure.map Prod.snd μ) ({(a, b)} : Set (α × β)) := by
+          rw [show ({(a, b)} : Set (α × β)) = ({a} : Set α) ×ˢ ({b} : Set β) by
+            ext y
+            simp [Prod.ext_iff]]
+          rw [Measure.prod_prod]
+          simp [Measure.map_apply measurable_fst, Measure.map_apply measurable_snd]
+  · intro h a b
+    calc
+      μ {(a, b)} = Measure.prod (Measure.map Prod.fst μ) (Measure.map Prod.snd μ) ({(a, b)} : Set (α × β)) := by
+        exact congrArg (fun ν => ν ({(a, b)} : Set (α × β))) h
+      _ = (Measure.map Prod.fst μ) {a} * (Measure.map Prod.snd μ) {b} := by
+        rw [show ({(a, b)} : Set (α × β)) = ({a} : Set α) ×ˢ ({b} : Set β) by
+          ext y
+          simp [Prod.ext_iff]]
+        rw [Measure.prod_prod]
+      _ = μ (Prod.fst ⁻¹' {a}) * μ (Prod.snd ⁻¹' {b}) := by
+        simp [Measure.map_apply measurable_fst, Measure.map_apply measurable_snd]
 
 end ProbabilityInfrastructure
 
