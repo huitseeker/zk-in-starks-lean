@@ -695,6 +695,45 @@ structure PrimitiveRootFourierOrthogonality
         (((ζ ^ (i : ℕ)) ^ j.1)⁻¹) * ((ζ ^ (i : ℕ)) ^ k.1)) =
           if j = k then (d : K) else 0
 
+/-- The diagonal Fourier orthogonality identity. -/
+lemma primitiveRootFourier_diagonal
+    {d : ℕ}
+    {ζ : K}
+    (hζ : IsPrimitiveRoot ζ d)
+    (hd : d ≠ 0)
+    (j : Fin d) :
+    (∑ i : Fin d,
+      (((ζ ^ (i : ℕ)) ^ j.1)⁻¹) * ((ζ ^ (i : ℕ)) ^ j.1)) =
+        (d : K) := by
+  have hζ0 : ζ ≠ 0 := hζ.ne_zero hd
+  simp [pow_ne_zero _ hζ0]
+
+/-- The remaining nontrivial part of Fourier orthogonality: off-diagonal sums vanish. -/
+structure PrimitiveRootFourierOffDiagonalVanishing
+    (d : ℕ)
+    (ζ : K) : Prop where
+  h_offDiagonal :
+    ∀ j k : Fin d,
+      j ≠ k →
+        (∑ i : Fin d,
+          (((ζ ^ (i : ℕ)) ^ j.1)⁻¹) * ((ζ ^ (i : ℕ)) ^ k.1)) = 0
+
+/-- Full Fourier orthogonality follows from the proved diagonal identity plus the
+off-diagonal vanishing statement. -/
+lemma primitiveRootFourierOrthogonality_of_offDiagonal
+    {d : ℕ}
+    {ζ : K}
+    (hζ : IsPrimitiveRoot ζ d)
+    (hd : d ≠ 0)
+    (hoff : PrimitiveRootFourierOffDiagonalVanishing (K := K) d ζ) :
+    PrimitiveRootFourierOrthogonality (K := K) d ζ where
+  h_orthogonal := by
+    intro j k
+    by_cases h : j = k
+    · subst k
+      simp [primitiveRootFourier_diagonal (K := K) hζ hd j]
+    · simp [h, hoff.h_offDiagonal j k h]
+
 /-- Component recovery from coset quotient values, assuming the standard Fourier
 orthogonality relation for the primitive-root support.
 
