@@ -1,4 +1,5 @@
 import ZkStarks.Lemmas.AIRExtraction
+import ZkStarks.Prob.Uniform
 
 /-! # Concrete AIR Instantiation Surfaces
 
@@ -22,6 +23,41 @@ open MeasureTheory
 
 namespace ZkStarks
 
+/-- Reed-Solomon distance data for one concrete FRI oracle domain. -/
+structure AIRReedSolomonDistanceProfile (F : Type*) [Field F] [DecidableEq F] where
+  domainSize : ℕ
+  degreeBound : ℕ
+  evaluationPoints : Fin domainSize → F
+  h_domain_nonzero : domainSize ≠ 0
+  h_degree_lt_domain : degreeBound < domainSize
+  h_degree_le_domain : degreeBound ≤ domainSize
+  h_eval_injective : Function.Injective evaluationPoints
+
+namespace AIRReedSolomonDistanceProfile
+
+/-- Minimum distance lower bound from the repository's Reed-Solomon distance lemma. -/
+def minimumDistanceLowerBound
+    {F : Type*}
+    [Field F]
+    [DecidableEq F]
+    (profile : AIRReedSolomonDistanceProfile F) : ℕ :=
+  profile.domainSize - profile.degreeBound + 1
+
+/-- The existing Reed-Solomon matrix distance theorem instantiated for a profile. -/
+theorem reedSolomonDistance
+    {F : Type*}
+    [Field F]
+    [DecidableEq F]
+    (profile : AIRReedSolomonDistanceProfile F) :
+    ZkStarks.Prob.codeHasDistanceAtLeast
+      (ZkStarks.Prob.reedSolomonMatrix (m := profile.domainSize)
+        (n := profile.degreeBound) profile.evaluationPoints)
+      profile.minimumDistanceLowerBound :=
+  ZkStarks.Prob.reed_solomon_distance
+    profile.h_degree_le_domain profile.evaluationPoints profile.h_eval_injective
+
+end AIRReedSolomonDistanceProfile
+
 /-- A FRI proximity profile in the usual parameter language.
 
 The field `proximityNumerator / proximityDenominator` is the per-query probability that a
@@ -41,6 +77,52 @@ structure AIRFRIProximityProfile where
   h_degree_lt_domain : degreeBound < domainSize
   h_challengeField_nonzero : challengeFieldCard ≠ 0
   h_proximityDenominator_nonzero : proximityDenominator ≠ 0
+
+/-- Concrete FRI proximity data sourced from a Reed-Solomon distance profile.
+
+The distance theorem is formalized; the remaining FRI-specific theorem is the conversion
+from this distance profile to a per-query proximity fraction. -/
+structure AIRFRIReedSolomonProximityProfile (F : Type*) [Field F] [DecidableEq F] where
+  rsProfile : AIRReedSolomonDistanceProfile F
+  foldingArity : ℕ
+  rounds : ℕ
+  queryRepetitions : ℕ
+  challengeFieldCard : ℕ
+  batchedQuotientComponents : ℕ
+  proximityNumerator : ℕ
+  proximityDenominator : ℕ
+  h_challengeField_nonzero : challengeFieldCard ≠ 0
+  h_proximityDenominator_nonzero : proximityDenominator ≠ 0
+  /-- Basic sanity obligation for the declared per-query proximity fraction.
+
+  This is not the full FRI proximity theorem.  The cryptographic theorem must still justify
+  that this fraction is the correct one for the Reed-Solomon distance profile. -/
+  h_proximityFraction_le_one : proximityNumerator ≤ proximityDenominator
+
+namespace AIRFRIReedSolomonProximityProfile
+
+/-- Forget the Reed-Solomon witness data and expose the generic AIR FRI profile. -/
+def toFRIProximityProfile
+    {F : Type*}
+    [Field F]
+    [DecidableEq F]
+    (profile : AIRFRIReedSolomonProximityProfile F) :
+    AIRFRIProximityProfile where
+  domainSize := profile.rsProfile.domainSize
+  degreeBound := profile.rsProfile.degreeBound
+  foldingArity := profile.foldingArity
+  rounds := profile.rounds
+  queryRepetitions := profile.queryRepetitions
+  challengeFieldCard := profile.challengeFieldCard
+  batchedQuotientComponents := profile.batchedQuotientComponents
+  proximityNumerator := profile.proximityNumerator
+  proximityDenominator := profile.proximityDenominator
+  h_domain_nonzero := profile.rsProfile.h_domain_nonzero
+  h_degree_lt_domain := profile.rsProfile.h_degree_lt_domain
+  h_challengeField_nonzero := profile.h_challengeField_nonzero
+  h_proximityDenominator_nonzero := profile.h_proximityDenominator_nonzero
+
+end AIRFRIReedSolomonProximityProfile
 
 namespace AIRFRIProximityProfile
 
@@ -260,6 +342,57 @@ def bits : AIRStandardSecurityLevel → ℕ
 
 end AIRStandardSecurityLevel
 
+/-
+Parameter constants for Goldilocks-style deployments.
+
+This records the arithmetic shape used by production STARK systems.  The repository does
+not currently prove that `2^64 - 2^32 + 1` is prime, so this layer is a parameter
+accounting surface rather than a `ZMod` field instantiation.
+-/
+namespace AIRGoldilocks
+
+/-- The usual Goldilocks modulus `2^64 - 2^32 + 1`. -/
+def modulus : ℕ :=
+  2 ^ 64 - 2 ^ 32 + 1
+
+/-- Cardinality of a degree-`extensionDegree` extension over the Goldilocks base field. -/
+def fieldCard (extensionDegree : ℕ) : ℕ :=
+  modulus ^ extensionDegree
+
+/-- Trace length encoded by a power-of-two trace logarithm. -/
+def traceLength (traceLog : ℕ) : ℕ :=
+  2 ^ traceLog
+
+end AIRGoldilocks
+
+/-- Concrete Goldilocks parameter profile for the standard deployment envelope.
+
+The nonzeroness fields are kept explicit because the current repository does not yet
+instantiate the Goldilocks prime field itself. -/
+structure AIRGoldilocksParameterProfile where
+  extensionDegree : ℕ
+  traceLog : ℕ
+  reducedDegree : ℕ
+  deepQueries : ℕ
+  friQueries : ℕ
+  h_extensionDegree_supported : extensionDegree = 2 ∨ extensionDegree = 3
+  h_traceLog_supported : 20 ≤ traceLog ∧ traceLog ≤ 24
+  h_field_nonzero : AIRGoldilocks.fieldCard extensionDegree ≠ 0
+  h_trace_nonzero : AIRGoldilocks.traceLength traceLog ≠ 0
+  h_reducedDegree_nonzero : reducedDegree ≠ 0
+
+namespace AIRGoldilocksParameterProfile
+
+/-- Field cardinality induced by the Goldilocks extension-degree choice. -/
+def fieldCard (profile : AIRGoldilocksParameterProfile) : ℕ :=
+  AIRGoldilocks.fieldCard profile.extensionDegree
+
+/-- Trace length induced by the supported power-of-two trace logarithm. -/
+def traceLength (profile : AIRGoldilocksParameterProfile) : ℕ :=
+  AIRGoldilocks.traceLength profile.traceLog
+
+end AIRGoldilocksParameterProfile
+
 namespace AIRConcreteParameterSelection
 
 /-- Build a concrete parameter selection from a FRI proximity profile and random-oracle
@@ -314,6 +447,75 @@ def standard
     fieldCard traceLength reducedDegree deepQueries friQueries
     queryBudget friProfile randomOracle
     h_field_nonzero h_trace_nonzero h_reducedDegree_nonzero h_secure
+
+/-- Goldilocks concrete-parameter target for a standard security level.
+
+The remaining argument `h_secure` is the actual numeric security proof for the selected
+FRI/query/random-oracle profiles. -/
+def goldilocksStandard
+    (level : AIRStandardSecurityLevel)
+    (profile : AIRGoldilocksParameterProfile)
+    (queryBudget : AIRQuerySamplingSoundnessBudget)
+    (friProfile : AIRFRIProximityProfile)
+    (randomOracle : AIRRandomOracleProfile)
+    (h_secure :
+      ({ query := queryBudget
+         ε_fri := friProfile.toSoundnessParameters.error
+         ε_fiatShamir := randomOracle.toFiatShamirParameters.error } :
+        AIRProtocolSoundnessBudget).total ≤
+          twoPowerSecurityTarget (AIRStandardSecurityLevel.bits level)) :
+    AIRConcreteParameterSelection :=
+  standard level
+    profile.fieldCard profile.traceLength profile.reducedDegree
+    profile.deepQueries profile.friQueries
+    queryBudget friProfile randomOracle
+    profile.h_field_nonzero profile.h_trace_nonzero profile.h_reducedDegree_nonzero
+    h_secure
+
+/-- Goldilocks 80-bit concrete-parameter target. -/
+def goldilocks80
+    (profile : AIRGoldilocksParameterProfile)
+    (queryBudget : AIRQuerySamplingSoundnessBudget)
+    (friProfile : AIRFRIProximityProfile)
+    (randomOracle : AIRRandomOracleProfile)
+    (h_secure :
+      ({ query := queryBudget
+         ε_fri := friProfile.toSoundnessParameters.error
+         ε_fiatShamir := randomOracle.toFiatShamirParameters.error } :
+        AIRProtocolSoundnessBudget).total ≤ twoPowerSecurityTarget 80) :
+    AIRConcreteParameterSelection :=
+  goldilocksStandard AIRStandardSecurityLevel.bits80
+    profile queryBudget friProfile randomOracle h_secure
+
+/-- Goldilocks 128-bit concrete-parameter target. -/
+def goldilocks128
+    (profile : AIRGoldilocksParameterProfile)
+    (queryBudget : AIRQuerySamplingSoundnessBudget)
+    (friProfile : AIRFRIProximityProfile)
+    (randomOracle : AIRRandomOracleProfile)
+    (h_secure :
+      ({ query := queryBudget
+         ε_fri := friProfile.toSoundnessParameters.error
+         ε_fiatShamir := randomOracle.toFiatShamirParameters.error } :
+        AIRProtocolSoundnessBudget).total ≤ twoPowerSecurityTarget 128) :
+    AIRConcreteParameterSelection :=
+  goldilocksStandard AIRStandardSecurityLevel.bits128
+    profile queryBudget friProfile randomOracle h_secure
+
+/-- Goldilocks 256-bit concrete-parameter target. -/
+def goldilocks256
+    (profile : AIRGoldilocksParameterProfile)
+    (queryBudget : AIRQuerySamplingSoundnessBudget)
+    (friProfile : AIRFRIProximityProfile)
+    (randomOracle : AIRRandomOracleProfile)
+    (h_secure :
+      ({ query := queryBudget
+         ε_fri := friProfile.toSoundnessParameters.error
+         ε_fiatShamir := randomOracle.toFiatShamirParameters.error } :
+        AIRProtocolSoundnessBudget).total ≤ twoPowerSecurityTarget 256) :
+    AIRConcreteParameterSelection :=
+  goldilocksStandard AIRStandardSecurityLevel.bits256
+    profile queryBudget friProfile randomOracle h_secure
 
 /-- 80-bit concrete-parameter target. -/
 def target80
