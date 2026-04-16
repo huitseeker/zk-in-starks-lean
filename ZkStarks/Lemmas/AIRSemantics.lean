@@ -3032,6 +3032,38 @@ def recoveryCosetTraceBadBases
     (embeddedTraceDomain (K := Ksplit) H)).image
       (fun pair => pair.2 / (roots.ζ ^ (pair.1 : ℕ)))
 
+lemma recoveryCosetTraceBadBases_card_le
+    {M C : ℕ}
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    (air : AIRConstraintSystem p Ksplit M C)
+    (H : Finset (ZMod p))
+    (Q_D : Finset (ZMod p))
+    (roots : AIRSplittingRootChoices (p := p) Ksplit air Q_D) :
+    (recoveryCosetTraceBadBases (p := p) Ksplit air H Q_D roots).card ≤
+      air.reducedDegree * H.card := by
+  classical
+  have h_trace_card :
+      (embeddedTraceDomain (K := Ksplit) H).card ≤ H.card := by
+    unfold embeddedTraceDomain
+    exact Finset.card_image_le
+  calc
+    (recoveryCosetTraceBadBases (p := p) Ksplit air H Q_D roots).card
+        ≤ ((Finset.univ : Finset (Fin air.reducedDegree)).product
+            (embeddedTraceDomain (K := Ksplit) H)).card := by
+          unfold recoveryCosetTraceBadBases
+          exact Finset.card_image_le
+    _ = (Finset.univ : Finset (Fin air.reducedDegree)).card *
+          (embeddedTraceDomain (K := Ksplit) H).card := by
+          exact
+            Finset.card_product
+              (Finset.univ : Finset (Fin air.reducedDegree))
+              (embeddedTraceDomain (K := Ksplit) H)
+    _ ≤ air.reducedDegree * H.card := by
+          simpa using Nat.mul_le_mul_left air.reducedDegree h_trace_card
+
 lemma coset_avoids_trace_of_not_mem_recoveryCosetTraceBadBases
     {M C : ℕ}
     {Ksplit : Type*}
