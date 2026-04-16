@@ -835,6 +835,43 @@ structure AIRLayerTwoImplementation
     @AIRMarginalCompatibility p _ e _ H hdeg M d_air n_F n_D qs h_bound
       _ _ _ _ _ _ h_interface
 
+/-- Future-target interface for the Layer 3 FRI / batching transcript in AIR.
+
+    This does not implement the FRI layer. It records the exact theorem-layer
+    obligations a future implementation must satisfy once the transcript is
+    modeled in `Prob/`:
+    - a transcript type
+    - a measurable-space structure
+    - a witness-parameterized transcript law
+    - witness-independence of that law -/
+structure AIRFRIProofInterface
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (hdeg : ℕ)
+    (M : ℕ)
+    (d_air : ℕ)
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (QuotientEvaluationSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointWitnessQuotientSpace p e M d_air qs.Q_F qs.Q_D)]
+    (q_interface : @AIRQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound) where
+  /-- The modeled FRI / batching transcript type. -/
+  FRITranscript : Type
+  /-- Measurable-space structure on FRI transcripts. -/
+  fri_measurable_space : MeasurableSpace FRITranscript
+  /-- The witness-parameterized FRI / batching transcript law. -/
+  μ_fri : (w : Fin M → Polynomial (ZMod p)) → Measure FRITranscript
+  /-- Future Layer 3 zero-knowledge obligation: the FRI / batching transcript
+      must be witness-independent. -/
+  h_fri_witness_independent :
+    ∀ (w w' : Fin M → Polynomial (ZMod p)),
+      μ_fri w = μ_fri w'
+
 /-- All theorem-layer Layer 1+2 ZK consequences of a complete AIR implementation.
 
     This packages:
@@ -868,7 +905,8 @@ structure AIRLayerTwoZKResults
   h_conservative_ext :
     ∀ (w : Fin M → Polynomial (ZMod p)),
       airHonestTranscriptMeasure qs w = airSimulatorTranscriptMeasure qs
-  /-- Layer 3 (FRI / batching) is still not modeled. -/
+  /-- Layer 3 (FRI / batching) is still not modeled in the current theorem
+      surface. The future typed target is `AIRFRIProofInterface`. -/
   h_blocked_at_layer_three : Unit
 
 /-- Instantiate all Layer 1+2 AIR theorem consequences from a complete

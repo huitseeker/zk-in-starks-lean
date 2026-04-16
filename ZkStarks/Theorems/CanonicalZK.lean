@@ -852,6 +852,43 @@ structure CanonicalLayerTwoImplementation
     @CanonicalMarginalCompatibility p _ e _ H hdeg M d_air n_F n_D qs h_bound
       _ _ _ _ _ _ h_interface
 
+/-- Future-target interface for the Layer 3 FRI / batching transcript in the
+    canonical protocol.
+
+    This isolates the next theorem-layer obligation without pretending the FRI
+    layer is already implemented. A future implementation must provide:
+    - a transcript type
+    - a measurable-space structure
+    - a witness-parameterized FRI / batching law
+    - witness-independence of that law -/
+structure CanonicalFRIProofInterface
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (hdeg : ℕ)
+    (M : ℕ)
+    (d_air : ℕ)
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
+    (q_interface : @CanonicalQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound) where
+  /-- The modeled FRI / batching transcript type. -/
+  FRITranscript : Type
+  /-- Measurable-space structure on FRI transcripts. -/
+  fri_measurable_space : MeasurableSpace FRITranscript
+  /-- The witness-parameterized FRI / batching transcript law. -/
+  μ_fri : (w : Fin M → Polynomial (ZMod p)) → Measure FRITranscript
+  /-- Future Layer 3 zero-knowledge obligation: the FRI / batching transcript
+      must be witness-independent. -/
+  h_fri_witness_independent :
+    ∀ (w w' : Fin M → Polynomial (ZMod p)),
+      μ_fri w = μ_fri w'
+
 /-- Structure: Complete ZK Results from Layer 2 Instantiation (Canonical).
 
     This structure packages **all theorem-layer ZK guarantees** that follow from
@@ -907,8 +944,9 @@ structure CanonicalLayerTwoZKResults
       - FRI transcript (commitments, folded polynomials, query responses)
       - Low-degree testing via FRI
 
-      The `CanonicalLayerTwoZKResults` structure explicitly documents this remaining gap.
-      Future work must model FRI/batching to achieve full protocol ZK. -/
+      The future typed target for this missing layer is
+      `CanonicalFRIProofInterface`. Future work must model FRI/batching to
+      achieve full protocol ZK. -/
   h_blocked_at_layer_three : Unit  -- Documentation marker
 
 /-- Theorem: Instantiate all Layer 1+2 ZK results from a complete implementation.
