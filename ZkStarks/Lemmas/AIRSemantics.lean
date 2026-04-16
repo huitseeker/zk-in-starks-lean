@@ -116,6 +116,22 @@ def overallConstraintAt
 def embeddedTraceDomain (H : Finset (ZMod p)) : Finset K :=
   H.image (embedBasePoint (K := K))
 
+/-- The paper proof's envelope polynomial
+
+`p(X) = ∏_{w ∈ Q₁} (X^d - w^d) · ∏_{x ∈ Q₂} (X^d - x) · ∏_{x ∈ Q₃} (X - x)`.
+
+This is the polynomial whose roots define the enlarged environment `\bar Q` in the proof of
+Lemma 3. The current repo does not yet construct the protocol-specific sets `Q₁`, `Q₂`, `Q₃`,
+but this definition captures the exact polynomial schema the paper uses. -/
+def airEnvelopePolynomial
+    (d_air : ℕ)
+    (Q1 : Finset K)
+    (Q2 Q3 : Finset (ZMod p)) :
+    Polynomial K :=
+  (∏ w ∈ Q1, (Polynomial.X ^ d_air - Polynomial.C (w ^ d_air))) *
+    (∏ x ∈ Q2, (Polynomial.X ^ d_air - Polynomial.C (embedBasePoint (K := K) x))) *
+    (∏ x ∈ Q3, (Polynomial.X - Polynomial.C (embedBasePoint (K := K) x)))
+
 /-- A quotient witness for Protocol 3.
 
 This packages the semantic data that the current repo still lacks:
@@ -235,6 +251,62 @@ lemma layerTwoQueryTranscriptMap_fri_quotient_values
     ((layerTwoQueryTranscriptMap air H g w challenges qw Q_F Q_D).fri_values x).quotient_values j =
       (qw.components j).eval (embedBasePoint (K := K) x.1) := by
   rfl
+
+/-- Future-target surface for the key semantic step in the paper's AIR proof:
+the full Layer 2 queried transcript is determined by witness evaluations on an enlarged
+environment `Qbar`.
+
+This matches the end of the paper's Lemma 3 proof: once witness evaluations on `Qbar` are
+known, the queried quotient-component values are uniquely determined via the overall AIR
+constraint and the quotient decomposition. -/
+structure AIRTranscriptDeterminedByBarWitnessValues
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (w : Fin M → Polynomial (ZMod p))
+    (challenges : AIRChallenges K)
+    (qw : AIRQuotientWitness (K := K) air H g w challenges)
+    (Q_F : Finset K)
+    (Q_D : Finset (ZMod p)) where
+  /-- The enlarged environment `\bar Q` from the paper. -/
+  Qbar : Finset K
+  /-- A deterministic reconstruction map from witness evaluations on `Qbar` to the full
+  Layer 2 queried transcript. -/
+  transcriptFromBarWitnessValues :
+    (Qbar → WitnessValueVector K M) →
+    AIRLayerTwoQueryTranscript K M air.reducedDegree Q_F Q_D
+  /-- The actual Layer 2 transcript of `w` is recovered by applying the reconstruction map
+  to the witness evaluations of `w` on `Qbar`. -/
+  h_recovers_layer_two_transcript :
+    transcriptFromBarWitnessValues (fun z => witnessEvalAt (K := K) w z.1) =
+      layerTwoQueryTranscriptMap air H g w challenges qw Q_F Q_D
+
+/-- Paper-shaped version of the enlarged environment statement for AIR Lemma 3.
+
+The paper proves the existence of a set `\bar Q` of size at most
+`2 * d * (e * n_F + n_D) + n_D` on which witness evaluations determine all queried Layer 2
+values. This structure records that exact target without pretending the current repo has
+already constructed the set or proved the determination theorem. -/
+structure AIRPaperQueryEnvironment
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (w : Fin M → Polynomial (ZMod p))
+    (challenges : AIRChallenges K)
+    (qw : AIRQuotientWitness (K := K) air H g w challenges)
+    (Q_F : Finset K)
+    (Q_D : Finset (ZMod p))
+    (e_base : ℕ)
+    (n_F n_D : ℕ) where
+  /-- The determination claim itself. -/
+  determination :
+    AIRTranscriptDeterminedByBarWitnessValues
+      (K := K) air H g w challenges qw Q_F Q_D
+  /-- The paper's cardinality bound on the enlarged environment. -/
+  h_Qbar_card :
+    determination.Qbar.card ≤ 2 * air.reducedDegree * (e_base * n_F + n_D) + n_D
 
 end AmbientField
 
