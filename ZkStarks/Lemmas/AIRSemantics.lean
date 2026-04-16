@@ -3128,6 +3128,79 @@ def AIRRecoveryCosetAvoidance.ofBadBaseExclusion
       (p := p) (Ksplit := Ksplit) (air := air) (H := H) (Q_D := Q_D)
       (roots := roots) (base := roots.friRootBase x) (h_fri_bad_exclusion x) i
 
+/-- Query-set side conditions supplied by a concrete Lane D sampler.
+
+This is the protocol-instantiation contract after the algebraic reconstruction work:
+cardinality bookkeeping, zero avoidance, and finite bad-base exclusion. From this single
+object we derive both `AIRProtocolSideConditions` and `AIRRecoveryCosetAvoidance`. -/
+structure AIRQuerySamplingConditions
+    {M C : ℕ}
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (air : AIRConstraintSystem p Ksplit M C)
+    (H : Finset (ZMod p))
+    (Q_F : Finset (AIRProtocolField p e))
+    (Q_D : Finset (ZMod p))
+    (n_F n_D : ℕ)
+    (roots : AIRSplittingRootChoices (p := p) Ksplit air Q_D) where
+  h_nF : Q_F.card ≤ n_F
+  h_nD : Q_D.card ≤ n_D
+  h_degree_base_nonzero : (air.reducedDegree : ZMod p) ≠ 0
+  h_QF_zero_not_mem : (0 : AIRProtocolField p e) ∉ Q_F
+  h_QD_zero_not_mem : (0 : ZMod p) ∉ Q_D
+  h_deep_bad_exclusion :
+    ∀ z ∈ liftedProtocolQueries (p := p) (e := e) Ksplit Q_F,
+      z ∉ recoveryCosetTraceBadBases (p := p) Ksplit air H Q_D roots
+  h_fri_bad_exclusion :
+    ∀ x : Q_D,
+      roots.friRootBase x ∉ recoveryCosetTraceBadBases (p := p) Ksplit air H Q_D roots
+
+def AIRQuerySamplingConditions.toProtocolSideConditions
+    {M C : ℕ}
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    {air : AIRConstraintSystem p Ksplit M C}
+    {H : Finset (ZMod p)}
+    {Q_F : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    {n_F n_D : ℕ}
+    {roots : AIRSplittingRootChoices (p := p) Ksplit air Q_D}
+    (sampling :
+      AIRQuerySamplingConditions
+        (p := p) (e := e) Ksplit air H Q_F Q_D n_F n_D roots) :
+    AIRProtocolSideConditions (p := p) (e := e) Ksplit air Q_F Q_D where
+  h_degree_base_nonzero := sampling.h_degree_base_nonzero
+  h_QF_zero_not_mem := sampling.h_QF_zero_not_mem
+  h_QD_zero_not_mem := sampling.h_QD_zero_not_mem
+
+def AIRQuerySamplingConditions.toRecoveryCosetAvoidance
+    {M C : ℕ}
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    {air : AIRConstraintSystem p Ksplit M C}
+    {H : Finset (ZMod p)}
+    {Q_F : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    {n_F n_D : ℕ}
+    {roots : AIRSplittingRootChoices (p := p) Ksplit air Q_D}
+    (sampling :
+      AIRQuerySamplingConditions
+        (p := p) (e := e) Ksplit air H Q_F Q_D n_F n_D roots) :
+    AIRRecoveryCosetAvoidance (p := p) (e := e) Ksplit air H Q_F Q_D roots :=
+  AIRRecoveryCosetAvoidance.ofBadBaseExclusion
+    (p := p) (e := e) (Ksplit := Ksplit) air H Q_F Q_D roots
+    sampling.h_deep_bad_exclusion
+    sampling.h_fri_bad_exclusion
+
 -- ================================================================================
 -- Lane A: Splitting-Field Environment for Layer 2 Reconstruction
 -- ================================================================================
@@ -3758,6 +3831,49 @@ noncomputable def airPaperQueryEnvironmentOfAlgebraicClosure
       (air := air) (H := H) (g := g) (Q_F := Q_F) (Q_D := Q_D)
       (n_F := n_F) (n_D := n_D) (h_d_pos := h_d_pos)
       h_nF h_nD side avoidance)
+    w challenges qw
+
+/-- Algebraic-closure Layer 2 entry point driven by a concrete query-sampling contract.
+
+Compared with `airPaperQueryEnvironmentOfAlgebraicClosure`, this replaces the loose
+protocol-side and trace-avoidance arguments with a single `AIRQuerySamplingConditions`
+object. A sampler can prove that its query sets avoid zero and the finite bad-base set,
+then this constructor provides the paper-shaped Layer 2 query environment. -/
+noncomputable def airPaperQueryEnvironmentOfAlgebraicClosureSampling
+    {M C : ℕ}
+    {air : AIRConstraintSystem p (AIRProtocolAlgebraicClosure p e) M C}
+    {H : Finset (ZMod p)}
+    {g : ZMod p}
+    {Q_F : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    {n_F n_D : ℕ}
+    {h_d_pos : 0 < air.reducedDegree}
+    (h_degree_base_nonzero : (air.reducedDegree : ZMod p) ≠ 0)
+    (sampling : AIRQuerySamplingConditions
+      (p := p) (e := e) (AIRProtocolAlgebraicClosure p e)
+      air H Q_F Q_D n_F n_D
+      (protocolAlgebraicClosureRootChoices
+        (p := p) (e := e) air Q_D h_d_pos h_degree_base_nonzero))
+    (w : Fin M → Polynomial (ZMod p))
+    (challenges : AIRChallenges (AIRProtocolAlgebraicClosure p e))
+    (qw : AIRQuotientWitness
+      (K := AIRProtocolAlgebraicClosure p e) air H g w challenges) :
+    AIRPaperQueryEnvironment
+      (K := AIRProtocolAlgebraicClosure p e)
+      air H g w challenges qw
+      (liftedProtocolQueries (p := p) (e := e) (AIRProtocolAlgebraicClosure p e) Q_F)
+      Q_D e n_F n_D :=
+  airPaperQueryEnvironmentOfAlgebraicClosure
+    (p := p) (e := e)
+    (air := air) (H := H) (g := g) (Q_F := Q_F) (Q_D := Q_D)
+    (n_F := n_F) (n_D := n_D) (h_d_pos := h_d_pos)
+    sampling.h_nF
+    sampling.h_nD
+    { h_degree_base_nonzero := h_degree_base_nonzero
+      h_QF_zero_not_mem := sampling.h_QF_zero_not_mem
+      h_QD_zero_not_mem := sampling.h_QD_zero_not_mem }
+    (AIRQuerySamplingConditions.toRecoveryCosetAvoidance
+      (p := p) (e := e) sampling)
     w challenges qw
 
 end BaseFieldQueryEnvironment
