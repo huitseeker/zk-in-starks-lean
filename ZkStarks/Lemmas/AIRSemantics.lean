@@ -1,5 +1,6 @@
 import ZkStarks.Polynomials
 import ZkStarks.ExtensionField
+import Mathlib.Algebra.Field.GeomSum
 import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 
 noncomputable section
@@ -510,8 +511,8 @@ lemma quotient_value_from_constraint
        `q(X) = Σ X^(j-1) q_j(X^d)`, recover `(q_1(z^d), ..., q_d(z^d))`.
 
        The current repo now has a primitive-root support `U`, a concrete inverse-DFT
-       recovery formula, and a theorem reducing AIR quotient-witness recovery to the
-       standard Fourier orthogonality identity for that support.
+       recovery formula, the Fourier orthogonality theorem for that support, and AIR
+       quotient-witness recovery on nonzero query bases.
 
     5. **BLOCKER**: In-domain quotient values for FRI queries.
 
@@ -521,10 +522,10 @@ lemma quotient_value_from_constraint
        which again requires the FFT structure.
 
     **Honest status**: The witness/shifted/constraint determination is fully proved above.
-    Quotient component recovery is proved conditional on primitive-root Fourier
-    orthogonality, nonzero query base `z`, and nonzero `(d : K)`. -/
+    Quotient component recovery is proved from a primitive root, nonzero query base `z`,
+    and nonzero `(d : K)`. -/
 def determinationBlockers : String :=
-  "FFT quotient recovery reduced to primitive-root Fourier orthogonality and nonzero assumptions"
+  "FFT quotient recovery implemented for primitive-root supports under nonzero assumptions"
 
 /-- Future-target surface for the key semantic step in the paper's AIR proof:
 the full Layer 2 queried transcript is determined by witness evaluations on an enlarged
@@ -718,6 +719,48 @@ structure PrimitiveRootFourierOffDiagonalVanishing
         (∑ i : Fin d,
           (((ζ ^ (i : ℕ)) ^ j.1)⁻¹) * ((ζ ^ (i : ℕ)) ^ k.1)) = 0
 
+/-- Off-diagonal Fourier sums vanish for a primitive root.
+
+The proof rewrites each summand as the geometric progression
+`((ζ^k) * (ζ^j)⁻¹)^i`. For `j ≠ k`, the ratio is a nontrivial `d`-th root of
+unity, so the finite geometric sum is zero. -/
+lemma primitiveRootFourier_offDiagonal
+    {d : ℕ}
+    {ζ : K}
+    (hζ : IsPrimitiveRoot ζ d)
+    (hd : d ≠ 0) :
+    PrimitiveRootFourierOffDiagonalVanishing (K := K) d ζ where
+  h_offDiagonal := by
+    intro j k hjk
+    let a : K := (ζ ^ k.1) * (ζ ^ j.1)⁻¹
+    have hterm : ∀ i : Fin d,
+        (((ζ ^ (i : ℕ)) ^ j.1)⁻¹) * ((ζ ^ (i : ℕ)) ^ k.1) = a ^ (i : ℕ) := by
+      intro i
+      dsimp [a]
+      rw [← pow_mul, ← pow_mul, mul_pow, inv_pow, ← pow_mul, ← pow_mul]
+      ring_nf
+    simp_rw [hterm]
+    have ha_pow : a ^ d = 1 := by
+      dsimp [a]
+      rw [mul_pow, inv_pow, ← pow_mul, ← pow_mul, Nat.mul_comm k.1 d,
+        Nat.mul_comm j.1 d, pow_mul, pow_mul, hζ.pow_eq_one]
+      simp
+    have ha_ne_one : a ≠ 1 := by
+      have hζ0 : ζ ≠ 0 := hζ.ne_zero hd
+      intro ha
+      dsimp [a] at ha
+      have hzj : ζ ^ j.1 ≠ 0 := pow_ne_zero _ hζ0
+      have hpow : ζ ^ k.1 = ζ ^ j.1 := by
+        calc
+          ζ ^ k.1 = (ζ ^ k.1 * (ζ ^ j.1)⁻¹) * (ζ ^ j.1) := by
+            exact (inv_mul_cancel_right₀ hzj (ζ ^ k.1)).symm
+          _ = 1 * ζ ^ j.1 := by rw [ha]
+          _ = ζ ^ j.1 := one_mul _
+      have hfin : k = j := Fin.ext (hζ.pow_inj k.isLt j.isLt hpow)
+      exact hjk hfin.symm
+    rw [← Finset.sum_range]
+    rw [geom_sum_eq ha_ne_one, ha_pow, sub_self, zero_div]
+
 /-- Full Fourier orthogonality follows from the proved diagonal identity plus the
 off-diagonal vanishing statement. -/
 lemma primitiveRootFourierOrthogonality_of_offDiagonal
@@ -734,6 +777,16 @@ lemma primitiveRootFourierOrthogonality_of_offDiagonal
       simp [primitiveRootFourier_diagonal (K := K) hζ hd j]
     · simp [h, hoff.h_offDiagonal j k h]
 
+/-- Full Fourier orthogonality for powers of a primitive root. -/
+lemma primitiveRootFourier_orthogonality
+    {d : ℕ}
+    {ζ : K}
+    (hζ : IsPrimitiveRoot ζ d)
+    (hd : d ≠ 0) :
+    PrimitiveRootFourierOrthogonality (K := K) d ζ :=
+  primitiveRootFourierOrthogonality_of_offDiagonal
+    (K := K) hζ hd (primitiveRootFourier_offDiagonal (K := K) hζ hd)
+
 /-- Component recovery from coset quotient values, assuming the standard Fourier
 orthogonality relation for the primitive-root support.
 
@@ -743,8 +796,8 @@ This proves the recovery formula itself from:
 - nonzero `z` and nonzero `(d : K)`,
 - the explicit Fourier orthogonality identity.
 
-The only remaining mathematical target is therefore the standalone orthogonality theorem
-for primitive roots in this field. -/
+The standalone theorem `primitiveRootFourier_orthogonality` proves the final input from
+`IsPrimitiveRoot`. -/
 lemma primitiveRootRecoverComponents_correct_of_orthogonality
     {d : ℕ}
     {ζ z : K}
@@ -857,8 +910,9 @@ lemma AIRQuotientWitness.primitiveRootRecoverComponents_correct
 
 Compared with the legacy abstract `FFTCosetRecoveryInterface` below, this structure fixes
 the support to `U = {ζ^i}` and the recovery algorithm to `primitiveRootRecoverComponents`.
-The remaining obligations are exactly the algebraic side conditions needed by the inverse
-DFT proof: Fourier orthogonality, nonzero `(d : K)`, and nonzero query bases. -/
+The Fourier orthogonality needed by the inverse DFT is now proved above, so the remaining
+obligations are the field/protocol side conditions: nonzero `(d : K)` and nonzero query
+bases. -/
 structure PrimitiveRootFFTCosetRecoveryInterface
     {M C : ℕ}
     (air : AIRConstraintSystem p K M C)
@@ -867,9 +921,6 @@ structure PrimitiveRootFFTCosetRecoveryInterface
   ζ : K
   /-- `ζ` is primitive for the AIR reduced-degree parameter. -/
   h_primitive : IsPrimitiveRoot ζ air.reducedDegree
-  /-- Fourier orthogonality on the primitive-root support. -/
-  h_orthogonality :
-    PrimitiveRootFourierOrthogonality (K := K) air.reducedDegree ζ
   /-- The reduced degree is invertible enough for the inverse-DFT normalization. -/
   h_degree_nonzero : (air.reducedDegree : K) ≠ 0
   /-- Query bases must be nonzero; component recovery at `z = 0` is not determined
@@ -930,10 +981,13 @@ lemma PrimitiveRootFFTCosetRecoveryInterface.recovers_components
     (hzQ : z ∈ Q_F) :
     fft.recoverComponents z (fun u => qw.quotient.eval (z * u.1)) =
       fun j => (qw.components j).eval (z ^ air.reducedDegree) := by
+  have hd : air.reducedDegree ≠ 0 := by
+    intro h
+    exact fft.h_degree_nonzero (by simp [h])
   exact qw.primitiveRootRecoverComponents_correct
     air H g w challenges
     fft.h_primitive
-    fft.h_orthogonality
+    (primitiveRootFourier_orthogonality (K := K) fft.h_primitive hd)
     (fft.h_query_nonzero z hzQ)
     fft.h_degree_nonzero
 
@@ -951,9 +1005,10 @@ lemma PrimitiveRootFFTCosetRecoveryInterface.recovers_components
 --    - `recoverComponents`: reconstruction from the evaluations of `q` on `z · U`
 --    - `h_recovers_components`: correctness of that reconstruction on the true quotient
 --
---    **Status**: The concrete primitive-root support and inverse-DFT recovery formula are
---    implemented above. The remaining algebraic target is the standard Fourier
---    orthogonality theorem for primitive roots in the ambient field.
+--    **Status**: The concrete primitive-root support, inverse-DFT recovery formula, and
+--    Fourier orthogonality theorem are implemented above. Prefer
+--    `PrimitiveRootFFTCosetRecoveryInterface` for new code; this legacy interface remains
+--    as a protocol-shaped abstraction point.
 --
 --    Once this interface is implemented, `AIRTranscriptDeterminedByBarWitnessValues` becomes provable. -/
 structure FFTCosetRecoveryInterface
