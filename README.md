@@ -49,7 +49,7 @@ layer above those unresolved bridge lemmas,” not “every lower-level dependen
   - `Q_D` integration in the toy protocol
   - concrete quotient-evaluation transcript measures for AIR and Canonical
   - concrete full-transcript / FRI-batching measures
-  - AIR Protocol 3 semantics are encoded in `Lemmas/AIRSemantics.lean`, with executable query sampling and soundness bookkeeping in `Lemmas/AIRSampling.lean`
+  - AIR Protocol 3 semantics are encoded in `Lemmas/AIRSemantics.lean`, with executable query sampling in `Lemmas/AIRSampling.lean` and explicit FRI/Fiat-Shamir soundness surfaces in `Lemmas/AIRSoundness.lean`
   - theorem-layer handoff surfaces for AIR and Canonical now exist, but the measure implementations are still missing
 - **Uniformity layer below the wrappers**
   - the remaining `sorry`s in `ZkStarks/Prob/Uniform.lean`
@@ -95,6 +95,7 @@ ZkStarks/
 │   ├── AIR.lean          # Lemma 3 partial AIR quotient/witness layer
 │   ├── AIRSemantics.lean # Protocol 3 semantic layer: overall constraint, quotient witness, Layer 2 transcript map
 │   ├── AIRSampling.lean  # Protocol 3 candidate-stream sampling and soundness-budget composition
+│   ├── AIRSoundness.lean # FRI / Fiat-Shamir soundness error surfaces and composition
 │   ├── Canonical.lean    # Lemma 4 partial canonical layer
 │   └── Lagrange.lean     # Lemma 5 / Theorem 8 partial Lagrange layer
 └── Theorems/
@@ -171,6 +172,7 @@ The remaining admitted item is a genuine mathematical gap. The proved items abov
 | `Lemmas/AIR.lean` | Witness-side AIR lemma layer | Full paper joint tuple still not modeled |
 | `Lemmas/AIRSemantics.lean` | Protocol 3 semantic layer for the overall AIR constraint and quotient decomposition | Existence / witness-independence of quotient data and transcript measures |
 | `Lemmas/AIRSampling.lean` | Executable candidate-stream interfaces, rejection-sampler integration, query-sampling budgets, and union-bound composition with FRI/Fiat-Shamir errors | Concrete hash/random-oracle security proofs and FRI soundness bounds |
+| `Lemmas/AIRSoundness.lean` | Explicit `ε_fri` and `ε_fiatShamir` theorem surfaces, random-oracle error formulas, interactive IOP specialization with `ε_fiatShamir = 0`, and end-to-end soundness composition | Low-level FRI proximity theorem and random-oracle programmability proof |
 | `Lemmas/Canonical.lean` | Witness-side canonical lemma layer | Full paper quotient/FRI distribution claim still not modeled |
 | `Lemmas/Lagrange.lean` | Witness uniformity side of Lemma 5 / Theorem 8 | Full Lagrange HVZK theorem |
 | `Theorems/ToyZK.lean` | Theorem 4 on current modeled transcript | Paper transcript with `Q_D` / FRI still not modeled |

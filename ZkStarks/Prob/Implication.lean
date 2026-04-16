@@ -46,6 +46,25 @@ lemma zero_iff {Ω} [MeasurableSpace Ω] {μ : Measure Ω}
   · intro h; exact le_antisymm h bot_le
   · intro h; exact le_of_eq h
 
+/-- Deterministic implication as a zero-error probabilistic implication. -/
+lemma of_subset {Ω} [MeasurableSpace Ω] {μ : Measure Ω}
+    {A B : Set Ω} (hAB : A ⊆ B) :
+    A ⟹[μ]_((0 : ℝ≥0∞)) B := by
+  have h_empty : A ∩ Bᶜ = (∅ : Set Ω) := by
+    ext ω
+    constructor
+    · intro hω
+      exact (hω.2 (hAB hω.1)).elim
+    · intro hω
+      exact hω.elim
+  simp [ProbImpEv, h_empty]
+
+/-- Reflexivity of probabilistic implication with zero error. -/
+lemma refl {Ω} [MeasurableSpace Ω] {μ : Measure Ω}
+    {A : Set Ω} :
+    A ⟹[μ]_((0 : ℝ≥0∞)) A :=
+  of_subset (Set.Subset.refl A)
+
 /-- Chaining (union bound): if `A ⇒ₚ B` and `B ⇒_{p'} C` then `A ⇒_{p+p'} C`. -/
 lemma chain {Ω} [MeasurableSpace Ω] {μ : Measure Ω}
     {A B C : Set Ω} {p p' : ℝ≥0∞}
@@ -69,6 +88,19 @@ lemma inter_right {Ω} [MeasurableSpace Ω] {μ : Measure Ω}
         ≤ μ ((A ∩ Bᶜ) ∪ (A ∩ Cᶜ)) := measure_mono hsubset
     _ ≤ μ (A ∩ Bᶜ) + μ (A ∩ Cᶜ) := measure_union_le _ _
     _ ≤ p + p' := add_le_add hB hC
+
+/-- Strengthen the right-hand event when the current precondition plus current
+postcondition deterministically implies the stronger event. -/
+lemma weaken_right_on {Ω} [MeasurableSpace Ω] {μ : Measure Ω}
+    {A B C : Set Ω} {p : ℝ≥0∞}
+    (h : A ⟹[μ]_(p) B) (hABC : A ∩ B ⊆ C) :
+    A ⟹[μ]_(p) C := by
+  have hsubset : A ∩ Cᶜ ⊆ A ∩ Bᶜ := by
+    intro ω hω
+    refine ⟨hω.1, ?_⟩
+    intro hB
+    exact hω.2 (hABC ⟨hω.1, hB⟩)
+  exact le_trans (measure_mono hsubset) h
 
 /-- Contrapositive (same randomness): `A ⇒ₚ B` implies `Bᶜ ⇒ₚ Aᶜ`. -/
 lemma contrapositive {Ω} [MeasurableSpace Ω] {μ : Measure Ω}
