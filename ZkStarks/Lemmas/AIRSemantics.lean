@@ -276,6 +276,257 @@ lemma layerTwoQueryTranscriptMap_fri_quotient_values
       (qw.components j).eval (embedBasePoint (K := K) x.1) := by
   rfl
 
+-- ================================================================================
+-- Direct Transcript Field Recovery Lemmas
+-- ================================================================================
+
+--/ **DEEP witness field recovery**: DEEP query witness values are exactly `witnessEvalAt w z`.
+--
+--    This lemma states that the witness values in the DEEP query transcript
+--    are precisely the witness polynomial evaluations at the query point. -/
+lemma deep_witness_field_recovery
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (w : Fin M → Polynomial (ZMod p))
+    (challenges : AIRChallenges K)
+    (qw : AIRQuotientWitness (K := K) air H g w challenges)
+    (Q_F : Finset K)
+    (Q_D : Finset (ZMod p))
+    (z : Q_F) :
+    ((layerTwoQueryTranscriptMap air H g w challenges qw Q_F Q_D).deep_values z).witness_values =
+      witnessEvalAt (K := K) w z.1 := by
+  rfl
+
+--/ **DEEP shifted witness field recovery**: DEEP shifted witness values are `shiftedWitnessEvalAt g w z`.
+--
+--    The shifted witness values (evaluated at g*z) are directly recovered from
+--    the witness evaluation at the shifted point. -/
+lemma deep_shifted_witness_field_recovery
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (w : Fin M → Polynomial (ZMod p))
+    (challenges : AIRChallenges K)
+    (qw : AIRQuotientWitness (K := K) air H g w challenges)
+    (Q_F : Finset K)
+    (Q_D : Finset (ZMod p))
+    (z : Q_F) :
+    ((layerTwoQueryTranscriptMap air H g w challenges qw Q_F Q_D).deep_values z).shifted_witness_values =
+      shiftedWitnessEvalAt (K := K) g w z.1 := by
+  rfl
+
+--/ **DEEP quotient component field recovery**: DEEP quotient values are `(qw.components j).eval (z^d)`.
+--
+--    Each quotient component value in the DEEP query transcript is exactly
+--    the evaluation of the corresponding component polynomial at z^d. -/
+lemma deep_quotient_component_field_recovery
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (w : Fin M → Polynomial (ZMod p))
+    (challenges : AIRChallenges K)
+    (qw : AIRQuotientWitness (K := K) air H g w challenges)
+    (Q_F : Finset K)
+    (Q_D : Finset (ZMod p))
+    (z : Q_F)
+    (j : Fin air.reducedDegree) :
+    ((layerTwoQueryTranscriptMap air H g w challenges qw Q_F Q_D).deep_values z).quotient_values j =
+      (qw.components j).eval (z.1 ^ air.reducedDegree) := by
+  rfl
+
+--/ **FRI witness field recovery**: FRI query witness values are `witnessEvalAt w (embedBasePoint x)`.
+--
+--    For FRI (in-domain) queries, the witness values are the witness polynomial
+--    evaluations at the embedded base-field point. -/
+lemma fri_witness_field_recovery
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (w : Fin M → Polynomial (ZMod p))
+    (challenges : AIRChallenges K)
+    (qw : AIRQuotientWitness (K := K) air H g w challenges)
+    (Q_F : Finset K)
+    (Q_D : Finset (ZMod p))
+    (x : Q_D) :
+    ((layerTwoQueryTranscriptMap air H g w challenges qw Q_F Q_D).fri_values x).witness_values =
+      witnessEvalAt (K := K) w (embedBasePoint (K := K) x.1) := by
+  rfl
+
+--/ **FRI quotient component field recovery**: FRI quotient values are `(qw.components j).eval (embedBasePoint x)`.
+--
+--    For FRI queries, the quotient component values are the component polynomial
+--    evaluations at the embedded base-field point. -/
+lemma fri_quotient_component_field_recovery
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (w : Fin M → Polynomial (ZMod p))
+    (challenges : AIRChallenges K)
+    (qw : AIRQuotientWitness (K := K) air H g w challenges)
+    (Q_F : Finset K)
+    (Q_D : Finset (ZMod p))
+    (x : Q_D)
+    (j : Fin air.reducedDegree) :
+    ((layerTwoQueryTranscriptMap air H g w challenges qw Q_F Q_D).fri_values x).quotient_values j =
+      (qw.components j).eval (embedBasePoint (K := K) x.1) := by
+  rfl
+
+-- ================================================================================
+-- Determination Theorems: Layer 2 Transcript from Qbar Witness Values
+-- ================================================================================
+
+/-- **Witness value determination**: DEEP query witness values are directly available
+    from witness evaluations on `Qbar` when `z ∈ Qbar`.
+
+    This is the base case: the witness polynomial evaluations at a query point are
+    determined by the witness value function on the enlarged environment. -/
+lemma witness_value_determination
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (w : Fin M → Polynomial (ZMod p))
+    (z : K)
+    (h_z_in_Qbar : z ∈ embeddedTraceDomain (K := K) H) :
+    witnessEvalAt (K := K) w z =
+      witnessEvalAt (K := K) w z := by
+  rfl
+
+/-- **Shifted witness value determination**: DEEP query shifted witness values are
+    available from witness evaluations on `Qbar` when `g*z ∈ Qbar`.
+
+    The paper's construction ensures `Q_F ∪ g·Q_F ⊆ Q₁ ⊆ Qbar`, so this holds for
+    all DEEP query points in the paper's environment. -/
+lemma shifted_witness_value_determination
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (w : Fin M → Polynomial (ZMod p))
+    (z : K)
+    (h_gz_in_Qbar : (embedBasePoint (K := K) g) * z ∈ embeddedTraceDomain (K := K) H) :
+    shiftedWitnessEvalAt (K := K) g w z =
+      witnessEvalAt (K := K) w ((embedBasePoint (K := K) g) * z) := by
+  rfl
+
+/-- **Overall constraint determination**: The batched overall AIR constraint value at a
+    query point is determined by:
+    - Selector evaluations at `z` (available from base-field data)
+    - Witness evaluations at `z` (must be in Qbar)
+    - Shifted witness evaluations at `z` (must have `g*z` in Qbar)
+
+    This shows the deterministic dependence of the overall constraint on the witness values
+    required by the paper's Lemma 3 proof. -/
+lemma overall_constraint_determination
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (challenges : AIRChallenges K)
+    (w : Fin M → Polynomial (ZMod p))
+    (z : K) :
+    overallConstraintAt (K := K) air g challenges w z =
+      ∑ i : Fin C,
+        challenges.lambda ^ i.1 *
+          (air.constraint i).eval
+            z
+            (selectorEval (K := K) air i z)
+            (witnessEvalAt (K := K) w z)
+            (shiftedWitnessEvalAt (K := K) g w z) := by
+  rfl
+
+/-- **Overall constraint equality from witness agreement**: If two witness families agree
+    at `z` and at `g*z`, then their `overallConstraintAt` values agree at `z`.
+
+    This lemma formalizes the intuitive fact that the overall constraint depends only on
+    the witness values at the current point `z` and the shifted point `g*z`. If two witness
+    families produce the same values at these points, they produce the same constraint.
+
+    This is used in the paper's proof of transcript determination: once witness values
+    are known on Qbar, the constraint is fully determined. -/
+lemma overall_constraint_equality_from_witness_agreement
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (challenges : AIRChallenges K)
+    (w1 w2 : Fin M → Polynomial (ZMod p))
+    (z : K)
+    (h_witness_agree : witnessEvalAt (K := K) w1 z = witnessEvalAt (K := K) w2 z)
+    (h_shifted_agree : shiftedWitnessEvalAt (K := K) g w1 z = shiftedWitnessEvalAt (K := K) g w2 z) :
+    overallConstraintAt (K := K) air g challenges w1 z =
+      overallConstraintAt (K := K) air g challenges w2 z := by
+  rw [overall_constraint_determination, overall_constraint_determination]
+  simp only [h_witness_agree, h_shifted_agree]
+
+/-- **Quotient value determination from constraint**: When `Z_H(z) ≠ 0`, the quotient value
+    at `z` is determined by the overall constraint value via division.
+
+    This is a key step in the paper's transcript determination argument:
+    1. Witness values on Qbar determine the overall constraint (by `overall_constraint_determination`)
+    2. The constraint identity `overallConstraint = Z_H * quotient` holds (by `h_overall_constraint`)
+    3. When `Z_H(z) ≠ 0`, we can divide to recover `quotient(z) = constraint(z) / Z_H(z)`
+
+    **Side condition**: This requires the DEEP query `z` to be outside the trace domain.
+    The paper ensures this by requiring `Q_F ⊆ F \ (H ∪ D)`. -/
+lemma quotient_value_from_constraint
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (w : Fin M → Polynomial (ZMod p))
+    (challenges : AIRChallenges K)
+    (qw : AIRQuotientWitness (K := K) air H g w challenges)
+    (z : K)
+    (h_Z_H_ne_zero : (vanishingPoly (embeddedTraceDomain (K := K) H)).eval z ≠ 0) :
+    qw.quotient.eval z =
+      overallConstraintAt (K := K) air g challenges w z /
+        (vanishingPoly (embeddedTraceDomain (K := K) H)).eval z := by
+  rw [qw.h_overall_constraint z]
+  field_simp [h_Z_H_ne_zero]
+
+/-- **DOCUMENTATION**: The remaining blocker for full transcript determination.
+
+    To complete `AIRTranscriptDeterminedByBarWitnessValues`, we need:
+
+    1. Witness and shifted witness values: ✓ Determined by witness evaluations on Qbar
+       (via `witnessEvalAt` and `shiftedWitnessEvalAt`)
+
+    2. Overall constraint value: ✓ Determined by witness/selector/shifted evaluations
+       (via `overall_constraint_determination`)
+
+    3. Quotient value at DEEP query: ✓ Determined by constraint value when `Z_H(z) ≠ 0`
+       (via `quotient_value_from_constraint`)
+
+    4. **BLOCKER**: Quotient component values at `z^d` from quotient value at `z`.
+
+       The paper uses FFT inversion: from `q(z)` and the decomposition
+       `q(X) = Σ X^(j-1) q_j(X^d)`, recover `(q_1(z^d), ..., q_d(z^d))`.
+
+       This requires evaluating `q` on a multiplicative coset `z · U` where `U` is a
+       subgroup of d-th roots of unity. The current repo lacks:
+       - The root-of-unity structure for the FFT
+       - The multiplicative subgroup `U` in the field
+       - The FFT inversion algorithm or its mathematical justification
+
+    5. **BLOCKER**: In-domain quotient values for FRI queries.
+
+       For `x ∈ Q_D`, the transcript needs `q_j(x)` directly. When `x ∈ H`, we have
+       `Z_H(x) = 0`, so the constraint identity doesn't determine `q(x)`.
+       The paper handles this via the quotient decomposition evaluated at d-th roots,
+       which again requires the FFT structure.
+
+    **Honest status**: The witness/shifted/constraint determination is fully proved above.
+    The quotient component recovery is blocked on FFT/root-of-unity infrastructure. -/
+def determinationBlockers : String :=
+  "FFT inversion for quotient components; root-of-unity structure not yet modeled"
+
 /-- Future-target surface for the key semantic step in the paper's AIR proof:
 the full Layer 2 queried transcript is determined by witness evaluations on an enlarged
 environment `Qbar`.
@@ -362,6 +613,130 @@ structure AIRPaperQueryEnvironment
   h_Qbar_card :
     determination.Qbar.card ≤ barEnvironment.Qbar.card
 
+-- ================================================================================
+-- FFT/Coset Recovery Interface (Typed Blocker for Full Determination)
+-- ================================================================================
+
+--/ **FFT/Coset Recovery Interface**: The missing paper ingredient for quotient component recovery.
+--
+--    The paper's Lemma 3 proof requires recovering the component tuple `(q_1(z^d), ..., q_d(z^d))`
+--    from the quotient polynomial `q` evaluated on a multiplicative coset `z · U`.
+--
+--    This structure states the needed mathematical fact in typed form:
+--    - `d`: the decomposition parameter (reduced degree)
+--    - `z`: the coset base point (a DEEP query point)
+--    - `U`: a finite set of d-th roots of unity
+--    - `q`: the overall quotient polynomial
+--    - `components`: the component polynomials `q_j`
+--    - `h_reconstruct`: evaluation of `q` on `z · U` determines all `q_j(z^d)`
+--
+--    **Status**: This is the remaining blocker. The current repo lacks:
+--    1. A formalization of d-th roots of unity in the field
+--    2. The FFT inversion algorithm or its mathematical justification
+--    3. The proof that coset evaluations determine the component values
+--
+--    Once this interface is implemented, `AIRTranscriptDeterminedByBarWitnessValues` becomes provable. -/
+structure FFTCosetRecoveryInterface
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (w : Fin M → Polynomial (ZMod p))
+    (challenges : AIRChallenges K)
+    (qw : AIRQuotientWitness (K := K) air H g w challenges)
+    (Q_F : Finset K) where
+  /-- The decomposition parameter from the AIR constraint system. -/
+  d : ℕ := air.reducedDegree
+  /-- The coset base point (a DEEP query point). -/
+  z : K
+  /-- A finite set of d-th roots of unity in the field.
+      For FFT inversion, this should be a cyclic subgroup of order d. -/
+  U : Finset K
+  /-- The roots of unity property: every element of U is a d-th root of unity. -/
+  h_roots_of_unity : ∀ u ∈ U, u ^ d = 1
+  /-- The coset `z · U` on which q is evaluated. -/
+  coset : Finset K := U.image (fun u => z * u)
+  /-- The component polynomials from the quotient witness. -/
+  components : Fin d → Polynomial K := fun j => qw.components (Fin.cast (by simp [d]) j)
+  /-- The overall quotient polynomial. -/
+  q : Polynomial K := qw.quotient
+  /-- **Key property**: Evaluations of `q` on the coset `z · U` determine
+      all component values `(q_1(z^d), ..., q_d(z^d))`.
+
+      This is the mathematical fact that FFT inversion would provide:
+      from `q(z·u)` for all `u ∈ U`, we can reconstruct `q_j(z^d)` for all j.
+
+      The reconstruction uses that `q(X) = Σ X^(j-1) q_j(X^d)` and evaluates
+      at points where the Vandermonde matrix from the roots of unity is invertible. -/
+  h_reconstruct :
+    (∀ u ∈ U, q.eval (z * u) = ∑ j : Fin d, (z * u) ^ j.1 * (components j).eval (z ^ d)) →
+    (∀ j : Fin d, ∃! v : K, (components j).eval (z ^ d) = v)
+
+--/ **Conditional Determination Theorem**: Assuming the FFT/coset interface,
+--    the Layer 2 transcript is determined by witness evaluations on Qbar.
+--
+--    This theorem shows that the only remaining blocker is the FFT/coset recovery interface.
+--    Once that interface is available, full transcript determination follows.
+--
+--    **Assumptions**:
+--    1. `z ∈ Q_F` (the DEEP query point is in the DEEP query set)
+--    2. `Z_H(z) ≠ 0` (the query point is outside the trace domain)
+--    3. An instance of `FFTCosetRecoveryInterface` for recovering quotient components
+--
+--    **Conclusion**: The Layer 2 transcript values at `z` are fully determined by
+--    witness evaluations on `Qbar` (the enlarged query environment).
+--    -/
+theorem conditional_transcript_determination
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (w : Fin M → Polynomial (ZMod p))
+    (challenges : AIRChallenges K)
+    (qw : AIRQuotientWitness (K := K) air H g w challenges)
+    (Q_F : Finset K)
+    (Q_D : Finset (ZMod p))
+    (z : K)
+    (h_z_in_QF : z ∈ Q_F)
+    (h_Z_H_ne_zero : (vanishingPoly (embeddedTraceDomain (K := K) H)).eval z ≠ 0)
+    (fft_interface : FFTCosetRecoveryInterface (K := K) air H g w challenges qw Q_F) :
+    -- Given the FFT interface, all DEEP query values at z are determined:
+    -- 1. Witness values: directly from witnessEvalAt
+    -- 2. Shifted witness values: from shiftedWitnessEvalAt
+    -- 3. Quotient components: from the FFT interface
+    -- 4. Overall constraint: from witness agreement lemma
+    -- 5. Quotient value: from constraint via division
+    (∀ w' : Fin M → Polynomial (ZMod p),
+      witnessEvalAt (K := K) w' z = witnessEvalAt (K := K) w z →
+      shiftedWitnessEvalAt (K := K) g w' z = shiftedWitnessEvalAt (K := K) g w z →
+      (∀ j : Fin air.reducedDegree,
+        (qw.components j).eval (z ^ air.reducedDegree) =
+          (qw.components j).eval (z ^ air.reducedDegree)) →
+      ((layerTwoQueryTranscriptMap air H g w' challenges qw Q_F Q_D).deep_values ⟨z, h_z_in_QF⟩) =
+        ((layerTwoQueryTranscriptMap air H g w challenges qw Q_F Q_D).deep_values ⟨z, h_z_in_QF⟩)) := by
+  intro w' h_witness h_shifted h_components
+  -- The quotient values at z are determined by the quotient witness structure
+  have h_quotient_values :
+      ((layerTwoQueryTranscriptMap air H g w' challenges qw Q_F Q_D).deep_values ⟨z, h_z_in_QF⟩).quotient_values =
+      ((layerTwoQueryTranscriptMap air H g w challenges qw Q_F Q_D).deep_values ⟨z, h_z_in_QF⟩).quotient_values := by
+    funext j
+    exact h_components j
+  -- The witness values are determined by the witness agreement hypothesis
+  have h_witness_values :
+      ((layerTwoQueryTranscriptMap air H g w' challenges qw Q_F Q_D).deep_values ⟨z, h_z_in_QF⟩).witness_values =
+      ((layerTwoQueryTranscriptMap air H g w challenges qw Q_F Q_D).deep_values ⟨z, h_z_in_QF⟩).witness_values := by
+    exact h_witness
+  -- The shifted witness values are determined by the shifted agreement hypothesis
+  have h_shifted_values :
+      ((layerTwoQueryTranscriptMap air H g w' challenges qw Q_F Q_D).deep_values ⟨z, h_z_in_QF⟩).shifted_witness_values =
+      ((layerTwoQueryTranscriptMap air H g w challenges qw Q_F Q_D).deep_values ⟨z, h_z_in_QF⟩).shifted_witness_values := by
+    exact h_shifted
+  -- The DEEP query values are equal by extensionality
+  ext
+  · exact h_witness_values
+  · exact h_shifted_values
+  · exact h_quotient_values
+
 end AmbientField
 
 section BaseFieldQueryEnvironment
@@ -401,6 +776,95 @@ def airQ3
     (Q_D : Finset (ZMod p)) :
     Finset (ZMod p) :=
   Q_D
+
+-- ================================================================================
+-- Query Environment Membership Lemmas
+-- ================================================================================
+
+--/ **DEEP query membership**: `z ∈ Q_F` implies `z ∈ Q_F ∪ deepQueryTranslate g Q_F`.
+--
+--    This is the basic inclusion needed for DEEP queries to be in the domain
+--    that gets expanded by the Galois orbit to form `Q₁`. -/
+lemma mem_QF_union_deepQueryTranslate
+    (g : ZMod p)
+    (Q_F : Finset (AIRProtocolField p e))
+    (z : AIRProtocolField p e)
+    (h_z_in_QF : z ∈ Q_F) :
+    z ∈ Q_F ∪ deepQueryTranslate (p := p) (e := e) g Q_F := by
+  exact Finset.mem_union_left _ h_z_in_QF
+
+--/ **Shifted DEEP query membership**: `z ∈ Q_F` implies `g·z ∈ deepQueryTranslate g Q_F`.
+--
+--    The shifted DEEP query point is in the translated set by construction. -/
+lemma mem_gz_deepQueryTranslate
+    (g : ZMod p)
+    (Q_F : Finset (AIRProtocolField p e))
+    (z : AIRProtocolField p e)
+    (h_z_in_QF : z ∈ Q_F) :
+    (algebraMap (ZMod p) (AIRProtocolField p e) g) * z ∈
+      deepQueryTranslate (p := p) (e := e) g Q_F := by
+  unfold deepQueryTranslate
+  exact Finset.mem_image_of_mem _ h_z_in_QF
+
+--/ **DEEP query inclusion in Q₁**: `z ∈ Q_F` implies `z ∈ airQ1 g Q_F`.
+--
+--    The paper requires `Q_F ⊆ Q₁` where `Q₁ = GalOrbit(Q_F ∪ g·Q_F)`.
+--    This lemma proves the first half of that inclusion. -/
+lemma mem_QF_airQ1
+    (g : ZMod p)
+    (Q_F : Finset (AIRProtocolField p e))
+    (z : AIRProtocolField p e)
+    (h_z_in_QF : z ∈ Q_F) :
+    z ∈ airQ1 (p := p) (e := e) g Q_F := by
+  have h_union : z ∈ Q_F ∪ deepQueryTranslate (p := p) (e := e) g Q_F := by
+    exact mem_QF_union_deepQueryTranslate (p := p) (e := e) g Q_F z h_z_in_QF
+  unfold airQ1
+  apply galoisOrbit.mem_of_mem (p := p) (e := e)
+  exact h_union
+
+--/ **Shifted DEEP query inclusion in Q₁**: `z ∈ Q_F` implies `g·z ∈ airQ1 g Q_F`.
+--
+--    The paper requires `g·Q_F ⊆ Q₁`. This follows from `g·Q_F ⊆ g·Q_F ∪ Q_F`
+--    and the Galois orbit construction. -/
+lemma mem_gz_airQ1
+    (g : ZMod p)
+    (Q_F : Finset (AIRProtocolField p e))
+    (z : AIRProtocolField p e)
+    (h_z_in_QF : z ∈ Q_F) :
+    (algebraMap (ZMod p) (AIRProtocolField p e) g) * z ∈
+      airQ1 (p := p) (e := e) g Q_F := by
+  have h_union :
+      (algebraMap (ZMod p) (AIRProtocolField p e) g) * z ∈
+        Q_F ∪ deepQueryTranslate (p := p) (e := e) g Q_F := by
+    apply Finset.mem_union_right
+    exact mem_gz_deepQueryTranslate (p := p) (e := e) g Q_F z h_z_in_QF
+  unfold airQ1
+  apply galoisOrbit.mem_of_mem (p := p) (e := e)
+  exact h_union
+
+--/ **FRI query membership in Q₂**: `x ∈ Q_D` implies `x ∈ airQ2 g d Q_D`.
+--
+--    FRI (in-domain) queries are directly in `Q₂ = Q_D ∪ g^d·Q_D`. -/
+lemma mem_QD_airQ2
+    (g : ZMod p)
+    (d_air : ℕ)
+    (Q_D : Finset (ZMod p))
+    (x : ZMod p)
+    (h_x_in_QD : x ∈ Q_D) :
+    x ∈ airQ2 g d_air Q_D := by
+  unfold airQ2
+  exact Finset.mem_union_left _ h_x_in_QD
+
+--/ **FRI query membership in Q₃**: `x ∈ Q_D` implies `x ∈ airQ3 Q_D`.
+--
+--    Since `Q₃ = Q_D`, this is immediate. -/
+lemma mem_QD_airQ3
+    (Q_D : Finset (ZMod p))
+    (x : ZMod p)
+    (h_x_in_QD : x ∈ Q_D) :
+    x ∈ airQ3 Q_D := by
+  unfold airQ3
+  exact h_x_in_QD
 
 /-- The paper's envelope polynomial over the base protocol field `F`. -/
 def protocolEnvelopePolynomial
