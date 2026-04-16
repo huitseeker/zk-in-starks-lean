@@ -415,6 +415,189 @@ def protocolEnvelopePolynomial
     (airQ2 g d_air Q_D)
     (airQ3 Q_D)
 
+lemma protocolEnvelopePolynomial_monic
+    (g : ZMod p)
+    {d_air : ℕ}
+    (h_d_pos : 0 < d_air)
+    (Q_F : Finset (AIRProtocolField p e))
+    (Q_D : Finset (ZMod p)) :
+    (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).Monic := by
+  unfold protocolEnvelopePolynomial airEnvelopePolynomial
+  refine Polynomial.Monic.mul ?_ ?_
+  · refine Polynomial.Monic.mul ?_ ?_
+    · exact Polynomial.monic_prod_of_monic _ _ (fun w _ =>
+        Polynomial.monic_X_pow_sub_C (w ^ d_air) (Nat.ne_of_gt h_d_pos))
+    · exact Polynomial.monic_prod_of_monic _ _ (fun x _ =>
+        Polynomial.monic_X_pow_sub_C (embedBasePoint (K := AIRProtocolField p e) x)
+          (Nat.ne_of_gt h_d_pos))
+  · exact Polynomial.monic_prod_of_monic _ _ (fun x _ =>
+      Polynomial.monic_X_sub_C (embedBasePoint (K := AIRProtocolField p e) x))
+
+lemma protocolEnvelopePolynomial_ne_zero
+    (g : ZMod p)
+    {d_air : ℕ}
+    (h_d_pos : 0 < d_air)
+    (Q_F : Finset (AIRProtocolField p e))
+    (Q_D : Finset (ZMod p)) :
+    protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D ≠ 0 := by
+  exact (protocolEnvelopePolynomial_monic (p := p) (e := e) g h_d_pos Q_F Q_D).ne_zero
+
+/-- The envelope-root set inside the current protocol field `F`.
+
+This does not yet solve the splitting-field problem from the paper, but it gives a concrete
+root environment already available in the current ambient field. -/
+def protocolEnvelopeRoots
+    (g : ZMod p)
+    {d_air : ℕ}
+    (Q_F : Finset (AIRProtocolField p e))
+    (Q_D : Finset (ZMod p)) :
+    Finset (AIRProtocolField p e) :=
+  (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).roots.toFinset
+
+lemma mem_protocolEnvelopeRoots_iff
+    (g : ZMod p)
+    {d_air : ℕ}
+    (h_d_pos : 0 < d_air)
+    (Q_F : Finset (AIRProtocolField p e))
+    (Q_D : Finset (ZMod p))
+    (x : AIRProtocolField p e) :
+    x ∈ protocolEnvelopeRoots (p := p) (e := e) g (d_air := d_air) Q_F Q_D ↔
+      (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).eval x = 0 := by
+  unfold protocolEnvelopeRoots
+  rw [Multiset.mem_toFinset, Polynomial.mem_roots
+      (protocolEnvelopePolynomial_ne_zero (p := p) (e := e) g h_d_pos Q_F Q_D)]
+  exact IsRoot.def
+
+lemma protocolEnvelopePolynomial_natDegree
+    (g : ZMod p)
+    {d_air : ℕ}
+    (h_d_pos : 0 < d_air)
+    (Q_F : Finset (AIRProtocolField p e))
+    (Q_D : Finset (ZMod p)) :
+    (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).natDegree =
+      d_air * (airQ1 (p := p) (e := e) g Q_F).card +
+        d_air * (airQ2 g d_air Q_D).card +
+        (airQ3 Q_D).card := by
+  have h_prod1_ne :
+      (∏ w ∈ airQ1 (p := p) (e := e) g Q_F,
+        (Polynomial.X ^ d_air - Polynomial.C (w ^ d_air))) ≠ 0 := by
+    exact Finset.prod_ne_zero_iff.mpr (fun _ _ => Polynomial.X_pow_sub_C_ne_zero h_d_pos _)
+  have h_prod2_ne :
+      (∏ x ∈ airQ2 g d_air Q_D,
+        (Polynomial.X ^ d_air -
+          Polynomial.C (embedBasePoint (K := AIRProtocolField p e) x))) ≠ 0 := by
+    exact Finset.prod_ne_zero_iff.mpr (fun _ _ => Polynomial.X_pow_sub_C_ne_zero h_d_pos _)
+  have h_prod3_ne :
+      (∏ x ∈ airQ3 Q_D,
+        (Polynomial.X - Polynomial.C (embedBasePoint (K := AIRProtocolField p e) x))) ≠ 0 := by
+    exact Finset.prod_ne_zero_iff.mpr (fun _ _ => Polynomial.X_sub_C_ne_zero _)
+  have h_prod1_monic :
+      (∏ w ∈ airQ1 (p := p) (e := e) g Q_F,
+        (Polynomial.X ^ d_air - Polynomial.C (w ^ d_air))).Monic := by
+    exact Polynomial.monic_prod_of_monic _ _ (fun w _ =>
+      Polynomial.monic_X_pow_sub_C (w ^ d_air) (Nat.ne_of_gt h_d_pos))
+  have h_prod2_monic :
+      (∏ x ∈ airQ2 g d_air Q_D,
+        (Polynomial.X ^ d_air -
+          Polynomial.C (embedBasePoint (K := AIRProtocolField p e) x))).Monic := by
+    exact Polynomial.monic_prod_of_monic _ _ (fun x _ =>
+      Polynomial.monic_X_pow_sub_C (embedBasePoint (K := AIRProtocolField p e) x)
+        (Nat.ne_of_gt h_d_pos))
+  have h_prod12_monic :
+      ((∏ w ∈ airQ1 (p := p) (e := e) g Q_F,
+          (Polynomial.X ^ d_air - Polynomial.C (w ^ d_air))) *
+        ∏ x ∈ airQ2 g d_air Q_D,
+          (Polynomial.X ^ d_air -
+            Polynomial.C (embedBasePoint (K := AIRProtocolField p e) x))).Monic := by
+    exact h_prod1_monic.mul h_prod2_monic
+  have h_prod1_deg :
+      (∏ w ∈ airQ1 (p := p) (e := e) g Q_F,
+        (Polynomial.X ^ d_air - Polynomial.C (w ^ d_air))).natDegree =
+        (airQ1 (p := p) (e := e) g Q_F).card * d_air := by
+    rw [Polynomial.natDegree_prod_of_monic (f := fun w : AIRProtocolField p e =>
+      Polynomial.X ^ d_air - Polynomial.C (w ^ d_air))]
+    · simp only [Polynomial.natDegree_X_pow_sub_C, Finset.sum_const_nat]
+    · intro w hw
+      exact Polynomial.monic_X_pow_sub_C (w ^ d_air) (Nat.ne_of_gt h_d_pos)
+  unfold protocolEnvelopePolynomial airEnvelopePolynomial airQ3
+  rw [h_prod12_monic.natDegree_mul' (show
+      (∏ x ∈ Q_D, (Polynomial.X - Polynomial.C (embedBasePoint (K := AIRProtocolField p e) x))) ≠ 0
+        from h_prod3_ne)]
+  rw [h_prod1_monic.natDegree_mul' (show
+      (∏ x ∈ airQ2 g d_air Q_D,
+        (Polynomial.X ^ d_air - Polynomial.C (embedBasePoint (K := AIRProtocolField p e) x))) ≠ 0
+        from h_prod2_ne)]
+  rw [h_prod1_deg]
+  simp [Polynomial.natDegree_prod', h_d_pos]
+  ring
+
+lemma protocolEnvelopeRoots_card_le_natDegree
+    (g : ZMod p)
+    {d_air : ℕ}
+    (h_d_pos : 0 < d_air)
+    (Q_F : Finset (AIRProtocolField p e))
+    (Q_D : Finset (ZMod p)) :
+    (protocolEnvelopeRoots (p := p) (e := e) g (d_air := d_air) Q_F Q_D).card ≤
+      (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).natDegree := by
+  unfold protocolEnvelopeRoots
+  exact poly_roots_card_bound _
+    (protocolEnvelopePolynomial_ne_zero (p := p) (e := e) g h_d_pos Q_F Q_D)
+
+lemma protocolEnvelopeRoots_card_bound
+    (g : ZMod p)
+    {d_air : ℕ}
+    (h_d_pos : 0 < d_air)
+    (Q_F : Finset (AIRProtocolField p e))
+    (Q_D : Finset (ZMod p)) :
+    (protocolEnvelopeRoots (p := p) (e := e) g (d_air := d_air) Q_F Q_D).card ≤
+      2 * d_air * (e * Q_F.card + Q_D.card) + Q_D.card := by
+  have h_Q1 :
+      (airQ1 (p := p) (e := e) g Q_F).card ≤ 2 * e * Q_F.card := by
+    have h_union :
+        (Q_F ∪ deepQueryTranslate (p := p) (e := e) g Q_F).card ≤
+          Q_F.card + (deepQueryTranslate (p := p) (e := e) g Q_F).card := by
+      exact Finset.card_union_le _ _
+    have h_translate :
+        (deepQueryTranslate (p := p) (e := e) g Q_F).card ≤ Q_F.card := by
+      exact Finset.card_image_le
+    calc
+      (airQ1 (p := p) (e := e) g Q_F).card
+        ≤ e * (Q_F ∪ deepQueryTranslate (p := p) (e := e) g Q_F).card := by
+          simpa [airQ1] using galoisOrbit.card_bound (p := p) (e := e)
+            (Q_F ∪ deepQueryTranslate (p := p) (e := e) g Q_F)
+      _ ≤ e * (Q_F.card + (deepQueryTranslate (p := p) (e := e) g Q_F).card) := by
+          gcongr
+      _ ≤ e * (Q_F.card + Q_F.card) := by
+          gcongr
+      _ = 2 * e * Q_F.card := by ring
+  have h_Q2 :
+      (airQ2 g d_air Q_D).card ≤ 2 * Q_D.card := by
+    have h_img :
+        (Q_D.image (fun x => (g ^ d_air) * x)).card ≤ Q_D.card := by
+      exact Finset.card_image_le
+    calc
+      (airQ2 g d_air Q_D).card
+        ≤ Q_D.card + (Q_D.image (fun x => (g ^ d_air) * x)).card := by
+          exact Finset.card_union_le _ _
+      _ ≤ Q_D.card + Q_D.card := by
+          exact add_le_add_left h_img _
+      _ = 2 * Q_D.card := by ring
+  have h_sum12 :
+      d_air * (airQ1 (p := p) (e := e) g Q_F).card + d_air * (airQ2 g d_air Q_D).card ≤
+        d_air * (2 * e * Q_F.card) + d_air * (2 * Q_D.card) := by
+    exact add_le_add (Nat.mul_le_mul_left _ h_Q1) (Nat.mul_le_mul_left _ h_Q2)
+  calc
+    (protocolEnvelopeRoots (p := p) (e := e) g (d_air := d_air) Q_F Q_D).card
+      ≤ (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).natDegree := by
+        exact protocolEnvelopeRoots_card_le_natDegree (p := p) (e := e) g h_d_pos Q_F Q_D
+    _ = d_air * (airQ1 (p := p) (e := e) g Q_F).card +
+          d_air * (airQ2 g d_air Q_D).card +
+          (airQ3 Q_D).card := by
+        rw [protocolEnvelopePolynomial_natDegree (p := p) (e := e) g h_d_pos Q_F Q_D]
+    _ ≤ d_air * (2 * e * Q_F.card) + d_air * (2 * Q_D.card) + Q_D.card := by
+        exact add_le_add h_sum12 (by simp [airQ3])
+    _ = 2 * d_air * (e * Q_F.card + Q_D.card) + Q_D.card := by ring
+
 lemma deepQueryTranslate_card_le
     (g : ZMod p)
     (Q_F : Finset (AIRProtocolField p e)) :
@@ -486,6 +669,33 @@ structure AIRBaseQueryEnvironment
   h_Q3_card :
     Q3.card = Q_D.card := by
       simpa [Q3] using airQ3_card Q_D
+
+/-- A concrete root environment already available inside the protocol field `F`.
+
+This is weaker than the paper's splitting-field construction: it only keeps the roots of the
+envelope polynomial that already lie in `F`. But it is honest, concrete, and already satisfies
+the same cardinality bound proved from the polynomial degree argument. -/
+structure AIRProtocolFieldRootEnvironment
+    (g : ZMod p)
+    (d_air : ℕ)
+    (Q_F : Finset (AIRProtocolField p e))
+    (Q_D : Finset (ZMod p))
+    (h_d_pos : 0 < d_air) where
+  Qbar : Finset (AIRProtocolField p e) :=
+    protocolEnvelopeRoots (p := p) (e := e) g (d_air := d_air) Q_F Q_D
+  h_Qbar_roots_envelope :
+    ∀ x : AIRProtocolField p e,
+      x ∈ Qbar ↔
+        (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).eval x = 0 := by
+      intro x
+      change x ∈ protocolEnvelopeRoots (p := p) (e := e) g (d_air := d_air) Q_F Q_D ↔
+        (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).eval x = 0
+      exact mem_protocolEnvelopeRoots_iff (p := p) (e := e) g h_d_pos Q_F Q_D x
+  h_Qbar_card :
+    Qbar.card ≤ 2 * d_air * (e * Q_F.card + Q_D.card) + Q_D.card := by
+      change (protocolEnvelopeRoots (p := p) (e := e) g (d_air := d_air) Q_F Q_D).card ≤
+        2 * d_air * (e * Q_F.card + Q_D.card) + Q_D.card
+      exact protocolEnvelopeRoots_card_bound (p := p) (e := e) g h_d_pos Q_F Q_D
 
 /-- Future-target interface for the actual splitting-field step in the paper proof.
 
