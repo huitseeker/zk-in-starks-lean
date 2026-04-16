@@ -849,8 +849,8 @@ structure CanonicalLayerTwoImplementation
   /-- The marginal compatibility proof.
       Shows that the joint measure projects correctly to the witness-only measure. -/
   h_marginal_compat :
-    @CanonicalMarginalCompatibility p _ e _ H hdeg M d_air n_F n_D qs h_bound h_interface
-      _ _ _ _ _ _
+    @CanonicalMarginalCompatibility p _ e _ H hdeg M d_air n_F n_D qs h_bound
+      _ _ _ _ _ _ h_interface
 
 /-- Structure: Complete ZK Results from Layer 2 Instantiation (Canonical).
 
@@ -859,8 +859,8 @@ structure CanonicalLayerTwoImplementation
 
     **Fields:**
     - `h_layer_two_zk`: The enriched Layer 1+2 ZK structure
-    - `h_conservative_ext`: The conservative extension result (enriched model
-      preserves witness-only ZK)
+    - `h_conservative_ext`: The witness-only simulator-correctness theorem recovered
+      from the enriched model by projection
     - `h_blocked_at_layer_three`: Documentation of the remaining Layer 3 blocker
 
     **Note:** The `h_blocked_at_layer_three` field is not a proof obligation but
@@ -891,10 +891,11 @@ structure CanonicalLayerTwoZKResults
   h_layer_two_zk :
     CanonicalLayerTwoZK H hdeg M d_air n_F n_D qs h_bound layer_two_impl.h_interface
   /-- The conservative extension result.
-      The enriched model preserves all witness-only ZK properties. -/
+      This is the witness-only simulator-correctness theorem recovered from the
+      enriched model by projection. -/
   h_conservative_ext :
-    CanonicalConservativeExtension H hdeg M d_air n_F n_D qs h_bound witness_only
-      layer_two_impl.h_interface layer_two_zk layer_two_impl.h_marginal_compat
+    ∀ (w : Fin M → Polynomial (ZMod p)),
+      canonicalHonestWitnessMeasure qs w = canonicalSimulatorWitnessMeasure qs
   /-- **Remaining Blocker: Layer 3 (FRI / Batching)**
 
       The current formalization handles:
@@ -951,7 +952,7 @@ structure CanonicalLayerTwoZKResults
     **What is achieved:** Full Layer 1+2 ZK for witness + canonical quotient evaluations.
 
     **Remaining blocker:** Layer 3 (FRI/batching) not modeled. -/
-theorem canonical_instantiate_layer_two
+def canonical_instantiate_layer_two
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     {H : Finset (ZMod p)}
     {hdeg : ℕ}
@@ -972,15 +973,34 @@ theorem canonical_instantiate_layer_two
     (witness_only : CanonicalProtocolZK H hdeg M d_air n_F n_D qs h_bound)
     -- Layer 2: Implementation supplied
     (layer_two_impl : CanonicalLayerTwoImplementation H hdeg M d_air n_F n_D qs h_bound) :
-    CanonicalLayerTwoZKResults H hdeg M d_air n_F n_D qs h_bound witness_only layer_two_impl := by
+    @CanonicalLayerTwoZKResults p _ e _ H hdeg M d_air n_F n_D qs h_bound _h_H_nonempty _h_h_pos
+      _ _ _ _ _ _ witness_only layer_two_impl := by
   -- Construct Layer 2 ZK result from the interface
   have h_layer_two : CanonicalLayerTwoZK H hdeg M d_air n_F n_D qs h_bound layer_two_impl.h_interface :=
-    canonical_layer_two_zk p e H hdeg M d_air n_F n_D qs h_bound _ _ layer_two_impl.h_interface
-  -- Construct conservative extension from witness-only + layer-two + marginal-compat
-  have h_conservative : CanonicalConservativeExtension H hdeg M d_air n_F n_D qs h_bound witness_only
-    layer_two_impl.h_interface h_layer_two layer_two_impl.h_marginal_compat :=
-    canonical_conservative_extension p e H hdeg M d_air n_F n_D qs h_bound _ _ witness_only
-      layer_two_impl.h_interface h_layer_two layer_two_impl.h_marginal_compat
+    canonical_layer_two_zk p e H hdeg M d_air (fun _ => 0) n_F n_D qs h_bound
+      _h_H_nonempty _h_h_pos layer_two_impl.h_interface
+  have h_marginal :
+      @CanonicalMarginalCompatibility p _ e _ H hdeg M d_air n_F n_D qs h_bound
+        _ _ _ _ _ _ layer_two_impl.h_interface :=
+    layer_two_impl.h_marginal_compat
+  have h_conservative :
+      ∀ (w : Fin M → Polynomial (ZMod p)),
+        canonicalHonestWitnessMeasure qs w = canonicalSimulatorWitnessMeasure qs := by
+    intro w
+    calc
+      canonicalHonestWitnessMeasure qs w
+          = Measure.map projectCanonicalToWitness
+              (canonicalLayerTwoHonestMeasure qs w h_bound layer_two_impl.h_interface) := by
+              symm
+              exact canonical_layer_two_honest_projection
+                (w := w) (q_interface := layer_two_impl.h_interface) h_marginal
+      _ = Measure.map projectCanonicalToWitness
+            (canonicalLayerTwoSimulatorMeasure qs h_bound layer_two_impl.h_interface) := by
+              rw [canonical_layer_two_simulator_correct p e H hdeg M d_air w n_F n_D qs h_bound
+                layer_two_impl.h_interface]
+      _ = canonicalSimulatorWitnessMeasure qs := by
+              exact canonical_layer_two_simulator_projection
+                (q_interface := layer_two_impl.h_interface) h_marginal
   -- Package all results
   exact {
     h_layer_two_zk := h_layer_two,
