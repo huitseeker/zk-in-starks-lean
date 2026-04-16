@@ -10,6 +10,7 @@ import ZkStarks.Lemmas.Evaluation
 import ZkStarks.Lemmas.Decoupling
 import ZkStarks.Lemmas.AIR
 import ZkStarks.Lemmas.AIRSemantics
+import ZkStarks.Lemmas.AIRSampling
 import ZkStarks.Prob.AIRQuotient
 import ZkStarks.Lemmas.Canonical
 import ZkStarks.Lemmas.Lagrange
@@ -31,6 +32,7 @@ The paper uses a shared counter for Lemmas and Theorems:
 - `ZkStarks.Lemmas.Decoupling` - **Lemma 2** (Decoupling)
 - `ZkStarks.Lemmas.AIR` - **Lemma 3** (Quotient components / AIR)
 - `ZkStarks.Lemmas.AIRSemantics` - Protocol 3 semantic layer (overall AIR constraint / quotient witness / Layer 2 transcript map)
+- `ZkStarks.Lemmas.AIRSampling` - Protocol 3 query sampling and soundness-budget interfaces
 - `ZkStarks.Lemmas.Canonical` - **Lemma 4** (Canonical decomposition evaluation)
 - `ZkStarks.Lemmas.Lagrange` - **Lemma 5** (DEEP-ALI joint distribution independence)
 
@@ -60,6 +62,7 @@ The paper uses a shared counter for Lemmas and Theorems:
 - `ZkStarks.Lemmas.Decoupling` - Decoupling via mask polynomial
 - `ZkStarks.Lemmas.AIR` - AIR quotient components
 - `ZkStarks.Lemmas.AIRSemantics` - Protocol 3 AIR semantics sourced from the paper
+- `ZkStarks.Lemmas.AIRSampling` - Executable candidate-stream samplers and soundness bookkeeping
 - `ZkStarks.Lemmas.Canonical` - Canonical decomposition
 
 ### Main Theorems
@@ -121,6 +124,7 @@ def formalizationStatus : String :=
   "- Remaining centralized assumption: distributionEqualityOnFunctionSpace in Assumptions.lean\n" ++
   "- Present lower-layer quotient foundation: Prob.AIRQuotient defines honest auxiliary quotient/joint randomizer pushforwards and projection identities\n" ++
   "- Present semantic bridge from the paper: Lemmas.AIRSemantics defines the overall AIR constraint, quotient witness objects, and Layer 2 transcript map\n" ++
+  "- Present query-sampling bridge: Lemmas.AIRSampling defines candidate-stream generators, rejection-sampler integration, and explicit query/FRI/Fiat-Shamir soundness budgets\n" ++
   "- Missing: protocol-faithful Layer 2 / Layer 3 transcript measures and the full paper transcript semantics above those typed handoff surfaces"
 
 end ZkStarks

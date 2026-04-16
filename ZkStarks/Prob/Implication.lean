@@ -58,6 +58,18 @@ lemma chain {Ω} [MeasurableSpace Ω] {μ : Measure Ω}
     _ ≤ μ (A ∩ Bᶜ) + μ (B ∩ Cᶜ)     := measure_union_le _ _
     _ ≤ p + p'                       := add_le_add h₁ h₂
 
+/-- Union bound for proving two postconditions from the same precondition. -/
+lemma inter_right {Ω} [MeasurableSpace Ω] {μ : Measure Ω}
+    {A B C : Set Ω} {p p' : ℝ≥0∞}
+    (hB : A ⟹[μ]_(p) B) (hC : A ⟹[μ]_(p') C) :
+    A ⟹[μ]_(p + p') (B ∩ C) := by
+  have hsubset : A ∩ (B ∩ C)ᶜ ⊆ (A ∩ Bᶜ) ∪ (A ∩ Cᶜ) := by grind
+  calc
+    μ (A ∩ (B ∩ C)ᶜ)
+        ≤ μ ((A ∩ Bᶜ) ∪ (A ∩ Cᶜ)) := measure_mono hsubset
+    _ ≤ μ (A ∩ Bᶜ) + μ (A ∩ Cᶜ) := measure_union_le _ _
+    _ ≤ p + p' := add_le_add hB hC
+
 /-- Contrapositive (same randomness): `A ⇒ₚ B` implies `Bᶜ ⇒ₚ Aᶜ`. -/
 lemma contrapositive {Ω} [MeasurableSpace Ω] {μ : Measure Ω}
     {A B : Set Ω} {p : ℝ≥0∞}
