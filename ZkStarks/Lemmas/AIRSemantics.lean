@@ -3013,6 +3013,89 @@ structure AIRRecoveryCosetAvoidance
     ∀ x : Q_D, ∀ (i : Fin air.reducedDegree),
       roots.friRootBase x * (roots.ζ ^ (i : ℕ)) ∉ embeddedTraceDomain (K := Ksplit) H
 
+/-- Finite set of recovery-coset bases whose `d`-point FFT coset hits the trace domain.
+
+If a base `b` is outside this set, then every `b * ζ^i` avoids `H`; this is exactly the
+geometric condition needed for `Z_H` to be nonzero during quotient recovery. -/
+def recoveryCosetTraceBadBases
+    {M C : ℕ}
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    (air : AIRConstraintSystem p Ksplit M C)
+    (H : Finset (ZMod p))
+    (Q_D : Finset (ZMod p))
+    (roots : AIRSplittingRootChoices (p := p) Ksplit air Q_D) :
+    Finset Ksplit :=
+  ((Finset.univ : Finset (Fin air.reducedDegree)).product
+    (embeddedTraceDomain (K := Ksplit) H)).image
+      (fun pair => pair.2 / (roots.ζ ^ (pair.1 : ℕ)))
+
+lemma coset_avoids_trace_of_not_mem_recoveryCosetTraceBadBases
+    {M C : ℕ}
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    {air : AIRConstraintSystem p Ksplit M C}
+    {H : Finset (ZMod p)}
+    {Q_D : Finset (ZMod p)}
+    {roots : AIRSplittingRootChoices (p := p) Ksplit air Q_D}
+    {base : Ksplit}
+    (hbase :
+      base ∉ recoveryCosetTraceBadBases (p := p) Ksplit air H Q_D roots)
+    (i : Fin air.reducedDegree) :
+    base * (roots.ζ ^ (i : ℕ)) ∉ embeddedTraceDomain (K := Ksplit) H := by
+  intro h_trace
+  have h_d_pos : 0 < air.reducedDegree :=
+    Nat.lt_of_le_of_lt (Nat.zero_le _) i.2
+  have hζ_ne : roots.ζ ^ (i : ℕ) ≠ 0 :=
+    pow_ne_zero _ (roots.h_primitive.ne_zero (Nat.ne_of_gt h_d_pos))
+  apply hbase
+  unfold recoveryCosetTraceBadBases
+  refine Finset.mem_image.mpr ?_
+  refine ⟨(i, base * (roots.ζ ^ (i : ℕ))), ?_, ?_⟩
+  · exact Finset.mem_product.mpr ⟨Finset.mem_univ i, h_trace⟩
+  · simp only
+    exact mul_div_cancel_right₀ base hζ_ne
+
+/-- Build trace-domain avoidance from finite bad-base exclusion.
+
+This is the intended Lane D handoff for query-set sampling: prove lifted DEEP query bases
+and chosen FRI root bases avoid `recoveryCosetTraceBadBases`, and the quantified recovery
+coset avoidance follows automatically. -/
+def AIRRecoveryCosetAvoidance.ofBadBaseExclusion
+    {M C : ℕ}
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (air : AIRConstraintSystem p Ksplit M C)
+    (H : Finset (ZMod p))
+    (Q_F : Finset (AIRProtocolField p e))
+    (Q_D : Finset (ZMod p))
+    (roots : AIRSplittingRootChoices (p := p) Ksplit air Q_D)
+    (h_deep_bad_exclusion :
+      ∀ z ∈ liftedProtocolQueries (p := p) (e := e) Ksplit Q_F,
+        z ∉ recoveryCosetTraceBadBases (p := p) Ksplit air H Q_D roots)
+    (h_fri_bad_exclusion :
+      ∀ x : Q_D,
+        roots.friRootBase x ∉
+          recoveryCosetTraceBadBases (p := p) Ksplit air H Q_D roots) :
+    AIRRecoveryCosetAvoidance (p := p) (e := e) Ksplit air H Q_F Q_D roots where
+  h_deep_coset_not_mem_trace := by
+    intro z hz i
+    exact coset_avoids_trace_of_not_mem_recoveryCosetTraceBadBases
+      (p := p) (Ksplit := Ksplit) (air := air) (H := H) (Q_D := Q_D)
+      (roots := roots) (base := z) (h_deep_bad_exclusion z hz) i
+  h_fri_coset_not_mem_trace := by
+    intro x i
+    exact coset_avoids_trace_of_not_mem_recoveryCosetTraceBadBases
+      (p := p) (Ksplit := Ksplit) (air := air) (H := H) (Q_D := Q_D)
+      (roots := roots) (base := roots.friRootBase x) (h_fri_bad_exclusion x) i
+
 -- ================================================================================
 -- Lane A: Splitting-Field Environment for Layer 2 Reconstruction
 -- ================================================================================
