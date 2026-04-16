@@ -729,6 +729,52 @@ structure AIRSplittingFieldSetup
   h_Qbar_card :
     Qbar.card ≤ 2 * d_air * (e * n_F + n_D) + n_D
 
+/-- The current protocol field already provides an honest instance of
+`AIRSplittingFieldSetup`, using only the envelope roots that lie in `F`.
+
+This does not assert that the envelope polynomial fully splits over `F`; it simply records
+the exact root environment currently available in the ambient protocol field, together with
+the paper-shaped cardinality bound after enlarging the bookkeeping parameters `n_F`, `n_D`. -/
+def protocolFieldSplittingSetup
+    (g : ZMod p)
+    (d_air : ℕ)
+    (Q_F : Finset (AIRProtocolField p e))
+    (Q_D : Finset (ZMod p))
+    (n_F n_D : ℕ)
+    (h_d_pos : 0 < d_air)
+    (h_nF : Q_F.card ≤ n_F)
+    (h_nD : Q_D.card ≤ n_D) :
+    AIRSplittingFieldSetup (p := p) (e := e) g d_air Q_F Q_D n_F n_D where
+  baseEnv :=
+    { Q1 := airQ1 (p := p) (e := e) g Q_F
+      Q2 := airQ2 g d_air Q_D
+      Q3 := airQ3 Q_D
+      h_Q1_card := by
+        simpa using airQ1_card_bound (p := p) (e := e) g Q_F
+      h_Q2_card := by
+        simpa using airQ2_card_bound g d_air Q_D
+      h_Q3_card := by
+        rfl }
+  Ksplit := AIRProtocolField p e
+  instField := inferInstance
+  instDecEq := inferInstance
+  instAlg := inferInstance
+  Qbar := protocolEnvelopeRoots (p := p) (e := e) g (d_air := d_air) Q_F Q_D
+  h_Qbar_roots_envelope := by
+    intro x
+    simpa using
+      mem_protocolEnvelopeRoots_iff (p := p) (e := e) g h_d_pos Q_F Q_D x
+  h_Qbar_card := by
+    have h_inner :
+        e * Q_F.card + Q_D.card ≤ e * n_F + n_D := by
+      exact add_le_add (Nat.mul_le_mul_left _ h_nF) h_nD
+    calc
+      (protocolEnvelopeRoots (p := p) (e := e) g (d_air := d_air) Q_F Q_D).card
+        ≤ 2 * d_air * (e * Q_F.card + Q_D.card) + Q_D.card := by
+          exact protocolEnvelopeRoots_card_bound (p := p) (e := e) g h_d_pos Q_F Q_D
+      _ ≤ 2 * d_air * (e * n_F + n_D) + n_D := by
+          exact add_le_add (Nat.mul_le_mul_left _ h_inner) h_nD
+
 end BaseFieldQueryEnvironment
 
 end ZkStarks
