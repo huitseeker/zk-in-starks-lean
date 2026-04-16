@@ -1032,9 +1032,11 @@ structure FFTCosetRecoveryInterface
       the overall quotient polynomial recovers the component tuple
       `(q_1(z^d), ..., q_d(z^d))`.
 
-      This is the typed placeholder for the paper's FFT inversion step. -/
+      Recovery is required only at the protocol query bases in `Q_F`; the concrete
+      primitive-root implementation also records the necessary nonzero-query condition. -/
   h_recovers_components :
     ∀ z : K,
+      z ∈ Q_F →
       recoverComponents z (fun u => qw.quotient.eval (z * u.1)) =
         fun j => (qw.components j).eval (z ^ air.reducedDegree)
 
@@ -1050,11 +1052,32 @@ lemma fft_coset_component_recovery
     (qw : AIRQuotientWitness (K := K) air H g w challenges)
     (Q_F : Finset K)
     (z : K)
+    (hzQ : z ∈ Q_F)
     (fft_interface : FFTCosetRecoveryInterface (K := K) air H g w challenges qw Q_F)
     (j : Fin air.reducedDegree) :
     fft_interface.recoverComponents z (fun u => qw.quotient.eval (z * u.1)) j =
       (qw.components j).eval (z ^ air.reducedDegree) := by
-  exact congr_fun (fft_interface.h_recovers_components z) j
+  exact congr_fun (fft_interface.h_recovers_components z hzQ) j
+
+/-- The concrete primitive-root FFT interface instantiates the legacy protocol-shaped
+interface for a fixed quotient witness. -/
+def PrimitiveRootFFTCosetRecoveryInterface.toFFTCosetRecoveryInterface
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (w : Fin M → Polynomial (ZMod p))
+    (challenges : AIRChallenges K)
+    (qw : AIRQuotientWitness (K := K) air H g w challenges)
+    (Q_F : Finset K)
+    (fft : PrimitiveRootFFTCosetRecoveryInterface (K := K) air Q_F) :
+    FFTCosetRecoveryInterface (K := K) air H g w challenges qw Q_F where
+  U := fft.support
+  h_roots_of_unity := fft.support_roots_of_unity
+  recoverComponents := fun z values => fft.recoverComponents z values
+  h_recovers_components := by
+    intro z hzQ
+    exact fft.recovers_components air H g w challenges qw Q_F hzQ
 
 end AmbientField
 
