@@ -2391,21 +2391,108 @@ def protocolFieldSplittingSetup
       _ ≤ 2 * d_air * (e * n_F + n_D) + n_D := by
           exact add_le_add (Nat.mul_le_mul_left _ h_inner) h_nD
 
+/-- Any `d`-th root of an element from the paper's `Q₁` factor lies in the enlarged
+environment `Qbar`.
+
+This discharges the envelope-polynomial part of the DEEP/coset membership obligations:
+the first product factor of the envelope is `∏_{w ∈ Q₁} (X^d - w^d)`. -/
+lemma AIRSplittingFieldSetup.mem_Qbar_of_airQ1_pow_eq
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    {g : ZMod p}
+    {d_air : ℕ}
+    {Q_F : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    {n_F n_D : ℕ}
+    (setup : AIRSplittingFieldSetup (p := p) (e := e) Ksplit
+      g d_air Q_F Q_D n_F n_D)
+    {w : AIRProtocolField p e}
+    (hw : w ∈ airQ1 (p := p) (e := e) g Q_F)
+    {y : Ksplit}
+    (hy : y ^ d_air = algebraMap (AIRProtocolField p e) Ksplit (w ^ d_air)) :
+    y ∈ setup.Qbar := by
+  rw [setup.h_Qbar_roots_envelope]
+  unfold protocolEnvelopePolynomial airEnvelopePolynomial
+  rw [Polynomial.map_mul, Polynomial.map_mul, Polynomial.eval_mul, Polynomial.eval_mul]
+  apply mul_eq_zero_of_left
+  apply mul_eq_zero_of_left
+  rw [Polynomial.map_prod, Polynomial.eval_prod]
+  exact Finset.prod_eq_zero hw (by simp [hy])
+
+/-- Any `d`-th root of an embedded element from the paper's `Q₂` factor lies in `Qbar`.
+
+This is the envelope-polynomial source of FRI quotient-coset membership. -/
+lemma AIRSplittingFieldSetup.mem_Qbar_of_airQ2_pow_eq
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    {g : ZMod p}
+    {d_air : ℕ}
+    {Q_F : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    {n_F n_D : ℕ}
+    (setup : AIRSplittingFieldSetup (p := p) (e := e) Ksplit
+      g d_air Q_F Q_D n_F n_D)
+    {x : ZMod p}
+    (hx : x ∈ airQ2 g d_air Q_D)
+    {y : Ksplit}
+    (hy : y ^ d_air =
+      algebraMap (AIRProtocolField p e) Ksplit
+        (embedBasePoint (K := AIRProtocolField p e) x)) :
+    y ∈ setup.Qbar := by
+  rw [setup.h_Qbar_roots_envelope]
+  unfold protocolEnvelopePolynomial airEnvelopePolynomial
+  rw [Polynomial.map_mul, Polynomial.map_mul, Polynomial.eval_mul, Polynomial.eval_mul]
+  apply mul_eq_zero_of_left
+  apply mul_eq_zero_of_right
+  rw [Polynomial.map_prod, Polynomial.eval_prod]
+  exact Finset.prod_eq_zero hx (by simp [hy])
+
+/-- Embedded elements from the paper's `Q₃` factor lie in `Qbar`.
+
+This is the envelope-polynomial source of direct FRI query membership. -/
+lemma AIRSplittingFieldSetup.mem_Qbar_of_airQ3_eq
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    {g : ZMod p}
+    {d_air : ℕ}
+    {Q_F : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    {n_F n_D : ℕ}
+    (setup : AIRSplittingFieldSetup (p := p) (e := e) Ksplit
+      g d_air Q_F Q_D n_F n_D)
+    {x : ZMod p}
+    (hx : x ∈ airQ3 Q_D) :
+    algebraMap (AIRProtocolField p e) Ksplit
+      (embedBasePoint (K := AIRProtocolField p e) x) ∈ setup.Qbar := by
+  rw [setup.h_Qbar_roots_envelope]
+  unfold protocolEnvelopePolynomial airEnvelopePolynomial
+  rw [Polynomial.map_mul, Polynomial.map_mul, Polynomial.eval_mul, Polynomial.eval_mul]
+  apply mul_eq_zero_of_right
+  rw [Polynomial.map_prod, Polynomial.eval_prod]
+  exact Finset.prod_eq_zero hx (by simp)
+
 -- ================================================================================
 -- Lane A: Splitting-Field Environment for Layer 2 Reconstruction
 -- ================================================================================
 
 /-- The splitting-field environment for full AIR Layer 2 transcript determination.
 
-This structure extends `AIRSplittingFieldSetup` with exactly the missing data needed
+This structure extends `AIRSplittingFieldSetup` with the remaining non-envelope data needed
 to instantiate the three blocker interfaces:
 - `AIRPrimitiveRootFFTEnvironment`
 - `AIRFRIRootBaseEnvironment`
 - `AIRLayerTwoQbarCompatibility`
 
 It serves as the concrete handoff target for the paper's actual splitting-field
-construction. Mathematical obligations that are not yet proved remain as fields,
-not as sorry/fake proofs.
+construction. Qbar membership is now derived from the envelope polynomial factors; the
+mathematical obligations that remain as fields are root choices, nonzero query/root bases,
+and `Z_H` nonvanishing on the recovery cosets.
 
 The algebra tower is: ZMod p → AIRProtocolField p e → Ksplit -/
 structure AIRLayerTwoSplittingFieldEnvironment
@@ -2462,45 +2549,12 @@ structure AIRLayerTwoSplittingFieldEnvironment
       nonzero targets, using rootBase_nonzero_of_pow_eq_nonzero). -/
   h_friRootBase_nonzero : ∀ x : Q_D, friRootBase x ≠ 0
 
-  /-- Qbar membership: DEEP queries z ∈ liftedQF are in Qbar. -/
-  h_deep_query_mem : ∀ z ∈ liftedQF, z ∈ splitting.Qbar
-
-  /-- Qbar membership: shifted DEEP queries g·z are in Qbar. -/
-  h_deep_shifted_query_mem :
-    ∀ z ∈ liftedQF,
-      algebraMap (ZMod p) Ksplit g * z ∈ splitting.Qbar
-
-  /-- Qbar membership: coset points z·u for DEEP reconstruction are in Qbar.
-      Here u ranges over the primitive-root support U = {ζ^i}. -/
-  h_deep_coset_mem :
-    ∀ z ∈ liftedQF, ∀ (i : Fin air.reducedDegree),
-      z * (ζ ^ (i : ℕ)) ∈ splitting.Qbar
-
-  /-- Qbar membership: shifted coset points g·(z·u) are in Qbar. -/
-  h_deep_shifted_coset_mem :
-    ∀ z ∈ liftedQF, ∀ (i : Fin air.reducedDegree),
-      algebraMap (ZMod p) Ksplit g * (z * (ζ ^ (i : ℕ))) ∈ splitting.Qbar
-
   /-- Z_H nonvanishing: the vanishing polynomial is nonzero on DEEP recovery cosets.
       This is required to recover quotient values from the constraint identity. -/
   h_deep_vanishing_ne_zero :
     ∀ z ∈ liftedQF, ∀ (i : Fin air.reducedDegree),
       (vanishingPoly (embeddedTraceDomain (K := Ksplit) H)).eval
         (z * (ζ ^ (i : ℕ))) ≠ 0
-
-  /-- Qbar membership: FRI query points embed(x) are in Qbar. -/
-  h_fri_query_mem :
-    ∀ x : Q_D, algebraMap (ZMod p) Ksplit x.1 ∈ splitting.Qbar
-
-  /-- Qbar membership: FRI coset points y_x·u are in Qbar. -/
-  h_fri_coset_mem :
-    ∀ x : Q_D, ∀ (i : Fin air.reducedDegree),
-      friRootBase x * (ζ ^ (i : ℕ)) ∈ splitting.Qbar
-
-  /-- Qbar membership: shifted FRI coset points g·(y_x·u) are in Qbar. -/
-  h_fri_shifted_coset_mem :
-    ∀ x : Q_D, ∀ (i : Fin air.reducedDegree),
-      algebraMap (ZMod p) Ksplit g * (friRootBase x * (ζ ^ (i : ℕ))) ∈ splitting.Qbar
 
   /-- Z_H nonvanishing: the vanishing polynomial is nonzero on FRI recovery cosets. -/
   h_fri_vanishing_ne_zero :
@@ -2561,8 +2615,9 @@ def AIRLayerTwoSplittingFieldEnvironment.toFRIRootBaseEnvironment
 
 /-- Construct `AIRLayerTwoQbarCompatibility` from the splitting-field environment.
 
-This packages all the membership and nonvanishing facts that the paper's enlarged
-environment `Qbar` must satisfy for the Layer 2 reconstruction to work.
+This derives all Qbar membership facts from the envelope polynomial factors in
+`AIRSplittingFieldSetup`, and packages the remaining `Z_H` nonvanishing facts supplied by
+the splitting-field environment.
 
 The primitive-root support for coset indexing is `U = {ζ^i | i : Fin d}`. -/
 def AIRLayerTwoSplittingFieldEnvironment.toQbarCompatibility
@@ -2587,22 +2642,52 @@ def AIRLayerTwoSplittingFieldEnvironment.toQbarCompatibility
       (AIRLayerTwoSplittingFieldEnvironment.toPrimitiveRootFFTEnvironment env).toFFTInterface
       (AIRLayerTwoSplittingFieldEnvironment.toFRIRootBaseEnvironment env) where
   Qbar := env.splitting.Qbar
-  h_deep_query_mem := env.h_deep_query_mem
-  h_deep_shifted_query_mem := env.h_deep_shifted_query_mem
+  h_deep_query_mem := by
+    intro z hz
+    rw [env.h_liftedQF_spec] at hz
+    rcases Finset.mem_image.mp hz with ⟨z0, hz0, rfl⟩
+    exact env.splitting.mem_Qbar_of_airQ1_pow_eq
+      (mem_QF_airQ1 (p := p) (e := e) g Q_F z0 hz0)
+      (by simp)
+  h_deep_shifted_query_mem := by
+    intro z hz
+    rw [env.h_liftedQF_spec] at hz
+    rcases Finset.mem_image.mp hz with ⟨z0, hz0, rfl⟩
+    exact env.splitting.mem_Qbar_of_airQ1_pow_eq
+      (mem_gz_airQ1 (p := p) (e := e) g Q_F z0 hz0)
+      (by
+        unfold embedBasePoint
+        rw [IsScalarTower.algebraMap_apply (ZMod p) (AIRProtocolField p e) Ksplit g]
+        simp)
   h_deep_coset_mem := by
     intro z hz u
+    rw [env.h_liftedQF_spec] at hz
+    rcases Finset.mem_image.mp hz with ⟨z0, hz0, rfl⟩
     have hu : u.1 ∈ primitiveRootSupport (K := Ksplit) air.reducedDegree env.ζ := u.2
     rw [primitiveRootSupport] at hu
     rcases Finset.mem_image.mp hu with ⟨i, _hi, heq⟩
     rw [← heq]
-    exact env.h_deep_coset_mem z hz i
+    have hζ_pow : (env.ζ ^ (i : ℕ)) ^ air.reducedDegree = 1 := by
+      rw [← pow_mul, Nat.mul_comm, pow_mul, env.h_primitive.pow_eq_one, one_pow]
+    exact env.splitting.mem_Qbar_of_airQ1_pow_eq
+      (mem_QF_airQ1 (p := p) (e := e) g Q_F z0 hz0)
+      (by simp [mul_pow, hζ_pow])
   h_deep_shifted_coset_mem := by
     intro z hz u
+    rw [env.h_liftedQF_spec] at hz
+    rcases Finset.mem_image.mp hz with ⟨z0, hz0, rfl⟩
     have hu : u.1 ∈ primitiveRootSupport (K := Ksplit) air.reducedDegree env.ζ := u.2
     rw [primitiveRootSupport] at hu
     rcases Finset.mem_image.mp hu with ⟨i, _hi, heq⟩
     rw [← heq]
-    exact env.h_deep_shifted_coset_mem z hz i
+    have hζ_pow : (env.ζ ^ (i : ℕ)) ^ air.reducedDegree = 1 := by
+      rw [← pow_mul, Nat.mul_comm, pow_mul, env.h_primitive.pow_eq_one, one_pow]
+    exact env.splitting.mem_Qbar_of_airQ1_pow_eq
+      (mem_gz_airQ1 (p := p) (e := e) g Q_F z0 hz0)
+      (by
+        unfold embedBasePoint
+        rw [IsScalarTower.algebraMap_apply (ZMod p) (AIRProtocolField p e) Ksplit g]
+        simp [mul_pow, hζ_pow, mul_assoc, mul_comm])
   h_deep_vanishing_ne_zero := by
     intro z hz u
     have hu : u.1 ∈ primitiveRootSupport (K := Ksplit) air.reducedDegree env.ζ := u.2
@@ -2610,21 +2695,61 @@ def AIRLayerTwoSplittingFieldEnvironment.toQbarCompatibility
     rcases Finset.mem_image.mp hu with ⟨i, _hi, heq⟩
     rw [← heq]
     exact env.h_deep_vanishing_ne_zero z hz i
-  h_fri_query_mem := env.h_fri_query_mem
+  h_fri_query_mem := by
+    intro x
+    simpa [airQ3, embedBasePoint,
+      ← IsScalarTower.algebraMap_apply (ZMod p) (AIRProtocolField p e) Ksplit x.1] using
+      env.splitting.mem_Qbar_of_airQ3_eq (x := x.1) x.2
   h_fri_coset_mem := by
     intro x u
     have hu : u.1 ∈ primitiveRootSupport (K := Ksplit) air.reducedDegree env.ζ := u.2
     rw [primitiveRootSupport] at hu
     rcases Finset.mem_image.mp hu with ⟨i, _hi, heq⟩
     rw [← heq]
-    exact env.h_fri_coset_mem x i
+    have hζ_pow : (env.ζ ^ (i : ℕ)) ^ air.reducedDegree = 1 := by
+      rw [← pow_mul, Nat.mul_comm, pow_mul, env.h_primitive.pow_eq_one, one_pow]
+    exact env.splitting.mem_Qbar_of_airQ2_pow_eq
+      (Finset.mem_union_left _ x.2)
+      (by
+        change (env.friRootBase x * env.ζ ^ (i : ℕ)) ^ air.reducedDegree =
+          algebraMap (AIRProtocolField p e) Ksplit
+            (embedBasePoint (K := AIRProtocolField p e) x.1)
+        rw [mul_pow, hζ_pow, env.h_friRootBase_pow x, mul_one, embedBasePoint]
+        exact IsScalarTower.algebraMap_apply (ZMod p) (AIRProtocolField p e) Ksplit x.1)
   h_fri_shifted_coset_mem := by
     intro x u
     have hu : u.1 ∈ primitiveRootSupport (K := Ksplit) air.reducedDegree env.ζ := u.2
     rw [primitiveRootSupport] at hu
     rcases Finset.mem_image.mp hu with ⟨i, _hi, heq⟩
     rw [← heq]
-    exact env.h_fri_shifted_coset_mem x i
+    have hx_shift : (g ^ air.reducedDegree) * x.1 ∈ airQ2 g air.reducedDegree Q_D := by
+      unfold airQ2
+      exact Finset.mem_union_right _ (Finset.mem_image_of_mem _ x.2)
+    have hζ_pow : (env.ζ ^ (i : ℕ)) ^ air.reducedDegree = 1 := by
+      rw [← pow_mul, Nat.mul_comm, pow_mul, env.h_primitive.pow_eq_one, one_pow]
+    exact env.splitting.mem_Qbar_of_airQ2_pow_eq hx_shift
+      (by
+        change (algebraMap (ZMod p) Ksplit g * (env.friRootBase x * env.ζ ^ (i : ℕ))) ^
+            air.reducedDegree =
+          algebraMap (AIRProtocolField p e) Ksplit
+            (embedBasePoint (K := AIRProtocolField p e) ((g ^ air.reducedDegree) * x.1))
+        calc
+          (algebraMap (ZMod p) Ksplit g * (env.friRootBase x * env.ζ ^ (i : ℕ))) ^
+              air.reducedDegree
+              = (algebraMap (ZMod p) Ksplit g) ^ air.reducedDegree *
+                  ((env.friRootBase x) ^ air.reducedDegree *
+                    (env.ζ ^ (i : ℕ)) ^ air.reducedDegree) := by
+                    rw [mul_pow, mul_pow]
+          _ = (algebraMap (ZMod p) Ksplit g) ^ air.reducedDegree *
+                ((algebraMap (ZMod p) Ksplit x.1) * 1) := by
+                rw [env.h_friRootBase_pow x, hζ_pow]
+          _ = algebraMap (ZMod p) Ksplit ((g ^ air.reducedDegree) * x.1) := by
+                simp [map_mul, map_pow]
+          _ = algebraMap (AIRProtocolField p e) Ksplit
+                (embedBasePoint (K := AIRProtocolField p e) ((g ^ air.reducedDegree) * x.1)) := by
+                rw [embedBasePoint]
+                exact IsScalarTower.algebraMap_apply (ZMod p) (AIRProtocolField p e) Ksplit
+                  ((g ^ air.reducedDegree) * x.1))
   h_fri_vanishing_ne_zero := by
     intro x u
     have hu : u.1 ∈ primitiveRootSupport (K := Ksplit) air.reducedDegree env.ζ := u.2
@@ -2644,9 +2769,9 @@ satisfying the AIR constraint identity. These are semantic data that the current
 does not yet construct, but the theorem shows exactly how the splitting-field side
 conditions enable transcript determination once such witnesses exist.
 
-**Unproved obligations**: The input `env` contains all the mathematical obligations
-that remain for the paper's actual splitting-field construction (primitive root
-existence, membership/nonvanishing in the enlarged environment, etc.). -/
+**Unproved obligations**: The input `env` contains the mathematical obligations that remain
+for the paper's actual splitting-field construction: primitive-root existence, root choices,
+base nonzeroness, and `Z_H` nonvanishing on the recovery cosets. -/
 def airTranscriptDeterminedBySplittingFieldEnvironment
     {M C : ℕ}
     {Ksplit : Type*}
