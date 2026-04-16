@@ -178,6 +178,29 @@ lemma AIRQuotientWitness.quotient_eval_eq_sum_components
   rw [qw.h_decomposition, Polynomial.eval_finset_sum]
   simp [Polynomial.eval_comp, Polynomial.eval_pow, Polynomial.eval_X]
 
+/-- Protocol 3 verifier identity at a DEEP query point.
+
+This is the explicit identity the verifier checks at each DEEP query `z_j` in Protocol 3:
+
+`Σ λ^(i-1) P_i(s_i(z), ŵ(z), ŵ(gz)) = Z_H(z) * Σ z^(j-1) q_j(z^d)`.
+
+It is an immediate semantic consequence of the overall quotient identity and the quotient
+decomposition witness. -/
+lemma AIRQuotientWitness.deep_query_verifier_identity
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (w : Fin M → Polynomial (ZMod p))
+    (challenges : AIRChallenges K)
+    (qw : AIRQuotientWitness (K := K) air H g w challenges)
+    (z : K) :
+    overallConstraintAt (K := K) air g challenges w z =
+      (vanishingPoly (embeddedTraceDomain (K := K) H)).eval z *
+        (∑ j : Fin air.reducedDegree,
+          z ^ j.1 * (qw.components j).eval (z ^ air.reducedDegree)) := by
+  rw [qw.h_overall_constraint z, qw.quotient_eval_eq_sum_components air H g w challenges z]
+
 /-- Transcript values returned for each DEEP query `z ∈ Q_F`. -/
 structure AIRDeepQueryValues (K : Type*) [Field K] (M d : ℕ) where
   witness_values : WitnessValueVector K M
@@ -282,6 +305,32 @@ structure AIRTranscriptDeterminedByBarWitnessValues
     transcriptFromBarWitnessValues (fun z => witnessEvalAt (K := K) w z.1) =
       layerTwoQueryTranscriptMap air H g w challenges qw Q_F Q_D
 
+/-- The paper's enlarged query environment for AIR Lemma 3.
+
+This records the explicit `Q₁`, `Q₂`, `Q₃`, and `\bar Q` objects that appear in the proof.
+It does not yet prove the paper's construction; it provides the typed target that the future
+semantic construction must satisfy. -/
+structure AIRBarQueryEnvironment
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (Q_F : Finset K)
+    (Q_D : Finset (ZMod p))
+    (e_base : ℕ)
+    (n_F n_D : ℕ) where
+  /-- `Q₁ = ⋃_{φ ∈ Gal(F/F_p)} φ(Q_F ∪ g·Q_F)` in the paper. -/
+  Q1 : Finset K
+  /-- `Q₂ = Q_D ∪ g^d · Q_D` in the paper. -/
+  Q2 : Finset (ZMod p)
+  /-- `Q₃ = Q_D` in the paper. -/
+  Q3 : Finset (ZMod p)
+  /-- The enlarged environment `\bar Q`. -/
+  Qbar : Finset K
+  /-- The paper's cardinality target for `\bar Q`. -/
+  h_Qbar_card :
+    Qbar.card ≤ 2 * air.reducedDegree * (e_base * n_F + n_D) + n_D
+
 /-- Paper-shaped version of the enlarged environment statement for AIR Lemma 3.
 
 The paper proves the existence of a set `\bar Q` of size at most
@@ -300,13 +349,17 @@ structure AIRPaperQueryEnvironment
     (Q_D : Finset (ZMod p))
     (e_base : ℕ)
     (n_F n_D : ℕ) where
+  /-- The paper's explicit enlarged environment data (`Q₁`, `Q₂`, `Q₃`, `\bar Q`). -/
+  barEnvironment :
+    AIRBarQueryEnvironment
+      (K := K) air H g Q_F Q_D e_base n_F n_D
   /-- The determination claim itself. -/
   determination :
     AIRTranscriptDeterminedByBarWitnessValues
       (K := K) air H g w challenges qw Q_F Q_D
   /-- The paper's cardinality bound on the enlarged environment. -/
   h_Qbar_card :
-    determination.Qbar.card ≤ 2 * air.reducedDegree * (e_base * n_F + n_D) + n_D
+    determination.Qbar.card ≤ barEnvironment.Qbar.card
 
 end AmbientField
 
