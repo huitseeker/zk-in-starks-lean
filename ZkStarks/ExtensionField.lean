@@ -90,7 +90,7 @@ lemma invariant_under_galois (Q : Finset (GaloisField p e)) :
           have h_frob1 : (FiniteField.frobeniusAlgEquivOfAlgebraic (ZMod p) (GaloisField p e)).1 y = y ^ p := by
             -- Use simp with the coercion lemma
             have h_card : Fintype.card (ZMod p) = p := ZMod.card p
-            simp [h_card, FiniteField.coe_frobeniusAlgEquivOfAlgebraic]
+            simp [h_card]
           rw [h_frob1]
           -- Use the fact that ring automorphisms preserve powers
           have h_map_pow : (FiniteField.frobeniusAlgEquivOfAlgebraic (ZMod p) (GaloisField p e) ^ m).1 (y ^ p) =
@@ -317,7 +317,7 @@ lemma mem_galoisOrbit_of_mem_frobeniusOrbit {Q : Finset (GaloisField p e)}
     {x z : GaloisField p e} (hx : x ∈ Q) (hz : z ∈ frobeniusOrbit x) :
     z ∈ galoisOrbit Q := by
   rcases mem_frobeniusOrbit_iff.mp hz with ⟨i, hi⟩
-  simp only [galoisOrbit, Finset.mem_biUnion, frobeniusOrbit, Finset.mem_image, Finset.mem_range]
+  simp only [galoisOrbit, Finset.mem_biUnion, Finset.mem_image, Finset.mem_range]
   exact ⟨x, hx, (i : ℕ), i.2, hi⟩
 
 lemma mem_frobeniusOrbit_trans {x y z : GaloisField p e}
@@ -499,7 +499,7 @@ def evalMapBaseToExtension (Q : Finset (GaloisField p e)) :
     simp [Polynomial.eval₂_add]
   map_smul' := fun c f => by
     funext x
-    simp [Polynomial.eval₂_smul, Algebra.smul_def]
+    simp [Algebra.smul_def]
 
 /-- The evaluation map restricted to orbit representatives.
     This is the honest version with the correct codomain dimension. -/
@@ -511,7 +511,7 @@ def evalMapOnReps (Q : Finset (GaloisField p e)) :
     simp [Polynomial.eval₂_add]
   map_smul' := fun c f => by
     funext x
-    simp [Polynomial.eval₂_smul, Algebra.smul_def]
+    simp [Algebra.smul_def]
 
 lemma evalMapBaseToExtension_eq_frobeniusExtend_evalMapOnReps
     {Q : Finset (GaloisField p e)} (r : Polynomial (ZMod p)) :
