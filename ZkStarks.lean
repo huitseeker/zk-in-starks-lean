@@ -12,6 +12,7 @@ import ZkStarks.Lemmas.AIR
 import ZkStarks.Lemmas.AIRSemantics
 import ZkStarks.Lemmas.AIRSampling
 import ZkStarks.Lemmas.AIRSoundness
+import ZkStarks.Lemmas.AIRExtraction
 import ZkStarks.Prob.AIRQuotient
 import ZkStarks.Lemmas.Canonical
 import ZkStarks.Lemmas.Lagrange
@@ -35,6 +36,7 @@ The paper uses a shared counter for Lemmas and Theorems:
 - `ZkStarks.Lemmas.AIRSemantics` - Protocol 3 semantic layer (overall AIR constraint / quotient witness / Layer 2 transcript map)
 - `ZkStarks.Lemmas.AIRSampling` - Protocol 3 query sampling and soundness-budget interfaces
 - `ZkStarks.Lemmas.AIRSoundness` - FRI / Fiat-Shamir soundness-budget instantiation
+- `ZkStarks.Lemmas.AIRExtraction` - Knowledge-extraction and concrete parameter-selection surfaces
 - `ZkStarks.Lemmas.Canonical` - **Lemma 4** (Canonical decomposition evaluation)
 - `ZkStarks.Lemmas.Lagrange` - **Lemma 5** (DEEP-ALI joint distribution independence)
 
@@ -66,6 +68,7 @@ The paper uses a shared counter for Lemmas and Theorems:
 - `ZkStarks.Lemmas.AIRSemantics` - Protocol 3 AIR semantics sourced from the paper
 - `ZkStarks.Lemmas.AIRSampling` - Executable candidate-stream samplers and soundness bookkeeping
 - `ZkStarks.Lemmas.AIRSoundness` - FRI and Fiat-Shamir error surfaces
+- `ZkStarks.Lemmas.AIRExtraction` - Extractor composition and `2^{-λ}` parameter-selection checks
 - `ZkStarks.Lemmas.Canonical` - Canonical decomposition
 
 ### Main Theorems
@@ -129,6 +132,7 @@ def formalizationStatus : String :=
   "- Present semantic bridge from the paper: Lemmas.AIRSemantics defines the overall AIR constraint, quotient witness objects, and Layer 2 transcript map\n" ++
   "- Present query-sampling bridge: Lemmas.AIRSampling defines candidate-stream generators, rejection-sampler integration, and explicit query/FRI/Fiat-Shamir soundness budgets\n" ++
   "- Present soundness bridge: Lemmas.AIRSoundness instantiates ε_fri and ε_fiatShamir from explicit FRI and Fiat-Shamir theorem surfaces, including ε_fiatShamir = 0 for the interactive IOP model\n" ++
+  "- Present extraction/parameter bridge: Lemmas.AIRExtraction composes FRI-recovered Qbar values with witness interpolation and checks concrete budgets against 2^{-λ}\n" ++
   "- Missing: protocol-faithful Layer 2 / Layer 3 transcript measures and the full paper transcript semantics above those typed handoff surfaces"
 
 end ZkStarks

@@ -65,6 +65,13 @@ lemma refl {Ω} [MeasurableSpace Ω] {μ : Measure Ω}
     A ⟹[μ]_((0 : ℝ≥0∞)) A :=
   of_subset (Set.Subset.refl A)
 
+/-- Increase the allowed error budget. -/
+lemma mono_error {Ω} [MeasurableSpace Ω] {μ : Measure Ω}
+    {A B : Set Ω} {p q : ℝ≥0∞}
+    (h : A ⟹[μ]_(p) B) (hpq : p ≤ q) :
+    A ⟹[μ]_(q) B :=
+  le_trans h hpq
+
 /-- Chaining (union bound): if `A ⇒ₚ B` and `B ⇒_{p'} C` then `A ⇒_{p+p'} C`. -/
 lemma chain {Ω} [MeasurableSpace Ω] {μ : Measure Ω}
     {A B C : Set Ω} {p p' : ℝ≥0∞}
