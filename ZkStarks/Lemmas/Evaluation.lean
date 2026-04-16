@@ -772,6 +772,49 @@ lemma jointRandomizedWitnessEvaluationProbabilityMeasure_apply_singleton
       H w Q h h_card h_disjoint h_card_eq, h_singleton]
   exact h_prob
 
+lemma jointRandomizedWitnessEvaluationProbabilityMeasure_apply_singleton_witness_independent
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (w w' : Fin M → Polynomial (ZMod p))
+    (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q)]
+    (h_card : (galoisClosure Q).card ≤ h)
+    (h_disjoint : ∀ q ∈ Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
+    (x : JointEvaluationSpace p e Q M) :
+    jointRandomizedWitnessEvaluationProbabilityMeasure H w Q h {x} =
+      jointRandomizedWitnessEvaluationProbabilityMeasure H w' Q h {x} := by
+  simpa using congrArg (fun μ => μ {x})
+    (jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent
+      H w w' Q h h_card h_disjoint)
+
+lemma jointRandomizedWitnessEvaluationProbabilityMeasure_apply_singleton_uniform
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (w w' : Fin M → Polynomial (ZMod p))
+    (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q)]
+    (h_card : (galoisClosure Q).card ≤ h)
+    (h_disjoint : ∀ q ∈ Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
+    (h_card_eq : Fintype.card (PolynomialsDegreeLt p h) = Fintype.card (EvaluationSpace Q))
+    (x y : JointEvaluationSpace p e Q M) :
+    jointRandomizedWitnessEvaluationProbabilityMeasure H w Q h {x} =
+      jointRandomizedWitnessEvaluationProbabilityMeasure H w' Q h {y} := by
+  calc
+    jointRandomizedWitnessEvaluationProbabilityMeasure H w Q h {x}
+      = (((Fintype.card (EvaluationSpace Q) : ENNReal)⁻¹) ^ M) := by
+          exact jointRandomizedWitnessEvaluationProbabilityMeasure_apply_singleton
+            H w Q h h_card h_disjoint h_card_eq x
+    _ = jointRandomizedWitnessEvaluationProbabilityMeasure H w' Q h {y} := by
+          symm
+          exact jointRandomizedWitnessEvaluationProbabilityMeasure_apply_singleton
+            H w' Q h h_card h_disjoint h_card_eq y
+
 /-- Lemma 1 for joint distribution: The M-witness evaluation distribution
     is uniform over F^{M·|Q̄|} and independent of all witness polynomials.
 
@@ -902,6 +945,56 @@ theorem lemma1_joint_distribution_probability_apply_singleton
   intro measurableSpace1 discreteSpace1 measurableSpace2 discreteSpace2 x
   exact jointRandomizedWitnessEvaluationProbabilityMeasure_apply_singleton
     H w qs.Q_F hdeg (galoisClosure_card_le_h qs h_bound) qs.h_Q_F_disjoint h_card_eq x
+
+/-- Probability-level point-mass witness-independence form of Lemma 1: every
+    singleton event has the same probability for any two witness families. -/
+theorem lemma1_joint_distribution_probability_apply_singleton_witness_independent
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (hdeg : ℕ)
+    (M : ℕ)
+    (w w' : Fin M → Polynomial (ZMod p))
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    (_h_H_nonempty : H.Nonempty)
+    (_h_h_pos : hdeg > 0) :
+    ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
+    ∀ (x : JointEvaluationSpace p e qs.Q_F M),
+      jointRandomizedWitnessEvaluationProbabilityMeasure H w qs.Q_F hdeg {x} =
+        jointRandomizedWitnessEvaluationProbabilityMeasure H w' qs.Q_F hdeg {x} := by
+  intro measurableSpace1 discreteSpace1 measurableSpace2 discreteSpace2 x
+  exact jointRandomizedWitnessEvaluationProbabilityMeasure_apply_singleton_witness_independent
+    H w w' qs.Q_F hdeg (galoisClosure_card_le_h qs h_bound) qs.h_Q_F_disjoint x
+
+/-- Probability-level uniform singleton-mass form of Lemma 1: under the exact
+    cardinality hypothesis, any two witness families assign the same mass to any
+    two singleton joint evaluation events. -/
+theorem lemma1_joint_distribution_probability_apply_singleton_uniform
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (hdeg : ℕ)
+    (M : ℕ)
+    (w w' : Fin M → Polynomial (ZMod p))
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    (_h_H_nonempty : H.Nonempty)
+    (_h_h_pos : hdeg > 0)
+    (h_card_eq : Fintype.card (PolynomialsDegreeLt p hdeg) = Fintype.card (EvaluationSpace qs.Q_F)) :
+    ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
+    ∀ (x y : JointEvaluationSpace p e qs.Q_F M),
+      jointRandomizedWitnessEvaluationProbabilityMeasure H w qs.Q_F hdeg {x} =
+        jointRandomizedWitnessEvaluationProbabilityMeasure H w' qs.Q_F hdeg {y} := by
+  intro measurableSpace1 discreteSpace1 measurableSpace2 discreteSpace2 x y
+  exact jointRandomizedWitnessEvaluationProbabilityMeasure_apply_singleton_uniform
+    H w w' qs.Q_F hdeg (galoisClosure_card_le_h qs h_bound) qs.h_Q_F_disjoint h_card_eq x y
 
 end JointDistribution
 
