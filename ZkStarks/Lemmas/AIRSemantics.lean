@@ -244,6 +244,18 @@ structure AIRDeepQueryValues (K : Type*) [Field K] (M d : ℕ) where
   shifted_witness_values : WitnessValueVector K M
   quotient_values : Fin d → K
 
+@[ext] theorem AIRDeepQueryValues.ext
+    {M d : ℕ}
+    {a b : AIRDeepQueryValues K M d}
+    (h_witness : a.witness_values = b.witness_values)
+    (h_shifted : a.shifted_witness_values = b.shifted_witness_values)
+    (h_quotient : a.quotient_values = b.quotient_values) :
+    a = b := by
+  cases a
+  cases b
+  simp at h_witness h_shifted h_quotient ⊢
+  exact ⟨h_witness, h_shifted, h_quotient⟩
+
 /-- Transcript values returned for each in-domain / FRI query `x ∈ Q_D`. -/
 structure AIRFRIQueryValues (K : Type*) [Field K] (M d : ℕ) where
   witness_values : WitnessValueVector K M
@@ -1240,6 +1252,80 @@ lemma PrimitiveRootFFTCosetRecoveryInterface.deep_transcript_quotient_values_fro
             (vanishingPoly (embeddedTraceDomain (K := K) H)).eval (z.1 * u.1)) := by
   exact (fft.recovers_components_from_witness_values
     air H g w challenges qw Q_F z.2 h_vanishing_ne_zero).symm
+
+/-- Data needed to reconstruct all DEEP-query transcript fields from witness values on
+an enlarged environment `Qbar`.
+
+The fields are exactly the paper-side membership/nonzero facts needed for this part:
+query bases, shifted query bases, quotient coset points, and shifted quotient coset points
+must lie in `Qbar`, and the vanishing polynomial must be nonzero on the quotient coset. -/
+structure AIRDeepCosetReconstructionData
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (Q_F : Finset K) where
+  Qbar : Finset K
+  fft : PrimitiveRootFFTCosetRecoveryInterface (K := K) air Q_F
+  h_query_mem : ∀ z : K, z ∈ Q_F → z ∈ Qbar
+  h_shifted_query_mem : ∀ z : K, z ∈ Q_F → (embedBasePoint (K := K) g) * z ∈ Qbar
+  h_coset_mem : ∀ z : K, z ∈ Q_F → ∀ u : fft.support, z * u.1 ∈ Qbar
+  h_shifted_coset_mem :
+    ∀ z : K, z ∈ Q_F → ∀ u : fft.support,
+      (embedBasePoint (K := K) g) * (z * u.1) ∈ Qbar
+  h_vanishing_ne_zero :
+    ∀ z : K, z ∈ Q_F → ∀ u : fft.support,
+      (vanishingPoly (embeddedTraceDomain (K := K) H)).eval (z * u.1) ≠ 0
+
+/-- Reconstruct the DEEP-query part of the transcript from witness values on `Qbar`. -/
+def reconstructDeepQueryValuesFromQbar
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (challenges : AIRChallenges K)
+    (Q_F : Finset K)
+    (data : AIRDeepCosetReconstructionData (K := K) air H g Q_F)
+    (oracle : data.Qbar → WitnessValueVector K M)
+    (z : Q_F) :
+    AIRDeepQueryValues K M air.reducedDegree :=
+  { witness_values :=
+      oracle ⟨z.1, data.h_query_mem z.1 z.2⟩
+    shifted_witness_values :=
+      oracle ⟨(embedBasePoint (K := K) g) * z.1, data.h_shifted_query_mem z.1 z.2⟩
+    quotient_values :=
+      data.fft.recoverComponents z.1
+        (fun u =>
+          overallConstraintFromWitnessValues (K := K) air challenges (z.1 * u.1)
+              (oracle ⟨z.1 * u.1, data.h_coset_mem z.1 z.2 u⟩)
+              (oracle ⟨(embedBasePoint (K := K) g) * (z.1 * u.1),
+                data.h_shifted_coset_mem z.1 z.2 u⟩) /
+            (vanishingPoly (embeddedTraceDomain (K := K) H)).eval (z.1 * u.1)) }
+
+/-- The `Qbar` reconstruction map recovers the actual DEEP query transcript for the real
+witness-evaluation oracle. -/
+lemma reconstructDeepQueryValuesFromQbar_correct
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (w : Fin M → Polynomial (ZMod p))
+    (challenges : AIRChallenges K)
+    (qw : AIRQuotientWitness (K := K) air H g w challenges)
+    (Q_F : Finset K)
+    (Q_D : Finset (ZMod p))
+    (data : AIRDeepCosetReconstructionData (K := K) air H g Q_F)
+    (z : Q_F) :
+    reconstructDeepQueryValuesFromQbar
+        (K := K) air H g challenges Q_F data
+        (fun x => witnessEvalAt (K := K) w x.1) z =
+      (layerTwoQueryTranscriptMap air H g w challenges qw Q_F Q_D).deep_values z := by
+  ext j
+  · rfl
+  · rfl
+  · exact congr_fun
+      (data.fft.recovers_components_from_witness_values
+        air H g w challenges qw Q_F z.2 (data.h_vanishing_ne_zero z.1 z.2)) j
 
 end AmbientField
 
