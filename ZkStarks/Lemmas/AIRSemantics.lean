@@ -600,7 +600,7 @@ lemma quotient_value_from_constraint
     What remains is instantiating those environments from the paper's splitting-field
     construction, not proving the reconstruction algebra. -/
 def determinationBlockers : String :=
-  "Layer 2 reconstruction proved conditionally; remaining work is instantiating primitive-root, Q_D root-base, and Qbar compatibility environments"
+  "Layer 2 reconstruction proved conditionally; remaining work is instantiating splitting-field roots, base-field nonzeroness, and trace-domain avoidance"
 
 /-- Future-target surface for the key semantic step in the paper's AIR proof:
 the full Layer 2 queried transcript is determined by witness evaluations on an enlarged
@@ -2852,6 +2852,37 @@ lemma AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData_Qbar_card
       2 * air.reducedDegree * (e * n_F + n_D) + n_D := by
   exact env.splitting.h_Qbar_card
 
+/-- The paper-shaped enlarged query environment associated to a splitting-field
+environment.
+
+This exposes the explicit `Q₁`, `Q₂`, `Q₃`, and `Qbar` objects with the paper's cardinality
+bound, while the reconstruction-data accessor exposes the proof-relevant coset data. -/
+def AIRLayerTwoSplittingFieldEnvironment.toBarQueryEnvironment
+    {M C : ℕ}
+    {Ksplit : Type*}
+    {FieldK : Field Ksplit}
+    {DecidableEqK : DecidableEq Ksplit}
+    {AlgZMod : Algebra (ZMod p) Ksplit}
+    {AlgBase : Algebra (AIRProtocolField p e) Ksplit}
+    {ScalarTower : IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit}
+    {air : AIRConstraintSystem p Ksplit M C}
+    {H : Finset (ZMod p)}
+    {g : ZMod p}
+    {Q_F : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    {n_F n_D : ℕ}
+    {h_d_pos : 0 < air.reducedDegree}
+    (env : AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F Q_D n_F n_D h_d_pos) :
+    AIRBarQueryEnvironment
+      (K := Ksplit)
+      air H g (liftedProtocolQueries (p := p) (e := e) Ksplit Q_F) Q_D e n_F n_D where
+  Q1 := liftedProtocolQueries (p := p) (e := e) Ksplit
+    (airQ1 (p := p) (e := e) g Q_F)
+  Q2 := airQ2 g air.reducedDegree Q_D
+  Q3 := airQ3 Q_D
+  Qbar := env.splitting.Qbar
+  h_Qbar_card := env.splitting.h_Qbar_card
+
 /-- The main handoff theorem: from splitting-field environment to full Layer 2 determination.
 
 This theorem constructs `AIRTranscriptDeterminedByBarWitnessValues` from an
@@ -2895,6 +2926,40 @@ def airTranscriptDeterminedBySplittingFieldEnvironment
     air H g w challenges qw
     (liftedProtocolQueries (p := p) (e := e) Ksplit Q_F) Q_D
     (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env)
+
+/-- Full paper-shaped query environment from a splitting-field environment.
+
+This packages the explicit enlarged environment, the reconstructed transcript-determination
+theorem, and the fact that both use the same `Qbar`. -/
+def airPaperQueryEnvironmentOfSplittingField
+    {M C : ℕ}
+    {Ksplit : Type*}
+    {FieldK : Field Ksplit}
+    {DecidableEqK : DecidableEq Ksplit}
+    {AlgZMod : Algebra (ZMod p) Ksplit}
+    {AlgBase : Algebra (AIRProtocolField p e) Ksplit}
+    {ScalarTower : IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit}
+    {air : AIRConstraintSystem p Ksplit M C}
+    {H : Finset (ZMod p)}
+    {g : ZMod p}
+    {Q_F : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    {n_F n_D : ℕ}
+    {h_d_pos : 0 < air.reducedDegree}
+    (env : AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F Q_D n_F n_D h_d_pos)
+    (w : Fin M → Polynomial (ZMod p))
+    (challenges : AIRChallenges Ksplit)
+    (qw : AIRQuotientWitness (K := Ksplit) air H g w challenges) :
+    AIRPaperQueryEnvironment
+      (K := Ksplit)
+      air H g w challenges qw
+      (liftedProtocolQueries (p := p) (e := e) Ksplit Q_F) Q_D e n_F n_D where
+  barEnvironment := AIRLayerTwoSplittingFieldEnvironment.toBarQueryEnvironment env
+  determination :=
+    airTranscriptDeterminedBySplittingFieldEnvironment
+      (Ksplit := Ksplit) env w challenges qw
+  h_Qbar_card := by
+    rfl
 
 end BaseFieldQueryEnvironment
 
