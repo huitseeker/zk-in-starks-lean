@@ -47,8 +47,9 @@ layer above those unresolved bridge lemmas,” not “every lower-level dependen
 ### What is Still Missing or Partial
 - **Full paper transcript modeling**
   - `Q_D` integration in the toy protocol
-  - quotient-evaluation transcript components for AIR and Canonical
-  - FRI transcript distribution modeling
+  - concrete quotient-evaluation transcript measures for AIR and Canonical
+  - concrete full-transcript / FRI-batching measures
+  - theorem-layer handoff surfaces for AIR and Canonical now exist, but the measure implementations are still missing
 - **Uniformity layer below the wrappers**
   - the remaining `sorry`s in `ZkStarks/Prob/Uniform.lean`
 - **Lagrange path**
@@ -65,8 +66,8 @@ layer above those unresolved bridge lemmas,” not “every lower-level dependen
 | Lemma 4 | `Lemmas/Canonical.lean` | **Partial** | Witness side repaired; full paper quotient/FRI statement still not represented |
 | Lemma 5 | `Lemmas/Lagrange.lean` | **Partial** | Witness-uniformity side present; selector-randomization/full claim still partial |
 | Theorem 4 | `Theorems/ToyZK.lean` | **Proved (modeled transcript, modulo Uniform bridge lemmas)** | Honest/simulator measure equality on the current witness-evaluation transcript |
-| Theorem 6 | `Theorems/AIRZK.lean` | **Proved (modeled transcript, modulo Uniform bridge lemmas)** | Same proof shape as ToyZK, but still witness-evaluations only |
-| Theorem 7 | `Theorems/CanonicalZK.lean` | **Proved (modeled transcript, modulo Uniform bridge lemmas)** | Same proof shape as ToyZK/AIRZK, but still witness-evaluations only |
+| Theorem 6 | `Theorems/AIRZK.lean` | **Proved (modeled transcript, modulo Uniform bridge lemmas)** | Witness-only theorem proved; typed Layer 2 and Layer 3 handoff surfaces now exist for future quotient/FRI implementations |
+| Theorem 7 | `Theorems/CanonicalZK.lean` | **Proved (modeled transcript, modulo Uniform bridge lemmas)** | Witness-only theorem proved; typed Layer 2 and Layer 3 handoff surfaces now exist for future quotient/FRI implementations |
 | Theorem 8 | `Lemmas/Lagrange.lean` | **Partial** | Witness uniformity is present; full HVZK theorem is not proved |
 
 **Legend:**
@@ -168,8 +169,8 @@ The remaining admitted item is a genuine mathematical gap. The proved items abov
 | `Lemmas/Canonical.lean` | Witness-side canonical lemma layer | Full paper quotient/FRI distribution claim still not modeled |
 | `Lemmas/Lagrange.lean` | Witness uniformity side of Lemma 5 / Theorem 8 | Full Lagrange HVZK theorem |
 | `Theorems/ToyZK.lean` | Theorem 4 on current modeled transcript | Paper transcript with `Q_D` / FRI still not modeled |
-| `Theorems/AIRZK.lean` | Theorem 6 on current modeled transcript | Full DEEP-ALI quotient/FRI transcript |
-| `Theorems/CanonicalZK.lean` | Theorem 7 on current modeled transcript | Full canonical quotient/FRI transcript |
+| `Theorems/AIRZK.lean` | Theorem 6 on current modeled transcript; typed Layer 2/3 handoff surfaces | Concrete DEEP-ALI quotient/FRI transcript measures |
+| `Theorems/CanonicalZK.lean` | Theorem 7 on current modeled transcript; typed Layer 2/3 handoff surfaces | Concrete canonical quotient/FRI transcript measures |
 
 **Build Status**: Compiles successfully with warnings; remaining explicit `sorry`s are in `ZkStarks/Prob/Uniform.lean`
 

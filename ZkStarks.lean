@@ -101,10 +101,12 @@ def formalizationStatus : String :=
   "  - Paper-level extra transcript pieces (Q_D/FRI): NOT MODELED\n\n" ++
   "Paper Theorem 6 (Protocol 3 / DEEP-ALI is ZK): PROVED ON CURRENT MODELED TRANSCRIPT, MODULO THE UNIFORM BRIDGE LAYER\n" ++
   "  - Honest/simulator measure equality: PROVED\n" ++
-  "  - Quotient/FRI transcript pieces: NOT MODELED\n\n" ++
+  "  - Quotient/FRI transcript pieces: NOT CONCRETELY IMPLEMENTED\n" ++
+  "  - Typed Layer 2 and Layer 3 handoff surfaces: PRESENT\n\n" ++
   "Paper Theorem 7 (Protocol 3 with canonical decomp is ZK): PROVED ON CURRENT MODELED TRANSCRIPT, MODULO THE UNIFORM BRIDGE LAYER\n" ++
   "  - Honest/simulator measure equality: PROVED\n" ++
-  "  - Quotient/FRI transcript pieces: NOT MODELED\n\n" ++
+  "  - Quotient/FRI transcript pieces: NOT CONCRETELY IMPLEMENTED\n" ++
+  "  - Typed Layer 2 and Layer 3 handoff surfaces: PRESENT\n\n" ++
   "Paper Theorem 8 (Protocol 3 with Lagrange decomp is ZK): PARTIAL\n" ++
   "  - Witness uniformity: PROVED\n" ++
   "  - Full HVZK theorem: NOT PROVED\n\n" ++
@@ -112,6 +114,6 @@ def formalizationStatus : String :=
   "- Proved above the remaining bridge layer: Lemma 1 witness-evaluation results, normalized joint measure facts, Theorems 4/6/7 on the current modeled transcript\n" ++
   "- Remaining explicit sorrys: 2 bridge theorems in Prob.Uniform\n" ++
   "- Remaining centralized assumption: distributionEqualityOnFunctionSpace in Assumptions.lean\n" ++
-  "- Missing: full paper transcript modeling (quotient evaluations, g*z shifts, Q_D integration, FRI)"
+  "- Missing: concrete Layer 2 / Layer 3 transcript measures and the full paper transcript semantics above those typed handoff surfaces"
 
 end ZkStarks
