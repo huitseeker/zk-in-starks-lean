@@ -2502,8 +2502,8 @@ to instantiate the three blocker interfaces:
 It serves as the concrete handoff target for the paper's actual splitting-field
 construction. Qbar membership is now derived from the envelope polynomial factors; the
 mathematical obligations that remain as fields are root choices, reduced-degree
-nonzeroness in the base field, zero-avoidance for query sets, and `Z_H` nonvanishing on
-the recovery cosets.
+nonzeroness in the base field, zero-avoidance for query sets, and trace-domain avoidance
+for the recovery cosets.
 
 The algebra tower is: ZMod p → AIRProtocolField p e → Ksplit -/
 structure AIRLayerTwoSplittingFieldEnvironment
@@ -2553,19 +2553,18 @@ structure AIRLayerTwoSplittingFieldEnvironment
       Root-base nonzeroness is derived from this and `h_friRootBase_pow`. -/
   h_QD_zero_not_mem : (0 : ZMod p) ∉ Q_D
 
-  /-- Z_H nonvanishing: the vanishing polynomial is nonzero on DEEP recovery cosets.
-      This is required to recover quotient values from the constraint identity. -/
-  h_deep_vanishing_ne_zero :
+  /-- DEEP recovery cosets avoid the embedded trace domain.
+      This implies `Z_H` is nonzero where quotient values are recovered. -/
+  h_deep_coset_not_mem_trace :
     ∀ z ∈ liftedProtocolQueries (p := p) (e := e) Ksplit Q_F,
       ∀ (i : Fin air.reducedDegree),
-      (vanishingPoly (embeddedTraceDomain (K := Ksplit) H)).eval
-        (z * (ζ ^ (i : ℕ))) ≠ 0
+      z * (ζ ^ (i : ℕ)) ∉ embeddedTraceDomain (K := Ksplit) H
 
-  /-- Z_H nonvanishing: the vanishing polynomial is nonzero on FRI recovery cosets. -/
-  h_fri_vanishing_ne_zero :
+  /-- FRI recovery cosets avoid the embedded trace domain.
+      This implies `Z_H` is nonzero where quotient values are recovered. -/
+  h_fri_coset_not_mem_trace :
     ∀ x : Q_D, ∀ (i : Fin air.reducedDegree),
-      (vanishingPoly (embeddedTraceDomain (K := Ksplit) H)).eval
-        (friRootBase x * (ζ ^ (i : ℕ))) ≠ 0
+      friRootBase x * (ζ ^ (i : ℕ)) ∉ embeddedTraceDomain (K := Ksplit) H
 
 /-- Construct `AIRPrimitiveRootFFTEnvironment` from the splitting-field environment.
 
@@ -2654,8 +2653,8 @@ def AIRLayerTwoSplittingFieldEnvironment.toFRIRootBaseEnvironment
 /-- Construct `AIRLayerTwoQbarCompatibility` from the splitting-field environment.
 
 This derives all Qbar membership facts from the envelope polynomial factors in
-`AIRSplittingFieldSetup`, and packages the remaining `Z_H` nonvanishing facts supplied by
-the splitting-field environment.
+`AIRSplittingFieldSetup`, and derives `Z_H` nonvanishing from the trace-domain avoidance
+facts supplied by the splitting-field environment.
 
 The primitive-root support for coset indexing is `U = {ζ^i | i : Fin d}`. -/
 def AIRLayerTwoSplittingFieldEnvironment.toQbarCompatibility
@@ -2732,7 +2731,9 @@ def AIRLayerTwoSplittingFieldEnvironment.toQbarCompatibility
     rw [primitiveRootSupport] at hu
     rcases Finset.mem_image.mp hu with ⟨i, _hi, heq⟩
     rw [← heq]
-    exact env.h_deep_vanishing_ne_zero z hz i
+    intro h_zero
+    exact env.h_deep_coset_not_mem_trace z hz i
+      (vanishingPoly.eval_eq_zero_iff_mem.mp h_zero)
   h_fri_query_mem := by
     intro x
     simpa [airQ3, embedBasePoint,
@@ -2794,7 +2795,9 @@ def AIRLayerTwoSplittingFieldEnvironment.toQbarCompatibility
     rw [primitiveRootSupport] at hu
     rcases Finset.mem_image.mp hu with ⟨i, _hi, heq⟩
     rw [← heq]
-    exact env.h_fri_vanishing_ne_zero x i
+    intro h_zero
+    exact env.h_fri_coset_not_mem_trace x i
+      (vanishingPoly.eval_eq_zero_iff_mem.mp h_zero)
 
 /-- The main handoff theorem: from splitting-field environment to full Layer 2 determination.
 
@@ -2810,7 +2813,7 @@ conditions enable transcript determination once such witnesses exist.
 **Unproved obligations**: The input `env` contains the mathematical obligations that remain
 for the paper's actual splitting-field construction: primitive-root existence, root choices,
 base-field reduced-degree nonzeroness, zero-avoidance for query sets, and `Z_H`
-nonvanishing on the recovery cosets. -/
+trace-domain avoidance on the recovery cosets. -/
 def airTranscriptDeterminedBySplittingFieldEnvironment
     {M C : ℕ}
     {Ksplit : Type*}
