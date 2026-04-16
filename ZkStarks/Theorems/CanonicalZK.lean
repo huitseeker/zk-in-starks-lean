@@ -776,6 +776,218 @@ theorem canonical_conservative_extension
             apply canonical_layer_two_simulator_projection
             all_goals assumption
 
+/-! ## Typed Handoff: Instantiation Point for Concrete Canonical Implementations
+
+This section provides the **canonical theorem-layer entry point** for future
+`Prob/` canonical quotient-measure implementations.
+
+**Purpose:**
+A future implementation in `Prob/` will define concrete measures `μ_quotient` and `μ_joint`,
+prove they satisfy `CanonicalQuotientMeasureInterface`, and prove marginal compatibility.
+This section provides the **typed handoff** that converts such an implementation
+into the full suite of theorem-layer ZK guarantees.
+
+**The Handoff Contract:**
+- **Input**: A concrete implementation satisfying both the quotient interface and
+  marginal compatibility obligations
+- **Output**: All enriched ZK theorems (Layer 1+2 simulator-correctness, projection
+  compatibility, conservative extension)
+
+**What is achieved after this step:**
+1. Layer 1 (witness evaluations): PROVED unconditionally via Lemma 1
+2. Layer 2 (canonical quotient evaluations): PROVED conditionally via the supplied implementation
+3. The enriched model is a conservative extension of the witness-only model
+
+**Remaining blocker:**
+- Layer 3 (FRI/batching): NOT MODELED. The current formalization handles witness and
+  canonical quotient evaluations, but the FRI proof layer (batched polynomial commitments,
+  query responses, folding) is not yet represented in the measure layer.
+-/
+
+/-- Structure: Complete Layer 2 Implementation for Canonical.
+
+    This structure represents a **complete implementation** of the Layer 2
+    (canonical quotient evaluation) measure layer. A future `Prob/` implementation would
+    construct this structure by:
+    1. Defining concrete `μ_quotient` and `μ_joint` measures
+    2. Proving `h_interface`: they satisfy `CanonicalQuotientMeasureInterface`
+    3. Proving `h_marginal_compat`: they satisfy `CanonicalMarginalCompatibility`
+
+    **This is the typed handoff point.** Once this structure is constructed,
+    `canonical_instantiate_layer_two` yields all theorem-layer ZK guarantees.
+
+    **Fields:**
+    - `h_interface`: The quotient measures satisfy the interface obligations
+    - `h_marginal_compat`: The joint measure projects correctly to witness-only
+
+    **Usage:**
+    ```lean
+    -- Future Prob/ code constructs this:
+    let impl := CanonicalLayerTwoImplementation my_quotient_measure my_joint_measure ...
+    -- Then gets all theorems:
+    have zk_results := canonical_instantiate_layer_two impl ...
+    ``` -/
+structure CanonicalLayerTwoImplementation
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (hdeg : ℕ)
+    (M : ℕ)
+    (d_air : ℕ)
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)] where
+  /-- The quotient interface implementation.
+      Provides concrete `μ_quotient` and `μ_joint` with witness-independence proofs. -/
+  h_interface :
+    @CanonicalQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound
+  /-- The marginal compatibility proof.
+      Shows that the joint measure projects correctly to the witness-only measure. -/
+  h_marginal_compat :
+    @CanonicalMarginalCompatibility p _ e _ H hdeg M d_air n_F n_D qs h_bound h_interface
+      _ _ _ _ _ _
+
+/-- Structure: Complete ZK Results from Layer 2 Instantiation (Canonical).
+
+    This structure packages **all theorem-layer ZK guarantees** that follow from
+    supplying a complete Layer 2 implementation.
+
+    **Fields:**
+    - `h_layer_two_zk`: The enriched Layer 1+2 ZK structure
+    - `h_conservative_ext`: The conservative extension result (enriched model
+      preserves witness-only ZK)
+    - `h_blocked_at_layer_three`: Documentation of the remaining Layer 3 blocker
+
+    **Note:** The `h_blocked_at_layer_three` field is not a proof obligation but
+    documentation that FRI/batching (Layer 3) is not yet modeled. -/
+structure CanonicalLayerTwoZKResults
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (hdeg : ℕ)
+    (M : ℕ)
+    (d_air : ℕ)
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    {_h_H_nonempty : H.Nonempty}
+    {_h_h_pos : hdeg > 0}
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
+    -- Layer 1: Already proved
+    (witness_only : CanonicalProtocolZK H hdeg M d_air n_F n_D qs h_bound)
+    -- Layer 2: Implementation supplied
+    (layer_two_impl : CanonicalLayerTwoImplementation H hdeg M d_air n_F n_D qs h_bound) where
+  /-- The enriched Layer 1+2 ZK result.
+      Witness + canonical quotient evaluations are witness-independent. -/
+  h_layer_two_zk :
+    CanonicalLayerTwoZK H hdeg M d_air n_F n_D qs h_bound layer_two_impl.h_interface
+  /-- The conservative extension result.
+      The enriched model preserves all witness-only ZK properties. -/
+  h_conservative_ext :
+    CanonicalConservativeExtension H hdeg M d_air n_F n_D qs h_bound witness_only
+      layer_two_impl.h_interface layer_two_zk layer_two_impl.h_marginal_compat
+  /-- **Remaining Blocker: Layer 3 (FRI / Batching)**
+
+      The current formalization handles:
+      - Layer 1 (witness evaluations): PROVED unconditionally
+      - Layer 2 (canonical quotient evaluations): PROVED via the supplied implementation
+
+      **Not yet modeled:**
+      - Batched polynomial h(X) construction with λ weighting
+      - FRI transcript (commitments, folded polynomials, query responses)
+      - Low-degree testing via FRI
+
+      The `CanonicalLayerTwoZKResults` structure explicitly documents this remaining gap.
+      Future work must model FRI/batching to achieve full protocol ZK. -/
+  h_blocked_at_layer_three : Unit  -- Documentation marker
+
+/-- Theorem: Instantiate all Layer 1+2 ZK results from a complete implementation.
+
+    This is the **canonical theorem-layer entry point** for future `Prob/`
+    canonical quotient-measure implementations.
+
+    **Input:** A complete `CanonicalLayerTwoImplementation` providing:
+    - Concrete `μ_quotient` and `μ_joint` measures
+    - Proofs of `CanonicalQuotientMeasureInterface` obligations
+    - Proofs of `CanonicalMarginalCompatibility`
+
+    **Output:** A `CanonicalLayerTwoZKResults` structure containing:
+    - Enriched Layer 1+2 ZK (`h_layer_two_zk`)
+    - Conservative extension to witness-only (`h_conservative_ext`)
+    - Explicit documentation of Layer 3 blocker
+
+    **Usage Pattern (Future Prob/ Code):**
+    ```lean
+    -- 1. Define concrete measures
+    def my_μ_quotient := ...
+    def my_μ_joint := ...
+
+    -- 2. Prove interface obligations
+    instance : CanonicalQuotientMeasureInterface ... where
+      μ_quotient := my_μ_quotient
+      μ_joint := my_μ_joint
+      ...
+
+    -- 3. Prove marginal compatibility
+    instance : CanonicalMarginalCompatibility ... where
+      h_marginal_compatible := ...
+
+    -- 4. Construct implementation bundle
+    def my_impl := CanonicalLayerTwoImplementation.mk (by infer_instance) (by infer_instance)
+
+    -- 5. Get all theorem-layer results
+    def my_zk := canonical_instantiate_layer_two (canonical_protocol_zk ...) my_impl
+    ```
+
+    **What is achieved:** Full Layer 1+2 ZK for witness + canonical quotient evaluations.
+
+    **Remaining blocker:** Layer 3 (FRI/batching) not modeled. -/
+theorem canonical_instantiate_layer_two
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)}
+    {hdeg : ℕ}
+    {M : ℕ}
+    {d_air : ℕ}
+    {n_F n_D : ℕ}
+    {qs : QuerySet' p e H hdeg n_F n_D}
+    {h_bound : e * n_F + n_D ≤ hdeg}
+    {_h_H_nonempty : H.Nonempty}
+    {_h_h_pos : hdeg > 0}
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
+    -- Layer 1: Already proved witness-only ZK
+    (witness_only : CanonicalProtocolZK H hdeg M d_air n_F n_D qs h_bound)
+    -- Layer 2: Implementation supplied
+    (layer_two_impl : CanonicalLayerTwoImplementation H hdeg M d_air n_F n_D qs h_bound) :
+    CanonicalLayerTwoZKResults H hdeg M d_air n_F n_D qs h_bound witness_only layer_two_impl := by
+  -- Construct Layer 2 ZK result from the interface
+  have h_layer_two : CanonicalLayerTwoZK H hdeg M d_air n_F n_D qs h_bound layer_two_impl.h_interface :=
+    canonical_layer_two_zk p e H hdeg M d_air n_F n_D qs h_bound _ _ layer_two_impl.h_interface
+  -- Construct conservative extension from witness-only + layer-two + marginal-compat
+  have h_conservative : CanonicalConservativeExtension H hdeg M d_air n_F n_D qs h_bound witness_only
+    layer_two_impl.h_interface h_layer_two layer_two_impl.h_marginal_compat :=
+    canonical_conservative_extension p e H hdeg M d_air n_F n_D qs h_bound _ _ witness_only
+      layer_two_impl.h_interface h_layer_two layer_two_impl.h_marginal_compat
+  -- Package all results
+  exact {
+    h_layer_two_zk := h_layer_two,
+    h_conservative_ext := h_conservative,
+    h_blocked_at_layer_three := ()
+  }
+
 end CanonicalZKProof
 
 end ZkStarks
