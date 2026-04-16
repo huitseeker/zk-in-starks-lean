@@ -2487,6 +2487,74 @@ def liftedProtocolQueries
     Finset Ksplit :=
   Q_F.image (fun z => algebraMap (AIRProtocolField p e) Ksplit z)
 
+/-- Protocol-side assumptions that do not depend on the choice of splitting field.
+
+These are the query-set and characteristic conditions expected from a concrete protocol
+instance before any algebraic closure/splitting-field construction is chosen. -/
+structure AIRProtocolSideConditions
+    {M C : ℕ}
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    (air : AIRConstraintSystem p Ksplit M C)
+    (Q_F : Finset (AIRProtocolField p e))
+    (Q_D : Finset (ZMod p)) where
+  /-- The reduced degree must be nonzero in the base field so inverse-DFT division by `d`
+      is valid after embedding into the splitting field. -/
+  h_degree_base_nonzero : (air.reducedDegree : ZMod p) ≠ 0
+  /-- DEEP query bases avoid zero; FFT quotient-component recovery uses nonzero cosets. -/
+  h_QF_zero_not_mem : (0 : AIRProtocolField p e) ∉ Q_F
+  /-- FRI query targets avoid zero; their chosen `d`-th roots are then nonzero. -/
+  h_QD_zero_not_mem : (0 : ZMod p) ∉ Q_D
+
+/-- Algebraic root choices in the selected splitting field.
+
+This separates existence/choice of the primitive FFT root and FRI root bases from the
+protocol-side query-set assumptions. -/
+structure AIRSplittingRootChoices
+    {M C : ℕ}
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    (air : AIRConstraintSystem p Ksplit M C)
+    (Q_D : Finset (ZMod p)) where
+  /-- Primitive `d`-th root used as FFT support. -/
+  ζ : Ksplit
+  /-- The primitive-root proof for the AIR reduced degree. -/
+  h_primitive : IsPrimitiveRoot ζ air.reducedDegree
+  /-- Chosen `d`-th root of each FRI target `x ∈ Q_D`. -/
+  friRootBase : Q_D → Ksplit
+  /-- Each chosen root satisfies the required power equation. -/
+  h_friRootBase_pow :
+    ∀ x : Q_D, (friRootBase x) ^ air.reducedDegree =
+      algebraMap (ZMod p) Ksplit x.1
+
+/-- Geometric separation conditions for recovery cosets.
+
+These are the protocol/sampling obligations that ensure quotient values are recovered away
+from the trace domain, equivalently where `Z_H` is nonzero. -/
+structure AIRRecoveryCosetAvoidance
+    {M C : ℕ}
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (air : AIRConstraintSystem p Ksplit M C)
+    (H : Finset (ZMod p))
+    (Q_F : Finset (AIRProtocolField p e))
+    (Q_D : Finset (ZMod p))
+    (roots : AIRSplittingRootChoices (p := p) Ksplit air Q_D) where
+  /-- DEEP recovery cosets avoid the trace domain. -/
+  h_deep_coset_not_mem_trace :
+    ∀ z ∈ liftedProtocolQueries (p := p) (e := e) Ksplit Q_F,
+      ∀ (i : Fin air.reducedDegree),
+      z * (roots.ζ ^ (i : ℕ)) ∉ embeddedTraceDomain (K := Ksplit) H
+  /-- FRI recovery cosets avoid the trace domain. -/
+  h_fri_coset_not_mem_trace :
+    ∀ x : Q_D, ∀ (i : Fin air.reducedDegree),
+      roots.friRootBase x * (roots.ζ ^ (i : ℕ)) ∉ embeddedTraceDomain (K := Ksplit) H
+
 -- ================================================================================
 -- Lane A: Splitting-Field Environment for Layer 2 Reconstruction
 -- ================================================================================
@@ -2565,6 +2633,43 @@ structure AIRLayerTwoSplittingFieldEnvironment
   h_fri_coset_not_mem_trace :
     ∀ x : Q_D, ∀ (i : Fin air.reducedDegree),
       friRootBase x * (ζ ^ (i : ℕ)) ∉ embeddedTraceDomain (K := Ksplit) H
+
+/-- Assemble the splitting-field environment from the smaller obligation packages.
+
+This is the preferred constructor for future protocol instantiations: prove the
+field-independent protocol side conditions, choose the required roots in the splitting
+field, prove recovery-coset trace avoidance, and combine them with the envelope-root setup. -/
+def AIRLayerTwoSplittingFieldEnvironment.ofComponents
+    {M C : ℕ}
+    {Ksplit : Type*}
+    {FieldK : Field Ksplit}
+    {DecidableEqK : DecidableEq Ksplit}
+    {AlgZMod : Algebra (ZMod p) Ksplit}
+    {AlgBase : Algebra (AIRProtocolField p e) Ksplit}
+    {ScalarTower : IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit}
+    {air : AIRConstraintSystem p Ksplit M C}
+    {H : Finset (ZMod p)}
+    {g : ZMod p}
+    {Q_F : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    {n_F n_D : ℕ}
+    {h_d_pos : 0 < air.reducedDegree}
+    (splitting : AIRSplittingFieldSetup (p := p) (e := e) Ksplit
+      g air.reducedDegree Q_F Q_D n_F n_D)
+    (side : AIRProtocolSideConditions (p := p) (e := e) Ksplit air Q_F Q_D)
+    (roots : AIRSplittingRootChoices (p := p) Ksplit air Q_D)
+    (avoidance : AIRRecoveryCosetAvoidance (p := p) (e := e) Ksplit air H Q_F Q_D roots) :
+    AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F Q_D n_F n_D h_d_pos where
+  splitting := splitting
+  ζ := roots.ζ
+  h_primitive := roots.h_primitive
+  h_degree_base_nonzero := side.h_degree_base_nonzero
+  h_QF_zero_not_mem := side.h_QF_zero_not_mem
+  friRootBase := roots.friRootBase
+  h_friRootBase_pow := roots.h_friRootBase_pow
+  h_QD_zero_not_mem := side.h_QD_zero_not_mem
+  h_deep_coset_not_mem_trace := avoidance.h_deep_coset_not_mem_trace
+  h_fri_coset_not_mem_trace := avoidance.h_fri_coset_not_mem_trace
 
 /-- Construct `AIRPrimitiveRootFFTEnvironment` from the splitting-field environment.
 
@@ -2960,6 +3065,48 @@ def airPaperQueryEnvironmentOfSplittingField
       (Ksplit := Ksplit) env w challenges qw
   h_Qbar_card := by
     rfl
+
+/-- Full paper-shaped query environment directly from the four splitting-field components.
+
+This is the highest-level handoff for Lane D: a future protocol instantiation can supply
+the envelope-root setup, protocol-side conditions, algebraic root choices, and coset
+avoidance facts, then obtain the paper-shaped Layer 2 determination package. -/
+def airPaperQueryEnvironmentOfComponents
+    {M C : ℕ}
+    {Ksplit : Type*}
+    {FieldK : Field Ksplit}
+    {DecidableEqK : DecidableEq Ksplit}
+    {AlgZMod : Algebra (ZMod p) Ksplit}
+    {AlgBase : Algebra (AIRProtocolField p e) Ksplit}
+    {ScalarTower : IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit}
+    {air : AIRConstraintSystem p Ksplit M C}
+    {H : Finset (ZMod p)}
+    {g : ZMod p}
+    {Q_F : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    {n_F n_D : ℕ}
+    {h_d_pos : 0 < air.reducedDegree}
+    (splitting : AIRSplittingFieldSetup (p := p) (e := e) Ksplit
+      g air.reducedDegree Q_F Q_D n_F n_D)
+    (side : AIRProtocolSideConditions (p := p) (e := e) Ksplit air Q_F Q_D)
+    (roots : AIRSplittingRootChoices (p := p) Ksplit air Q_D)
+    (avoidance : AIRRecoveryCosetAvoidance (p := p) (e := e) Ksplit air H Q_F Q_D roots)
+    (w : Fin M → Polynomial (ZMod p))
+    (challenges : AIRChallenges Ksplit)
+    (qw : AIRQuotientWitness (K := Ksplit) air H g w challenges) :
+    AIRPaperQueryEnvironment
+      (K := Ksplit)
+      air H g w challenges qw
+      (liftedProtocolQueries (p := p) (e := e) Ksplit Q_F) Q_D e n_F n_D :=
+  airPaperQueryEnvironmentOfSplittingField
+    (Ksplit := Ksplit)
+    (ScalarTower := ScalarTower)
+    (AIRLayerTwoSplittingFieldEnvironment.ofComponents
+      (p := p) (e := e)
+      (ScalarTower := ScalarTower)
+      (H := H) (h_d_pos := h_d_pos)
+      splitting side roots avoidance)
+    w challenges qw
 
 end BaseFieldQueryEnvironment
 
