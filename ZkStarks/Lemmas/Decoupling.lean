@@ -418,4 +418,57 @@ theorem fri_transcript_independent
 
 end DecouplingStatement
 
+section DeterministicTranscriptPushforward
+
+variable {PreTranscript Transcript : Type*}
+variable [MeasurableSpace PreTranscript] [MeasurableSpace Transcript]
+
+/-- Transcript distribution obtained by applying a deterministic protocol layer to an
+already-modeled pre-transcript distribution.
+
+For the paper's ZK argument, FRI is used this way: once the batched polynomial/pre-FRI
+state has a witness-independent law, any deterministic FRI transcript map preserves that
+witness-independence by pushforward. -/
+def deterministicTranscriptMeasure
+    (transcriptMap : PreTranscript → Transcript)
+    (μ : Measure PreTranscript) :
+    Measure Transcript :=
+  Measure.map transcriptMap μ
+
+/-- Deterministic transcript maps preserve equality of input distributions. -/
+theorem deterministicTranscriptMeasure_eq_of_eq
+    (transcriptMap : PreTranscript → Transcript)
+    {μ₁ μ₂ : Measure PreTranscript}
+    (hμ : μ₁ = μ₂) :
+    deterministicTranscriptMeasure transcriptMap μ₁ =
+      deterministicTranscriptMeasure transcriptMap μ₂ := by
+  rw [hμ]
+
+/-- Honest transcript measure for a deterministic layer above a modeled pre-transcript. -/
+def deterministicHonestTranscriptMeasure
+    (transcriptMap : PreTranscript → Transcript)
+    (μ_honest : Measure PreTranscript) :
+    Measure Transcript :=
+  deterministicTranscriptMeasure transcriptMap μ_honest
+
+/-- Simulator transcript measure for a deterministic layer above a modeled pre-transcript. -/
+def deterministicSimulatorTranscriptMeasure
+    (transcriptMap : PreTranscript → Transcript)
+    (μ_simulator : Measure PreTranscript) :
+    Measure Transcript :=
+  deterministicTranscriptMeasure transcriptMap μ_simulator
+
+/-- Generic ZK pushforward step: if the modeled pre-FRI honest and simulator
+distributions are equal, then every deterministic FRI/batching transcript map has equal
+honest and simulator output distributions. -/
+theorem deterministic_simulator_correct_of_pretranscript_eq
+    (transcriptMap : PreTranscript → Transcript)
+    {μ_honest μ_simulator : Measure PreTranscript}
+    (hμ : μ_honest = μ_simulator) :
+    deterministicHonestTranscriptMeasure transcriptMap μ_honest =
+      deterministicSimulatorTranscriptMeasure transcriptMap μ_simulator := by
+  exact deterministicTranscriptMeasure_eq_of_eq transcriptMap hμ
+
+end DeterministicTranscriptPushforward
+
 end ZkStarks

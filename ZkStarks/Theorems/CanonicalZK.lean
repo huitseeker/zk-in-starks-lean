@@ -305,20 +305,22 @@ dependency on the Layer 2 interface explicit at the theorem-wrapper level.
 2. **Conditional (strengthened)**: `CanonicalLayerTwoZK` + `canonical_layer_two_zk` provides
    witness+quotient ZK (Layer 1+2) assuming `CanonicalQuotientMeasureInterface`
 
-**Future path to full ZK:**
+**Path to full paper-transcript ZK:**
 - Implement `μ_quotient` and `μ_joint` in `Prob/` layer
 - Instantiate `CanonicalQuotientMeasureInterface`
 - Apply `canonical_layer_two_zk` to obtain full Layer 1+2 guarantees
-- Layer 3 (FRI/batching) remains out of scope
+- For deterministic FRI/batching maps out of Layer 1+2, apply
+  `canonical_layer_two_deterministic_fri_simulator_correct`
+- For a separately measured full transcript, instantiate the Layer 3 interfaces below
 
-**Blockers:**
+**Remaining ZK modeling tasks:**
 - Canonical quotient evaluation measure implementation (`μ_quotient`, `μ_joint`)
 - Joint measure construction (not assumed to be product)
 - FRI transcript modeling (Layer 3)
 
 Note: This is a typed conditional theorem. It does not use `sorry`, `axiom`, or fake proofs.
 It genuinely depends on the interface parameter to establish Layer 2 properties.
-The interface parameter represents the exact obligation for future implementation.
+The interface parameter represents the exact obligation for a quotient-measure implementation.
 -/
 
 /-- Enriched Canonical transcript type for Layer 1+2 (witness + canonical quotient evaluations).
@@ -537,6 +539,40 @@ theorem canonical_layer_two_simulator_correct
   unfold canonicalLayerTwoHonestMeasure canonicalLayerTwoSimulatorMeasure
   -- Use the interface's joint witness-independence property
   exact q_interface.h_joint_witness_independent w (fun _ => 0)
+
+/-- Deterministic FRI/batching maps preserve the modeled Layer 1+2 canonical ZK
+distribution.
+
+    This is the canonical counterpart of the paper's pushforward step: once the
+    witness+quotient pre-FRI transcript has equal honest and simulator laws, any
+    deterministic FRI transcript computed from it has equal honest and simulator laws. -/
+theorem canonical_layer_two_deterministic_fri_simulator_correct
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (hdeg : ℕ)
+    (M : ℕ)
+    (d_air : ℕ)
+    (w : Fin M → Polynomial (ZMod p))
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
+    (q_interface : @CanonicalQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound)
+    (FRITranscript : Type)
+    [MeasurableSpace FRITranscript]
+    (friMap : CanonicalLayerTwoTranscript p e M d_air qs.Q_F qs.Q_D → FRITranscript) :
+    deterministicHonestTranscriptMeasure friMap
+        (canonicalLayerTwoHonestMeasure qs w h_bound q_interface) =
+      deterministicSimulatorTranscriptMeasure friMap
+        (canonicalLayerTwoSimulatorMeasure qs h_bound q_interface) := by
+  exact deterministic_simulator_correct_of_pretranscript_eq friMap
+    (canonical_layer_two_simulator_correct
+      p e H hdeg M d_air w n_F n_D qs h_bound q_interface)
 
 /-! ## Conditional Projection Theorems: Enriched Model Recovers Witness-Only Model
 
@@ -775,11 +811,11 @@ theorem canonical_conservative_extension
 
 /-! ## Typed Handoff: Instantiation Point for Concrete Canonical Implementations
 
-This section provides the **canonical theorem-layer entry point** for future
+This section provides the **canonical theorem-layer entry point** for
 `Prob/` canonical quotient-measure implementations.
 
 **Purpose:**
-A future implementation in `Prob/` will define concrete measures `μ_quotient` and `μ_joint`,
+An implementation in `Prob/` will define concrete measures `μ_quotient` and `μ_joint`,
 prove they satisfy `CanonicalQuotientMeasureInterface`, and prove marginal compatibility.
 This section provides the **typed handoff** that converts such an implementation
 into the full suite of theorem-layer ZK guarantees.
@@ -795,16 +831,16 @@ into the full suite of theorem-layer ZK guarantees.
 2. Layer 2 (canonical quotient evaluations): PROVED conditionally via the supplied implementation
 3. The enriched model is a conservative extension of the witness-only model
 
-**Remaining blocker:**
-- Layer 3 (FRI/batching): NOT MODELED. The current formalization handles witness and
-  canonical quotient evaluations, but the FRI proof layer (batched polynomial commitments,
-  query responses, folding) is not yet represented in the measure layer.
+**Layer 3 status:**
+- Deterministic FRI/batching maps out of Layer 1+2 are covered by
+  `canonical_layer_two_deterministic_fri_simulator_correct`.
+- A concrete full-transcript measure is still not implemented.
 -/
 
 /-- Structure: Complete Layer 2 Implementation for Canonical.
 
     This structure represents a **complete implementation** of the Layer 2
-    (canonical quotient evaluation) measure layer. A future `Prob/` implementation would
+    (canonical quotient evaluation) measure layer. A `Prob/` implementation would
     construct this structure by:
     1. Defining concrete `μ_quotient` and `μ_joint` measures
     2. Proving `h_interface`: they satisfy `CanonicalQuotientMeasureInterface`
@@ -819,7 +855,7 @@ into the full suite of theorem-layer ZK guarantees.
 
     **Usage:**
     ```lean
-    -- Future Prob/ code constructs this:
+    -- Prob/ code constructs this:
     let impl := CanonicalLayerTwoImplementation my_quotient_measure my_joint_measure ...
     -- Then gets all theorems:
     have zk_results := canonical_instantiate_layer_two impl ...
@@ -849,11 +885,12 @@ structure CanonicalLayerTwoImplementation
     @CanonicalMarginalCompatibility p _ e _ H hdeg M d_air n_F n_D qs h_bound
       _ _ _ _ _ _ h_interface
 
-/-- Future-target interface for the Layer 3 FRI / batching transcript in the
+/-- Interface for an explicitly modeled Layer 3 FRI / batching transcript in the
     canonical protocol.
 
-    This isolates the next theorem-layer obligation without pretending the FRI
-    layer is already implemented. A future implementation must provide:
+    Deterministic FRI maps should use
+    `canonical_layer_two_deterministic_fri_simulator_correct`. This interface is for
+    a separately modeled FRI/batching law:
     - a transcript type
     - a measurable-space structure
     - a witness-parameterized FRI / batching law
@@ -880,7 +917,7 @@ structure CanonicalFRIProofInterface
   fri_measurable_space : MeasurableSpace FRITranscript
   /-- The witness-parameterized FRI / batching transcript law. -/
   μ_fri : (w : Fin M → Polynomial (ZMod p)) → Measure FRITranscript
-  /-- Future Layer 3 zero-knowledge obligation: the FRI / batching transcript
+  /-- Layer 3 zero-knowledge obligation: the FRI / batching transcript
       must be witness-independent. -/
   h_fri_witness_independent :
     ∀ (w w' : Fin M → Polynomial (ZMod p)),
@@ -895,10 +932,11 @@ structure CanonicalFRIProofInterface
     - `h_layer_two_zk`: The enriched Layer 1+2 ZK structure
     - `h_conservative_ext`: The witness-only simulator-correctness theorem recovered
       from the enriched model by projection
-    - `h_blocked_at_layer_three`: Documentation of the remaining Layer 3 blocker
+    - `h_layer_three_pending`: Documentation of the remaining concrete Layer 3 model
 
-    **Note:** The `h_blocked_at_layer_three` field is not a proof obligation but
-    documentation that FRI/batching (Layer 3) is not yet modeled. -/
+    **Note:** The `h_layer_three_pending` field is not a proof obligation. It records
+    that deterministic Layer 3 maps are handled by pushforward, while a concrete full
+    transcript measure is still not implemented. -/
 structure CanonicalLayerTwoZKResults
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -930,25 +968,25 @@ structure CanonicalLayerTwoZKResults
   h_conservative_ext :
     ∀ (w : Fin M → Polynomial (ZMod p)),
       canonicalHonestWitnessMeasure qs w = canonicalSimulatorWitnessMeasure qs
-  /-- **Remaining Blocker: Layer 3 (FRI / Batching)**
+  /-- **Pending Concrete Model: Layer 3 (FRI / Batching)**
 
       The current formalization handles:
       - Layer 1 (witness evaluations): PROVED unconditionally
       - Layer 2 (canonical quotient evaluations): PROVED via the supplied implementation
 
-      **Not yet modeled:**
+      **Not yet concretely measured:**
       - Batched polynomial h(X) construction with λ weighting
       - FRI transcript (commitments, folded polynomials, query responses)
       - Low-degree testing via FRI
 
-      The future typed target for this missing layer is
-      `CanonicalFRIProofInterface`. Future work must model FRI/batching to
-      achieve full protocol ZK. -/
-  h_blocked_at_layer_three : Unit  -- Documentation marker
+      Deterministic transcript maps are handled by
+      `canonical_layer_two_deterministic_fri_simulator_correct`. A separately measured
+      FRI/batching law can use `CanonicalFRIProofInterface`. -/
+  h_layer_three_pending : Unit  -- Documentation marker
 
 /-- Theorem: Instantiate all Layer 1+2 ZK results from a complete implementation.
 
-    This is the **canonical theorem-layer entry point** for future `Prob/`
+    This is the **canonical theorem-layer entry point** for `Prob/`
     canonical quotient-measure implementations.
 
     **Input:** A complete `CanonicalLayerTwoImplementation` providing:
@@ -959,9 +997,9 @@ structure CanonicalLayerTwoZKResults
     **Output:** A `CanonicalLayerTwoZKResults` structure containing:
     - Enriched Layer 1+2 ZK (`h_layer_two_zk`)
     - Conservative extension to witness-only (`h_conservative_ext`)
-    - Explicit documentation of Layer 3 blocker
+    - Explicit documentation of pending concrete Layer 3 transcript modeling
 
-    **Usage Pattern (Future Prob/ Code):**
+    **Usage Pattern (Prob/ Code):**
     ```lean
     -- 1. Define concrete measures
     def my_μ_quotient := ...
@@ -986,7 +1024,8 @@ structure CanonicalLayerTwoZKResults
 
     **What is achieved:** Full Layer 1+2 ZK for witness + canonical quotient evaluations.
 
-    **Remaining blocker:** Layer 3 (FRI/batching) not modeled. -/
+    **Layer 3 status:** deterministic FRI maps are handled by pushforward; a concrete
+    full-transcript measure remains pending. -/
 def canonical_instantiate_layer_two
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     {H : Finset (ZMod p)}
@@ -1040,10 +1079,10 @@ def canonical_instantiate_layer_two
   exact {
     h_layer_two_zk := h_layer_two,
     h_conservative_ext := h_conservative,
-    h_blocked_at_layer_three := ()
+    h_layer_three_pending := ()
   }
 
-/-- Future-target interface for a full canonical transcript implementation
+/-- Interface for a full canonical transcript implementation
     extending the current Layer 1+2 model. -/
 structure CanonicalLayerThreeImplementation
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
@@ -1083,7 +1122,7 @@ structure CanonicalLayerThreeImplementation
     ∀ (w : Fin M → Polynomial (ZMod p)),
       Measure.map projectToLayerTwo (μ_full w) =
         canonicalLayerTwoHonestMeasure qs w h_bound layer_two_impl.h_interface
-  /-- Projecting the full transcript to the FRI component recovers the future
+  /-- Projecting the full transcript to the FRI component recovers the
       FRI / batching law. -/
   h_fri_projection :
     letI := fri_interface.fri_measurable_space
@@ -1129,7 +1168,7 @@ structure CanonicalLayerThreeZKResults
     ∀ (w : Fin M → Polynomial (ZMod p)),
       canonicalHonestWitnessMeasure qs w = canonicalSimulatorWitnessMeasure qs
 
-/-- Instantiate the theorem-layer consequences of a future full canonical
+/-- Instantiate the theorem-layer consequences of a full canonical
     transcript implementation. -/
 def canonical_instantiate_layer_three
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]

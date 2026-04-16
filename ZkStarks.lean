@@ -10,10 +10,6 @@ import ZkStarks.Lemmas.Evaluation
 import ZkStarks.Lemmas.Decoupling
 import ZkStarks.Lemmas.AIR
 import ZkStarks.Lemmas.AIRSemantics
-import ZkStarks.Lemmas.AIRSampling
-import ZkStarks.Lemmas.AIRSoundness
-import ZkStarks.Lemmas.AIRExtraction
-import ZkStarks.Lemmas.AIRInstantiation
 import ZkStarks.Prob.AIRQuotient
 import ZkStarks.Lemmas.Canonical
 import ZkStarks.Lemmas.Lagrange
@@ -35,10 +31,6 @@ The paper uses a shared counter for Lemmas and Theorems:
 - `ZkStarks.Lemmas.Decoupling` - **Lemma 2** (Decoupling)
 - `ZkStarks.Lemmas.AIR` - **Lemma 3** (Quotient components / AIR)
 - `ZkStarks.Lemmas.AIRSemantics` - Protocol 3 semantic layer (overall AIR constraint / quotient witness / Layer 2 transcript map)
-- `ZkStarks.Lemmas.AIRSampling` - Protocol 3 query sampling and soundness-budget interfaces
-- `ZkStarks.Lemmas.AIRSoundness` - FRI / Fiat-Shamir soundness-budget instantiation
-- `ZkStarks.Lemmas.AIRExtraction` - Knowledge-extraction and concrete parameter-selection surfaces
-- `ZkStarks.Lemmas.AIRInstantiation` - Reed-Solomon, FRI, random-oracle, and Goldilocks-style profile constructors
 - `ZkStarks.Lemmas.Canonical` - **Lemma 4** (Canonical decomposition evaluation)
 - `ZkStarks.Lemmas.Lagrange` - **Lemma 5** (DEEP-ALI joint distribution independence)
 
@@ -68,10 +60,6 @@ The paper uses a shared counter for Lemmas and Theorems:
 - `ZkStarks.Lemmas.Decoupling` - Decoupling via mask polynomial
 - `ZkStarks.Lemmas.AIR` - AIR quotient components
 - `ZkStarks.Lemmas.AIRSemantics` - Protocol 3 AIR semantics sourced from the paper
-- `ZkStarks.Lemmas.AIRSampling` - Executable candidate-stream samplers and soundness bookkeeping
-- `ZkStarks.Lemmas.AIRSoundness` - FRI and Fiat-Shamir error surfaces
-- `ZkStarks.Lemmas.AIRExtraction` - Extractor composition and `2^{-λ}` parameter-selection checks
-- `ZkStarks.Lemmas.AIRInstantiation` - Reed-Solomon distance bridge, FRI proximity profiles, extractor implementation wrapper, and Goldilocks 80/128/256-bit targets
 - `ZkStarks.Lemmas.Canonical` - Canonical decomposition
 
 ### Main Theorems
@@ -133,10 +121,8 @@ def formalizationStatus : String :=
   "- Remaining centralized assumption: distributionEqualityOnFunctionSpace in Assumptions.lean\n" ++
   "- Present lower-layer quotient foundation: Prob.AIRQuotient defines honest auxiliary quotient/joint randomizer pushforwards and projection identities\n" ++
   "- Present semantic bridge from the paper: Lemmas.AIRSemantics defines the overall AIR constraint, quotient witness objects, and Layer 2 transcript map\n" ++
-  "- Present query-sampling bridge: Lemmas.AIRSampling defines candidate-stream generators, rejection-sampler integration, and explicit query/FRI/Fiat-Shamir soundness budgets\n" ++
-  "- Present soundness bridge: Lemmas.AIRSoundness instantiates ε_fri and ε_fiatShamir from explicit FRI and Fiat-Shamir theorem surfaces, including ε_fiatShamir = 0 for the interactive IOP model\n" ++
-  "- Present extraction/parameter bridge: Lemmas.AIRExtraction composes FRI-recovered Qbar values with witness interpolation and checks concrete budgets against 2^{-λ}\n" ++
-  "- Present concrete-instantiation bridge: Lemmas.AIRInstantiation connects Reed-Solomon distance profiles to FRI profile data and adds random-oracle, extractor, Goldilocks, and standard 80/128/256-bit targets\n" ++
-  "- Missing: protocol-faithful Layer 2 / Layer 3 transcript measures and the full paper transcript semantics above those typed handoff surfaces"
+  "- Present FRI/ZK bridge: Lemmas.Decoupling includes deterministic pushforward lemmas for modeled FRI transcript maps\n" ++
+  "- Out of scope here: soundness bounds, Fiat-Shamir cryptanalysis, concrete deployment parameters, and VM-specific AIRs unless needed for the paper's ZK distribution theorems\n" ++
+  "- Missing: protocol-faithful Layer 2 / Layer 3 transcript measures needed to close the full paper transcript semantics above the typed handoff surfaces"
 
 end ZkStarks

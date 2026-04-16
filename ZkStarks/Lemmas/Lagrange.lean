@@ -286,7 +286,7 @@ The bound e * n_F + n_D ≤ hdeg is the standard bound used across all
 decomposition methods (FFT, Canonical, and Lagrange).
 
 The Lagrange decomposition's advantages (efficiency, flexibility) are
-documented separately as remarks, not as changes to the security bound.
+documented separately as remarks, not as changes to the randomization-degree bound.
 -/
 theorem lagrange_protocol_zk
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]

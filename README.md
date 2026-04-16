@@ -9,6 +9,8 @@ This repository contains a Lean 4 formalization of the zero-knowledge properties
 
 STARKs are cryptographic proof systems that allow one to prove knowledge of a computation trace satisfying certain constraints, without revealing the trace itself (zero-knowledge). This formalization partially models the zero-knowledge proofs from the paper.
 
+The objective of this repository is narrow: formalize the paper's perfect honest-verifier zero-knowledge statements and the distributional lemmas they depend on. It is not a production STARK implementation and it is not a soundness/security-parameter formalization.
+
 **IMPORTANT:** This formalization is still incomplete, but the repo is much stronger than a “mostly admitted” skeleton.
 The current state is:
 - Lemma 1 is proved for the modeled witness-evaluation setting, modulo the two remaining `Prob/Uniform.lean` bridge `sorry`s
@@ -49,7 +51,8 @@ layer above those unresolved bridge lemmas,” not “every lower-level dependen
   - `Q_D` integration in the toy protocol
   - concrete quotient-evaluation transcript measures for AIR and Canonical
   - concrete full-transcript / FRI-batching measures
-  - AIR Protocol 3 semantics are encoded in `Lemmas/AIRSemantics.lean`, with executable query sampling in `Lemmas/AIRSampling.lean`, explicit FRI/Fiat-Shamir soundness surfaces in `Lemmas/AIRSoundness.lean`, extraction/parameter-selection surfaces in `Lemmas/AIRExtraction.lean`, and Reed-Solomon/FRI/random-oracle/Goldilocks profile constructors in `Lemmas/AIRInstantiation.lean`
+  - AIR Protocol 3 semantics are encoded in `Lemmas/AIRSemantics.lean`
+  - `Lemmas/Decoupling.lean` now contains the generic deterministic-pushforward step needed for modeled FRI/batching transcript maps
   - theorem-layer handoff surfaces for AIR and Canonical now exist, but the measure implementations are still missing
 - **Uniformity layer below the wrappers**
   - the remaining `sorry`s in `ZkStarks/Prob/Uniform.lean`
@@ -57,12 +60,22 @@ layer above those unresolved bridge lemmas,” not “every lower-level dependen
   - Theorem 8 remains partial
 - **Some assumptions remain centralized in `Assumptions.lean`**
 
+### Explicit Non-Goals
+
+The following are deliberately out of scope for this repository unless they become direct dependencies of the paper's ZK distribution theorems:
+
+- FRI proximity soundness bounds
+- concrete `2^{-λ}` or `2^{-128}` parameter arithmetic
+- Fiat-Shamir / random-oracle cryptanalysis for Blake3, SHA3, or any other hash
+- Goldilocks production deployment parameters
+- VM-specific AIR instantiations such as Miden
+
 ### Paper-to-Lean Coverage Matrix
 
 | Paper Reference | File | Status | Notes |
 |-----------------|------|--------|-------|
 | Lemma 1 | `Lemmas/Evaluation.lean` | **Proved (modeled setting, modulo Uniform bridge lemmas)** | Witness-evaluation uniformity, independence, joint measure, normalized probability results |
-| Lemma 2 | `Lemmas/Decoupling.lean` | **Partial** | Decoupling/mask layer exists, but not the full final transcript-level paper claim |
+| Lemma 2 | `Lemmas/Decoupling.lean` | **Partial** | Decoupling/mask layer exists, plus deterministic pushforward lemmas for modeled FRI transcript maps |
 | Lemma 3 | `Lemmas/AIR.lean` | **Partial** | Witness side repaired; full paper joint tuple still not represented |
 | Lemma 4 | `Lemmas/Canonical.lean` | **Partial** | Witness side repaired; full paper quotient/FRI statement still not represented |
 | Lemma 5 | `Lemmas/Lagrange.lean` | **Partial** | Witness-uniformity side present; selector-randomization/full claim still partial |
@@ -91,13 +104,9 @@ ZkStarks/
 │   └── Implication.lean  # Probabilistic implication helpers
 ├── Lemmas/
 │   ├── Evaluation.lean   # Lemma 1 witness-evaluation layer, joint/product results
-│   ├── Decoupling.lean   # Lemma 2 / decoupling layer
+│   ├── Decoupling.lean   # Lemma 2 / decoupling layer and deterministic transcript pushforward
 │   ├── AIR.lean          # Lemma 3 partial AIR quotient/witness layer
 │   ├── AIRSemantics.lean # Protocol 3 semantic layer: overall constraint, quotient witness, Layer 2 transcript map
-│   ├── AIRSampling.lean  # Protocol 3 candidate-stream sampling and soundness-budget composition
-│   ├── AIRSoundness.lean # FRI / Fiat-Shamir soundness error surfaces and composition
-│   ├── AIRExtraction.lean # Knowledge-extraction composition and concrete `2^{-λ}` parameter checks
-│   ├── AIRInstantiation.lean # Reed-Solomon, FRI, random-oracle, and Goldilocks 80/128/256-bit targets
 │   ├── Canonical.lean    # Lemma 4 partial canonical layer
 │   └── Lagrange.lean     # Lemma 5 / Theorem 8 partial Lagrange layer
 └── Theorems/
@@ -170,19 +179,15 @@ The remaining admitted item is a genuine mathematical gap. The proved items abov
 | `Assumptions.lean` | Singleton extensionality, product function-space equality | Some higher-level measure assumptions |
 | `Prob/Uniform.lean` | Witness-evaluation uniformity/independence layer, affine transport | Remaining direct evaluation-measure theorems (`sorry`) |
 | `Lemmas/Evaluation.lean` | Lemma 1 witness-evaluation theorem, joint and normalized product forms | Full paper transcript beyond witness evaluations |
-| `Lemmas/Decoupling.lean` | Decoupling/mask and batch-polynomial layer | Full transcript-level paper claim remains broader |
+| `Lemmas/Decoupling.lean` | Decoupling/mask and batch-polynomial layer; deterministic pushforward theorem for modeled FRI/batching transcript maps | Full transcript-level paper claim remains broader |
 | `Lemmas/AIR.lean` | Witness-side AIR lemma layer | Full paper joint tuple still not modeled |
 | `Lemmas/AIRSemantics.lean` | Protocol 3 semantic layer for the overall AIR constraint and quotient decomposition | Existence / witness-independence of quotient data and transcript measures |
-| `Lemmas/AIRSampling.lean` | Executable candidate-stream interfaces, rejection-sampler integration, query-sampling budgets, and union-bound composition with FRI/Fiat-Shamir errors | Concrete hash/random-oracle security proofs and FRI soundness bounds |
-| `Lemmas/AIRSoundness.lean` | Explicit `ε_fri` and `ε_fiatShamir` theorem surfaces, random-oracle error formulas, interactive IOP specialization with `ε_fiatShamir = 0`, and end-to-end soundness composition | Low-level FRI proximity theorem and random-oracle programmability proof |
-| `Lemmas/AIRExtraction.lean` | FRI-to-witness extractor composition, transcript-determination uniqueness lemmas, low-degree quotient extraction handoff, and concrete parameter selections checked against `2^{-λ}` | Concrete low-level FRI extractor and concrete numerical parameter proof |
-| `Lemmas/AIRInstantiation.lean` | Reed-Solomon distance bridge, FRI proximity profile conversion, concrete FRI extractor implementation wrapper, Blake3/SHA3 random-oracle profiles, Goldilocks-style deployment profiles, and 80/128/256-bit parameter targets | Cryptographic proof converting Reed-Solomon distance to the FRI proximity fraction, hash/random-oracle assumptions, and concrete numeric `h_secure` proofs |
 | `Lemmas/Canonical.lean` | Witness-side canonical lemma layer | Full paper quotient/FRI distribution claim still not modeled |
 | `Lemmas/Lagrange.lean` | Witness uniformity side of Lemma 5 / Theorem 8 | Full Lagrange HVZK theorem |
 | `Theorems/ToyZK.lean` | Theorem 4 on current modeled transcript | Paper transcript with `Q_D` / FRI still not modeled |
-| `Theorems/AIRZK.lean` | Theorem 6 on current modeled transcript; typed Layer 2/3 handoff surfaces | Protocol-faithful DEEP-ALI quotient/FRI transcript measures |
+| `Theorems/AIRZK.lean` | Theorem 6 on current modeled transcript; conditional Layer 2 theorem; deterministic FRI-map pushforward theorem | Protocol-faithful DEEP-ALI quotient/FRI transcript measures |
 | `Prob/AIRQuotient.lean` | Honest auxiliary AIR quotient/joint randomizer pushforwards; projection identities back to witness-only maps | Concrete constraint-system-driven Layer 2 interface instance |
-| `Theorems/CanonicalZK.lean` | Theorem 7 on current modeled transcript; typed Layer 2/3 handoff surfaces | Concrete canonical quotient/FRI transcript measures |
+| `Theorems/CanonicalZK.lean` | Theorem 7 on current modeled transcript; conditional Layer 2 theorem; deterministic FRI-map pushforward theorem | Concrete canonical quotient/FRI transcript measures |
 
 **Build Status**: Compiles successfully with warnings; remaining explicit `sorry`s are in `ZkStarks/Prob/Uniform.lean`
 
