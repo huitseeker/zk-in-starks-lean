@@ -261,6 +261,17 @@ structure AIRFRIQueryValues (K : Type*) [Field K] (M d : ℕ) where
   witness_values : WitnessValueVector K M
   quotient_values : Fin d → K
 
+@[ext] theorem AIRFRIQueryValues.ext
+    {M d : ℕ}
+    {a b : AIRFRIQueryValues K M d}
+    (h_witness : a.witness_values = b.witness_values)
+    (h_quotient : a.quotient_values = b.quotient_values) :
+    a = b := by
+  cases a
+  cases b
+  simp at h_witness h_quotient ⊢
+  exact ⟨h_witness, h_quotient⟩
+
 /-- The full Layer 2 transcript queried before the FRI proof layer. -/
 structure AIRLayerTwoQueryTranscript
     (K : Type*) [Field K] (M d : ℕ)
@@ -268,6 +279,19 @@ structure AIRLayerTwoQueryTranscript
     (Q_D : Finset (ZMod p)) where
   deep_values : Q_F → AIRDeepQueryValues K M d
   fri_values : Q_D → AIRFRIQueryValues K M d
+
+@[ext] theorem AIRLayerTwoQueryTranscript.ext
+    {M d : ℕ}
+    {Q_F : Finset K}
+    {Q_D : Finset (ZMod p)}
+    {a b : AIRLayerTwoQueryTranscript K M d Q_F Q_D}
+    (h_deep : a.deep_values = b.deep_values)
+    (h_fri : a.fri_values = b.fri_values) :
+    a = b := by
+  cases a
+  cases b
+  simp at h_deep h_fri ⊢
+  exact ⟨h_deep, h_fri⟩
 
 /-- The deterministic Layer 2 transcript map from witnesses and quotient data. -/
 def layerTwoQueryTranscriptMap
@@ -1037,6 +1061,33 @@ lemma PrimitiveRootFFTCosetRecoveryInterface.recovers_components
     (fft.h_query_nonzero z hzQ)
     fft.h_degree_nonzero
 
+/-- Component recovery at any nonzero coset base, not only at `Q_F` query bases. This is
+the form needed for FRI/in-domain quotient reconstruction, where the coset base `y`
+satisfies `y^d = embed(x)` for `x ∈ Q_D`. -/
+lemma PrimitiveRootFFTCosetRecoveryInterface.recovers_components_at
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (w : Fin M → Polynomial (ZMod p))
+    (challenges : AIRChallenges K)
+    (qw : AIRQuotientWitness (K := K) air H g w challenges)
+    (Q_F : Finset K)
+    (fft : PrimitiveRootFFTCosetRecoveryInterface (K := K) air Q_F)
+    {z : K}
+    (hz : z ≠ 0) :
+    fft.recoverComponents z (fun u => qw.quotient.eval (z * u.1)) =
+      fun j => (qw.components j).eval (z ^ air.reducedDegree) := by
+  have hd : air.reducedDegree ≠ 0 := by
+    intro h
+    exact fft.h_degree_nonzero (by simp [h])
+  exact qw.primitiveRootRecoverComponents_correct
+    air H g w challenges
+    fft.h_primitive
+    (primitiveRootFourier_orthogonality (K := K) fft.h_primitive hd)
+    hz
+    fft.h_degree_nonzero
+
 --/ **FFT/Coset Recovery Interface**: The missing paper ingredient for quotient component recovery.
 --
 --    The paper's Lemma 3 proof requires recovering the component tuple `(q_1(z^d), ..., q_d(z^d))`
@@ -1170,6 +1221,46 @@ lemma PrimitiveRootFFTCosetRecoveryInterface.recovers_components_from_constraint
     _ = fun j => (qw.components j).eval (z ^ air.reducedDegree) := by
       exact fft.recovers_components air H g w challenges qw Q_F hzQ
 
+/-- Arbitrary-base version of
+`PrimitiveRootFFTCosetRecoveryInterface.recovers_components_from_constraints`. -/
+lemma PrimitiveRootFFTCosetRecoveryInterface.recovers_components_from_constraints_at
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (w : Fin M → Polynomial (ZMod p))
+    (challenges : AIRChallenges K)
+    (qw : AIRQuotientWitness (K := K) air H g w challenges)
+    (Q_F : Finset K)
+    (fft : PrimitiveRootFFTCosetRecoveryInterface (K := K) air Q_F)
+    {z : K}
+    (hz : z ≠ 0)
+    (h_vanishing_ne_zero :
+      ∀ u : fft.support,
+        (vanishingPoly (embeddedTraceDomain (K := K) H)).eval (z * u.1) ≠ 0) :
+    fft.recoverComponents z
+        (fun u =>
+          overallConstraintAt (K := K) air g challenges w (z * u.1) /
+            (vanishingPoly (embeddedTraceDomain (K := K) H)).eval (z * u.1)) =
+      fun j => (qw.components j).eval (z ^ air.reducedDegree) := by
+  have h_values :
+      (fun u : fft.support =>
+          overallConstraintAt (K := K) air g challenges w (z * u.1) /
+            (vanishingPoly (embeddedTraceDomain (K := K) H)).eval (z * u.1)) =
+        (fun u : fft.support => qw.quotient.eval (z * u.1)) := by
+    funext u
+    exact (quotient_value_from_constraint
+      (K := K) air H g w challenges qw (z * u.1) (h_vanishing_ne_zero u)).symm
+  calc
+    fft.recoverComponents z
+        (fun u =>
+          overallConstraintAt (K := K) air g challenges w (z * u.1) /
+            (vanishingPoly (embeddedTraceDomain (K := K) H)).eval (z * u.1)) =
+        fft.recoverComponents z (fun u : fft.support => qw.quotient.eval (z * u.1)) := by
+      exact congrArg (fft.recoverComponents z) h_values
+    _ = fun j => (qw.components j).eval (z ^ air.reducedDegree) := by
+      exact fft.recovers_components_at air H g w challenges qw Q_F hz
+
 /-- Same reconstruction statement using the value-level constraint evaluator. This is the
 form closest to the paper's determinism argument: if witness values on `Qbar` provide the
 two vectors at `x` and `g*x`, then the constraint value, quotient coset values, and DEEP
@@ -1199,6 +1290,34 @@ lemma PrimitiveRootFFTCosetRecoveryInterface.recovers_components_from_witness_va
   simpa [overallConstraintAt_eq_fromWitnessValues]
     using fft.recovers_components_from_constraints
       air H g w challenges qw Q_F hzQ h_vanishing_ne_zero
+
+/-- Arbitrary-base version of
+`PrimitiveRootFFTCosetRecoveryInterface.recovers_components_from_witness_values`. -/
+lemma PrimitiveRootFFTCosetRecoveryInterface.recovers_components_from_witness_values_at
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (w : Fin M → Polynomial (ZMod p))
+    (challenges : AIRChallenges K)
+    (qw : AIRQuotientWitness (K := K) air H g w challenges)
+    (Q_F : Finset K)
+    (fft : PrimitiveRootFFTCosetRecoveryInterface (K := K) air Q_F)
+    {z : K}
+    (hz : z ≠ 0)
+    (h_vanishing_ne_zero :
+      ∀ u : fft.support,
+        (vanishingPoly (embeddedTraceDomain (K := K) H)).eval (z * u.1) ≠ 0) :
+    fft.recoverComponents z
+        (fun u =>
+          overallConstraintFromWitnessValues (K := K) air challenges (z * u.1)
+              (witnessEvalAt (K := K) w (z * u.1))
+              (shiftedWitnessEvalAt (K := K) g w (z * u.1)) /
+            (vanishingPoly (embeddedTraceDomain (K := K) H)).eval (z * u.1)) =
+      fun j => (qw.components j).eval (z ^ air.reducedDegree) := by
+  simpa [overallConstraintAt_eq_fromWitnessValues]
+    using fft.recovers_components_from_constraints_at
+      air H g w challenges qw Q_F hz h_vanishing_ne_zero
 
 /-- Transcript-facing form of the DEEP quotient reconstruction theorem.
 
@@ -1362,6 +1481,271 @@ lemma reconstructDeepTranscriptFromQbar_correct
   funext z
   exact reconstructDeepQueryValuesFromQbar_correct
     (K := K) air H g w challenges qw Q_F Q_D data z
+
+/-- Data needed to reconstruct the FRI/in-domain query transcript fields from witness
+values on an enlarged environment `Qbar`.
+
+For each `x ∈ Q_D`, the data chooses a coset base `y` with `y^d = embed(x)`.
+The quotient tuple `(q_j(embed(x)))_j` is then recovered from quotient values on
+`y · U` using the same primitive-root FFT inversion as the DEEP side. -/
+structure AIRFRICosetReconstructionData
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (Q_F : Finset K)
+    (Q_D : Finset (ZMod p)) where
+  Qbar : Finset K
+  fft : PrimitiveRootFFTCosetRecoveryInterface (K := K) air Q_F
+  rootBase : Q_D → K
+  h_root_pow : ∀ x : Q_D, (rootBase x) ^ air.reducedDegree = embedBasePoint (K := K) x.1
+  h_root_nonzero : ∀ x : Q_D, rootBase x ≠ 0
+  h_query_mem : ∀ x : Q_D, embedBasePoint (K := K) x.1 ∈ Qbar
+  h_coset_mem : ∀ x : Q_D, ∀ u : fft.support, rootBase x * u.1 ∈ Qbar
+  h_shifted_coset_mem :
+    ∀ x : Q_D, ∀ u : fft.support,
+      (embedBasePoint (K := K) g) * (rootBase x * u.1) ∈ Qbar
+  h_vanishing_ne_zero :
+    ∀ x : Q_D, ∀ u : fft.support,
+      (vanishingPoly (embeddedTraceDomain (K := K) H)).eval (rootBase x * u.1) ≠ 0
+
+/-- Reconstruct one FRI/in-domain query value from witness values on `Qbar`. -/
+def reconstructFRIQueryValuesFromQbar
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (challenges : AIRChallenges K)
+    (Q_F : Finset K)
+    (Q_D : Finset (ZMod p))
+    (data : AIRFRICosetReconstructionData (K := K) air H g Q_F Q_D)
+    (oracle : data.Qbar → WitnessValueVector K M)
+    (x : Q_D) :
+    AIRFRIQueryValues K M air.reducedDegree :=
+  { witness_values :=
+      oracle ⟨embedBasePoint (K := K) x.1, data.h_query_mem x⟩
+    quotient_values :=
+      data.fft.recoverComponents (data.rootBase x)
+        (fun u =>
+          overallConstraintFromWitnessValues (K := K) air challenges (data.rootBase x * u.1)
+              (oracle ⟨data.rootBase x * u.1, data.h_coset_mem x u⟩)
+              (oracle ⟨(embedBasePoint (K := K) g) * (data.rootBase x * u.1),
+                data.h_shifted_coset_mem x u⟩) /
+            (vanishingPoly (embeddedTraceDomain (K := K) H)).eval (data.rootBase x * u.1)) }
+
+/-- Reconstruct all FRI/in-domain query transcript values from witness values on `Qbar`. -/
+def reconstructFRITranscriptFromQbar
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (challenges : AIRChallenges K)
+    (Q_F : Finset K)
+    (Q_D : Finset (ZMod p))
+    (data : AIRFRICosetReconstructionData (K := K) air H g Q_F Q_D)
+    (oracle : data.Qbar → WitnessValueVector K M) :
+    Q_D → AIRFRIQueryValues K M air.reducedDegree :=
+  fun x =>
+    reconstructFRIQueryValuesFromQbar
+      (K := K) air H g challenges Q_F Q_D data oracle x
+
+/-- The `Qbar` reconstruction map recovers the actual FRI/in-domain query transcript for
+the real witness-evaluation oracle. -/
+lemma reconstructFRIQueryValuesFromQbar_correct
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (w : Fin M → Polynomial (ZMod p))
+    (challenges : AIRChallenges K)
+    (qw : AIRQuotientWitness (K := K) air H g w challenges)
+    (Q_F : Finset K)
+    (Q_D : Finset (ZMod p))
+    (data : AIRFRICosetReconstructionData (K := K) air H g Q_F Q_D)
+    (x : Q_D) :
+    reconstructFRIQueryValuesFromQbar
+        (K := K) air H g challenges Q_F Q_D data
+        (fun y => witnessEvalAt (K := K) w y.1) x =
+      (layerTwoQueryTranscriptMap air H g w challenges qw Q_F Q_D).fri_values x := by
+  ext j
+  · rfl
+  · have h_recover :=
+      data.fft.recovers_components_from_witness_values_at
+        air H g w challenges qw Q_F
+        (data.h_root_nonzero x)
+        (data.h_vanishing_ne_zero x)
+    have h_eval :
+        (fun j => (qw.components j).eval ((data.rootBase x) ^ air.reducedDegree)) =
+          fun j => (qw.components j).eval (embedBasePoint (K := K) x.1) := by
+      funext j
+      rw [data.h_root_pow x]
+    exact congr_fun (h_recover.trans h_eval) j
+
+/-- The reconstructed FRI/in-domain transcript function agrees with the FRI part of the
+actual Layer 2 transcript for the real witness-evaluation oracle. -/
+lemma reconstructFRITranscriptFromQbar_correct
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (w : Fin M → Polynomial (ZMod p))
+    (challenges : AIRChallenges K)
+    (qw : AIRQuotientWitness (K := K) air H g w challenges)
+    (Q_F : Finset K)
+    (Q_D : Finset (ZMod p))
+    (data : AIRFRICosetReconstructionData (K := K) air H g Q_F Q_D) :
+    reconstructFRITranscriptFromQbar
+        (K := K) air H g challenges Q_F Q_D data
+        (fun y => witnessEvalAt (K := K) w y.1) =
+      (layerTwoQueryTranscriptMap air H g w challenges qw Q_F Q_D).fri_values := by
+  funext x
+  exact reconstructFRIQueryValuesFromQbar_correct
+    (K := K) air H g w challenges qw Q_F Q_D data x
+
+/-- Combined data needed to reconstruct the full Layer 2 query transcript from witness
+values on one common enlarged environment `Qbar`.
+
+The structure intentionally keeps every side condition explicit:
+- DEEP query and shifted-query membership in `Qbar`,
+- DEEP quotient coset membership and nonvanishing,
+- FRI query membership in `Qbar`,
+- a chosen `d`-th root coset for each `x ∈ Q_D`,
+- FRI quotient coset membership and nonvanishing. -/
+structure AIRLayerTwoCosetReconstructionData
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (Q_F : Finset K)
+    (Q_D : Finset (ZMod p)) where
+  Qbar : Finset K
+  fft : PrimitiveRootFFTCosetRecoveryInterface (K := K) air Q_F
+  h_deep_query_mem : ∀ z : K, z ∈ Q_F → z ∈ Qbar
+  h_deep_shifted_query_mem : ∀ z : K, z ∈ Q_F → (embedBasePoint (K := K) g) * z ∈ Qbar
+  h_deep_coset_mem : ∀ z : K, z ∈ Q_F → ∀ u : fft.support, z * u.1 ∈ Qbar
+  h_deep_shifted_coset_mem :
+    ∀ z : K, z ∈ Q_F → ∀ u : fft.support,
+      (embedBasePoint (K := K) g) * (z * u.1) ∈ Qbar
+  h_deep_vanishing_ne_zero :
+    ∀ z : K, z ∈ Q_F → ∀ u : fft.support,
+      (vanishingPoly (embeddedTraceDomain (K := K) H)).eval (z * u.1) ≠ 0
+  friRootBase : Q_D → K
+  h_fri_root_pow :
+    ∀ x : Q_D, (friRootBase x) ^ air.reducedDegree = embedBasePoint (K := K) x.1
+  h_fri_root_nonzero : ∀ x : Q_D, friRootBase x ≠ 0
+  h_fri_query_mem : ∀ x : Q_D, embedBasePoint (K := K) x.1 ∈ Qbar
+  h_fri_coset_mem : ∀ x : Q_D, ∀ u : fft.support, friRootBase x * u.1 ∈ Qbar
+  h_fri_shifted_coset_mem :
+    ∀ x : Q_D, ∀ u : fft.support,
+      (embedBasePoint (K := K) g) * (friRootBase x * u.1) ∈ Qbar
+  h_fri_vanishing_ne_zero :
+    ∀ x : Q_D, ∀ u : fft.support,
+      (vanishingPoly (embeddedTraceDomain (K := K) H)).eval (friRootBase x * u.1) ≠ 0
+
+/-- Extract the DEEP reconstruction datum from full Layer 2 reconstruction data. -/
+def AIRLayerTwoCosetReconstructionData.toDeepData
+    {M C : ℕ}
+    {air : AIRConstraintSystem p K M C}
+    {H : Finset (ZMod p)}
+    {g : ZMod p}
+    {Q_F : Finset K}
+    {Q_D : Finset (ZMod p)}
+    (data : AIRLayerTwoCosetReconstructionData (K := K) air H g Q_F Q_D) :
+    AIRDeepCosetReconstructionData (K := K) air H g Q_F where
+  Qbar := data.Qbar
+  fft := data.fft
+  h_query_mem := data.h_deep_query_mem
+  h_shifted_query_mem := data.h_deep_shifted_query_mem
+  h_coset_mem := data.h_deep_coset_mem
+  h_shifted_coset_mem := data.h_deep_shifted_coset_mem
+  h_vanishing_ne_zero := data.h_deep_vanishing_ne_zero
+
+/-- Extract the FRI reconstruction datum from full Layer 2 reconstruction data. -/
+def AIRLayerTwoCosetReconstructionData.toFRIData
+    {M C : ℕ}
+    {air : AIRConstraintSystem p K M C}
+    {H : Finset (ZMod p)}
+    {g : ZMod p}
+    {Q_F : Finset K}
+    {Q_D : Finset (ZMod p)}
+    (data : AIRLayerTwoCosetReconstructionData (K := K) air H g Q_F Q_D) :
+    AIRFRICosetReconstructionData (K := K) air H g Q_F Q_D where
+  Qbar := data.Qbar
+  fft := data.fft
+  rootBase := data.friRootBase
+  h_root_pow := data.h_fri_root_pow
+  h_root_nonzero := data.h_fri_root_nonzero
+  h_query_mem := data.h_fri_query_mem
+  h_coset_mem := data.h_fri_coset_mem
+  h_shifted_coset_mem := data.h_fri_shifted_coset_mem
+  h_vanishing_ne_zero := data.h_fri_vanishing_ne_zero
+
+/-- Reconstruct the full Layer 2 query transcript from witness values on `Qbar`. -/
+def reconstructLayerTwoTranscriptFromQbar
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (challenges : AIRChallenges K)
+    (Q_F : Finset K)
+    (Q_D : Finset (ZMod p))
+    (data : AIRLayerTwoCosetReconstructionData (K := K) air H g Q_F Q_D)
+    (oracle : data.Qbar → WitnessValueVector K M) :
+    AIRLayerTwoQueryTranscript K M air.reducedDegree Q_F Q_D :=
+  { deep_values :=
+      reconstructDeepTranscriptFromQbar
+        (K := K) air H g challenges Q_F data.toDeepData oracle
+    fri_values :=
+      reconstructFRITranscriptFromQbar
+        (K := K) air H g challenges Q_F Q_D data.toFRIData oracle }
+
+/-- The full Layer 2 reconstruction map recovers the actual transcript for the real
+witness-evaluation oracle. -/
+lemma reconstructLayerTwoTranscriptFromQbar_correct
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (w : Fin M → Polynomial (ZMod p))
+    (challenges : AIRChallenges K)
+    (qw : AIRQuotientWitness (K := K) air H g w challenges)
+    (Q_F : Finset K)
+    (Q_D : Finset (ZMod p))
+    (data : AIRLayerTwoCosetReconstructionData (K := K) air H g Q_F Q_D) :
+    reconstructLayerTwoTranscriptFromQbar
+        (K := K) air H g challenges Q_F Q_D data
+      (fun y => witnessEvalAt (K := K) w y.1) =
+      layerTwoQueryTranscriptMap air H g w challenges qw Q_F Q_D := by
+  apply AIRLayerTwoQueryTranscript.ext
+  · exact reconstructDeepTranscriptFromQbar_correct
+      (K := K) air H g w challenges qw Q_F Q_D data.toDeepData
+  · exact reconstructFRITranscriptFromQbar_correct
+      (K := K) air H g w challenges qw Q_F Q_D data.toFRIData
+
+/-- Full `AIRTranscriptDeterminedByBarWitnessValues` instance from explicit coset
+reconstruction data. This is the theorem-level handoff: once the paper environment supplies
+the membership, root, and nonvanishing facts packaged in
+`AIRLayerTwoCosetReconstructionData`, the modeled Layer 2 transcript is determined by
+witness values on `Qbar`. -/
+def airTranscriptDeterminedByCosetReconstructionData
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (w : Fin M → Polynomial (ZMod p))
+    (challenges : AIRChallenges K)
+    (qw : AIRQuotientWitness (K := K) air H g w challenges)
+    (Q_F : Finset K)
+    (Q_D : Finset (ZMod p))
+    (data : AIRLayerTwoCosetReconstructionData (K := K) air H g Q_F Q_D) :
+    AIRTranscriptDeterminedByBarWitnessValues (K := K) air H g w challenges qw Q_F Q_D where
+  Qbar := data.Qbar
+  transcriptFromBarWitnessValues :=
+    reconstructLayerTwoTranscriptFromQbar
+      (K := K) air H g challenges Q_F Q_D data
+  h_recovers_layer_two_transcript :=
+    reconstructLayerTwoTranscriptFromQbar_correct
+      (K := K) air H g w challenges qw Q_F Q_D data
 
 end AmbientField
 
