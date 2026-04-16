@@ -1302,6 +1302,21 @@ def reconstructDeepQueryValuesFromQbar
                 data.h_shifted_coset_mem z.1 z.2 u⟩) /
             (vanishingPoly (embeddedTraceDomain (K := K) H)).eval (z.1 * u.1)) }
 
+/-- Reconstruct all DEEP-query transcript values from witness values on `Qbar`. -/
+def reconstructDeepTranscriptFromQbar
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (challenges : AIRChallenges K)
+    (Q_F : Finset K)
+    (data : AIRDeepCosetReconstructionData (K := K) air H g Q_F)
+    (oracle : data.Qbar → WitnessValueVector K M) :
+    Q_F → AIRDeepQueryValues K M air.reducedDegree :=
+  fun z =>
+    reconstructDeepQueryValuesFromQbar
+      (K := K) air H g challenges Q_F data oracle z
+
 /-- The `Qbar` reconstruction map recovers the actual DEEP query transcript for the real
 witness-evaluation oracle. -/
 lemma reconstructDeepQueryValuesFromQbar_correct
@@ -1326,6 +1341,27 @@ lemma reconstructDeepQueryValuesFromQbar_correct
   · exact congr_fun
       (data.fft.recovers_components_from_witness_values
         air H g w challenges qw Q_F z.2 (data.h_vanishing_ne_zero z.1 z.2)) j
+
+/-- The reconstructed DEEP-query transcript function agrees with the DEEP part of the
+actual Layer 2 transcript for the real witness-evaluation oracle. -/
+lemma reconstructDeepTranscriptFromQbar_correct
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (w : Fin M → Polynomial (ZMod p))
+    (challenges : AIRChallenges K)
+    (qw : AIRQuotientWitness (K := K) air H g w challenges)
+    (Q_F : Finset K)
+    (Q_D : Finset (ZMod p))
+    (data : AIRDeepCosetReconstructionData (K := K) air H g Q_F) :
+    reconstructDeepTranscriptFromQbar
+        (K := K) air H g challenges Q_F data
+        (fun x => witnessEvalAt (K := K) w x.1) =
+      (layerTwoQueryTranscriptMap air H g w challenges qw Q_F Q_D).deep_values := by
+  funext z
+  exact reconstructDeepQueryValuesFromQbar_correct
+    (K := K) air H g w challenges qw Q_F Q_D data z
 
 end AmbientField
 
