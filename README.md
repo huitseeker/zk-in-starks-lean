@@ -151,7 +151,7 @@ Now proved there:
 - `independenceCharacterization`
 - `distributionEqualityOnFunctionSpaceOfProduct`
 
-These are genuine mathematical gaps. They represent standard measure theory results that would require significant additional formalization work.
+The remaining admitted item is a genuine mathematical gap. The proved items above are no longer assumptions.
 
 ### What Each File Proves vs Admits
 
