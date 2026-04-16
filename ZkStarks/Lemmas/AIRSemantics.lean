@@ -562,9 +562,9 @@ lemma quotient_value_from_constraint
   rw [qw.h_overall_constraint z]
   field_simp [h_Z_H_ne_zero]
 
-/-- **DOCUMENTATION**: The remaining blocker for full transcript determination.
+/-- **DOCUMENTATION**: Current status of full transcript determination.
 
-    To complete `AIRTranscriptDeterminedByBarWitnessValues`, we need:
+    To instantiate `AIRTranscriptDeterminedByBarWitnessValues`, the proof path is:
 
     1. Witness and shifted witness values: ✓ Determined by witness evaluations on Qbar
        (via `witnessEvalAt` and `shiftedWitnessEvalAt`)
@@ -584,18 +584,23 @@ lemma quotient_value_from_constraint
        recovery formula, the Fourier orthogonality theorem for that support, and AIR
        quotient-witness recovery on nonzero query bases.
 
-    5. **BLOCKER**: In-domain quotient values for FRI queries.
+    5. In-domain quotient values for FRI queries.
 
-       For `x ∈ Q_D`, the transcript needs `q_j(x)` directly. When `x ∈ H`, we have
-       `Z_H(x) = 0`, so the constraint identity doesn't determine `q(x)`.
-       The paper handles this via the quotient decomposition evaluated at d-th roots,
-       which again requires the FFT structure.
+       For each `x ∈ Q_D`, the transcript needs `q_j(embed(x))`. The current repo now
+       reconstructs these values conditionally from a chosen nonzero `d`-th root
+       `y_x` with `y_x^d = embed(x)`, using the same FFT recovery on the coset `y_x · U`.
 
-    **Honest status**: The witness/shifted/constraint determination is fully proved above.
-    Quotient component recovery is proved from a primitive root, nonzero query base `z`,
-    and nonzero `(d : K)`. -/
+    **Honest status**: The modeled Layer 2 transcript is now proved determined by `Qbar`
+    witness values once the explicit environments are supplied:
+    - `AIRPrimitiveRootFFTEnvironment`: primitive `d`-th root, `(d : K) ≠ 0`,
+      and nonzero DEEP query bases
+    - `AIRFRIRootBaseEnvironment`: nonzero `d`-th root bases for every `x ∈ Q_D`
+    - `AIRLayerTwoQbarCompatibility`: `Qbar` membership and `Z_H ≠ 0` on the recovery cosets
+
+    What remains is instantiating those environments from the paper's splitting-field
+    construction, not proving the reconstruction algebra. -/
 def determinationBlockers : String :=
-  "FFT quotient recovery implemented for primitive-root supports under nonzero assumptions"
+  "Layer 2 reconstruction proved conditionally; remaining work is instantiating primitive-root, Q_D root-base, and Qbar compatibility environments"
 
 /-- Future-target surface for the key semantic step in the paper's AIR proof:
 the full Layer 2 queried transcript is determined by witness evaluations on an enlarged
@@ -1673,6 +1678,35 @@ structure AIRFRIRootBaseEnvironment
   rootBase : Q_D → K
   h_root_pow : ∀ x : Q_D, (rootBase x) ^ air.reducedDegree = embedBasePoint (K := K) x.1
   h_root_nonzero : ∀ x : Q_D, rootBase x ≠ 0
+
+/-- A `d`-th root of a nonzero value is nonzero when `d ≠ 0`. -/
+lemma rootBase_nonzero_of_pow_eq_nonzero
+    {d : ℕ}
+    (h_d_ne_zero : d ≠ 0)
+    {y target : K}
+    (h_pow : y ^ d = target)
+    (h_target_ne_zero : target ≠ 0) :
+    y ≠ 0 := by
+  intro hy
+  apply h_target_ne_zero
+  rw [← h_pow, hy, zero_pow h_d_ne_zero]
+
+/-- Construct FRI root-base data from `d`-th root equations and nonzero target points. -/
+def AIRFRIRootBaseEnvironment.ofNonzeroTargets
+    {M C : ℕ}
+    (air : AIRConstraintSystem p K M C)
+    (Q_D : Finset (ZMod p))
+    (rootBase : Q_D → K)
+    (h_degree_ne_zero : air.reducedDegree ≠ 0)
+    (h_root_pow : ∀ x : Q_D, (rootBase x) ^ air.reducedDegree = embedBasePoint (K := K) x.1)
+    (h_target_nonzero : ∀ x : Q_D, embedBasePoint (K := K) x.1 ≠ 0) :
+    AIRFRIRootBaseEnvironment (K := K) air Q_D where
+  rootBase := rootBase
+  h_root_pow := h_root_pow
+  h_root_nonzero := by
+    intro x
+    exact rootBase_nonzero_of_pow_eq_nonzero
+      (K := K) h_degree_ne_zero (h_root_pow x) (h_target_nonzero x)
 
 /-- Blocker 4/5: membership and nonvanishing facts supplied by the paper's enlarged
 environment `Qbar` in the chosen ambient/splitting field. -/
