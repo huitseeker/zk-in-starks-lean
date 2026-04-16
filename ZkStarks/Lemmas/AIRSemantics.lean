@@ -2799,6 +2799,59 @@ def AIRLayerTwoSplittingFieldEnvironment.toQbarCompatibility
     exact env.h_fri_coset_not_mem_trace x i
       (vanishingPoly.eval_eq_zero_iff_mem.mp h_zero)
 
+/-- Construct the full Layer 2 reconstruction datum from a splitting-field environment.
+
+This is the direct handoff object consumed by
+`airTranscriptDeterminedByCosetReconstructionData`; the three intermediate interfaces are
+still available separately, but downstream users should usually consume this accessor. -/
+def AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData
+    {M C : ℕ}
+    {Ksplit : Type*}
+    {FieldK : Field Ksplit}
+    {DecidableEqK : DecidableEq Ksplit}
+    {AlgZMod : Algebra (ZMod p) Ksplit}
+    {AlgBase : Algebra (AIRProtocolField p e) Ksplit}
+    {ScalarTower : IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit}
+    {air : AIRConstraintSystem p Ksplit M C}
+    {H : Finset (ZMod p)}
+    {g : ZMod p}
+    {Q_F : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    {n_F n_D : ℕ}
+    {h_d_pos : 0 < air.reducedDegree}
+    (env : AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F Q_D n_F n_D h_d_pos) :
+    AIRLayerTwoCosetReconstructionData
+      (K := Ksplit)
+      air H g (liftedProtocolQueries (p := p) (e := e) Ksplit Q_F) Q_D :=
+  AIRLayerTwoCosetReconstructionData.ofEnvironments
+    (K := Ksplit)
+    air H g (liftedProtocolQueries (p := p) (e := e) Ksplit Q_F) Q_D
+    (AIRLayerTwoSplittingFieldEnvironment.toPrimitiveRootFFTEnvironment env)
+    (AIRLayerTwoSplittingFieldEnvironment.toFRIRootBaseEnvironment env)
+    (AIRLayerTwoSplittingFieldEnvironment.toQbarCompatibility env)
+
+/-- The reconstruction datum produced by a splitting-field environment inherits the paper's
+cardinality bound for `Qbar`. -/
+lemma AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData_Qbar_card
+    {M C : ℕ}
+    {Ksplit : Type*}
+    {FieldK : Field Ksplit}
+    {DecidableEqK : DecidableEq Ksplit}
+    {AlgZMod : Algebra (ZMod p) Ksplit}
+    {AlgBase : Algebra (AIRProtocolField p e) Ksplit}
+    {ScalarTower : IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit}
+    {air : AIRConstraintSystem p Ksplit M C}
+    {H : Finset (ZMod p)}
+    {g : ZMod p}
+    {Q_F : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    {n_F n_D : ℕ}
+    {h_d_pos : 0 < air.reducedDegree}
+    (env : AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F Q_D n_F n_D h_d_pos) :
+    (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar.card ≤
+      2 * air.reducedDegree * (e * n_F + n_D) + n_D := by
+  exact env.splitting.h_Qbar_card
+
 /-- The main handoff theorem: from splitting-field environment to full Layer 2 determination.
 
 This theorem constructs `AIRTranscriptDeterminedByBarWitnessValues` from an
@@ -2837,13 +2890,11 @@ def airTranscriptDeterminedBySplittingFieldEnvironment
       (K := Ksplit)
       air H g w challenges qw
       (liftedProtocolQueries (p := p) (e := e) Ksplit Q_F) Q_D :=
-  airTranscriptDeterminedByEnvironments
+  airTranscriptDeterminedByCosetReconstructionData
     (K := Ksplit)
     air H g w challenges qw
     (liftedProtocolQueries (p := p) (e := e) Ksplit Q_F) Q_D
-    (AIRLayerTwoSplittingFieldEnvironment.toPrimitiveRootFFTEnvironment env)
-    (AIRLayerTwoSplittingFieldEnvironment.toFRIRootBaseEnvironment env)
-    (AIRLayerTwoSplittingFieldEnvironment.toQbarCompatibility env)
+    (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env)
 
 end BaseFieldQueryEnvironment
 
