@@ -4,6 +4,7 @@ import ZkStarks.ExtensionField
 import ZkStarks.Prob.Uniform
 import ZkStarks.Lemmas.Evaluation
 import ZkStarks.Lemmas.AIR
+import ZkStarks.Lemmas.AIRSemantics
 
 /-! # AIR Quotient Randomizer Foundations
 
@@ -25,6 +26,11 @@ What this module intentionally does **not** claim yet:
 Those stronger statements still require real AIR constraint-system semantics tying quotient
 polynomials to valid witnesses. The constructions here are auxiliary randomizer-pushforward
 laws, not the final protocol semantics.
+
+See `ZkStarks.Lemmas.AIRSemantics` for the paper-sourced semantic layer that now records:
+- the overall AIR constraint expression from Protocol 3
+- quotient witnesses carrying `Z_H(X) * q(X)` and `q(X) = Σ X^(j-1) q_j(X^d)`
+- the deterministic Layer 2 query transcript map induced by such quotient data
 -/
 
 noncomputable section

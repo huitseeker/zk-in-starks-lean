@@ -9,6 +9,7 @@ import ZkStarks.Aristotle.UniformRandomizedEvalEqUniform
 import ZkStarks.Lemmas.Evaluation
 import ZkStarks.Lemmas.Decoupling
 import ZkStarks.Lemmas.AIR
+import ZkStarks.Lemmas.AIRSemantics
 import ZkStarks.Prob.AIRQuotient
 import ZkStarks.Lemmas.Canonical
 import ZkStarks.Lemmas.Lagrange
@@ -29,6 +30,7 @@ The paper uses a shared counter for Lemmas and Theorems:
 - `ZkStarks.Lemmas.Evaluation` - **Lemma 1** (Extension field evaluation)
 - `ZkStarks.Lemmas.Decoupling` - **Lemma 2** (Decoupling)
 - `ZkStarks.Lemmas.AIR` - **Lemma 3** (Quotient components / AIR)
+- `ZkStarks.Lemmas.AIRSemantics` - Protocol 3 semantic layer (overall AIR constraint / quotient witness / Layer 2 transcript map)
 - `ZkStarks.Lemmas.Canonical` - **Lemma 4** (Canonical decomposition evaluation)
 - `ZkStarks.Lemmas.Lagrange` - **Lemma 5** (DEEP-ALI joint distribution independence)
 
@@ -57,6 +59,7 @@ The paper uses a shared counter for Lemmas and Theorems:
 - `ZkStarks.Lemmas.Evaluation` - Extension field evaluation ✅
 - `ZkStarks.Lemmas.Decoupling` - Decoupling via mask polynomial
 - `ZkStarks.Lemmas.AIR` - AIR quotient components
+- `ZkStarks.Lemmas.AIRSemantics` - Protocol 3 AIR semantics sourced from the paper
 - `ZkStarks.Lemmas.Canonical` - Canonical decomposition
 
 ### Main Theorems
@@ -90,7 +93,8 @@ def formalizationStatus : String :=
   "  - Full paper transcript-level claim: NOT FULLY CAPTURED\n\n" ++
   "Paper Lemma 3 (Quotient components / AIR): PARTIAL\n" ++
   "  - Witness-side quotient-components layer: PARTIALLY PROVED\n" ++
-  "  - Full paper joint tuple: NOT FULLY REPRESENTED\n\n" ++
+  "  - Protocol 3 semantic layer for the overall constraint and quotient transcript: PRESENT\n" ++
+  "  - Full witness-independent Layer 2 measure semantics: NOT YET IMPLEMENTED\n\n" ++
   "Paper Lemma 4 (Canonical decomposition evaluation): PARTIAL\n" ++
   "  - Witness-side canonical layer: PARTIALLY PROVED\n" ++
   "  - Full paper quotient/FRI claim: NOT FULLY REPRESENTED\n\n" ++
@@ -116,6 +120,7 @@ def formalizationStatus : String :=
   "- Remaining explicit sorrys: 2 bridge theorems in Prob.Uniform\n" ++
   "- Remaining centralized assumption: distributionEqualityOnFunctionSpace in Assumptions.lean\n" ++
   "- Present lower-layer quotient foundation: Prob.AIRQuotient defines honest auxiliary quotient/joint randomizer pushforwards and projection identities\n" ++
+  "- Present semantic bridge from the paper: Lemmas.AIRSemantics defines the overall AIR constraint, quotient witness objects, and Layer 2 transcript map\n" ++
   "- Missing: protocol-faithful Layer 2 / Layer 3 transcript measures and the full paper transcript semantics above those typed handoff surfaces"
 
 end ZkStarks
