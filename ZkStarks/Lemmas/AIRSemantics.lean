@@ -1,4 +1,5 @@
 import ZkStarks.Polynomials
+import ZkStarks.ExtensionField
 
 noncomputable section
 open scoped BigOperators
@@ -362,5 +363,162 @@ structure AIRPaperQueryEnvironment
     determination.Qbar.card ≤ barEnvironment.Qbar.card
 
 end AmbientField
+
+section BaseFieldQueryEnvironment
+
+variable {e : ℕ} [he : Fact (e > 0)]
+
+/-- The ambient field `F = F_{p^e}` from Protocol 3. -/
+abbrev AIRProtocolField (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)] :=
+  GaloisField p e
+
+/-- The translated DEEP queries `g · Q_F` from the paper. -/
+def deepQueryTranslate
+    (g : ZMod p)
+    (Q_F : Finset (AIRProtocolField p e)) :
+    Finset (AIRProtocolField p e) :=
+  Q_F.image (fun z => (algebraMap (ZMod p) (AIRProtocolField p e) g) * z)
+
+/-- The paper's set `Q₁ = ⋃_{φ ∈ Gal(F/F_p)} φ(Q_F ∪ g·Q_F)`.
+
+Here `galoisOrbit` already computes the union of Frobenius/Galois conjugates. -/
+def airQ1
+    (g : ZMod p)
+    (Q_F : Finset (AIRProtocolField p e)) :
+    Finset (AIRProtocolField p e) :=
+  galoisOrbit (Q_F ∪ deepQueryTranslate (p := p) (e := e) g Q_F)
+
+/-- The paper's set `Q₂ = Q_D ∪ g^d · Q_D`. -/
+def airQ2
+    (g : ZMod p)
+    (d_air : ℕ)
+    (Q_D : Finset (ZMod p)) :
+    Finset (ZMod p) :=
+  Q_D ∪ Q_D.image (fun x => (g ^ d_air) * x)
+
+/-- The paper's set `Q₃ = Q_D`. -/
+def airQ3
+    (Q_D : Finset (ZMod p)) :
+    Finset (ZMod p) :=
+  Q_D
+
+/-- The paper's envelope polynomial over the base protocol field `F`. -/
+def protocolEnvelopePolynomial
+    (g : ZMod p)
+    (d_air : ℕ)
+    (Q_F : Finset (AIRProtocolField p e))
+    (Q_D : Finset (ZMod p)) :
+    Polynomial (AIRProtocolField p e) :=
+  airEnvelopePolynomial (K := AIRProtocolField p e)
+    d_air
+    (airQ1 (p := p) (e := e) g Q_F)
+    (airQ2 g d_air Q_D)
+    (airQ3 Q_D)
+
+lemma deepQueryTranslate_card_le
+    (g : ZMod p)
+    (Q_F : Finset (AIRProtocolField p e)) :
+    (deepQueryTranslate (p := p) (e := e) g Q_F).card ≤ Q_F.card := by
+  exact Finset.card_image_le
+
+lemma airQ1_card_bound
+    (g : ZMod p)
+    (Q_F : Finset (AIRProtocolField p e)) :
+    (airQ1 (p := p) (e := e) g Q_F).card ≤ 2 * e * Q_F.card := by
+  have h_union :
+      (Q_F ∪ deepQueryTranslate (p := p) (e := e) g Q_F).card ≤
+        Q_F.card + (deepQueryTranslate (p := p) (e := e) g Q_F).card := by
+    exact Finset.card_union_le _ _
+  have h_translate :
+      (deepQueryTranslate (p := p) (e := e) g Q_F).card ≤ Q_F.card := by
+    exact deepQueryTranslate_card_le (p := p) (e := e) g Q_F
+  calc
+    (airQ1 (p := p) (e := e) g Q_F).card
+      ≤ e * (Q_F ∪ deepQueryTranslate (p := p) (e := e) g Q_F).card := by
+        simpa [airQ1] using galoisOrbit.card_bound (p := p) (e := e)
+          (Q_F ∪ deepQueryTranslate (p := p) (e := e) g Q_F)
+    _ ≤ e * (Q_F.card + (deepQueryTranslate (p := p) (e := e) g Q_F).card) := by
+        gcongr
+    _ ≤ e * (Q_F.card + Q_F.card) := by
+        gcongr
+    _ = 2 * e * Q_F.card := by ring
+
+lemma airQ2_card_bound
+    (g : ZMod p)
+    (d_air : ℕ)
+    (Q_D : Finset (ZMod p)) :
+    (airQ2 g d_air Q_D).card ≤ 2 * Q_D.card := by
+  have h_img :
+      (Q_D.image (fun x => (g ^ d_air) * x)).card ≤ Q_D.card := by
+    exact Finset.card_image_le
+  calc
+    (airQ2 g d_air Q_D).card
+      ≤ Q_D.card + (Q_D.image (fun x => (g ^ d_air) * x)).card := by
+        exact Finset.card_union_le _ _
+    _ ≤ Q_D.card + Q_D.card := by
+        exact add_le_add_left h_img _
+    _ = 2 * Q_D.card := by ring
+
+omit [Fact p.Prime] in
+@[simp] lemma airQ3_card
+    (Q_D : Finset (ZMod p)) :
+    (airQ3 Q_D).card = Q_D.card := by
+  rfl
+
+/-- The paper's pre-splitting-field query environment over `F`.
+
+This packages the explicit `Q₁/Q₂/Q₃` objects and their cardinality bounds before passing to
+the splitting field in which the envelope polynomial fully factors. -/
+structure AIRBaseQueryEnvironment
+    (g : ZMod p)
+    (d_air : ℕ)
+    (Q_F : Finset (AIRProtocolField p e))
+    (Q_D : Finset (ZMod p)) where
+  Q1 : Finset (AIRProtocolField p e) := airQ1 (p := p) (e := e) g Q_F
+  Q2 : Finset (ZMod p) := airQ2 g d_air Q_D
+  Q3 : Finset (ZMod p) := airQ3 Q_D
+  h_Q1_card :
+    Q1.card ≤ 2 * e * Q_F.card := by
+      simpa [Q1] using airQ1_card_bound (p := p) (e := e) g Q_F
+  h_Q2_card :
+    Q2.card ≤ 2 * Q_D.card := by
+      simpa [Q2] using airQ2_card_bound g d_air Q_D
+  h_Q3_card :
+    Q3.card = Q_D.card := by
+      simpa [Q3] using airQ3_card Q_D
+
+/-- Future-target interface for the actual splitting-field step in the paper proof.
+
+This is the next real blocker after the base-field environment:
+- choose an extension field `K/F` in which `v_D(X^d)` fully splits
+- build `\bar Q` as the root set of the envelope polynomial in `K`
+- connect `\bar Q` back to the paper's Layer 2 transcript determination argument -/
+structure AIRSplittingFieldSetup
+    (g : ZMod p)
+    (d_air : ℕ)
+    (Q_F : Finset (AIRProtocolField p e))
+    (Q_D : Finset (ZMod p))
+    (n_F n_D : ℕ) where
+  baseEnv : AIRBaseQueryEnvironment (p := p) (e := e) g d_air Q_F Q_D
+  Ksplit : Type*
+  instField : Field Ksplit
+  instDecEq : DecidableEq Ksplit
+  instAlg : Algebra (AIRProtocolField p e) Ksplit
+  Qbar : Finset Ksplit
+  /-- `Qbar` should be the root set of the envelope polynomial after base change to `Ksplit`.
+      We keep this as a typed target rather than a fake construction. -/
+  h_Qbar_roots_envelope :
+    letI := instField
+    letI := instDecEq
+    letI := instAlg
+    ∀ x : Ksplit,
+      x ∈ Qbar ↔
+        (((protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).map
+          (algebraMap (AIRProtocolField p e) Ksplit)).eval x = 0)
+  /-- The paper's cardinality target for the enlarged environment. -/
+  h_Qbar_card :
+    Qbar.card ≤ 2 * d_air * (e * n_F + n_D) + n_D
+
+end BaseFieldQueryEnvironment
 
 end ZkStarks
