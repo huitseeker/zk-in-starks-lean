@@ -624,6 +624,158 @@ theorem canonical_layer_two_simulator_projection
   -- The marginal compatibility applied to zero witnesses gives this equality
   exact marg_compat.h_marginal_compatible (fun _ => 0)
 
+/-! ## Conservative Extension: Layer 1+2 is a Conservative Extension of Layer 1
+
+This section proves that the conditional enriched Layer 1+2 model (witness + canonical quotient)
+is a **conservative extension** of the already-proved witness-only model.
+
+**What this means:**
+- The enriched model adds canonical quotient evaluations (Layer 2) on top of witness evaluations (Layer 1)
+- The enriched model has its own simulator-correctness theorem (enriched measures are equal)
+- When we project the enriched simulator-correctness result onto the witness component,
+  we **recover exactly** the witness-only simulator-correctness theorem
+- This is expressed as a commutative square between the four measures.
+
+**The commutative square:**
+```
+            projectCanonicalToWitness
+  EnrichedHonest ---------------------> WitnessOnlyHonest
+       |                                      |
+       | enriched_simulator_correct             | witness_only_simulator_correct
+       v                                      v
+  EnrichedSimulator --------------------> WitnessOnlySimulator
+            projectCanonicalToWitness
+```
+
+**Dependencies:**
+- Layer 1 (witness-only): PROVED unconditionally in `canonical_protocol_zk`
+- Layer 1+2 (enriched): CONDITIONAL on `CanonicalQuotientMeasureInterface`
+- Marginal compatibility: CONDITIONAL on `CanonicalMarginalCompatibility`
+- The conservative extension result packages all three dependencies.
+-/
+
+/-- Structure: Conservative Extension of witness-only ZK by enriched Layer 1+2 (Canonical).
+
+    This structure packages the proof that the enriched Canonical model is a conservative
+    extension of the witness-only model. It connects:
+    1. The **already proved** witness-only ZK (`CanonicalProtocolZK`)
+    2. The **conditional** enriched ZK (`CanonicalLayerTwoZK`)
+    3. The **conditional** marginal compatibility (`CanonicalMarginalCompatibility`)
+
+    The key result is `h_conservative_extension`: projecting the enriched
+    simulator-correctness theorem recovers the witness-only simulator-correctness.
+
+    **Note:** The `h_conservative_extension` field is proved by composing the
+    three measure equalities in the commutative square. -/
+structure CanonicalConservativeExtension
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (hdeg : ℕ)
+    (M : ℕ)
+    (d_air : ℕ)
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    -- Layer 1: Already proved witness-only ZK
+    (witness_only : CanonicalProtocolZK H hdeg M d_air n_F n_D qs h_bound)
+    -- Layer 2 conditional dependencies
+    (q_interface : @CanonicalQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound)
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
+    (layer_two : CanonicalLayerTwoZK H hdeg M d_air n_F n_D qs h_bound q_interface)
+    (marg_compat : @CanonicalMarginalCompatibility p _ e _ H hdeg M d_air n_F n_D qs h_bound
+      _ _ _ _ _ _ q_interface) where
+  /-- The enriched simulator-correctness theorem:
+      enriched honest measure equals enriched simulator measure. -/
+  h_enriched_simulator_correct :
+    ∀ (w : Fin M → Polynomial (ZMod p)),
+    canonicalLayerTwoHonestMeasure qs w h_bound q_interface = canonicalLayerTwoSimulatorMeasure qs h_bound q_interface
+  /-- The honest projection theorem:
+      projecting enriched honest measure recovers witness-only honest measure. -/
+  h_honest_projection :
+    ∀ (w : Fin M → Polynomial (ZMod p)),
+    Measure.map projectCanonicalToWitness (canonicalLayerTwoHonestMeasure qs w h_bound q_interface) =
+      canonicalHonestWitnessMeasure qs w
+  /-- The simulator projection theorem:
+      projecting enriched simulator measure recovers witness-only simulator measure. -/
+  h_simulator_projection :
+    Measure.map projectCanonicalToWitness (canonicalLayerTwoSimulatorMeasure qs h_bound q_interface) =
+      canonicalSimulatorWitnessMeasure qs
+  /-- **Conservative Extension**: The witness-only simulator-correctness is recovered
+      by projection from the enriched simulator-correctness.
+
+      This is the key result: the enriched model is a **conservative extension**
+      of the witness-only model. It states that projecting the enriched equality
+      through the witness component yields exactly the witness-only ZK theorem. -/
+  h_conservative_extension :
+    ∀ (w : Fin M → Polynomial (ZMod p)),
+    canonicalHonestWitnessMeasure qs w = canonicalSimulatorWitnessMeasure qs
+
+/-- Theorem: The enriched Layer 1+2 model is a conservative extension of witness-only (Canonical).
+
+    This theorem constructs a `CanonicalConservativeExtension` structure, proving that
+    given:
+    1. The already-proved witness-only ZK (`witness_only`)
+    2. The conditional enriched ZK (`layer_two`)
+    3. The conditional marginal compatibility (`marg_compat`)
+
+    The enriched model **conservatively extends** the witness-only model.
+
+    **Key result:** `h_conservative_extension` shows that projecting the enriched
+    simulator-correctness theorem recovers exactly the witness-only simulator-correctness
+    theorem. This means the enriched model adds quotient evaluations without changing
+    the witness-evaluation marginal.
+
+    **Status:** This theorem depends on both conditional structures (`layer_two` and
+    `marg_compat`). Once these are implemented in the measure layer, this theorem
+    provides the guarantee that the enriched model preserves all witness-only properties. -/
+theorem canonical_conservative_extension
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)}
+    {hdeg : ℕ}
+    {M : ℕ}
+    {d_air : ℕ}
+    {n_F n_D : ℕ}
+    {qs : QuerySet' p e H hdeg n_F n_D}
+    {h_bound : e * n_F + n_D ≤ hdeg}
+    {_h_H_nonempty : H.Nonempty}
+    {_h_h_pos : hdeg > 0}
+    -- Layer 1: Already proved witness-only ZK
+    (witness_only : CanonicalProtocolZK H hdeg M d_air n_F n_D qs h_bound)
+    -- Layer 2 conditional dependencies
+    (q_interface : @CanonicalQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound)
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
+    (layer_two : CanonicalLayerTwoZK H hdeg M d_air n_F n_D qs h_bound q_interface)
+    (marg_compat : @CanonicalMarginalCompatibility p _ e _ H hdeg M d_air n_F n_D qs h_bound
+      _ _ _ _ _ _ q_interface) :
+    CanonicalConservativeExtension H hdeg M d_air n_F n_D qs h_bound witness_only q_interface layer_two marg_compat := by
+  constructor
+  · -- h_enriched_simulator_correct: Use enriched simulator correctness
+    intro w
+    apply canonical_layer_two_simulator_correct
+  · -- h_honest_projection: Use honest projection theorem
+    intro w
+    apply canonical_layer_two_honest_projection
+    all_goals assumption
+  · -- h_simulator_projection: Use simulator projection theorem
+    apply canonical_layer_two_simulator_projection
+    all_goals assumption
+  · -- h_conservative_extension: The key result by composing the square
+    intro w
+    -- Transitivity of the three equalities in the commutative square
+    calc
+      canonicalHonestWitnessMeasure qs w
+          = Measure.map projectCanonicalToWitness (canonicalLayerTwoHonestMeasure qs w h_bound q_interface) := by
+            symm
+            apply canonical_layer_two_honest_projection
+            all_goals assumption
+      _ = Measure.map projectCanonicalToWitness (canonicalLayerTwoSimulatorMeasure qs h_bound q_interface) := by
+            rw [canonical_layer_two_simulator_correct]
+      _ = canonicalSimulatorWitnessMeasure qs := by
+            apply canonical_layer_two_simulator_projection
+            all_goals assumption
+
 end CanonicalZKProof
 
 end ZkStarks
