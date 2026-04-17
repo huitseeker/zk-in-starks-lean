@@ -718,6 +718,36 @@ lemma splittingFieldEnvironment_finrank_Qbar_budget
     (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData_Qbar_card
       (p := p) (e := e) env)).trans h_budget
 
+/-- The paper-shaped masking degree budget for the AIR Layer 2 `Qbar` argument.
+
+Choosing the randomizer degree to be this value discharges the numeric
+finite-dimensional minpoly-degree budget for a splitting-field environment. -/
+def airLayerTwoMaskingBudget
+    {e : ℕ}
+    {M C : ℕ}
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    (air : AIRConstraintSystem p Ksplit M C)
+    (n_F n_D : ℕ) : ℕ :=
+  Module.finrank (ZMod p) Ksplit *
+    (2 * air.reducedDegree * (e * n_F + n_D) + n_D)
+
+/-- The exact paper-shaped masking budget satisfies the budget inequality by
+reflexivity. -/
+lemma airLayerTwoMaskingBudget_le
+    {e : ℕ}
+    {M C : ℕ}
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    (air : AIRConstraintSystem p Ksplit M C)
+    (n_F n_D : ℕ) :
+    Module.finrank (ZMod p) Ksplit *
+        (2 * air.reducedDegree * (e * n_F + n_D) + n_D) ≤
+      airLayerTwoMaskingBudget (p := p) (e := e) air n_F n_D := by
+  rfl
+
 /-- Paper-environment constructor for the `Qbar` witness law.
 
 The splitting-field environment supplies the paper cardinality bound for
@@ -966,6 +996,66 @@ def airQbarWitnessMeasureInterfaceOfSplittingFieldFullQueryDomains
     (p := p) (e := e) env h_budget
     (AIREnvelopeTraceExclusion.ofFullQueryDomains
       (p := p) (e := e) h_QF_subset h_QD_subset)
+
+/-- Exact-budget variant of
+`airQbarWitnessMeasureInterfaceOfSplittingFieldFullQueryDomains`.
+
+This is the paper-facing convenience constructor: choose `h` to be the
+finite-dimensional paper masking budget and provide full-domain membership for
+the query sets. -/
+def airQbarWitnessMeasureInterfaceOfSplittingFieldFullQueryDomainsExactBudget
+    {e : ℕ} [Fact (e > 0)]
+    {M C : ℕ}
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra.IsIntegral (ZMod p) Ksplit]
+    [FiniteDimensional (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
+    {air : AIRConstraintSystem p Ksplit M C}
+    {H : Finset (ZMod p)}
+    {D : Finset (ZMod p)}
+    {g : ZMod p}
+    {Q_F_base : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    {n_F n_D : ℕ}
+    {h_d_pos : 0 < air.reducedDegree}
+    {ζ : Ksplit}
+    {rootBase : ZMod p → Ksplit}
+    (env : AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F_base Q_D
+      n_F n_D h_d_pos)
+    [MeasurableSpace
+      (Fin M →
+        PolynomialsDegreeLt p
+          (airLayerTwoMaskingBudget (p := p) (e := e) air n_F n_D))]
+    [DiscreteMeasurableSpace
+      (Fin M →
+        PolynomialsDegreeLt p
+          (airLayerTwoMaskingBudget (p := p) (e := e) air n_F n_D))]
+    [MeasurableSpace
+      ((AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar →
+        WitnessValueVector Ksplit M)]
+    (h_QF_subset :
+      Q_F_base ⊆
+        airDeepFullQueryDomain
+          (p := p) (e := e) Ksplit air.reducedDegree H D g ζ)
+    (h_QD_subset :
+      Q_D ⊆
+        airFRIFullQueryDomain
+          (p := p) (e := e) Ksplit air.reducedDegree H D g ζ rootBase) :
+    AIRQbarWitnessMeasureInterface
+      (K := Ksplit) (air := air) (H := H) (g := g)
+      (Q_F := liftedProtocolQueries (p := p) (e := e) Ksplit Q_F_base)
+      (Q_D := Q_D)
+      (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env) :=
+  airQbarWitnessMeasureInterfaceOfSplittingFieldFullQueryDomains
+    (p := p) (e := e)
+    (h := airLayerTwoMaskingBudget (p := p) (e := e) air n_F n_D)
+    env
+    (airLayerTwoMaskingBudget_le (p := p) (e := e) air n_F n_D)
+    h_QF_subset h_QD_subset
 
 /-- Paper-shaped full Layer 2 AIR transcript law.
 

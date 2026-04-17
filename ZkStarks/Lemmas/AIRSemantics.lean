@@ -5189,6 +5189,91 @@ noncomputable def airPaperQueryEnvironmentOfAlgebraicClosureSampling
       (p := p) (e := e) sampling)
     w challenges qw
 
+/-- Algebraic-closure Layer 2 entry point driven directly by full paper-safe
+rejection samplers.
+
+This is the sampler-facing semantic constructor: candidate streams are filtered
+through the full domains that combine quotient-recovery safety and envelope
+safety, cardinality bounds come from `rejectionSampleFinset_card_le`, and the
+resulting sampling contract feeds the existing paper query-environment
+constructor.
+
+The two equality hypotheses tie the externally supplied primitive root and FRI
+root-base function used by the executable samplers to the algebraic root choices
+used by the semantic reconstruction environment. -/
+noncomputable def airPaperQueryEnvironmentOfAlgebraicClosureFullRejectionSampler
+    {M C : ℕ}
+    {air : AIRConstraintSystem p (AIRProtocolAlgebraicClosure p e) M C}
+    {H : Finset (ZMod p)}
+    {D : Finset (ZMod p)}
+    {g : ZMod p}
+    {n_F n_D : ℕ}
+    {h_d_pos : 0 < air.reducedDegree}
+    (h_degree_base_nonzero : (air.reducedDegree : ZMod p) ≠ 0)
+    (ζ : AIRProtocolAlgebraicClosure p e)
+    (rootBase : ZMod p → AIRProtocolAlgebraicClosure p e)
+    (deepCandidates : List (AIRProtocolField p e))
+    (friCandidates : List (ZMod p))
+    (h_ζ :
+      (protocolAlgebraicClosureRootChoices
+        (p := p) (e := e) air
+        (airFRIFullQueryRejectionSampler
+          (p := p) (e := e) (AIRProtocolAlgebraicClosure p e)
+          air.reducedDegree H D g ζ rootBase n_D friCandidates)
+        h_d_pos h_degree_base_nonzero).ζ = ζ)
+    (h_rootBase_eq :
+      ∀ x :
+        airFRIFullQueryRejectionSampler
+          (p := p) (e := e) (AIRProtocolAlgebraicClosure p e)
+          air.reducedDegree H D g ζ rootBase n_D friCandidates,
+        (protocolAlgebraicClosureRootChoices
+          (p := p) (e := e) air
+          (airFRIFullQueryRejectionSampler
+            (p := p) (e := e) (AIRProtocolAlgebraicClosure p e)
+            air.reducedDegree H D g ζ rootBase n_D friCandidates)
+          h_d_pos h_degree_base_nonzero).friRootBase x = rootBase x.1)
+    (w : Fin M → Polynomial (ZMod p))
+    (challenges : AIRChallenges (AIRProtocolAlgebraicClosure p e))
+    (qw : AIRQuotientWitness
+      (K := AIRProtocolAlgebraicClosure p e) air H g w challenges) :
+    AIRPaperQueryEnvironment
+      (K := AIRProtocolAlgebraicClosure p e)
+      air H g w challenges qw
+      (liftedProtocolQueries
+        (p := p) (e := e) (AIRProtocolAlgebraicClosure p e)
+        (airDeepFullQueryRejectionSampler
+          (p := p) (e := e) (AIRProtocolAlgebraicClosure p e)
+          air.reducedDegree H D g ζ n_F deepCandidates))
+      (airFRIFullQueryRejectionSampler
+        (p := p) (e := e) (AIRProtocolAlgebraicClosure p e)
+        air.reducedDegree H D g ζ rootBase n_D friCandidates)
+      e n_F n_D :=
+  airPaperQueryEnvironmentOfAlgebraicClosureSampling
+    (p := p) (e := e)
+    (air := air) (H := H) (g := g)
+    (Q_F :=
+      airDeepFullQueryRejectionSampler
+        (p := p) (e := e) (AIRProtocolAlgebraicClosure p e)
+        air.reducedDegree H D g ζ n_F deepCandidates)
+    (Q_D :=
+      airFRIFullQueryRejectionSampler
+        (p := p) (e := e) (AIRProtocolAlgebraicClosure p e)
+        air.reducedDegree H D g ζ rootBase n_D friCandidates)
+    (n_F := n_F) (n_D := n_D) (h_d_pos := h_d_pos)
+    h_degree_base_nonzero
+    (AIRQuerySamplingConditions.ofPaperFullRejectionSampler
+      (p := p) (e := e)
+      (Ksplit := AIRProtocolAlgebraicClosure p e)
+      air H D g n_F n_D ζ rootBase deepCandidates friCandidates
+      (protocolAlgebraicClosureRootChoices
+        (p := p) (e := e) air
+        (airFRIFullQueryRejectionSampler
+          (p := p) (e := e) (AIRProtocolAlgebraicClosure p e)
+          air.reducedDegree H D g ζ rootBase n_D friCandidates)
+        h_d_pos h_degree_base_nonzero)
+      h_ζ h_degree_base_nonzero h_rootBase_eq)
+    w challenges qw
+
 end BaseFieldQueryEnvironment
 
 end ZkStarks
