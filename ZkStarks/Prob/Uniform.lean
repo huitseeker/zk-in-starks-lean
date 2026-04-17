@@ -326,6 +326,24 @@ def evaluationMeasure
   Measure.map (fun r : PolynomialsDegreeLt p h => evaluationFun Q r.val)
     (uniformPolynomialMeasure p h)
 
+/-- The probability evaluation measure: pushforward of the normalized counting
+    measure on bounded-degree base-field polynomials.
+
+    This is the probability analogue of `evaluationMeasure`. It is intentionally
+    separate from the paper-uniform target below: for base-field polynomials, the
+    image usually lies in a proper Frobenius-compatible range inside the ambient
+    function space. -/
+def evaluationProbabilityMeasure
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q)] :
+    Measure (EvaluationSpace Q) :=
+  Measure.map (fun r : PolynomialsDegreeLt p h => evaluationFun Q r.val)
+    (((Fintype.card (PolynomialsDegreeLt p h) : ENNReal)⁻¹) • Measure.count)
+
 /-- The uniform measure on the evaluation space F^{|Q̄|}.
     This is the target distribution we want to show equals evaluationMeasure. -/
 def uniformEvaluationMeasure
@@ -398,6 +416,117 @@ def restrictedEvaluationMap
     PolynomialsDegreeLt p h → EvaluationSpace Q :=
   fun r => evaluationFun Q r.val
 
+/-- The honest codomain for bounded-degree base-field evaluations: the actual
+    range of the restricted evaluation map.
+
+    The ambient `EvaluationSpace Q` is still useful for existing theorem
+    wrappers, but paper-level uniformity should eventually be stated on this
+    range or on an equivalent Frobenius-compatible semantic subtype. -/
+def EvaluationRange
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (Q : Finset (GaloisField p e)) (h : ℕ) : Type :=
+  Set.range (restrictedEvaluationMap Q h)
+
+instance {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {Q : Finset (GaloisField p e)} {h : ℕ} : Fintype (EvaluationRange Q h) := by
+  unfold EvaluationRange
+  infer_instance
+
+instance {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {Q : Finset (GaloisField p e)} {h : ℕ} : Nonempty (EvaluationRange Q h) := by
+  let r : PolynomialsDegreeLt p h :=
+    Classical.choice (inferInstance : Nonempty (PolynomialsDegreeLt p h))
+  exact ⟨⟨restrictedEvaluationMap Q h r, ⟨r, rfl⟩⟩⟩
+
+instance {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {Q : Finset (GaloisField p e)} {h : ℕ} : MeasurableSpace (EvaluationRange Q h) :=
+  ⊤
+
+instance {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {Q : Finset (GaloisField p e)} {h : ℕ} :
+    DiscreteMeasurableSpace (EvaluationRange Q h) where
+  forall_measurableSet _ := MeasurableSpace.measurableSet_top
+
+/-- The restricted evaluation map with codomain corrected to its range. -/
+def restrictedEvaluationMapToRange
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (Q : Finset (GaloisField p e)) (h : ℕ) :
+    PolynomialsDegreeLt p h → EvaluationRange Q h :=
+  fun r => ⟨restrictedEvaluationMap Q h r, ⟨r, rfl⟩⟩
+
+/-- Inclusion of the honest evaluation range into the ambient function space. -/
+def EvaluationRange.inclusion
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (Q : Finset (GaloisField p e)) (h : ℕ) :
+    EvaluationRange Q h → EvaluationSpace Q :=
+  fun y => y.1
+
+/-- Count-measure law of evaluations with codomain corrected to the actual range. -/
+def evaluationRangeMeasure
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationRange Q h)]
+    [DiscreteMeasurableSpace (EvaluationRange Q h)] :
+    Measure (EvaluationRange Q h) :=
+  Measure.map (restrictedEvaluationMapToRange Q h) (uniformPolynomialMeasure p h)
+
+/-- Probability law of evaluations with codomain corrected to the actual range. -/
+def evaluationRangeProbabilityMeasure
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationRange Q h)]
+    [DiscreteMeasurableSpace (EvaluationRange Q h)] :
+    Measure (EvaluationRange Q h) :=
+  Measure.map (restrictedEvaluationMapToRange Q h)
+    (((Fintype.card (PolynomialsDegreeLt p h) : ENNReal)⁻¹) • Measure.count)
+
+/-- Uniform probability measure on the corrected evaluation range. -/
+def uniformEvaluationRangeProbabilityMeasure
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (EvaluationRange Q h)]
+    [DiscreteMeasurableSpace (EvaluationRange Q h)] :
+    Measure (EvaluationRange Q h) :=
+  ((Fintype.card (EvaluationRange Q h) : ENNReal)⁻¹) • Measure.count
+
+/-- The ambient count-measure evaluation law is the pushforward of the corrected
+    range-valued law along the range inclusion. -/
+lemma evaluationMeasure_eq_map_evaluationRangeMeasure
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q)]
+    [MeasurableSpace (EvaluationRange Q h)]
+    [DiscreteMeasurableSpace (EvaluationRange Q h)] :
+    Measure.map (EvaluationRange.inclusion Q h) (evaluationRangeMeasure Q h) =
+      evaluationMeasure Q h := by
+  rw [evaluationRangeMeasure, evaluationMeasure, Measure.map_map
+    Measurable.of_discrete Measurable.of_discrete]
+  rfl
+
+/-- The ambient probability evaluation law is the pushforward of the corrected
+    range-valued probability law along the range inclusion. -/
+lemma evaluationProbabilityMeasure_eq_map_evaluationRangeProbabilityMeasure
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q)]
+    [MeasurableSpace (EvaluationRange Q h)]
+    [DiscreteMeasurableSpace (EvaluationRange Q h)] :
+    Measure.map (EvaluationRange.inclusion Q h) (evaluationRangeProbabilityMeasure Q h) =
+      evaluationProbabilityMeasure Q h := by
+  rw [evaluationRangeProbabilityMeasure, evaluationProbabilityMeasure, Measure.map_map
+    Measurable.of_discrete Measurable.of_discrete]
+  rfl
+
 /-- The restricted evaluation map is surjective onto its own range.
 
     The stronger former statement, surjectivity onto all functions
@@ -407,9 +536,7 @@ lemma evaluationMap_surjective_onto_range
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (Q : Finset (GaloisField p e)) (h : ℕ) :
     Function.Surjective
-      (fun r : PolynomialsDegreeLt p h =>
-        (⟨restrictedEvaluationMap Q h r, ⟨r, rfl⟩⟩ :
-          Set.range (restrictedEvaluationMap Q h))) := by
+      (restrictedEvaluationMapToRange Q h) := by
   intro target
   rcases target with ⟨_, r, rfl⟩
   exact ⟨r, rfl⟩
@@ -737,6 +864,29 @@ lemma map_normalizedCount_eq_normalizedCount_of_constant_fibers
       (ENNReal.inv_mul_cancel_right
         (a := (Fintype.card β : ENNReal)⁻¹) (b := (k : ENNReal)) hk0 hk_top)
   simp [hscale]
+
+/-- Probability-level uniformity on the corrected evaluation range, assuming the
+    expected finite-linear-map fiber condition.
+
+    This is the natural replacement target for the ambient
+    `EvaluationMeasureUniformBridge`: prove constant fibers for
+    `restrictedEvaluationMapToRange Q h`, then this theorem turns the normalized
+    pushforward into the uniform probability measure on the actual image. -/
+theorem evaluationRangeProbabilityMeasure_eq_uniform_of_constant_fibers
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationRange Q h)]
+    [DiscreteMeasurableSpace (EvaluationRange Q h)]
+    (k : ℕ) (hk : k ≠ 0)
+    (h_fibers : ∀ y : EvaluationRange Q h,
+      Fintype.card { r : PolynomialsDegreeLt p h //
+        restrictedEvaluationMapToRange Q h r = y } = k) :
+    evaluationRangeProbabilityMeasure Q h =
+      uniformEvaluationRangeProbabilityMeasure Q h := by
+  exact map_normalizedCount_eq_normalizedCount_of_constant_fibers
+    (f := restrictedEvaluationMapToRange Q h) (k := k) hk h_fibers
 
 /-- Uniform counting measure on the evaluation space is invariant under the affine change
 of variables from `evaluationAffineEquiv`. -/
