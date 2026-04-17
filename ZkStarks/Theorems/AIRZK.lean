@@ -69,8 +69,7 @@ def D_bar (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
   let D_embedded := D.carrier.image (algebraMap (ZMod p) (GaloisField p e))
   field_elements.filter (fun y => y ^ d ∈ D_embedded)
 
--- Merkle root type for polynomial commitments
--- In practice, this would be a hash digest (e.g., Blake2b 32-byte output)
+-- Opaque commitment root placeholder for the theorem-level transcript model.
 def MerkleRoot : Type := UInt64
 
 /-- Verifier challenges for the DEEP-ALI protocol -/

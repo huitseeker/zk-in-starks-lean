@@ -123,9 +123,9 @@ def honestTranscriptMeasure
 
 /-- The simulator transcript measure for the toy protocol.
 
-    This is the uniform distribution over all possible transcript values.
-    The simulator (without knowing the witnesses) samples each evaluation
-    uniformly and independently from the extension field F.
+    This is the finite simulator measure on witness-evaluation transcripts.
+    The simulator uses zero witnesses; by witness independence, this has the
+    same finite law as honest execution for any witness.
 
     By Lemma 1, this equals the honest transcript measure (witness-independence). -/
 def simulatorTranscriptMeasure
