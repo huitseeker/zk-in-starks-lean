@@ -2851,6 +2851,100 @@ lemma AIRSplittingFieldSetup.mem_Qbar_of_airQ3_eq
   rw [Polynomial.map_prod, Polynomial.eval_prod]
   exact Finset.prod_eq_zero hx (by simp)
 
+/-- Factorwise trace-avoidance conditions for the AIR envelope polynomial.
+
+This is the concrete geometric condition needed to upgrade recovery-coset
+avoidance to global `Qbar` avoidance: every embedded trace-domain point must
+avoid all factors of the paper envelope polynomial. Equivalently, the envelope
+polynomial has no roots on the trace domain. -/
+structure AIREnvelopeTraceAvoidance
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (d_air : ℕ)
+    (Q_F : Finset (AIRProtocolField p e))
+    (Q_D : Finset (ZMod p)) where
+  /-- Trace points avoid the `Q₁` root factors `X^d - w^d`. -/
+  h_airQ1 :
+    ∀ y ∈ embeddedTraceDomain (K := Ksplit) H,
+      ∀ w ∈ airQ1 (p := p) (e := e) g Q_F,
+        y ^ d_air ≠ algebraMap (AIRProtocolField p e) Ksplit (w ^ d_air)
+  /-- Trace points avoid the `Q₂` root factors `X^d - x`. -/
+  h_airQ2 :
+    ∀ y ∈ embeddedTraceDomain (K := Ksplit) H,
+      ∀ x ∈ airQ2 g d_air Q_D,
+        y ^ d_air ≠ algebraMap (AIRProtocolField p e) Ksplit
+          (embedBasePoint (K := AIRProtocolField p e) x)
+  /-- Trace points avoid the direct `Q₃` linear factors. -/
+  h_airQ3 :
+    ∀ y ∈ embeddedTraceDomain (K := Ksplit) H,
+      ∀ x ∈ airQ3 Q_D,
+        y ≠ algebraMap (AIRProtocolField p e) Ksplit
+          (embedBasePoint (K := AIRProtocolField p e) x)
+
+/-- If every envelope factor is nonzero on the embedded trace domain, then the
+paper envelope root set `Qbar` is globally disjoint from the trace domain. -/
+lemma AIRSplittingFieldSetup.qbar_trace_avoidance_of_envelopeTraceAvoidance
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    {H : Finset (ZMod p)}
+    {g : ZMod p}
+    {d_air : ℕ}
+    {Q_F : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    {n_F n_D : ℕ}
+    (setup : AIRSplittingFieldSetup (p := p) (e := e) Ksplit
+      g d_air Q_F Q_D n_F n_D)
+    (avoid : AIREnvelopeTraceAvoidance (p := p) (e := e) Ksplit
+      H g d_air Q_F Q_D) :
+    ∀ z : setup.Qbar, z.1 ∉ embeddedTraceDomain (K := Ksplit) H := by
+  classical
+  intro z hz_trace
+  have hroot := (setup.h_Qbar_roots_envelope z.1).mp z.2
+  have h_eval_ne :
+      (((protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).map
+          (algebraMap (AIRProtocolField p e) Ksplit)).eval z.1) ≠ 0 := by
+    unfold protocolEnvelopePolynomial airEnvelopePolynomial
+    rw [Polynomial.map_mul, Polynomial.map_mul, Polynomial.eval_mul, Polynomial.eval_mul]
+    apply mul_ne_zero
+    · apply mul_ne_zero
+      · rw [Polynomial.map_prod, Polynomial.eval_prod]
+        exact Finset.prod_ne_zero_iff.mpr (by
+          intro w hw hzero
+          have hsub :
+              z.1 ^ d_air -
+                  algebraMap (AIRProtocolField p e) Ksplit (w ^ d_air) = 0 := by
+            simpa [Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X,
+              Polynomial.eval_C, map_pow] using hzero
+          exact avoid.h_airQ1 z.1 hz_trace w hw (sub_eq_zero.mp hsub))
+      · rw [Polynomial.map_prod, Polynomial.eval_prod]
+        exact Finset.prod_ne_zero_iff.mpr (by
+          intro x hx hzero
+          have hsub :
+              z.1 ^ d_air -
+                  algebraMap (AIRProtocolField p e) Ksplit
+                    (embedBasePoint (K := AIRProtocolField p e) x) = 0 := by
+            simpa [Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X,
+              Polynomial.eval_C, map_pow] using hzero
+          exact avoid.h_airQ2 z.1 hz_trace x hx (sub_eq_zero.mp hsub))
+    · rw [Polynomial.map_prod, Polynomial.eval_prod]
+      exact Finset.prod_ne_zero_iff.mpr (by
+        intro x hx hzero
+        have hsub :
+            z.1 -
+                algebraMap (AIRProtocolField p e) Ksplit
+                  (embedBasePoint (K := AIRProtocolField p e) x) = 0 := by
+          simpa [Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C] using hzero
+        exact avoid.h_airQ3 z.1 hz_trace x hx (sub_eq_zero.mp hsub))
+  exact h_eval_ne hroot
+
 /-- The DEEP query set `Q_F` lifted from the protocol field into a splitting field. -/
 def liftedProtocolQueries
     (Ksplit : Type*)

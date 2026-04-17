@@ -5,6 +5,7 @@ import ZkStarks.Polynomials
 import ZkStarks.ExtensionField
 import ZkStarks.Prob.Implication
 import ZkStarks.Prob.Uniform
+import ZkStarks.Prob.AIRPaper
 import ZkStarks.Lemmas.Evaluation
 import ZkStarks.Lemmas.Decoupling
 import ZkStarks.Lemmas.AIR
@@ -27,12 +28,18 @@ The IOP from Protocol 3 (DEEP-ALI) is perfect honest-verifier zero-knowledge.
 **FORMALIZATION STATUS:**
 - Witness uniformity: proved from Lemma 1
 - Simulator correctness: proved via witness independence
+- Paper-shaped Layer 2 AIR quotient transcript: represented as a deterministic
+  pushforward from randomized witness values on the paper's enlarged `Qbar`
+  environment
+- Deterministic Layer 3 / FRI transcript maps preserve the modeled distribution
+  equality by pushforward
 
-**Gaps from paper:**
-- The joint tuple of witness and quotient evaluations (with g·z shifts) is not represented
-- Q_D is present in definitions but not integrated into the ZK claim
-- λ (batching randomness) is not incorporated into distributional claims
-- Efficiency/complexity claims not formalized
+**Remaining paper inputs:**
+- The paper-shaped Layer 2 theorem requires the final `Qbar` masking-degree
+  budget and trace-domain avoidance obligations. These are now exposed either as
+  a global `Qbar` trace-avoidance hypothesis or as factorwise envelope
+  trace-avoidance hypotheses.
+- Efficiency/complexity and soundness claims are not formalized here.
 -/
 
 variable {p : ℕ} [Fact p.Prime] {e : ℕ} [he : Fact (e > 0)]
@@ -91,18 +98,26 @@ Layer 1 - WITNESS EVALUATIONS (Modeled and Proved)
 - Status: PROVED via Lemma 1 witness independence
 - Proof: `jointRandomizedWitnessEvaluationMeasure_witness_independent`
 
-Layer 2 - QUOTIENT EVALUATIONS (Interface Connected to Theorem Surfaces)
+Layer 2 - QUOTIENT EVALUATIONS (Paper-Shaped Pushforward + Legacy Interface)
 - Component: Quotient polynomial evaluations q_i(z) for z ∈ Q_D
-- Type: `QuotientEvaluationSpace p e d_air Q_D` (defined in lemma layer)
+- Paper-shaped measure path:
+  - `Prob.AIRPaper` samples randomized witness values on `Qbar`
+  - `reconstructLayerTwoTranscriptFromQbar` deterministically reconstructs the
+    witness-plus-quotient query transcript
+  - wrapper theorems below prove simulator correctness from generalized Lemma 1
+    once the final `Qbar` budget and trace-avoidance obligations are supplied
+- Legacy generic interface:
+  - Type: `QuotientEvaluationSpace p e d_air Q_D` (defined in lemma layer)
 - Interface: `AIRQuotientMeasureInterface` (REPAIRED - witness-parameterized)
-  - Field `μ_quotient w`: witness-parameterized quotient measure (MISSING IMPLEMENTATION)
+  - Field `μ_quotient w`: witness-parameterized quotient measure
   - Field `h_quotient_witness_independent`: proves `μ_quotient w = μ_quotient w'`
 - **TYPED DEPENDENCY**: `air_witness_quotient_zk` theorem (ZkStarks/Lemmas/AIR.lean lines 307-336)
   - Takes `AIRQuotientMeasureInterface` as explicit parameter
   - Proves full Layer 1+2 ZK when interface is supplied
   - Layer 1 (witness) proved from Lemma 1
   - Layer 2 (quotient) depends on interface parameter
-- Status: INTERFACE CONNECTED TO THEOREM SURFACE, IMPLEMENTATION MISSING in measure layer
+- Status: paper-shaped measure path present; generic interface remains for
+  downstream handoffs
 
 Layer 3 - FRI / BATCHING TRANSCRIPT (Deterministic Pushforward Modeled)
 - Component: Batched polynomial h(X), FRI commitments, query responses
@@ -115,14 +130,10 @@ Layer 3 - FRI / BATCHING TRANSCRIPT (Deterministic Pushforward Modeled)
   - `airDeterministicFRIProofInterface`
   - `airDeterministicLayerThreeImplementation`
 
-**REMAINING BLOCKER (typed dependency chain):**
-`ZkStarks/Lemmas/AIR.lean` lines 238-336 define the exact typed dependency:
-- `AIRWitnessQuotientZK` structure (lines 250-289): packages Layer 1+2 ZK with interface parameter
-- `air_witness_quotient_zk` theorem (lines 307-336): proves Layer 1+2 ZK given interface
-
-To upgrade: Implement `μ_quotient` and `μ_joint` in the `Prob/` layer, instantiate
-the `air_witness_quotient_zk` theorem, then use deterministic Layer 3 constructors
-for any deterministic FRI/batching transcript map.
+**REMAINING BLOCKER:**
+For the paper-shaped path, supply the concrete `Qbar` degree budget and
+trace-domain avoidance. For legacy consumers, `ZkStarks/Lemmas/AIR.lean`
+still exposes `AIRQuotientMeasureInterface` as a typed handoff.
 -/
 
 /-- The honest transcript measure for DEEP-ALI witness evaluations.
@@ -600,6 +611,239 @@ theorem air_layer_two_deterministic_fri_simulator_correct
   exact deterministic_simulator_correct_of_pretranscript_eq friMap
     (air_layer_two_simulator_correct
       p e H hdeg M d_air w n_F n_D qs h_bound q_interface)
+
+/-! ## Paper-Shaped AIR Layer 2 Measures
+
+The generic `AIRQuotientMeasureInterface` above is useful for theorem-wrapper
+handoffs, but the paper's AIR proof has a more specific construction:
+randomized witness values are sampled on the enlarged environment `Qbar`, and
+the full witness-plus-quotient Layer 2 transcript is a deterministic
+reconstruction pushforward.
+
+The theorems below expose that paper-shaped path directly at wrapper level. The
+only remaining inputs are the final `Qbar` envelope facts needed by generalized
+Lemma 1: enough masking degree and nonvanishing of `v_H` on all of `Qbar`.
+-/
+
+/-- Paper-shaped AIR Layer 2 joint simulator correctness from explicit
+minpoly-degree and trace-avoidance obligations.
+
+This is the direct wrapper-level version of the paper's Layer 2 ZK step:
+construct the `Qbar` witness law from the minpoly envelope certificate, push it
+through deterministic transcript reconstruction, and use witness-independence on
+`Qbar`. -/
+theorem air_paper_layer_two_joint_simulator_correct_of_minpoly_bounds
+    {K : Type*}
+    [Field K]
+    [DecidableEq K]
+    [Algebra (ZMod p) K]
+    [Algebra.IsIntegral (ZMod p) K]
+    {M C h : ℕ}
+    {air : AIRConstraintSystem p K M C}
+    {H : Finset (ZMod p)}
+    {g : ZMod p}
+    {Q_F : Finset K}
+    {Q_D : Finset (ZMod p)}
+    (challenges : AIRChallenges K)
+    (data : AIRLayerTwoCosetReconstructionData (K := K) air H g Q_F Q_D)
+    [MeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
+    [MeasurableSpace (data.Qbar → WitnessValueVector K M)]
+    (h_sum : (∑ z ∈ data.Qbar, (minpoly (ZMod p) z).natDegree) ≤ h)
+    (h_trace_avoid : ∀ z : data.Qbar, z.1 ∉ embeddedTraceDomain (K := K) H)
+    (w : Fin M → Polynomial (ZMod p)) :
+    airPaperLayerTwoJointMeasure
+        (K := K) (air := air) (H := H) (g := g)
+        challenges data
+        (airQbarWitnessMeasureInterfaceOfMinpolyBounds
+          (K := K) (air := air) (H := H) (g := g)
+          (Q_F := Q_F) (Q_D := Q_D) (h := h)
+          data h_sum h_trace_avoid)
+        w =
+      airPaperLayerTwoJointMeasure
+        (K := K) (air := air) (H := H) (g := g)
+        challenges data
+        (airQbarWitnessMeasureInterfaceOfMinpolyBounds
+          (K := K) (air := air) (H := H) (g := g)
+          (Q_F := Q_F) (Q_D := Q_D) (h := h)
+          data h_sum h_trace_avoid)
+        (fun _ => 0) := by
+  exact airPaperLayerTwoJointMeasure_witness_independent
+    (K := K) (air := air) (H := H) (g := g)
+    challenges data
+    (airQbarWitnessMeasureInterfaceOfMinpolyBounds
+      (K := K) (air := air) (H := H) (g := g)
+      (Q_F := Q_F) (Q_D := Q_D) (h := h)
+      data h_sum h_trace_avoid)
+    w (fun _ => 0)
+
+/-- Quotient-marginal version of
+`air_paper_layer_two_joint_simulator_correct_of_minpoly_bounds`. -/
+theorem air_paper_layer_two_quotient_simulator_correct_of_minpoly_bounds
+    {K : Type*}
+    [Field K]
+    [DecidableEq K]
+    [Algebra (ZMod p) K]
+    [Algebra.IsIntegral (ZMod p) K]
+    {M C h : ℕ}
+    {air : AIRConstraintSystem p K M C}
+    {H : Finset (ZMod p)}
+    {g : ZMod p}
+    {Q_F : Finset K}
+    {Q_D : Finset (ZMod p)}
+    (challenges : AIRChallenges K)
+    (data : AIRLayerTwoCosetReconstructionData (K := K) air H g Q_F Q_D)
+    [MeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
+    [MeasurableSpace (data.Qbar → WitnessValueVector K M)]
+    (h_sum : (∑ z ∈ data.Qbar, (minpoly (ZMod p) z).natDegree) ≤ h)
+    (h_trace_avoid : ∀ z : data.Qbar, z.1 ∉ embeddedTraceDomain (K := K) H)
+    (w : Fin M → Polynomial (ZMod p)) :
+    airPaperLayerTwoQuotientMeasure
+        (K := K) (air := air) (H := H) (g := g)
+        challenges data
+        (airQbarWitnessMeasureInterfaceOfMinpolyBounds
+          (K := K) (air := air) (H := H) (g := g)
+          (Q_F := Q_F) (Q_D := Q_D) (h := h)
+          data h_sum h_trace_avoid)
+        w =
+      airPaperLayerTwoQuotientMeasure
+        (K := K) (air := air) (H := H) (g := g)
+        challenges data
+        (airQbarWitnessMeasureInterfaceOfMinpolyBounds
+          (K := K) (air := air) (H := H) (g := g)
+          (Q_F := Q_F) (Q_D := Q_D) (h := h)
+          data h_sum h_trace_avoid)
+        (fun _ => 0) := by
+  exact airPaperLayerTwoQuotientMeasure_witness_independent
+    (K := K) (air := air) (H := H) (g := g)
+    challenges data
+    (airQbarWitnessMeasureInterfaceOfMinpolyBounds
+      (K := K) (air := air) (H := H) (g := g)
+      (Q_F := Q_F) (Q_D := Q_D) (h := h)
+      data h_sum h_trace_avoid)
+    w (fun _ => 0)
+
+/-- Paper-shaped AIR Layer 2 joint simulator correctness from a splitting-field
+environment plus the remaining global `Qbar` obligations.
+
+Compared with the minpoly-bound theorem, this uses the paper environment's
+cardinality theorem and only asks for:
+- a final masking-degree budget against the ambient finrank and paper `Qbar`
+  cardinality bound, and
+- global trace-domain avoidance for every point of `Qbar`. -/
+theorem air_paper_layer_two_joint_simulator_correct_of_splitting_field_environment
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra.IsIntegral (ZMod p) Ksplit]
+    [FiniteDimensional (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
+    {M C h n_F n_D : ℕ}
+    {air : AIRConstraintSystem p Ksplit M C}
+    {H : Finset (ZMod p)}
+    {g : ZMod p}
+    {Q_F_base : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    {h_d_pos : 0 < air.reducedDegree}
+    (env : AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F_base Q_D
+      n_F n_D h_d_pos)
+    (challenges : AIRChallenges Ksplit)
+    [MeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
+    [MeasurableSpace
+      ((AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar →
+        WitnessValueVector Ksplit M)]
+    (h_budget :
+      Module.finrank (ZMod p) Ksplit *
+          (2 * air.reducedDegree * (e * n_F + n_D) + n_D) ≤ h)
+    (h_trace_avoid :
+      ∀ z : (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar,
+        z.1 ∉ embeddedTraceDomain (K := Ksplit) H)
+    (w : Fin M → Polynomial (ZMod p)) :
+    airPaperLayerTwoJointMeasure
+        (K := Ksplit) (air := air) (H := H) (g := g)
+        challenges
+        (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env)
+        (airQbarWitnessMeasureInterfaceOfSplittingFieldEnvironment
+          (p := p) (e := e) env h_budget h_trace_avoid)
+        w =
+      airPaperLayerTwoJointMeasure
+        (K := Ksplit) (air := air) (H := H) (g := g)
+        challenges
+        (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env)
+        (airQbarWitnessMeasureInterfaceOfSplittingFieldEnvironment
+          (p := p) (e := e) env h_budget h_trace_avoid)
+        (fun _ => 0) := by
+  exact airPaperLayerTwoJointMeasure_witness_independent
+    (K := Ksplit) (air := air) (H := H) (g := g)
+    challenges
+    (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env)
+    (airQbarWitnessMeasureInterfaceOfSplittingFieldEnvironment
+      (p := p) (e := e) env h_budget h_trace_avoid)
+    w (fun _ => 0)
+
+/-- Paper-shaped AIR Layer 2 joint simulator correctness from the splitting-field
+environment and factorwise envelope trace avoidance.
+
+This is the wrapper-level handoff closest to the paper's construction: the
+semantic layer turns the envelope nonvanishing obligations into global
+nonvanishing of `v_H` on `Qbar`, and the measure layer then applies generalized
+Lemma 1 on that `Qbar`. -/
+theorem air_paper_layer_two_joint_simulator_correct_of_splitting_field_envelope_trace_avoidance
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra.IsIntegral (ZMod p) Ksplit]
+    [FiniteDimensional (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
+    {M C h n_F n_D : ℕ}
+    {air : AIRConstraintSystem p Ksplit M C}
+    {H : Finset (ZMod p)}
+    {g : ZMod p}
+    {Q_F_base : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    {h_d_pos : 0 < air.reducedDegree}
+    (env : AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F_base Q_D
+      n_F n_D h_d_pos)
+    (challenges : AIRChallenges Ksplit)
+    [MeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
+    [MeasurableSpace
+      ((AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar →
+        WitnessValueVector Ksplit M)]
+    (h_budget :
+      Module.finrank (ZMod p) Ksplit *
+          (2 * air.reducedDegree * (e * n_F + n_D) + n_D) ≤ h)
+    (h_envelope_trace :
+      AIREnvelopeTraceAvoidance (p := p) (e := e) Ksplit H g
+        air.reducedDegree Q_F_base Q_D)
+    (w : Fin M → Polynomial (ZMod p)) :
+    airPaperLayerTwoJointMeasure
+        (K := Ksplit) (air := air) (H := H) (g := g)
+        challenges
+        (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env)
+        (airQbarWitnessMeasureInterfaceOfSplittingFieldEnvelopeTraceAvoidance
+          (p := p) (e := e) env h_budget h_envelope_trace)
+        w =
+      airPaperLayerTwoJointMeasure
+        (K := Ksplit) (air := air) (H := H) (g := g)
+        challenges
+        (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env)
+        (airQbarWitnessMeasureInterfaceOfSplittingFieldEnvelopeTraceAvoidance
+          (p := p) (e := e) env h_budget h_envelope_trace)
+        (fun _ => 0) := by
+  exact airPaperLayerTwoJointMeasure_witness_independent
+    (K := Ksplit) (air := air) (H := H) (g := g)
+    challenges
+    (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env)
+    (airQbarWitnessMeasureInterfaceOfSplittingFieldEnvelopeTraceAvoidance
+      (p := p) (e := e) env h_budget h_envelope_trace)
+    w (fun _ => 0)
 
 /-! ## Conditional Projection Theorems: Enriched Model Recovers Witness-Only Model
 

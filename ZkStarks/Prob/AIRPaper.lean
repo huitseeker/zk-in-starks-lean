@@ -736,6 +736,53 @@ def airQbarWitnessMeasureInterfaceOfSplittingFieldEnvironment
     (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData_Qbar_card
       (p := p) (e := e) env)).trans h_budget
 
+/-- Splitting-field constructor using factorwise envelope trace avoidance.
+
+This is the paper-facing form of the final AIR `Qbar` obligation: instead of
+asking directly that every point of `Qbar` avoids the trace domain, it asks that
+every trace-domain point avoids each factor of the paper envelope polynomial.
+The semantic layer proves that this implies global `Qbar` trace avoidance. -/
+def airQbarWitnessMeasureInterfaceOfSplittingFieldEnvelopeTraceAvoidance
+    {e : ℕ} [Fact (e > 0)]
+    {M C : ℕ}
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra.IsIntegral (ZMod p) Ksplit]
+    [FiniteDimensional (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
+    {air : AIRConstraintSystem p Ksplit M C}
+    {H : Finset (ZMod p)}
+    {g : ZMod p}
+    {Q_F_base : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    {n_F n_D h : ℕ}
+    {h_d_pos : 0 < air.reducedDegree}
+    (env : AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F_base Q_D
+      n_F n_D h_d_pos)
+    [MeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
+    [MeasurableSpace
+      ((AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar →
+        WitnessValueVector Ksplit M)]
+    (h_budget :
+      Module.finrank (ZMod p) Ksplit *
+          (2 * air.reducedDegree * (e * n_F + n_D) + n_D) ≤ h)
+    (h_envelope_trace :
+      AIREnvelopeTraceAvoidance (p := p) (e := e) Ksplit H g
+        air.reducedDegree Q_F_base Q_D) :
+    AIRQbarWitnessMeasureInterface
+      (K := Ksplit) (air := air) (H := H) (g := g)
+      (Q_F := liftedProtocolQueries (p := p) (e := e) Ksplit Q_F_base)
+      (Q_D := Q_D)
+      (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env) :=
+  airQbarWitnessMeasureInterfaceOfSplittingFieldEnvironment
+    (p := p) (e := e) env h_budget
+    (env.splitting.qbar_trace_avoidance_of_envelopeTraceAvoidance
+      (H := H) h_envelope_trace)
+
 /-- Paper-shaped full Layer 2 AIR transcript law.
 
 This is the concrete replacement for treating `μ_joint` as primitive: the joint
