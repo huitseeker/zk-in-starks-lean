@@ -1,4 +1,5 @@
 import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.Probability.Independence.Basic
 import ZkStarks.Basics
 import ZkStarks.Polynomials
@@ -156,6 +157,16 @@ def LagrangeQuotientEvaluationSpace
     (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
     (d : ℕ) (Q : Finset (GaloisField p e)) : Type :=
   Fin d → Q → GaloisField p e
+
+noncomputable instance lagrangeQuotientEvaluationSpaceMeasurableSpace
+    {d : ℕ} {Q : Finset (GaloisField p e)} :
+    MeasurableSpace (LagrangeQuotientEvaluationSpace p e d Q) :=
+  ⊤
+
+noncomputable instance lagrangeQuotientEvaluationSpaceDiscreteMeasurableSpace
+    {d : ℕ} {Q : Finset (GaloisField p e)} :
+    DiscreteMeasurableSpace (LagrangeQuotientEvaluationSpace p e d Q) where
+  forall_measurableSet _ := MeasurableSpace.measurableSet_top
 
 /-- Evaluate the paper's Lagrange selector-randomized quotient components.
 
@@ -399,6 +410,60 @@ theorem lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure_eq_of_sou
             (p := p) T]
           rfl
 
+/-- Paper-specific selector source-translation package for the Lagrange
+quotient randomization.
+
+This is the precise remaining algebraic obligation for the selector quotient
+part of Theorem 8: changing the original quotient components must be absorbable
+by a bijection of the `d - 1` selector-randomizer source. -/
+structure LagrangeSelectorSourceTranslation
+    {hdeg d : ℕ}
+    {Q : Finset (GaloisField p e)}
+    (original_components original_components' :
+      Fin d → Polynomial (GaloisField p e))
+    (vanishing_polys : Fin d → Polynomial (ZMod p))
+    (selector_constants : Fin d → ZMod p) where
+  /-- Source translation on the paper's `d - 1` selector randomizers. -/
+  T : (Fin (d - 1) → PolynomialsDegreeLt p hdeg) ≃
+    (Fin (d - 1) → PolynomialsDegreeLt p hdeg)
+  /-- The translation absorbs the change in original quotient components at the
+  transcript-evaluation level. -/
+  h_commute : ∀ r,
+    lagrangeSelectorRandomizedQuotientEvaluationMap
+        (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+        original_components vanishing_polys selector_constants r =
+      lagrangeSelectorRandomizedQuotientEvaluationMap
+        (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+        original_components' vanishing_polys selector_constants (T r)
+
+/-- Selector source translation implies equality of normalized Lagrange quotient
+evaluation laws. -/
+theorem lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure_eq_of_translation
+    {hdeg d : ℕ}
+    {Q : Finset (GaloisField p e)}
+    (original_components original_components' :
+      Fin d → Polynomial (GaloisField p e))
+    (vanishing_polys : Fin d → Polynomial (ZMod p))
+    (selector_constants : Fin d → ZMod p)
+    [MeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (LagrangeQuotientEvaluationSpace p e d Q)]
+    (translation :
+      LagrangeSelectorSourceTranslation
+        (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+        original_components original_components' vanishing_polys selector_constants) :
+    lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
+        (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+        original_components vanishing_polys selector_constants =
+      lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
+        (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+        original_components' vanishing_polys selector_constants := by
+  exact
+    lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure_eq_of_source_equiv
+      (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+      original_components original_components' vanishing_polys selector_constants
+      translation.T translation.h_commute
+
 end RandomizedLagrangeComponents
 
 section Lemma5
@@ -455,6 +520,93 @@ def lagrangeSimulatorWitnessProbabilityMeasure
     [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)] :
     Measure (JointEvaluationSpace p e qs.Q_F M) :=
   jointRandomizedWitnessEvaluationProbabilityMeasure H (fun _ => 0) qs.Q_F hdeg
+
+/-- Modeled Layer 1+2 Lagrange transcript:
+the witness-evaluation transcript together with selector-randomized quotient
+component evaluations. -/
+abbrev LagrangeLayerTwoTranscript
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
+    (M d : ℕ) (Q_F Q_quot : Finset (GaloisField p e)) : Type :=
+  JointEvaluationSpace p e Q_F M × LagrangeQuotientEvaluationSpace p e d Q_quot
+
+/-- Product probability law for the currently modeled Lagrange Layer 1+2
+transcript. The quotient side is conditional on the selector-source translation
+criterion above; this definition only combines the two modeled laws. -/
+def lagrangeLayerTwoProbabilityMeasure
+    {H : Finset (ZMod p)} {hdeg M d n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (Q_quot : Finset (GaloisField p e))
+    (w : Fin M → Polynomial (ZMod p))
+    (original_components : Fin d → Polynomial (GaloisField p e))
+    (vanishing_polys : Fin d → Polynomial (ZMod p))
+    (selector_constants : Fin d → ZMod p)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (LagrangeQuotientEvaluationSpace p e d Q_quot)] :
+    Measure (LagrangeLayerTwoTranscript p e M d qs.Q_F Q_quot) :=
+  Measure.prod
+    (lagrangeHonestWitnessProbabilityMeasure (M := M) qs w)
+    (lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
+      (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q_quot)
+      original_components vanishing_polys selector_constants)
+
+/-- Conditional Layer 1+2 simulator correctness for the modeled Lagrange
+transcript.
+
+The witness part is discharged by Lemma 1. The quotient part is exactly the
+selector source-translation obligation packaged by
+`LagrangeSelectorSourceTranslation`. -/
+theorem lagrangeLayerTwoProbabilityMeasure_eq_of_selector_translation
+    {H : Finset (ZMod p)} {hdeg M d n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (Q_quot : Finset (GaloisField p e))
+    (w : Fin M → Polynomial (ZMod p))
+    (sim_components honest_components :
+      Fin d → Polynomial (GaloisField p e))
+    (vanishing_polys : Fin d → Polynomial (ZMod p))
+    (selector_constants : Fin d → ZMod p)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (EvaluationRange qs.Q_F hdeg)]
+    [DiscreteMeasurableSpace (EvaluationRange qs.Q_F hdeg)]
+    [MeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (LagrangeQuotientEvaluationSpace p e d Q_quot)]
+    (translation :
+      LagrangeSelectorSourceTranslation
+        (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q_quot)
+        sim_components honest_components vanishing_polys selector_constants) :
+    lagrangeLayerTwoProbabilityMeasure
+        (p := p) (e := e) qs Q_quot (fun _ => 0)
+        sim_components vanishing_polys selector_constants =
+      lagrangeLayerTwoProbabilityMeasure
+        (p := p) (e := e) qs Q_quot w
+        honest_components vanishing_polys selector_constants := by
+  have h_witness :
+      lagrangeHonestWitnessProbabilityMeasure (M := M) qs (fun _ => 0) =
+        lagrangeHonestWitnessProbabilityMeasure (M := M) qs w := by
+    exact (jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_card_mul_le
+      H w (fun _ => 0) qs.Q_F hdeg
+      (qF_card_mul_le_h qs h_bound) qs.h_Q_F_disjoint).symm
+  have h_quotient :
+      lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
+          (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q_quot)
+          sim_components vanishing_polys selector_constants =
+        lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
+          (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q_quot)
+          honest_components vanishing_polys selector_constants :=
+    lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure_eq_of_translation
+      (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q_quot)
+      sim_components honest_components vanishing_polys selector_constants translation
+  rw [lagrangeLayerTwoProbabilityMeasure, h_witness, h_quotient]
+  rfl
 
 /-- Lemma 5 (Lagrange Decomposition Evaluation):
 

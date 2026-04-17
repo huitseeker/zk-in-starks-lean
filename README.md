@@ -29,9 +29,10 @@ represented as theorem hypotheses, interfaces, or protocol-side side conditions.
 - **Theorem 7 / canonical protocol:** witness transcript ZK is proved. The
   canonical quotient-randomizer law is implemented with normalized mass-one and
   exact marginal compatibility, giving a concrete Layer 1+2 wrapper theorem.
-- **Theorem 8 / Lagrange path:** witness-transcript simulator correctness and
-  selector-randomized quotient laws are present. The full selector
-  interpolation/bijection and joint theorem remain partial.
+- **Theorem 8 / Lagrange path:** witness-transcript simulator correctness,
+  selector-randomized quotient laws, and a modeled Layer 1+2 product transcript
+  theorem are present. The full selector interpolation/bijection remains the
+  paper-specific algebraic obligation.
 - **Lemma 2 / FRI batching:** the mask source law and mask+batch transcript
   pushforward are defined, with a source-equivalence criterion for distribution
   equality. Deterministic transcript maps out of equal pre-FRI measures preserve
@@ -45,7 +46,7 @@ represented as theorem hypotheses, interfaces, or protocol-side side conditions.
 | Lemma 2 | `ZkStarks/Lemmas/Decoupling.lean` | Mask source law, mask+batch pushforward, source-equivalence criterion, and deterministic transcript pushforward theorem present; explicit paper source translation remains |
 | Lemma 3 | `ZkStarks/Lemmas/AIR.lean`, `ZkStarks/Lemmas/AIRSemantics.lean`, `ZkStarks/Prob/AIRPaper.lean` | Paper-shaped AIR Layer 2 measure path present; concrete environment obligations remain |
 | Lemma 4 | `ZkStarks/Lemmas/Canonical.lean`, `ZkStarks/Prob/Canonical.lean` | Canonical quotient-randomizer measure path implemented for the modeled Layer 1+2 transcript |
-| Lemma 5 / Theorem 8 | `ZkStarks/Lemmas/Lagrange.lean` | Partial: witness and selector-law infrastructure present; full selector theorem remains |
+| Lemma 5 / Theorem 8 | `ZkStarks/Lemmas/Lagrange.lean` | Partial: witness law, selector quotient law, source-translation criterion, and conditional Layer 1+2 transcript theorem present; selector interpolation/bijection remains |
 | Theorem 4 | `ZkStarks/Theorems/ToyZK.lean` | Proved for the modeled transcript |
 | Theorem 6 | `ZkStarks/Theorems/AIRZK.lean` | Proved for witness transcript; conditional/paper-shaped Layer 2 wrappers present |
 | Theorem 7 | `ZkStarks/Theorems/CanonicalZK.lean` | Proved for witness transcript and concrete modeled Layer 1+2 canonical law |
@@ -58,9 +59,8 @@ represented as theorem hypotheses, interfaces, or protocol-side side conditions.
    witness-only transcript law.
 2. **Lemma 2 source translation.** Construct the explicit mask-source
    equivalence that absorbs changes in the batched witness part.
-3. **Lagrange selector theorem.** Complete the selector interpolation/bijection
-   needed to turn the source-translation criterion into the full Theorem 8
-   distribution statement.
+3. **Lagrange selector theorem.** Construct the selector interpolation/bijection
+   needed to instantiate the Layer 1+2 source-translation criterion.
 4. **Optional legacy cleanup.** Some old ambient full-space helper lemmas still
    mention `EvaluationMeasureUniformBridge`; the main theorem path uses the
    corrected range-valued formulation instead.
