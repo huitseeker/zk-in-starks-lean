@@ -21,16 +21,13 @@ represented as theorem hypotheses, interfaces, or protocol-side side conditions.
   normalized probability equality. The strengthened witness-query surface for
   `Q_F` plus embedded `Q_D` is proved from the paper degree bound.
 - **Theorem 6 (The IOP from Protocol 3 (IOP for AIR using DEEP-ALI) is perfect honest-verifier zero-knowledge):**
-  witness transcript ZK is proved. The paper-shaped Layer 2
-  quotient transcript is modeled in `Prob/AIRPaper.lean` as a deterministic
-  pushforward from the `Qbar` witness-value law, with an adapter into the
-  theorem-wrapper quotient interface. The concrete `Qbar` witness-marginal
-  compatibility fact is proved for the paper-shaped source law. A parallel
-  generic Layer 2 implementation surface is available over an arbitrary
-  splitting field `Ksplit`, so the paper path no longer depends on transporting
-  query sets back to `GaloisField p e`. The remaining AIR work is protocol-side:
-  instantiate the paper query environment with the masking budget and
-  trace-domain avoidance facts.
+  witness transcript ZK is proved. The primary paper-shaped Layer 2 quotient
+  transcript is modeled in `Prob/AIRPaper.lean` over an arbitrary splitting
+  field `Ksplit` as a deterministic pushforward from the `Qbar` witness-value
+  law. The older `GaloisField p e` theorem-wrapper quotient interface is now a
+  compatibility adapter, not the paper proof object. The remaining AIR work is
+  protocol-side: instantiate the paper query environment with the masking budget
+  and trace-domain avoidance facts.
 - **Theorem 7 / canonical protocol:** witness transcript ZK is proved. The
   canonical quotient-randomizer law is implemented with normalized mass-one and
   exact marginal compatibility, giving a concrete Layer 1+2 wrapper theorem.
@@ -49,7 +46,7 @@ represented as theorem hypotheses, interfaces, or protocol-side side conditions.
 |---|---|---|
 | Lemma 1 (Extension field evaluation) | `ZkStarks/Lemmas/Evaluation.lean`, `ZkStarks/Prob/Uniform.lean` | Proved for witness evaluations via corrected range uniformity |
 | Lemma 2 (Decoupling Lemma) | `ZkStarks/Lemmas/Decoupling.lean` | Paper-correct extension-field mask law, concrete Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]) DEEP quotient batching formula, explicit bounded-vanishing-difference source translation, and deterministic transcript pushforward theorem present |
-| Lemma 3 (Quotient components) | `ZkStarks/Lemmas/AIR.lean`, `ZkStarks/Lemmas/AIRSemantics.lean`, `ZkStarks/Prob/AIRPaper.lean` | Paper-shaped AIR Layer 2 measure path present over arbitrary `Ksplit`; concrete `Qbar` witness marginal compatibility proved; masking-budget and trace-avoidance environment obligations remain |
+| Lemma 3 (Quotient components) | `ZkStarks/Lemmas/AIR.lean`, `ZkStarks/Lemmas/AIRSemantics.lean`, `ZkStarks/Prob/AIRPaper.lean` | Primary paper-shaped AIR Layer 2 measure path present over arbitrary `Ksplit`; legacy `GaloisField p e` adapter available; masking-budget and trace-avoidance environment obligations remain |
 | Lemma 4 | `ZkStarks/Lemmas/Canonical.lean`, `ZkStarks/Prob/Canonical.lean` | Canonical quotient-randomizer measure path implemented for the modeled Layer 1+2 transcript |
 | Lemma 5 / Theorem 8 | `ZkStarks/Lemmas/Lagrange.lean` | Partial: witness law, selector quotient law, source-translation criterion, and conditional Layer 1+2 transcript theorem present; selector interpolation/bijection remains |
 | Theorem 4 (The IOP from Protocol 1 (Toy IOP using FRI) is perfect honest-verifier zero-knowledge) | `ZkStarks/Theorems/ToyZK.lean` | Proved for the modeled transcript |
@@ -58,7 +55,7 @@ represented as theorem hypotheses, interfaces, or protocol-side side conditions.
 
 ## Main Remaining Obligations
 
-1. **AIR query-environment instantiation.** Supply the concrete paper-side
+1. **Protocol 3 (IOP for AIR using DEEP-ALI) query-environment instantiation.** Supply the concrete paper-side
    assumptions for Protocol 3 (IOP for AIR using DEEP-ALI): masking budget and
    trace-domain avoidance for the paper `Qbar` environment.
 2. **Lagrange selector theorem.** Construct the selector interpolation/bijection

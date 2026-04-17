@@ -10,7 +10,7 @@ open ZkStarks.Prob
 
 namespace ZkStarks
 
-/-! # Paper-shaped AIR Layer 2 transcript measures
+/-! # Paper-Shaped AIR Layer 2 Transcript Measures
 
 This module follows the proof shape of Lemma 3 (Quotient components) in the paper.
 
@@ -31,6 +31,12 @@ the splitting-field `Qbar`: randomized witness values on `Qbar` have a
 witness-independent law. Once that is supplied, this file turns it into
 witness-independence of the full Layer 2 AIR transcript by deterministic
 pushforward.
+
+The primary API in this file is generic over the semantic splitting field
+`Ksplit`: `AIRQuotientMeasureInterfaceOver`, `AIRLayerTwoImplementationOver`,
+and the constructors ending in `...Over...`. The `GaloisField p e` adapter
+section at the end exists only for legacy theorem wrappers that still use
+`QuerySet'`.
 -/
 
 variable {p : ℕ} [Fact p.Prime]

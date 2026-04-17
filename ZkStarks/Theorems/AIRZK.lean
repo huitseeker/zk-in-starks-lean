@@ -29,9 +29,10 @@ The IOP from Protocol 3 (IOP for AIR using DEEP-ALI) is perfect honest-verifier 
 **FORMALIZATION STATUS:**
 - Witness uniformity: proved from Lemma 1 (Extension field evaluation)
 - Simulator correctness: proved via witness independence
-- Paper-shaped Layer 2 AIR quotient transcript: represented as a deterministic
-  pushforward from randomized witness values on the paper's enlarged `Qbar`
-  environment
+- Primary paper-shaped Layer 2 AIR quotient transcript: represented over a
+  generic splitting field `Ksplit` as a deterministic pushforward from
+  randomized witness values on the paper's enlarged `Qbar` environment
+- Legacy `GaloisField p e` Layer 2 wrappers remain as compatibility adapters
 - Deterministic Layer 3 / FRI transcript maps preserve the modeled distribution
   equality by pushforward
 
@@ -100,16 +101,18 @@ Layer 1 - WITNESS EVALUATIONS (Modeled and Proved)
 - Status: PROVED via Lemma 1 (Extension field evaluation) witness independence
 - Proof: `jointRandomizedWitnessEvaluationMeasure_witness_independent`
 
-Layer 2 - QUOTIENT EVALUATIONS (Paper-Shaped Pushforward + Legacy Interface)
+Layer 2 - QUOTIENT EVALUATIONS (Primary Paper-Shaped Pushforward + Legacy Interface)
 - Component: Quotient polynomial evaluations q_i(z) for z ∈ Q_D
-- Paper-shaped measure path:
+- Primary paper-shaped measure path:
   - `Prob.AIRPaper` samples randomized witness values on `Qbar`
   - `reconstructLayerTwoTranscriptFromQbar` deterministically reconstructs the
     witness-plus-quotient query transcript
+  - `AIRLayerTwoImplementationOver` keeps the semantic field generic over the
+    paper's splitting field `Ksplit`
   - wrapper theorems below prove simulator correctness from generalized
     Lemma 1 (Extension field evaluation)
     once the final `Qbar` budget and trace-avoidance obligations are supplied
-- Legacy generic interface:
+- Legacy compatibility interface:
   - Type: `QuotientEvaluationSpace p e d_air Q_D` (defined in lemma layer)
 - Interface: `AIRQuotientMeasureInterface` (REPAIRED - witness-parameterized)
   - Field `μ_quotient w`: witness-parameterized quotient measure
@@ -120,7 +123,7 @@ Layer 2 - QUOTIENT EVALUATIONS (Paper-Shaped Pushforward + Legacy Interface)
   - Layer 1 (witness) proved from Lemma 1 (Extension field evaluation)
   - Layer 2 (quotient) depends on interface parameter
 - Status: paper-shaped measure path present; generic interface remains for
-  downstream handoffs
+  downstream compatibility handoffs
 
 Layer 3 - FRI / BATCHING TRANSCRIPT (Deterministic Pushforward Modeled)
 - Component: Batched polynomial h(X), FRI commitments, query responses
@@ -134,9 +137,9 @@ Layer 3 - FRI / BATCHING TRANSCRIPT (Deterministic Pushforward Modeled)
   - `airDeterministicLayerThreeImplementation`
 
 **REMAINING BLOCKER:**
-For the paper-shaped path, supply the concrete `Qbar` degree budget and
+For the primary paper-shaped path, supply the concrete `Qbar` degree budget and
 trace-domain avoidance. For legacy consumers, `ZkStarks/Lemmas/AIR.lean`
-still exposes `AIRQuotientMeasureInterface` as a typed handoff.
+still exposes `AIRQuotientMeasureInterface` as a compatibility handoff.
 -/
 
 /-- The honest transcript measure for DEEP-ALI witness evaluations.

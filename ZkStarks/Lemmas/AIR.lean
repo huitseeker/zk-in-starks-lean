@@ -160,21 +160,25 @@ lemma QuotientDecomposition.eval_eq_sum_components
 --    Note: equality follows because the `Qbar` witness-value law is witness-independent
 --    and reconstruction/projection are deterministic.
 
--- TYPED INTERFACE: Quotient Evaluation Layer (Implementation Target)
+-- TYPED INTERFACE: Quotient Evaluation Layer (Legacy Compatibility Adapter)
 --
--- These are actual Lean types that define the exact interface needed for quotient
--- evaluation measures. They replace the prose comments above with typed signatures.
+-- These Lean types define the older `GaloisField p e` theorem-wrapper adapter.
+-- The paper-faithful quotient law is not primitive here: it is the generic
+-- `Ksplit` pushforward in `ZkStarks.Prob.AIRPaper`. This adapter is retained so
+-- existing theorem wrappers can consume the paper-shaped law after specialization.
 
-/-- Quotient evaluation space: evaluations (q_i(z)) for i ∈ [d], z ∈ Q_D.
+/-- Legacy quotient evaluation space: evaluations (q_i(z)) for i ∈ [d], z ∈ Q_D.
     Q_D is in the base field ZMod p (as per QuerySet'), but evaluations are in extension field.
-    This is the type that a future `quotientEvaluationMeasure` would be defined on. -/
+    The primary paper-shaped type is `AIRQuotientEvaluationSpaceOver` in
+    `ZkStarks.Prob.AIRPaper`. -/
 def QuotientEvaluationSpace (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
     (d : ℕ) (Q_D : Finset (ZMod p)) : Type :=
   Fin d → Q_D → GaloisField p e
 
-/-- Joint witness+quotient evaluation space.
+/-- Legacy joint witness+quotient evaluation space.
     Q_F is in extension field, Q_D is in base field (as per QuerySet').
-    This is the type that a future `jointWitnessQuotientMeasure` would be defined on.
+    The primary paper-shaped type is `AIRJointWitnessQuotientSpaceOver` in
+    `ZkStarks.Prob.AIRPaper`.
     NOTE: Not declared as a product measure - the joint structure is intentionally
     left open for proper implementation via pushforward of underlying randomizers. -/
 structure JointWitnessQuotientSpace (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
@@ -202,7 +206,7 @@ noncomputable instance
     DiscreteMeasurableSpace (JointWitnessQuotientSpace p e M d Q_F Q_D) where
   forall_measurableSet _ := MeasurableSpace.measurableSet_top
 
-/-- ADAPTER INTERFACE: Quotient Evaluation Measure (Non-Tautological Version)
+/-- LEGACY ADAPTER INTERFACE: Quotient Evaluation Measure (Non-Tautological Version)
     This is NOT the primitive paper implementation. It is a typed theorem-wrapper
     interface that a measure layer can satisfy after deriving the Layer 2 transcript
     law by the paper-shaped pushforward construction in `ZkStarks.Prob.AIRPaper`.
@@ -223,7 +227,7 @@ structure AIRQuotientMeasureInterface
     (n_F n_D : ℕ)
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg) where
-  /-- The witness-parameterized quotient evaluation measure (MISSING IMPLEMENTATION).
+  /-- The witness-parameterized quotient evaluation measure.
       Paper-shaped construction: quotient projection of the deterministic pushforward
       from randomized witness values on `Qbar`.
 
@@ -244,7 +248,7 @@ structure AIRQuotientMeasureInterface
     ∀ [MeasurableSpace (QuotientEvaluationSpace p e d_air qs.Q_D)],
     ∀ (w w' : Fin M → Polynomial (ZMod p)),
     μ_quotient w = μ_quotient w'
-  /-- The witness-parameterized joint witness+quotient measure (MISSING IMPLEMENTATION).
+  /-- The witness-parameterized joint witness+quotient measure.
       This combines witness and quotient evaluations honestly.
       NOTE: Not declared as a product measure. For the paper's FFT decomposition,
       implementation should use the deterministic `Qbar` reconstruction pushforward
