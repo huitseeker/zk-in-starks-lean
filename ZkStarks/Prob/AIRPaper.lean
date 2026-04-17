@@ -685,6 +685,39 @@ def airQbarWitnessMeasureInterfaceOfFiniteDimensionalBounds
       (p := p) (K := K) data.Qbar).trans h_budget)
     h_trace_avoid
 
+/-- The concrete masking-budget reduction for the paper splitting-field environment.
+
+The paper environment gives `|Qbar| ≤ 2*d*(e*n_F+n_D)+n_D`. In a finite
+ambient extension, multiplying by the base-field finrank turns the paper
+cardinality bound into the minpoly-degree-sum budget consumed by generalized
+Lemma 1. -/
+lemma splittingFieldEnvironment_finrank_Qbar_budget
+    {e : ℕ} [Fact (e > 0)]
+    {M C : ℕ}
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
+    {air : AIRConstraintSystem p Ksplit M C}
+    {H : Finset (ZMod p)}
+    {g : ZMod p}
+    {Q_F_base : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    {n_F n_D h : ℕ}
+    {h_d_pos : 0 < air.reducedDegree}
+    (env : AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F_base Q_D
+      n_F n_D h_d_pos)
+    (h_budget :
+      Module.finrank (ZMod p) Ksplit *
+          (2 * air.reducedDegree * (e * n_F + n_D) + n_D) ≤ h) :
+    Module.finrank (ZMod p) Ksplit *
+        (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar.card ≤ h :=
+  (Nat.mul_le_mul_left (Module.finrank (ZMod p) Ksplit)
+    (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData_Qbar_card
+      (p := p) (e := e) env)).trans h_budget
+
 /-- Paper-environment constructor for the `Qbar` witness law.
 
 The splitting-field environment supplies the paper cardinality bound for
@@ -731,10 +764,9 @@ def airQbarWitnessMeasureInterfaceOfSplittingFieldEnvironment
     (K := Ksplit) (air := air) (H := H) (g := g) (h := h)
     (Q_F := liftedProtocolQueries (p := p) (e := e) Ksplit Q_F_base)
     (Q_D := Q_D)
-    (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env) ?_ h_trace_avoid
-  exact (Nat.mul_le_mul_left (Module.finrank (ZMod p) Ksplit)
-    (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData_Qbar_card
-      (p := p) (e := e) env)).trans h_budget
+      (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env) ?_ h_trace_avoid
+  exact splittingFieldEnvironment_finrank_Qbar_budget
+    (p := p) (e := e) env h_budget
 
 /-- Splitting-field constructor using factorwise envelope trace avoidance.
 
@@ -782,6 +814,53 @@ def airQbarWitnessMeasureInterfaceOfSplittingFieldEnvelopeTraceAvoidance
     (p := p) (e := e) env h_budget
     (env.splitting.qbar_trace_avoidance_of_envelopeTraceAvoidance
       (H := H) h_envelope_trace)
+
+/-- Splitting-field constructor using finite envelope-value exclusions.
+
+This is the most concrete paper-facing constructor in the measure layer: a
+protocol instance supplies the final masking budget and finite disjointness of
+the envelope values from trace-domain values; the semantic layer turns those
+exclusions into `Qbar` trace avoidance. -/
+def airQbarWitnessMeasureInterfaceOfSplittingFieldTraceExclusion
+    {e : ℕ} [Fact (e > 0)]
+    {M C : ℕ}
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra.IsIntegral (ZMod p) Ksplit]
+    [FiniteDimensional (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
+    {air : AIRConstraintSystem p Ksplit M C}
+    {H : Finset (ZMod p)}
+    {g : ZMod p}
+    {Q_F_base : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    {n_F n_D h : ℕ}
+    {h_d_pos : 0 < air.reducedDegree}
+    (env : AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F_base Q_D
+      n_F n_D h_d_pos)
+    [MeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
+    [MeasurableSpace
+      ((AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar →
+        WitnessValueVector Ksplit M)]
+    (h_budget :
+      Module.finrank (ZMod p) Ksplit *
+          (2 * air.reducedDegree * (e * n_F + n_D) + n_D) ≤ h)
+    (h_exclusion :
+      AIREnvelopeTraceExclusion (p := p) (e := e) Ksplit H g
+        air.reducedDegree Q_F_base Q_D) :
+    AIRQbarWitnessMeasureInterface
+      (K := Ksplit) (air := air) (H := H) (g := g)
+      (Q_F := liftedProtocolQueries (p := p) (e := e) Ksplit Q_F_base)
+      (Q_D := Q_D)
+      (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env) :=
+  airQbarWitnessMeasureInterfaceOfSplittingFieldEnvelopeTraceAvoidance
+    (p := p) (e := e) env h_budget
+    (AIREnvelopeTraceAvoidance.ofTraceExclusion
+      (p := p) (e := e) h_exclusion)
 
 /-- Paper-shaped full Layer 2 AIR transcript law.
 

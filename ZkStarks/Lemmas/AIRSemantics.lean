@@ -2886,6 +2886,151 @@ structure AIREnvelopeTraceAvoidance
         y ≠ algebraMap (AIRProtocolField p e) Ksplit
           (embedBasePoint (K := AIRProtocolField p e) x)
 
+/-- The set of `d`-th powers of embedded trace-domain points. -/
+def traceDthPowerSet
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    (H : Finset (ZMod p))
+    (d_air : ℕ) :
+    Finset Ksplit :=
+  (embeddedTraceDomain (K := Ksplit) H).image (fun y => y ^ d_air)
+
+/-- The `Q₁` envelope values `w^d`, lifted to the splitting field. -/
+def airQ1EnvelopeDthPowerValues
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (g : ZMod p)
+    (d_air : ℕ)
+    (Q_F : Finset (AIRProtocolField p e)) :
+    Finset Ksplit :=
+  (airQ1 (p := p) (e := e) g Q_F).image
+    (fun w => algebraMap (AIRProtocolField p e) Ksplit (w ^ d_air))
+
+/-- The `Q₂` envelope values, lifted to the splitting field. -/
+def airQ2EnvelopeValues
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (g : ZMod p)
+    (d_air : ℕ)
+    (Q_D : Finset (ZMod p)) :
+    Finset Ksplit :=
+  (airQ2 g d_air Q_D).image
+    (fun x =>
+      algebraMap (AIRProtocolField p e) Ksplit
+        (embedBasePoint (K := AIRProtocolField p e) x))
+
+/-- The direct `Q₃` envelope values, lifted to the splitting field. -/
+def airQ3EnvelopeValues
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (Q_D : Finset (ZMod p)) :
+    Finset Ksplit :=
+  (airQ3 Q_D).image
+    (fun x =>
+      algebraMap (AIRProtocolField p e) Ksplit
+        (embedBasePoint (K := AIRProtocolField p e) x))
+
+/-- Finite disjointness form of the paper's final envelope trace-avoidance obligation.
+
+This is more concrete than `AIREnvelopeTraceAvoidance`: it says the finite sets of
+values appearing in the AIR envelope factors are disjoint from the corresponding
+trace-domain value sets. -/
+structure AIREnvelopeTraceExclusion
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (d_air : ℕ)
+    (Q_F : Finset (AIRProtocolField p e))
+    (Q_D : Finset (ZMod p)) where
+  /-- `Q₁` `d`-power envelope values avoid trace-domain `d`-powers. -/
+  h_airQ1_disjoint :
+    Disjoint
+      (airQ1EnvelopeDthPowerValues (p := p) (e := e) Ksplit g d_air Q_F)
+      (traceDthPowerSet (p := p) Ksplit H d_air)
+  /-- `Q₂` envelope values avoid trace-domain `d`-powers. -/
+  h_airQ2_disjoint :
+    Disjoint
+      (airQ2EnvelopeValues (p := p) (e := e) Ksplit g d_air Q_D)
+      (traceDthPowerSet (p := p) Ksplit H d_air)
+  /-- `Q₃` direct values avoid the embedded trace domain. -/
+  h_airQ3_disjoint :
+    Disjoint
+      (airQ3EnvelopeValues (p := p) (e := e) Ksplit Q_D)
+      (embeddedTraceDomain (K := Ksplit) H)
+
+/-- Finite envelope-value exclusions imply the pointwise trace-avoidance predicate
+used by the `Qbar` certificate. -/
+def AIREnvelopeTraceAvoidance.ofTraceExclusion
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    {H : Finset (ZMod p)}
+    {g : ZMod p}
+    {d_air : ℕ}
+    {Q_F : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    (exclusion : AIREnvelopeTraceExclusion (p := p) (e := e) Ksplit
+      H g d_air Q_F Q_D) :
+    AIREnvelopeTraceAvoidance (p := p) (e := e) Ksplit
+      H g d_air Q_F Q_D where
+  h_airQ1 := by
+    intro y hy w hw heq
+    have hw_value :
+        algebraMap (AIRProtocolField p e) Ksplit (w ^ d_air) ∈
+          airQ1EnvelopeDthPowerValues (p := p) (e := e) Ksplit g d_air Q_F := by
+      exact Finset.mem_image.mpr ⟨w, hw, rfl⟩
+    have hy_power :
+        y ^ d_air ∈ traceDthPowerSet (p := p) Ksplit H d_air := by
+      exact Finset.mem_image.mpr ⟨y, hy, rfl⟩
+    have hw_bad :
+        algebraMap (AIRProtocolField p e) Ksplit (w ^ d_air) ∈
+          traceDthPowerSet (p := p) Ksplit H d_air := by
+      simpa [← heq] using hy_power
+    exact (Finset.disjoint_left.mp exclusion.h_airQ1_disjoint) hw_value hw_bad
+  h_airQ2 := by
+    intro y hy x hx heq
+    have hx_value :
+        algebraMap (AIRProtocolField p e) Ksplit
+            (embedBasePoint (K := AIRProtocolField p e) x) ∈
+          airQ2EnvelopeValues (p := p) (e := e) Ksplit g d_air Q_D := by
+      exact Finset.mem_image.mpr ⟨x, hx, rfl⟩
+    have hy_power :
+        y ^ d_air ∈ traceDthPowerSet (p := p) Ksplit H d_air := by
+      exact Finset.mem_image.mpr ⟨y, hy, rfl⟩
+    have hx_bad :
+        algebraMap (AIRProtocolField p e) Ksplit
+            (embedBasePoint (K := AIRProtocolField p e) x) ∈
+          traceDthPowerSet (p := p) Ksplit H d_air := by
+      simpa [← heq] using hy_power
+    exact (Finset.disjoint_left.mp exclusion.h_airQ2_disjoint) hx_value hx_bad
+  h_airQ3 := by
+    intro y hy x hx heq
+    have hx_value :
+        algebraMap (AIRProtocolField p e) Ksplit
+            (embedBasePoint (K := AIRProtocolField p e) x) ∈
+          airQ3EnvelopeValues (p := p) (e := e) Ksplit Q_D := by
+      exact Finset.mem_image.mpr ⟨x, hx, rfl⟩
+    have hx_bad :
+        algebraMap (AIRProtocolField p e) Ksplit
+            (embedBasePoint (K := AIRProtocolField p e) x) ∈
+          embeddedTraceDomain (K := Ksplit) H := by
+      simpa [← heq] using hy
+    exact (Finset.disjoint_left.mp exclusion.h_airQ3_disjoint) hx_value hx_bad
+
 /-- If every envelope factor is nonzero on the embedded trace domain, then the
 paper envelope root set `Qbar` is globally disjoint from the trace domain. -/
 lemma AIRSplittingFieldSetup.qbar_trace_avoidance_of_envelopeTraceAvoidance
