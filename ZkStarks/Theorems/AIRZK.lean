@@ -1527,6 +1527,101 @@ def air_paper_layer_two_implementation_of_minpoly_bounds
       (air := air) (H := H) (g := g) (qs := qs)
       challenges data h_bound h_sum h_trace_avoid
 
+/-- Paper-shaped Layer 2 implementation bundle for Protocol 3 (IOP for AIR using DEEP-ALI),
+from the finite-dimensional `Qbar` masking budget and trace-domain avoidance.
+
+This is the natural theorem-wrapper target for the paper query environment:
+the semantic environment proves a cardinality bound for `Qbar`, and this
+constructor turns the corresponding finite-dimensional masking budget into the
+full quotient/joint measure implementation bundle. -/
+def air_paper_layer_two_implementation_of_finite_dimensional_bounds
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    [Algebra.IsIntegral (ZMod p) (GaloisField p e)]
+    [FiniteDimensional (ZMod p) (GaloisField p e)]
+    {H : Finset (ZMod p)}
+    {hdeg : ℕ}
+    {M C : ℕ}
+    {n_F n_D : ℕ}
+    {qs : QuerySet' p e H hdeg n_F n_D}
+    {h_bound : e * n_F + n_D ≤ hdeg}
+    (air : AIRConstraintSystem p (GaloisField p e) M C)
+    (g : ZMod p)
+    (challenges : AIRChallenges (GaloisField p e))
+    (data : AIRLayerTwoCosetReconstructionData
+      (K := GaloisField p e) air H g (Prob.galoisClosure qs.Q_F) qs.Q_D)
+    [MeasurableSpace (Fin M → PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (Fin M → PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (data.Qbar → WitnessValueVector (GaloisField p e) M)]
+    [DiscreteMeasurableSpace (data.Qbar → WitnessValueVector (GaloisField p e) M)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (QuotientEvaluationSpace p e air.reducedDegree qs.Q_D)]
+    [MeasurableSpace (JointWitnessQuotientSpace p e M air.reducedDegree qs.Q_F qs.Q_D)]
+    [DiscreteMeasurableSpace (JointWitnessQuotientSpace p e M air.reducedDegree qs.Q_F qs.Q_D)]
+    (h_budget : Module.finrank (ZMod p) (GaloisField p e) * data.Qbar.card ≤ hdeg)
+    (h_trace_avoid : ∀ z : data.Qbar,
+      z.1 ∉ embeddedTraceDomain (K := GaloisField p e) H) :
+    AIRLayerTwoImplementation H hdeg M air.reducedDegree n_F n_D qs h_bound where
+  h_interface :=
+    airPaperAIRQuotientMeasureInterface
+      (p := p) (e := e) (M := M) (hdeg := hdeg) (n_F := n_F) (n_D := n_D)
+      (qs := qs) challenges data
+      (airQbarWitnessMeasureInterfaceOfFiniteDimensionalBounds
+        (K := GaloisField p e) (M := M) (air := air) (H := H) (g := g)
+        (Q_F := Prob.galoisClosure qs.Q_F) (Q_D := qs.Q_D) (h := hdeg)
+        data h_budget h_trace_avoid)
+      h_bound
+  h_marginal_compat :=
+    airPaperAIRMarginalCompatibilityOfFiniteDimensionalBounds
+      (p := p) (e := e) (M := M) (hdeg := hdeg) (n_F := n_F) (n_D := n_D)
+      (air := air) (H := H) (g := g) (qs := qs)
+      challenges data h_bound h_budget h_trace_avoid
+
+/-- Paper-shaped Layer 2 implementation bundle for Protocol 3 (IOP for AIR using DEEP-ALI),
+from a paper-style cardinality bound on `Qbar`.
+
+The only numeric input is the masking budget against the paper bound
+`2*d*(e*n_F+n_D)+n_D`; the concrete `data.Qbar.card` budget is derived from
+`h_Qbar_card`. -/
+def air_paper_layer_two_implementation_of_qbar_card_bound
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    [Algebra.IsIntegral (ZMod p) (GaloisField p e)]
+    [FiniteDimensional (ZMod p) (GaloisField p e)]
+    {H : Finset (ZMod p)}
+    {hdeg : ℕ}
+    {M C : ℕ}
+    {n_F n_D : ℕ}
+    {qs : QuerySet' p e H hdeg n_F n_D}
+    {h_bound : e * n_F + n_D ≤ hdeg}
+    (air : AIRConstraintSystem p (GaloisField p e) M C)
+    (g : ZMod p)
+    (challenges : AIRChallenges (GaloisField p e))
+    (data : AIRLayerTwoCosetReconstructionData
+      (K := GaloisField p e) air H g (Prob.galoisClosure qs.Q_F) qs.Q_D)
+    [MeasurableSpace (Fin M → PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (Fin M → PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (data.Qbar → WitnessValueVector (GaloisField p e) M)]
+    [DiscreteMeasurableSpace (data.Qbar → WitnessValueVector (GaloisField p e) M)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (QuotientEvaluationSpace p e air.reducedDegree qs.Q_D)]
+    [MeasurableSpace (JointWitnessQuotientSpace p e M air.reducedDegree qs.Q_F qs.Q_D)]
+    [DiscreteMeasurableSpace (JointWitnessQuotientSpace p e M air.reducedDegree qs.Q_F qs.Q_D)]
+    (h_Qbar_card : data.Qbar.card ≤ 2 * air.reducedDegree * (e * n_F + n_D) + n_D)
+    (h_budget :
+      Module.finrank (ZMod p) (GaloisField p e) *
+          (2 * air.reducedDegree * (e * n_F + n_D) + n_D) ≤ hdeg)
+    (h_trace_avoid : ∀ z : data.Qbar,
+      z.1 ∉ embeddedTraceDomain (K := GaloisField p e) H) :
+    AIRLayerTwoImplementation H hdeg M air.reducedDegree n_F n_D qs h_bound :=
+  air_paper_layer_two_implementation_of_finite_dimensional_bounds
+    (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (C := C)
+    (n_F := n_F) (n_D := n_D) (qs := qs) (h_bound := h_bound)
+    air g challenges data
+    ((Nat.mul_le_mul_left (Module.finrank (ZMod p) (GaloisField p e))
+      h_Qbar_card).trans h_budget)
+    h_trace_avoid
+
 /-- Interface for an explicitly modeled Layer 3 FRI / batching transcript in AIR.
 
     Deterministic FRI maps should use

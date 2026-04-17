@@ -3415,6 +3415,14 @@ def liftedProtocolQueries
     Finset Ksplit :=
   Q_F.image (fun z => algebraMap (AIRProtocolField p e) Ksplit z)
 
+/-- Lifting Protocol 3 (IOP for AIR using DEEP-ALI) queries into the protocol
+field itself is the identity on query sets. -/
+lemma liftedProtocolQueries_self
+    (Q_F : Finset (AIRProtocolField p e)) :
+    liftedProtocolQueries (p := p) (e := e) (AIRProtocolField p e) Q_F = Q_F := by
+  ext z
+  simp [liftedProtocolQueries]
+
 /-- Protocol-side assumptions that do not depend on the choice of splitting field.
 
 These are the query-set and characteristic conditions expected from a concrete protocol
@@ -5213,6 +5221,29 @@ def AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData
     (AIRLayerTwoSplittingFieldEnvironment.toPrimitiveRootFFTEnvironment env)
     (AIRLayerTwoSplittingFieldEnvironment.toFRIRootBaseEnvironment env)
     (AIRLayerTwoSplittingFieldEnvironment.toQbarCompatibility env)
+
+/-- Protocol-field specialization of `toCosetReconstructionData`.
+
+When the splitting field is the Protocol 3 (IOP for AIR using DEEP-ALI)
+ambient field itself, `liftedProtocolQueries` is definitionally transported
+back to the original query set. This is the handoff shape expected by the
+theorem wrappers over `GaloisField p e`. -/
+def AIRLayerTwoSplittingFieldEnvironment.toProtocolFieldCosetReconstructionData
+    {M C : ℕ}
+    {air : AIRConstraintSystem p (AIRProtocolField p e) M C}
+    {H : Finset (ZMod p)}
+    {g : ZMod p}
+    {Q_F : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    {n_F n_D : ℕ}
+    {h_d_pos : 0 < air.reducedDegree}
+    (env : AIRLayerTwoSplittingFieldEnvironment M C (AIRProtocolField p e)
+      air H g Q_F Q_D n_F n_D h_d_pos) :
+    AIRLayerTwoCosetReconstructionData
+      (K := AIRProtocolField p e) air H g Q_F Q_D := by
+  simpa [liftedProtocolQueries_self] using
+    (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData
+      (p := p) (e := e) env)
 
 /-- The reconstruction datum produced by a splitting-field environment inherits the paper's
 cardinality bound for `Qbar`. -/

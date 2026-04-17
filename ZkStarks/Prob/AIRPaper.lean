@@ -1539,6 +1539,58 @@ def airPaperAIRMarginalCompatibilityOfMinpolyBounds
         (p := p) (e := e) (M := M) (hdeg := hdeg) (n_F := n_F) (n_D := n_D)
         (air := air) (H := H) (g := g) (qs := qs) data w)
 
+/-- Concrete marginal compatibility for the paper-shaped AIR adapter from a
+finite-dimensional `Qbar` cardinality budget and trace-domain avoidance.
+
+This is the form consumed by the paper query-environment cardinality theorem:
+`|Qbar|` is bounded first, then finite dimensionality turns that into the
+minimal-polynomial degree budget needed by Lemma 1 (Extension field evaluation). -/
+def airPaperAIRMarginalCompatibilityOfFiniteDimensionalBounds
+    [Algebra.IsIntegral (ZMod p) (GaloisField p e)]
+    [FiniteDimensional (ZMod p) (GaloisField p e)]
+    (challenges : AIRChallenges (GaloisField p e))
+    (data : AIRLayerTwoCosetReconstructionData
+      (K := GaloisField p e) air H g (Prob.galoisClosure qs.Q_F) qs.Q_D)
+    [MeasurableSpace (Fin M → PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (Fin M → PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (data.Qbar → WitnessValueVector (GaloisField p e) M)]
+    [DiscreteMeasurableSpace (data.Qbar → WitnessValueVector (GaloisField p e) M)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (QuotientEvaluationSpace p e air.reducedDegree qs.Q_D)]
+    [MeasurableSpace (JointWitnessQuotientSpace p e M air.reducedDegree qs.Q_F qs.Q_D)]
+    [DiscreteMeasurableSpace (JointWitnessQuotientSpace p e M air.reducedDegree qs.Q_F qs.Q_D)]
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    (h_budget : Module.finrank (ZMod p) (GaloisField p e) * data.Qbar.card ≤ hdeg)
+    (h_trace_avoid : ∀ z : data.Qbar,
+      z.1 ∉ embeddedTraceDomain (K := GaloisField p e) H) :
+    AIRMarginalCompatibility H hdeg M air.reducedDegree n_F n_D qs h_bound
+      (airPaperAIRQuotientMeasureInterface
+        (p := p) (e := e) (M := M) (hdeg := hdeg) (n_F := n_F) (n_D := n_D)
+        (qs := qs) challenges data
+        (airQbarWitnessMeasureInterfaceOfFiniteDimensionalBounds
+          (K := GaloisField p e) (M := M) (air := air) (H := H) (g := g)
+          (Q_F := Prob.galoisClosure qs.Q_F) (Q_D := qs.Q_D) (h := hdeg)
+          data h_budget h_trace_avoid)
+        h_bound) :=
+  airPaperAIRMarginalCompatibilityOfQbarProjection
+    (p := p) (e := e) (M := M) (hdeg := hdeg) (n_F := n_F) (n_D := n_D)
+    (air := air) (H := H) (g := g) (qs := qs) challenges data
+    (airQbarWitnessMeasureInterfaceOfFiniteDimensionalBounds
+      (K := GaloisField p e) (M := M) (air := air) (H := H) (g := g)
+      (Q_F := Prob.galoisClosure qs.Q_F) (Q_D := qs.Q_D) (h := hdeg)
+      data h_budget h_trace_avoid)
+    h_bound
+    (fun w => by
+      simpa [airQbarWitnessMeasureInterfaceOfFiniteDimensionalBounds,
+        airQbarWitnessMeasureInterfaceOfMinpolyBounds,
+        airQbarWitnessMeasureInterfaceOfCertificate,
+        airQbarWitnessMeasureInterfaceOfVanishingInverse,
+        airQbarWitnessMeasureInterfaceOfCorrectionInterpolable] using
+        qbarRandomizedWitnessMeasure_projectQbarOracleToJointWitnessEvaluation_eq
+        (p := p) (e := e) (M := M) (hdeg := hdeg) (n_F := n_F) (n_D := n_D)
+        (air := air) (H := H) (g := g) (qs := qs) data w)
+
 end AIRPaperAdapterInterface
 
 end ZkStarks
