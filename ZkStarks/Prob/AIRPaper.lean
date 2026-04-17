@@ -204,6 +204,116 @@ theorem qbarWitnessCorrectionInterpolable_of_vanishing_inverse
     _ = w.eval₂ (algebraMap (ZMod p) K) z.1 -
           w'.eval₂ (algebraMap (ZMod p) K) z.1 := by ring
 
+/-- Base-field polynomial vanishing on a finite semantic environment: multiply
+the minimal polynomials of all points in `Qbar`. -/
+def qbarMinpolyProduct
+    (Qbar : Finset K) : Polynomial (ZMod p) :=
+  Qbar.prod (fun z => minpoly (ZMod p) z)
+
+lemma qbarMinpolyProduct_monic
+    [Algebra.IsIntegral (ZMod p) K]
+    (Qbar : Finset K) :
+    (qbarMinpolyProduct (p := p) Qbar).Monic := by
+  rw [qbarMinpolyProduct]
+  exact Polynomial.monic_prod_of_monic Qbar (fun z => minpoly (ZMod p) z)
+    (fun z _ => minpoly.monic (Algebra.IsIntegral.isIntegral z))
+
+lemma qbarMinpolyProduct_eval₂_eq_zero
+    [Algebra.IsIntegral (ZMod p) K]
+    {Qbar : Finset K} (z : Qbar) :
+    (qbarMinpolyProduct (p := p) Qbar).eval₂
+      (algebraMap (ZMod p) K) z.1 = 0 := by
+  rw [qbarMinpolyProduct, Polynomial.eval₂_finset_prod]
+  refine Finset.prod_eq_zero z.2 ?_
+  rw [← Polynomial.aeval_def, minpoly.aeval]
+
+/-- A complete algebraic certificate that the base-field randomizer mask can
+absorb witness differences on `Qbar`. -/
+structure QbarVanishingInverseCertificate
+    (H : Finset (ZMod p)) (Qbar : Finset K) (h : ℕ) where
+  /-- Base-field envelope polynomial that vanishes on `Qbar`. -/
+  P : Polynomial (ZMod p)
+  /-- The envelope is monic, so remainder reduction has the expected degree bound. -/
+  hP_monic : P.Monic
+  /-- The envelope fits inside the randomizer degree budget. -/
+  hP_degree : P.degree ≤ h
+  /-- Every point of `Qbar` is a root of the envelope after base change. -/
+  hP_vanish : ∀ z : Qbar, P.eval₂ (algebraMap (ZMod p) K) z.1 = 0
+  /-- A base-field polynomial inverse to `v_H` on `Qbar`. -/
+  vH_inv : Polynomial (ZMod p)
+  /-- The inverse relation on `Qbar`. -/
+  h_inv : ∀ z : Qbar,
+    (vanishingPoly H).eval₂ (algebraMap (ZMod p) K) z.1 *
+        vH_inv.eval₂ (algebraMap (ZMod p) K) z.1 = 1
+
+/-- Coprimality of the envelope with `v_H` produces the pointwise inverse needed
+on `Qbar`. -/
+theorem qbar_vanishing_inverse_of_isCoprime
+    {H : Finset (ZMod p)} {Qbar : Finset K} {P : Polynomial (ZMod p)}
+    (hP_vanish : ∀ z : Qbar, P.eval₂ (algebraMap (ZMod p) K) z.1 = 0)
+    (h_coprime : IsCoprime P (vanishingPoly H)) :
+    ∃ vH_inv : Polynomial (ZMod p),
+      ∀ z : Qbar,
+        (vanishingPoly H).eval₂ (algebraMap (ZMod p) K) z.1 *
+            vH_inv.eval₂ (algebraMap (ZMod p) K) z.1 = 1 := by
+  rcases h_coprime with ⟨a, b, hbezout⟩
+  refine ⟨b, ?_⟩
+  intro z
+  have h_eval := congrArg
+    (fun poly : Polynomial (ZMod p) =>
+      poly.eval₂ (algebraMap (ZMod p) K) z.1)
+    hbezout
+  simp [Polynomial.eval₂_add, Polynomial.eval₂_mul, hP_vanish z] at h_eval
+  simpa [mul_comm] using h_eval
+
+/-- Construct the full `Qbar` inverse certificate from an arbitrary base-field
+envelope plus a coprimality proof. -/
+def qbarVanishingInverseCertificateOfCoprime
+    {H : Finset (ZMod p)} {Qbar : Finset K} {h : ℕ}
+    {P : Polynomial (ZMod p)}
+    (hP_monic : P.Monic)
+    (hP_degree : P.degree ≤ h)
+    (hP_vanish : ∀ z : Qbar, P.eval₂ (algebraMap (ZMod p) K) z.1 = 0)
+    (h_coprime : IsCoprime P (vanishingPoly H)) :
+    QbarVanishingInverseCertificate (K := K) H Qbar h :=
+  let inv := Classical.choose
+    (qbar_vanishing_inverse_of_isCoprime (K := K)
+      (H := H) (Qbar := Qbar) hP_vanish h_coprime)
+  { P := P
+    hP_monic := hP_monic
+    hP_degree := hP_degree
+    hP_vanish := hP_vanish
+    vH_inv := inv
+    h_inv := Classical.choose_spec
+      (qbar_vanishing_inverse_of_isCoprime (K := K)
+        (H := H) (Qbar := Qbar) hP_vanish h_coprime) }
+
+/-- Construct the certificate using the canonical minimal-polynomial envelope
+of `Qbar`. The remaining obligations are exactly the paper-specific degree
+budget and trace-domain/coprimality proof. -/
+def qbarMinpolyProductVanishingInverseCertificate
+    [Algebra.IsIntegral (ZMod p) K]
+    {H : Finset (ZMod p)} {Qbar : Finset K} {h : ℕ}
+    (hP_degree : (qbarMinpolyProduct (p := p) Qbar).degree ≤ h)
+    (h_coprime : IsCoprime (qbarMinpolyProduct (p := p) Qbar) (vanishingPoly H)) :
+    QbarVanishingInverseCertificate (K := K) H Qbar h :=
+  qbarVanishingInverseCertificateOfCoprime
+    (K := K) (H := H) (Qbar := Qbar) (h := h)
+    (qbarMinpolyProduct_monic (p := p) Qbar)
+    hP_degree
+    (qbarMinpolyProduct_eval₂_eq_zero (p := p))
+    h_coprime
+
+/-- A `Qbar` inverse certificate directly implies the correction-interpolation
+condition required by generalized Lemma 1. -/
+theorem QbarVanishingInverseCertificate.to_correctionInterpolable
+    {H : Finset (ZMod p)} {Qbar : Finset K} {h : ℕ}
+    (cert : QbarVanishingInverseCertificate (K := K) H Qbar h) :
+    QbarWitnessCorrectionInterpolable (p := p) H Qbar h :=
+  qbarWitnessCorrectionInterpolable_of_vanishing_inverse
+    (K := K) (H := H) (Qbar := Qbar) (h := h)
+    cert.hP_monic cert.hP_degree cert.hP_vanish cert.h_inv
+
 /-- Randomized witness evaluations on an enlarged semantic query environment. -/
 def qbarRandomizedWitnessOracle
     {M h : ℕ}
@@ -391,6 +501,22 @@ def airQbarWitnessMeasureInterfaceOfVanishingInverse
     (qbarWitnessCorrectionInterpolable_of_vanishing_inverse
       (K := K) (H := H) (Qbar := data.Qbar) (h := h)
       hP_monic hP_degree hP_vanish h_inv)
+
+/-- Instantiate the paper-shaped `Qbar` witness law from a complete envelope
+inverse certificate. -/
+def airQbarWitnessMeasureInterfaceOfCertificate
+    {h : ℕ}
+    (data : AIRLayerTwoCosetReconstructionData (K := K) air H g Q_F Q_D)
+    [MeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
+    [MeasurableSpace (data.Qbar → WitnessValueVector K M)]
+    (cert : QbarVanishingInverseCertificate (K := K) H data.Qbar h) :
+    AIRQbarWitnessMeasureInterface (K := K) (air := air) (H := H)
+      (g := g) (Q_F := Q_F) (Q_D := Q_D) data :=
+  airQbarWitnessMeasureInterfaceOfVanishingInverse
+    (K := K) (air := air) (H := H) (g := g) (Q_F := Q_F) (Q_D := Q_D)
+    data
+    cert.hP_monic cert.hP_degree cert.hP_vanish cert.h_inv
 
 /-- Paper-shaped full Layer 2 AIR transcript law.
 

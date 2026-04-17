@@ -5,6 +5,7 @@ import ZkStarks.Polynomials
 import ZkStarks.ExtensionField
 import ZkStarks.Prob.Implication
 import ZkStarks.Prob.Uniform
+import ZkStarks.Prob.Canonical
 import ZkStarks.Lemmas.Evaluation
 import ZkStarks.Lemmas.Decoupling
 import ZkStarks.Lemmas.Canonical
@@ -600,6 +601,70 @@ theorem canonical_layer_two_simulator_correct
   unfold canonicalLayerTwoHonestMeasure canonicalLayerTwoSimulatorMeasure
   -- Use the interface's joint witness-independence property
   exact q_interface.h_joint_witness_independent w (fun _ => 0)
+
+/-- Canonical Layer 1+2 ZK instantiated with the concrete paper-shaped
+independent quotient-randomizer law from `Prob/Canonical.lean`. -/
+theorem canonical_randomizer_layer_two_zk
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (hdeg : ℕ)
+    (M : ℕ)
+    (d_air : ℕ)
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    (h_H_nonempty : H.Nonempty)
+    (h_h_pos : hdeg > 0)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (EvaluationRange qs.Q_F hdeg)]
+    [DiscreteMeasurableSpace (EvaluationRange qs.Q_F hdeg)]
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)] :
+    CanonicalLayerTwoZK H hdeg M d_air n_F n_D qs h_bound
+      (canonicalRandomizerQuotientMeasureInterface
+        (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (d_air := d_air)
+        qs h_bound) :=
+  canonical_layer_two_zk p e H hdeg M d_air (fun _ => 0) n_F n_D qs h_bound
+    h_H_nonempty h_h_pos
+    (canonicalRandomizerQuotientMeasureInterface
+      (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (d_air := d_air)
+      qs h_bound)
+
+/-- Concrete simulator correctness for the canonical Layer 1+2 transcript
+using the independent quotient-randomizer law from `Prob/Canonical.lean`. -/
+theorem canonical_randomizer_layer_two_simulator_correct
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (hdeg : ℕ)
+    (M : ℕ)
+    (d_air : ℕ)
+    (w : Fin M → Polynomial (ZMod p))
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (EvaluationRange qs.Q_F hdeg)]
+    [DiscreteMeasurableSpace (EvaluationRange qs.Q_F hdeg)]
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)] :
+    canonicalLayerTwoHonestMeasure qs w h_bound
+        (canonicalRandomizerQuotientMeasureInterface
+          (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (d_air := d_air)
+          qs h_bound) =
+      canonicalLayerTwoSimulatorMeasure qs h_bound
+        (canonicalRandomizerQuotientMeasureInterface
+          (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (d_air := d_air)
+          qs h_bound) :=
+  canonical_layer_two_simulator_correct p e H hdeg M d_air w n_F n_D qs h_bound
+    (canonicalRandomizerQuotientMeasureInterface
+      (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (d_air := d_air)
+      qs h_bound)
 
 /-- Deterministic FRI/batching maps preserve the modeled Layer 1+2 canonical ZK
 distribution.
