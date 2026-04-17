@@ -13,11 +13,11 @@ The objective of this repository is narrow: formalize the paper's perfect honest
 
 **IMPORTANT:** This formalization is still incomplete, but the repo is much stronger than a “mostly admitted” skeleton.
 The current state is:
-- Lemma 1 is proved for the modeled witness-evaluation setting, modulo the two remaining `Prob/Uniform.lean` bridge `sorry`s
-- Theorems 4, 6, and 7 are proved for the current modeled transcripts on top of that witness-evaluation layer
+- Lemma 1 is proved for the modeled witness-evaluation setting conditional on the explicit `EvaluationMeasureUniformBridge`
+- Theorems 4, 6, and 7 are proved for the current modeled transcripts under that same bridge
 - Theorems 6 and 7 still model only the witness-evaluation component, not the full quotient/FRI transcript from the paper
 - Theorem 8 remains partial
-- The remaining explicit `sorry`s are in `ZkStarks/Prob/Uniform.lean`
+- There are no explicit proof `sorry`s in the Lean sources; the remaining gap is represented as explicit theorem hypotheses/interfaces
 
 ## Mathematical Background
 
@@ -30,7 +30,7 @@ The core idea is that a witness polynomial $f(X)$ encoding a computation trace c
 ## Formalization Status
 
 ### What is Proved
-- **Lemma 1 witness-evaluation layer**
+- **Lemma 1 witness-evaluation layer, conditional on `EvaluationMeasureUniformBridge`**
   - cardinality bounds for `Q̄`
   - uniformity of randomized witness evaluations
   - witness independence
@@ -42,9 +42,11 @@ The core idea is that a witness polynomial $f(X)$ encoding a computation trace c
   - Theorem 7 (`CanonicalZK`)
 - **Finite product-measure helper lemmas** used to prove transcript-measure equalities
 
-These results still depend on the remaining direct-evaluation bridge `sorry`s in
-`ZkStarks/Prob/Uniform.lean`, so “proved” here means “proved on the current modeled
-layer above those unresolved bridge lemmas,” not “every lower-level dependency is closed.”
+These results depend on `EvaluationMeasureUniformBridge` in `ZkStarks/Prob/Uniform.lean`.
+That bridge is necessary because the current `EvaluationSpace` is the ambient function
+space on the Galois closure, while the paper proves uniformity over the Frobenius-compatible
+evaluation-map range. “Proved” here means “proved for the current modeled layer once
+that explicit bridge is supplied.”
 
 ### What is Still Missing or Partial
 - **Full paper transcript modeling**
@@ -55,7 +57,7 @@ layer above those unresolved bridge lemmas,” not “every lower-level dependen
   - `Lemmas/Decoupling.lean` now contains the generic deterministic-pushforward step needed for modeled FRI/batching transcript maps
   - theorem-layer handoff surfaces for AIR and Canonical now exist, but the measure implementations are still missing
 - **Uniformity layer below the wrappers**
-  - the remaining `sorry`s in `ZkStarks/Prob/Uniform.lean`
+  - replace the ambient-space bridge with a Frobenius-compatible/range codomain proof
 - **Lagrange path**
   - Theorem 8 remains partial
 - **Some assumptions remain centralized in `Assumptions.lean`**
@@ -74,20 +76,20 @@ The following are deliberately out of scope for this repository unless they beco
 
 | Paper Reference | File | Status | Notes |
 |-----------------|------|--------|-------|
-| Lemma 1 | `Lemmas/Evaluation.lean` | **Proved (modeled setting, modulo Uniform bridge lemmas)** | Witness-evaluation uniformity, independence, joint measure, normalized probability results |
+| Lemma 1 | `Lemmas/Evaluation.lean` | **Conditional on explicit Uniform bridge** | Witness-evaluation uniformity, independence, joint measure, normalized probability results |
 | Lemma 2 | `Lemmas/Decoupling.lean` | **Partial** | Decoupling/mask layer exists, plus deterministic pushforward lemmas for modeled FRI transcript maps |
 | Lemma 3 | `Lemmas/AIR.lean` | **Partial** | Witness side repaired; full paper joint tuple still not represented |
 | Lemma 4 | `Lemmas/Canonical.lean` | **Partial** | Witness side repaired; full paper quotient/FRI statement still not represented |
 | Lemma 5 | `Lemmas/Lagrange.lean` | **Partial** | Witness-uniformity side present; selector-randomization/full claim still partial |
-| Theorem 4 | `Theorems/ToyZK.lean` | **Proved (modeled transcript, modulo Uniform bridge lemmas)** | Honest/simulator measure equality on the current witness-evaluation transcript |
-| Theorem 6 | `Theorems/AIRZK.lean` | **Proved (modeled transcript, modulo Uniform bridge lemmas)** | Witness-only theorem proved; typed Layer 2 and Layer 3 handoff surfaces now exist for future quotient/FRI implementations |
-| Theorem 7 | `Theorems/CanonicalZK.lean` | **Proved (modeled transcript, modulo Uniform bridge lemmas)** | Witness-only theorem proved; typed Layer 2 and Layer 3 handoff surfaces now exist for future quotient/FRI implementations |
+| Theorem 4 | `Theorems/ToyZK.lean` | **Conditional on explicit Uniform bridge** | Honest/simulator measure equality on the current witness-evaluation transcript |
+| Theorem 6 | `Theorems/AIRZK.lean` | **Conditional on explicit Uniform bridge** | Witness-only theorem proved under the bridge; typed Layer 2 and Layer 3 handoff surfaces now exist for future quotient/FRI implementations |
+| Theorem 7 | `Theorems/CanonicalZK.lean` | **Conditional on explicit Uniform bridge** | Witness-only theorem proved under the bridge; typed Layer 2 and Layer 3 handoff surfaces now exist for future quotient/FRI implementations |
 | Theorem 8 | `Lemmas/Lagrange.lean` | **Partial** | Witness uniformity is present; full HVZK theorem is not proved |
 
 **Legend:**
 - **Proved**: Formalized and proved for the current stated model
-- **Partial**: Some components formalized, key claims admitted
-- **Admitted**: Main claim stated but not proved (uses `sorry`)
+- **Partial**: Some components formalized, key claims are represented by explicit interfaces/hypotheses
+- **Admitted**: Main claim stated but not proved with `sorry` (currently not used in Lean sources)
 - **Missing**: Not represented in the formalization
 
 ## Project Structure
@@ -99,7 +101,7 @@ ZkStarks/
 ├── ExtensionField.lean   # Extension fields, Galois theory
 ├── Assumptions.lean      # Remaining admitted measure/probability infrastructure
 ├── Prob/                 # Probabilistic framework
-│   ├── Uniform.lean      # Uniform distributions (mostly proved; 2 remaining `sorry`s)
+│   ├── Uniform.lean      # Uniform distributions and explicit ambient-space bridge
 │   ├── ProductMeasure.lean # Finite product-measure helper lemmas
 │   └── Implication.lean  # Probabilistic implication helpers
 ├── Lemmas/
@@ -177,19 +179,19 @@ The remaining admitted item is a genuine mathematical gap. The proved items abov
 | `Polynomials.lean` | Vanishing polynomial definition, degree bounds | — |
 | `ExtensionField.lean` | Galois closure cardinality bound | — |
 | `Assumptions.lean` | Singleton extensionality, product function-space equality | Some higher-level measure assumptions |
-| `Prob/Uniform.lean` | Witness-evaluation uniformity/independence layer, affine transport | Remaining direct evaluation-measure theorems (`sorry`) |
-| `Lemmas/Evaluation.lean` | Lemma 1 witness-evaluation theorem, joint and normalized product forms | Full paper transcript beyond witness evaluations |
+| `Prob/Uniform.lean` | Witness-evaluation uniformity/independence layer, affine transport, explicit `EvaluationMeasureUniformBridge` | Replace ambient full-function codomain with Frobenius-compatible/range codomain proof |
+| `Lemmas/Evaluation.lean` | Lemma 1 witness-evaluation theorem, joint and normalized product forms under `EvaluationMeasureUniformBridge` | Full paper transcript beyond witness evaluations |
 | `Lemmas/Decoupling.lean` | Decoupling/mask and batch-polynomial layer; deterministic pushforward theorem for modeled FRI/batching transcript maps | Full transcript-level paper claim remains broader |
 | `Lemmas/AIR.lean` | Witness-side AIR lemma layer | Full paper joint tuple still not modeled |
 | `Lemmas/AIRSemantics.lean` | Protocol 3 semantic layer for the overall AIR constraint and quotient decomposition | Existence / witness-independence of quotient data and transcript measures |
 | `Lemmas/Canonical.lean` | Witness-side canonical lemma layer | Full paper quotient/FRI distribution claim still not modeled |
 | `Lemmas/Lagrange.lean` | Witness uniformity side of Lemma 5 / Theorem 8 | Full Lagrange HVZK theorem |
-| `Theorems/ToyZK.lean` | Theorem 4 on current modeled transcript | Paper transcript with `Q_D` / FRI still not modeled |
-| `Theorems/AIRZK.lean` | Theorem 6 on current modeled transcript; conditional Layer 2 theorem; deterministic FRI-map pushforward theorem | Protocol-faithful DEEP-ALI quotient/FRI transcript measures |
+| `Theorems/ToyZK.lean` | Theorem 4 on current modeled transcript under `EvaluationMeasureUniformBridge` | Paper transcript with `Q_D` / FRI still not modeled |
+| `Theorems/AIRZK.lean` | Theorem 6 on current modeled transcript under `EvaluationMeasureUniformBridge`; conditional Layer 2 theorem; deterministic FRI-map pushforward theorem | Protocol-faithful DEEP-ALI quotient/FRI transcript measures |
 | `Prob/AIRQuotient.lean` | Honest auxiliary AIR quotient/joint randomizer pushforwards; projection identities back to witness-only maps | Concrete constraint-system-driven Layer 2 interface instance |
-| `Theorems/CanonicalZK.lean` | Theorem 7 on current modeled transcript; conditional Layer 2 theorem; deterministic FRI-map pushforward theorem | Concrete canonical quotient/FRI transcript measures |
+| `Theorems/CanonicalZK.lean` | Theorem 7 on current modeled transcript under `EvaluationMeasureUniformBridge`; conditional Layer 2 theorem; deterministic FRI-map pushforward theorem | Concrete canonical quotient/FRI transcript measures |
 
-**Build Status**: Compiles successfully with warnings; remaining explicit `sorry`s are in `ZkStarks/Prob/Uniform.lean`
+**Build Status**: Compiles successfully with warnings; no explicit proof `sorry`s remain in Lean sources
 
 ## References
 

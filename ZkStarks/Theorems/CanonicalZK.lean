@@ -274,13 +274,15 @@ theorem canonical_protocol_zk
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg)
     (_h_H_nonempty : H.Nonempty)
-    (_h_h_pos : hdeg > 0) :
+    (_h_h_pos : hdeg > 0)
+    (h_eval_uniform : EvaluationMeasureUniformBridge qs.Q_F hdeg) :
     CanonicalProtocolZK H hdeg M d_air n_F n_D qs h_bound := by
   constructor
   · -- h_simulator_uniform: Witness evaluations are uniform by Lemma 1
     intro w i _ _ _ _
     have h_card : (ZkStarks.galoisClosure qs.Q_F).card ≤ hdeg := galoisClosure_card_le_h qs h_bound
-    exact ⟨h_card, randomizedEval_eq_uniform H (w i) (qs.Q_F) hdeg h_card qs.h_Q_F_disjoint⟩
+    exact ⟨h_card, randomizedEval_eq_uniform H (w i) (qs.Q_F) hdeg
+      h_card h_eval_uniform qs.h_Q_F_disjoint⟩
   · -- h_simulator_distribution_correct: The simulator measure equals the honest measure
     -- This follows from witness independence (Lemma 1): all witnesses produce
     -- the same randomized evaluation distribution.
@@ -291,7 +293,7 @@ theorem canonical_protocol_zk
     -- the product measure over all witnesses is independent of the witness choice.
     symm
     exact jointRandomizedWitnessEvaluationMeasure_witness_independent H w (fun _ => 0) qs.Q_F hdeg
-      (galoisClosure_card_le_h qs h_bound) qs.h_Q_F_disjoint
+      (galoisClosure_card_le_h qs h_bound) h_eval_uniform qs.h_Q_F_disjoint
 
 /-! ## Conditional Strengthened Theorem: Layer 1+2 ZK (Quotient Interface Required)
 
@@ -301,7 +303,8 @@ dependency on the Layer 2 interface explicit at the theorem-wrapper level.
 
 **Structure of the ZK guarantee:**
 
-1. **Unconditional (current)**: `canonical_protocol_zk` proves witness-evaluation ZK (Layer 1)
+1. **Bridge-conditional (current)**: `canonical_protocol_zk` proves witness-evaluation ZK
+   (Layer 1) assuming `EvaluationMeasureUniformBridge`
 2. **Conditional (strengthened)**: `CanonicalLayerTwoZK` + `canonical_layer_two_zk` provides
    witness+quotient ZK (Layer 1+2) assuming `CanonicalQuotientMeasureInterface`
 
@@ -481,6 +484,7 @@ theorem canonical_layer_two_zk
     (h_bound : e * n_F + n_D ≤ hdeg)
     (h_H_nonempty : H.Nonempty)
     (h_h_pos : hdeg > 0)
+    (h_eval_uniform : EvaluationMeasureUniformBridge qs.Q_F hdeg)
     -- The conditional dependency: Layer 2 interface implementation
     (q_interface : @CanonicalQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound)
     [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
@@ -489,7 +493,8 @@ theorem canonical_layer_two_zk
   -- Proof: Apply the lemma-layer theorem with the supplied interface.
   -- The lemma-layer `canonical_witness_quotient_zk` proves Layer 1+2 ZK given the interface.
   constructor
-  exact canonical_witness_quotient_zk p e H hdeg M d_air n_F n_D qs h_bound h_H_nonempty h_h_pos q_interface
+  exact canonical_witness_quotient_zk p e H hdeg M d_air n_F n_D qs h_bound
+    h_H_nonempty h_h_pos h_eval_uniform q_interface
 
 /-- Conditional simulator correctness for enriched Layer 1+2 transcript.
 
@@ -681,7 +686,7 @@ is a **conservative extension** of the already-proved witness-only model.
 ```
 
 **Dependencies:**
-- Layer 1 (witness-only): PROVED unconditionally in `canonical_protocol_zk`
+- Layer 1 (witness-only): PROVED in `canonical_protocol_zk` assuming `EvaluationMeasureUniformBridge`
 - Layer 1+2 (enriched): CONDITIONAL on `CanonicalQuotientMeasureInterface`
 - Marginal compatibility: CONDITIONAL on `CanonicalMarginalCompatibility`
 - The conservative extension result packages all three dependencies.
@@ -827,7 +832,7 @@ into the full suite of theorem-layer ZK guarantees.
   compatibility, conservative extension)
 
 **What is achieved after this step:**
-1. Layer 1 (witness evaluations): PROVED unconditionally via Lemma 1
+1. Layer 1 (witness evaluations): PROVED via Lemma 1 assuming `EvaluationMeasureUniformBridge`
 2. Layer 2 (canonical quotient evaluations): PROVED conditionally via the supplied implementation
 3. The enriched model is a conservative extension of the witness-only model
 
@@ -948,6 +953,7 @@ structure CanonicalLayerTwoZKResults
     (h_bound : e * n_F + n_D ≤ hdeg)
     {_h_H_nonempty : H.Nonempty}
     {_h_h_pos : hdeg > 0}
+    {h_eval_uniform : EvaluationMeasureUniformBridge qs.Q_F hdeg}
     [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [MeasurableSpace (EvaluationSpace qs.Q_F)]
@@ -971,7 +977,7 @@ structure CanonicalLayerTwoZKResults
   /-- **Pending Concrete Model: Layer 3 (FRI / Batching)**
 
       The current formalization handles:
-      - Layer 1 (witness evaluations): PROVED unconditionally
+      - Layer 1 (witness evaluations): PROVED assuming `EvaluationMeasureUniformBridge`
       - Layer 2 (canonical quotient evaluations): PROVED via the supplied implementation
 
       **Not yet concretely measured:**
@@ -1037,6 +1043,7 @@ def canonical_instantiate_layer_two
     {h_bound : e * n_F + n_D ≤ hdeg}
     {_h_H_nonempty : H.Nonempty}
     {_h_h_pos : hdeg > 0}
+    {h_eval_uniform : EvaluationMeasureUniformBridge qs.Q_F hdeg}
     [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [MeasurableSpace (EvaluationSpace qs.Q_F)]
@@ -1047,12 +1054,13 @@ def canonical_instantiate_layer_two
     (witness_only : CanonicalProtocolZK H hdeg M d_air n_F n_D qs h_bound)
     -- Layer 2: Implementation supplied
     (layer_two_impl : CanonicalLayerTwoImplementation H hdeg M d_air n_F n_D qs h_bound) :
-    @CanonicalLayerTwoZKResults p _ e _ H hdeg M d_air n_F n_D qs h_bound _h_H_nonempty _h_h_pos
+    @CanonicalLayerTwoZKResults p _ e _ H hdeg M d_air n_F n_D qs h_bound
+      _h_H_nonempty _h_h_pos h_eval_uniform
       _ _ _ _ _ _ witness_only layer_two_impl := by
   -- Construct Layer 2 ZK result from the interface
   have h_layer_two : CanonicalLayerTwoZK H hdeg M d_air n_F n_D qs h_bound layer_two_impl.h_interface :=
     canonical_layer_two_zk p e H hdeg M d_air (fun _ => 0) n_F n_D qs h_bound
-      _h_H_nonempty _h_h_pos layer_two_impl.h_interface
+      _h_H_nonempty _h_h_pos h_eval_uniform layer_two_impl.h_interface
   have h_marginal :
       @CanonicalMarginalCompatibility p _ e _ H hdeg M d_air n_F n_D qs h_bound
         _ _ _ _ _ _ layer_two_impl.h_interface :=
@@ -1142,6 +1150,7 @@ structure CanonicalLayerThreeZKResults
     (h_bound : e * n_F + n_D ≤ hdeg)
     {_h_H_nonempty : H.Nonempty}
     {_h_h_pos : hdeg > 0}
+    {h_eval_uniform : EvaluationMeasureUniformBridge qs.Q_F hdeg}
     [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [MeasurableSpace (EvaluationSpace qs.Q_F)]
@@ -1181,6 +1190,7 @@ def canonical_instantiate_layer_three
     {h_bound : e * n_F + n_D ≤ hdeg}
     {_h_H_nonempty : H.Nonempty}
     {_h_h_pos : hdeg > 0}
+    {h_eval_uniform : EvaluationMeasureUniformBridge qs.Q_F hdeg}
     [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [MeasurableSpace (EvaluationSpace qs.Q_F)]
@@ -1193,12 +1203,14 @@ def canonical_instantiate_layer_three
       layer_two_impl.h_interface)
     (layer_three_impl : CanonicalLayerThreeImplementation H hdeg M d_air n_F n_D qs h_bound
       layer_two_impl fri_interface) :
-    @CanonicalLayerThreeZKResults p _ e _ H hdeg M d_air n_F n_D qs h_bound _h_H_nonempty _h_h_pos
+    @CanonicalLayerThreeZKResults p _ e _ H hdeg M d_air n_F n_D qs h_bound
+      _h_H_nonempty _h_h_pos h_eval_uniform
       _ _ _ _ _ _ witness_only layer_two_impl fri_interface layer_three_impl := by
   letI := layer_three_impl.full_measurable_space
   let layer_two_results :
       CanonicalLayerTwoZKResults H hdeg M d_air n_F n_D qs h_bound witness_only layer_two_impl :=
     canonical_instantiate_layer_two (_h_H_nonempty := _h_H_nonempty) (_h_h_pos := _h_h_pos)
+      (h_eval_uniform := h_eval_uniform)
       witness_only layer_two_impl
   have h_layer_two_recovered :
       ∀ (w : Fin M → Polynomial (ZMod p)),

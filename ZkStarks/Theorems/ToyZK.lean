@@ -235,13 +235,15 @@ theorem toy_protocol_zk
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg)
     (h_H_nonempty : H.Nonempty)
-    (h_h_pos : hdeg > 0) :
+    (h_h_pos : hdeg > 0)
+    (h_eval_uniform : EvaluationMeasureUniformBridge qs.Q_F hdeg) :
     ToyProtocolZK H hdeg M n_F n_D qs h_bound h_H_nonempty h_h_pos := by
   constructor
   · -- h_simulator_uniform: Witness evaluations are uniform by Lemma 1
     intro w i _ _ _ _
     have h_card : (ZkStarks.galoisClosure qs.Q_F).card ≤ hdeg := galoisClosure_card_le_h qs h_bound
-    exact ⟨h_card, randomizedEval_eq_uniform H (w i) (qs.Q_F) hdeg h_card qs.h_Q_F_disjoint⟩
+    exact ⟨h_card, randomizedEval_eq_uniform H (w i) (qs.Q_F) hdeg
+      h_card h_eval_uniform qs.h_Q_F_disjoint⟩
   · -- h_simulator_correct: The simulator measure equals the honest measure
     -- This follows from witness independence (Lemma 1): all witnesses produce
     -- the same randomized evaluation distribution.
@@ -250,12 +252,13 @@ theorem toy_protocol_zk
     -- the product measure over all witnesses is independent of the witness choice.
     symm
     exact jointRandomizedWitnessEvaluationMeasure_witness_independent H w (fun _ => 0) qs.Q_F hdeg
-      (galoisClosure_card_le_h qs h_bound) qs.h_Q_F_disjoint
+      (galoisClosure_card_le_h qs h_bound) h_eval_uniform qs.h_Q_F_disjoint
   · -- h_simulator_independent: Evaluations are witness-independent by Lemma 1
     intro w i _ _ _ _
     have h_card : (ZkStarks.galoisClosure qs.Q_F).card ≤ hdeg := galoisClosure_card_le_h qs h_bound
     exact ⟨h_card, qs.h_Q_F_disjoint,
-           fun w1 w2 => witness_independence H w1 w2 (qs.Q_F) hdeg h_card qs.h_Q_F_disjoint⟩
+           fun w1 w2 => witness_independence H w1 w2 (qs.Q_F) hdeg
+             h_card h_eval_uniform qs.h_Q_F_disjoint⟩
 
 end ToyZKStatement
 

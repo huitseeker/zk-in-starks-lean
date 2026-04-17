@@ -400,6 +400,7 @@ theorem air_witness_quotient_zk
     (h_bound : e * n_F + n_D ≤ hdeg)
     (h_H_nonempty : H.Nonempty)
     (h_h_pos : hdeg > 0)
+    (h_eval_uniform : EvaluationMeasureUniformBridge qs.Q_F hdeg)
     -- The Layer 2 interface: this is the typed dependency on future implementation
     (q_interface : @AIRQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound)
     [MeasurableSpace (QuotientEvaluationSpace p e d_air qs.Q_D)]
@@ -409,7 +410,8 @@ theorem air_witness_quotient_zk
   constructor
   · -- Layer 1: Witness uniformity (proved from Lemma 1)
     intro w _ms1 _inst2 _ms3 _ms4 i
-    obtain ⟨h_unif, _⟩ := lemma1_extension_field_evaluation p e H hdeg M w n_F n_D qs h_bound h_H_nonempty h_h_pos i
+    obtain ⟨h_unif, _⟩ := lemma1_extension_field_evaluation p e H hdeg M w n_F n_D qs
+      h_bound h_H_nonempty h_h_pos h_eval_uniform i
     exact h_unif
   · -- Layer 2: Quotient witness-independence (from interface)
     -- The interface provides `h_quotient_witness_independent`
@@ -490,7 +492,8 @@ theorem quotient_components_lemma
     (_lambda : GaloisField p e)  -- Batching randomness
     (h_bound : e * n_F + n_D ≤ hdeg)
     (h_H_nonempty : H.Nonempty)
-    (h_h_pos : hdeg > 0) :
+    (h_h_pos : hdeg > 0)
+    (h_eval_uniform : EvaluationMeasureUniformBridge qs.Q_F hdeg) :
     -- The joint distribution of the evaluations is independent of witnesses
     QuotientComponentsIndependent H hdeg M d_air n_F n_D qs h_bound := by
   -- Proof: Apply Lemma 1 (extension field evaluation) to establish uniformity
@@ -502,7 +505,8 @@ theorem quotient_components_lemma
   · -- Witness evaluations are uniform (by Lemma 1)
     intro w _inst1 _inst2 _inst3 _inst4 i
     -- Apply Lemma 1: witness evaluations are uniform and independent
-    obtain ⟨h_unif, _⟩ := lemma1_extension_field_evaluation p e H hdeg M w n_F n_D qs h_bound h_H_nonempty h_h_pos i
+    obtain ⟨h_unif, _⟩ := lemma1_extension_field_evaluation p e H hdeg M w n_F n_D qs
+      h_bound h_H_nonempty h_h_pos h_eval_uniform i
     exact h_unif
   · -- Quotient component evaluations are uniform
     -- By analogy with witness uniformity from Lemma 1.
@@ -512,13 +516,15 @@ theorem quotient_components_lemma
     -- For quotient components, we use a dummy witness family
     -- since uniformity is witness-independent by Lemma 1
     let w_def : Fin 1 → Polynomial (ZMod p) := fun _ => default
-    obtain ⟨h_unif, _⟩ := lemma1_extension_field_evaluation p e H hdeg 1 w_def n_F n_D qs h_bound h_H_nonempty h_h_pos ⟨0, by linarith⟩
+    obtain ⟨h_unif, _⟩ := lemma1_extension_field_evaluation p e H hdeg 1 w_def n_F n_D qs
+      h_bound h_H_nonempty h_h_pos h_eval_uniform ⟨0, by linarith⟩
     exact h_unif
   · -- Joint distribution is witness-independent (by Lemma 1 independence property)
     intro _w _inst1 _inst2 _inst3 _inst4
     -- Apply Lemma 1: all witnesses produce the same evaluation distribution
     let w_def : Fin 1 → Polynomial (ZMod p) := fun _ => default
-    obtain ⟨_, h_indep⟩ := lemma1_extension_field_evaluation p e H hdeg 1 w_def n_F n_D qs h_bound h_H_nonempty h_h_pos ⟨0, by linarith⟩
+    obtain ⟨_, h_indep⟩ := lemma1_extension_field_evaluation p e H hdeg 1 w_def n_F n_D qs
+      h_bound h_H_nonempty h_h_pos h_eval_uniform ⟨0, by linarith⟩
     exact h_indep
 
 /-- Remark on computational complexity (Remark from paper):
