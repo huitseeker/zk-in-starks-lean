@@ -24,10 +24,10 @@ namespace ZkStarks
 **PAPER REFERENCE:** Theorem 7 from "A note on adding zero-knowledge to STARK"
 
 **Paper Claim:**
-The IOP from Protocol 3 with canonical quotient decomposition is perfect honest-verifier zero-knowledge.
+The IOP from Protocol 3 (IOP for AIR using DEEP-ALI) with canonical quotient decomposition is perfect honest-verifier zero-knowledge.
 
 **FORMALIZATION STATUS:**
-- Witness uniformity: proved from Lemma 1
+- Witness uniformity: proved from Lemma 1 (Extension field evaluation)
 - Simulator correctness: proved via witness independence
 
 **Gaps from paper:**
@@ -122,7 +122,7 @@ def embedFinsetToExtension {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
 Layer 1 - WITNESS EVALUATIONS (Modeled and Proved)
 - Component: Witness evaluations ŵ_i(z) for z ∈ Q_F
 - Measure: `canonicalHonestWitnessMeasure` / `canonicalSimulatorWitnessMeasure`
-- Status: PROVED via Lemma 1 witness independence
+- Status: PROVED via Lemma 1 (Extension field evaluation) witness independence
 - Proof: `jointRandomizedWitnessEvaluationMeasure_witness_independent`
 
 Layer 2 - CANONICAL QUOTIENT EVALUATIONS (Interface Connected to Theorem Surfaces)
@@ -137,7 +137,7 @@ Layer 2 - CANONICAL QUOTIENT EVALUATIONS (Interface Connected to Theorem Surface
 - **TYPED DEPENDENCY**: `canonical_witness_quotient_zk` theorem (ZkStarks/Lemmas/Canonical.lean lines 267-296)
   - Takes `CanonicalQuotientMeasureInterface` as explicit parameter
   - Proves full Layer 1+2 ZK when interface is supplied
-  - Layer 1 (witness) proved from Lemma 1
+  - Layer 1 (witness) proved from Lemma 1 (Extension field evaluation)
   - Layer 2 (quotient) depends on interface parameter, now instantiable from `Prob/Canonical.lean`
 - Status: INTERFACE CONNECTED TO THEOREM SURFACE, MEASURE-LAYER IMPLEMENTATION PRESENT
 
@@ -239,7 +239,7 @@ def canonicalSimulatorWitnessProbabilityMeasure
     The paper claims this follows "almost verbatim" from Theorem 2, with only
     degree bound changes. This structure captures:
 
-    **Proved (from Lemma 1):**
+    **Proved (from Lemma 1 (Extension field evaluation)):**
     - Witness evaluation uniformity (h_simulator_uniform)
     - Simulator correctness: witness evaluation measures are equal (h_simulator_distribution_correct)
     - Probability-level simulator correctness for the normalized witness transcript
@@ -257,8 +257,8 @@ structure CanonicalProtocolZK
     (n_F n_D : ℕ)
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg) where
-  /-- Witness evaluation uniformity (from Lemma 1).
-      Uses Lemma 1 (extension field evaluation) to prove uniformity. -/
+  /-- Witness evaluation uniformity (from Lemma 1 (Extension field evaluation)).
+      Uses Lemma 1 (Extension field evaluation) to prove uniformity. -/
   h_simulator_uniform :
     ∀ (w : Fin M → Polynomial (ZMod p)),
     ∀ (i : Fin M),
@@ -272,7 +272,7 @@ structure CanonicalProtocolZK
       distribution as honest execution.
 
       This states that `canonicalSimulatorWitnessMeasure qs = canonicalHonestWitnessMeasure qs w`.
-      The equality follows from witness independence (Lemma 1).
+      The equality follows from witness independence (Lemma 1 (Extension field evaluation)).
 
       **Important limitation:** This field only equates the witness evaluation
       measures. Canonical quotient evaluations and deterministic FRI/batching
@@ -300,7 +300,7 @@ structure CanonicalProtocolZK
 
 /-- Theorem 7 - Protocol with canonical decomposition witness evaluations are witness-independent.
 
-    Constructs a CanonicalProtocolZK structure. Proved from Lemma 1:
+    Constructs a CanonicalProtocolZK structure. Proved from Lemma 1 (Extension field evaluation):
     - h_simulator_uniform: witness evaluations are uniform
     - h_simulator_distribution_correct: simulator equals honest measure (witness independence)
     - h_simulator_probability_correct: normalized simulator equals honest distribution
@@ -325,12 +325,12 @@ theorem canonical_protocol_zk
     (_h_h_pos : hdeg > 0) :
     CanonicalProtocolZK H hdeg M d_air n_F n_D qs h_bound := by
   constructor
-  · -- h_simulator_uniform: Witness evaluations are uniform by Lemma 1
+  · -- h_simulator_uniform: Witness evaluations are uniform by Lemma 1 (Extension field evaluation)
     intro w i _ _ _ _
     exact evaluationsUniform_of_card_mul_le H (w i) qs.Q_F hdeg
       (qF_card_mul_le_h qs h_bound) qs.h_Q_F_disjoint
   · -- h_simulator_distribution_correct: The simulator measure equals the honest measure
-    -- This follows from witness independence (Lemma 1): all witnesses produce
+    -- This follows from witness independence (Lemma 1 (Extension field evaluation)): all witnesses produce
     -- the same randomized evaluation distribution.
     -- NOTE: This field only applies to witness evaluations. Quotient and
     -- deterministic FRI/batching theorem surfaces are defined below.
@@ -355,7 +355,7 @@ dependency on the Layer 2 interface explicit at the theorem-wrapper level.
 **Structure of the ZK guarantee:**
 
 1. **Bridge-free (current)**: `canonical_protocol_zk` proves witness-evaluation ZK
-   (Layer 1) using the corrected range-valued Lemma 1 path
+   (Layer 1) using the corrected range-valued Lemma 1 (Extension field evaluation) path
 2. **Conditional (strengthened)**: `CanonicalLayerTwoZK` + `canonical_layer_two_zk` provides
    witness+quotient ZK (Layer 1+2) assuming `CanonicalQuotientMeasureInterface`
 
@@ -482,7 +482,7 @@ def canonicalLayerTwoSimulatorMeasure
     underlying witness polynomials beyond what is already public.
 
     **Current status:**
-    - Layer 1 (witness): PROVED via Lemma 1
+    - Layer 1 (witness): PROVED via Lemma 1 (Extension field evaluation)
     - Layer 2 (canonical quotient): Depends on `q_interface` parameter
     - Layer 3 (FRI): deterministic maps from this Layer 1+2 transcript are
       handled by pushforward theorems below
@@ -801,7 +801,8 @@ is a **conservative extension** of the already-proved witness-only model.
 ```
 
 **Dependencies:**
-- Layer 1 (witness-only): PROVED in `canonical_protocol_zk` via corrected range-valued Lemma 1
+- Layer 1 (witness-only): PROVED in `canonical_protocol_zk` via corrected range-valued
+  Lemma 1 (Extension field evaluation)
 - Layer 1+2 (enriched): CONDITIONAL on `CanonicalQuotientMeasureInterface`
 - Marginal compatibility: CONDITIONAL on `CanonicalMarginalCompatibility`
 - The conservative extension result packages all three dependencies.
@@ -947,7 +948,8 @@ into the full suite of theorem-layer ZK guarantees.
   compatibility, conservative extension)
 
 **What is achieved after this step:**
-1. Layer 1 (witness evaluations): PROVED via corrected range-valued Lemma 1
+1. Layer 1 (witness evaluations): PROVED via corrected range-valued
+   Lemma 1 (Extension field evaluation)
 2. Layer 2 (canonical quotient evaluations): PROVED conditionally via the supplied implementation
 3. The enriched model is a conservative extension of the witness-only model
 
@@ -1094,7 +1096,8 @@ structure CanonicalLayerTwoZKResults
   /-- **Deterministic Layer 3 Route (FRI / Batching)**
 
       The current formalization handles:
-      - Layer 1 (witness evaluations): PROVED via corrected range-valued Lemma 1
+      - Layer 1 (witness evaluations): PROVED via corrected range-valued
+        Lemma 1 (Extension field evaluation)
       - Layer 2 (canonical quotient evaluations): PROVED via the supplied implementation
 
       Deterministic transcript maps out of this Layer 1+2 law are handled by

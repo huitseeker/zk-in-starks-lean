@@ -20,7 +20,7 @@ namespace ZkStarks
 This module formalizes Lemma 4 from the paper (Canonical decomposition version):
 
 **Lemma 4:**
-Fix the query sets Q_F and Q_D as in Lemma 3.
+Fix the query sets Q_F and Q_D as in Lemma 3 (Quotient components).
 Then the joint distribution of
   (ŵ_1(z), ..., ŵ_M(z), q_1(z), ..., q_{d-1}(z))|_{z ∈ Q_F ∪ Q_D}
 is independent of the (non-randomized) witness polynomials (w_1(X), ..., w_M(X)).
@@ -29,10 +29,10 @@ is independent of the (non-randomized) witness polynomials (w_1(X), ..., w_M(X))
 
 - Canonical decomposition: q(X) = Σᵢ X^{(i-1)·|H|} · q_i(X^{|H|})
 - Alternative to FFT decomposition
-- Similar proof structure to Lemma 3 but different decomposition
+- Similar proof structure to Lemma 3 (Quotient components) but different decomposition
 - Works over the original extension field F
 
-## Differences from Lemma 3
+## Differences from Lemma 3 (Quotient components)
 
 1. Uses canonical decomposition instead of FFT decomposition
 2. Powers are multiples of |H| instead of d-th roots
@@ -71,7 +71,7 @@ structure CanonicalDecomposition where
   h_component_degree : ∀ i : Fin (d - 1), (components i).degree < H.card
 
 -- Lemma 4 (Canonical decomposition evaluation):
--- Fix the query sets Q_F and Q_D as in Lemma 3.
+-- Fix the query sets Q_F and Q_D as in Lemma 3 (Quotient components).
 -- Then the joint distribution is independent of witnesses.
 
 -- CANONICAL QUOTIENT EVALUATION MEASURE SURFACE
@@ -294,7 +294,7 @@ structure CanonicalMarginalCompatibility
 -- interface; callers can instantiate it with `Prob/Canonical.lean`.
 --
 -- **Architecture:**
--- - Layer 1 (proved): Witness evaluations via Lemma 1
+-- - Layer 1 (proved): Witness evaluations via Lemma 1 (Extension field evaluation)
 -- - Layer 2 (implementation present in `Prob/Canonical.lean`): Canonical quotient evaluations
 -- - Layer 3 (out of scope): FRI/batching
 
@@ -313,7 +313,7 @@ structure CanonicalWitnessQuotientZK
     [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
     [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)] where
   /-- Layer 1 (proved): Witness evaluations are uniform.
-      This is established by Lemma 1 (extension field evaluation).
+      This is established by Lemma 1 (Extension field evaluation).
       It does not depend on the quotient interface. -/
   h_witness_uniform :
     ∀ (w : Fin M → Polynomial (ZMod p)),
@@ -339,7 +339,7 @@ structure CanonicalWitnessQuotientZK
 
     This theorem shows exactly what would be proved if a `CanonicalQuotientMeasureInterface`
     implementation were available:
-    - Layer 1: Witness evaluations are uniform (proved from Lemma 1)
+    - Layer 1: Witness evaluations are uniform (proved from Lemma 1 (Extension field evaluation))
     - Layer 2: Canonical quotient evaluations and joint measure are witness-independent
       (depends on the supplied interface)
 
@@ -367,7 +367,7 @@ theorem canonical_witness_quotient_zk
     -- Given the interface, we obtain the full Layer 1+2 ZK structure
     CanonicalWitnessQuotientZK H hdeg M d_air n_F n_D qs h_bound q_interface := by
   constructor
-  · -- Layer 1: Witness uniformity (proved from Lemma 1)
+  · -- Layer 1: Witness uniformity (proved from Lemma 1 (Extension field evaluation))
     intro w _ms1 _inst2 _ms3 _ms4 i
     exact evaluationsUniform_of_card_mul_le H (w i) qs.Q_F hdeg
       (qF_card_mul_le_h qs h_bound) qs.h_Q_F_disjoint
@@ -397,7 +397,7 @@ structure CanonicalJointDistributionIndependent
     (n_F n_D : ℕ)
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg) where
-  -- WITNESS COMPONENT: Modeled and proved (via Lemma 1)
+  -- WITNESS COMPONENT: Modeled and proved (via Lemma 1 (Extension field evaluation))
   -- Witness evaluations are uniform over the extension field
   h_witness_uniform :
     ∀ (w : Fin M → Polynomial (ZMod p)),
@@ -419,12 +419,12 @@ structure CanonicalJointDistributionIndependent
     EvaluationsIndependent H qs.Q_F hdeg
 
 -- Theorem: Lemma 4 - Canonical Decomposition Evaluation.
--- Fix query sets Q_F and Q_D as in Lemma 3.
+-- Fix query sets Q_F and Q_D as in Lemma 3 (Quotient components).
 -- Then the joint distribution of
 --   (ŵ_1(z), ..., ŵ_M(z), q_1(z), ..., q_{d-1}(z))|_{z ∈ Q_F ∪ Q_D}
 -- is independent of the (non-randomized) witness polynomials (w_1(X), ..., w_M(X)).
 --
--- This follows the same structure as Lemma 3 but uses canonical decomposition:
+-- This follows the same structure as Lemma 3 (Quotient components) but uses canonical decomposition:
 --   q(X) = Σᵢ X^{(i-1)·|H|} · q_i(X^{|H|})
 -- instead of FFT decomposition. The proof is simpler because no splitting field
 -- is needed - the canonical decomposition works over F directly.
@@ -444,20 +444,20 @@ theorem canonical_decomposition_lemma
     (h_h_pos : hdeg > 0) :
     -- The joint distribution of evaluations is independent of witnesses
     CanonicalJointDistributionIndependent H hdeg M d_air n_F n_D qs h_bound := by
-  -- Proof: Apply Lemma 1 (extension field evaluation) to establish uniformity
+  -- Proof: Apply Lemma 1 (Extension field evaluation) to establish uniformity
   -- and independence for witness evaluations.
   --
   -- Key insight: The canonical decomposition works over F directly,
-  -- so we don't need splitting field construction. By Lemma 1, witness
+  -- so we don't need splitting field construction. By Lemma 1 (Extension field evaluation), witness
   -- evaluations are uniform and independent of the specific witness.
   constructor
-  · -- Witness evaluations are uniform (by Lemma 1)
+  · -- Witness evaluations are uniform (by Lemma 1 (Extension field evaluation))
     intro w _ms1 _ms2 _ms3 _ms4 i
-    -- Apply Lemma 1: witness evaluations are uniform and independent
+    -- Apply Lemma 1 (Extension field evaluation): witness evaluations are uniform and independent
     obtain ⟨h_unif, _⟩ := lemma1_extension_field_evaluation p e H hdeg M w n_F n_D qs
       h_bound h_H_nonempty h_h_pos i
     exact h_unif
-  · -- Witness evaluations are independent of which witness was used (by Lemma 1)
+  · -- Witness evaluations are independent of which witness was used (by Lemma 1 (Extension field evaluation))
     intro w _ms1 _ms2 _ms3 _ms4
     -- EvaluationsIndependent doesn't depend on a specific witness index.
     -- It states that ALL pairs of witnesses produce the same measure.
@@ -470,9 +470,11 @@ theorem canonical_decomposition_lemma
               witness_independence_of_card_mul_le H w1 w2 qs.Q_F hdeg
                 (qF_card_mul_le_h qs h_bound) qs.h_Q_F_disjoint }
 
-/-- Corollary: The proof of Lemma 4 carries over verbatim from Lemma 3.
+/-- Corollary: the proof of Lemma 4 carries over verbatim from
+    Lemma 3 (Quotient components).
 
-    As stated in the paper: "the proof is carried over verbatim from Lemma 3"
+    As stated in the paper, the proof is carried over verbatim from
+    Lemma 3 (Quotient components)
     (Section "Canonical decomposition").
 
     The key insight is that the canonical and FFT decompositions share the same
@@ -492,7 +494,7 @@ theorem canonical_proof_by_reference
     (w : Polynomial (ZMod p))           -- Single non-randomized witness
     (w_hat : Polynomial (ZMod p))       -- Single randomized witness
     (_q : Polynomial (GaloisField p e)) :  -- Single quotient component
-    -- The proof structure follows Lemma 3 exactly
+    -- The proof structure follows Lemma 3 (Quotient components) exactly
     CanonicalJointDistributionIndependent H hdeg 1 1 n_F n_D qs h_bound := by
   -- Proof: Single-witness case of Lemma 4 (M = 1, d_air = 1)
   -- Direct application of canonical_decomposition_lemma with single witness

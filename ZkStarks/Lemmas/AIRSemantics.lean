@@ -22,9 +22,10 @@ noncomputable local instance algebraicClosureDecidableEq
     DecidableEq (AlgebraicClosure F) :=
   Classical.decEq _
 
-/-! # Protocol 3 AIR Semantics
+/-! # Protocol 3 (IOP for AIR using DEEP-ALI) Semantics
 
-This module encodes the semantic content of Protocol 3 from the paper:
+This module encodes the semantic content of Protocol 3 (IOP for AIR using DEEP-ALI)
+from the paper:
 
 - AIR constraint evaluators for the overall constraint
 - the batched overall-constraint expression with challenge `λ`
@@ -60,14 +61,14 @@ structure AIRConstraintSystem
     (p : ℕ) [Fact p.Prime]
     (K : Type*) [Field K] [Algebra (ZMod p) K]
     (M C : ℕ) where
-  /-- Selector polynomials `s_i(X)` from Protocol 3. -/
+  /-- Selector polynomials `s_i(X)` from Protocol 3 (IOP for AIR using DEEP-ALI). -/
   selector : Fin C → Polynomial (ZMod p)
   /-- Semantic evaluator for each constraint polynomial `P_i`. -/
   constraint : Fin C → AIRConstraintEvaluator K M
-  /-- Reduced degree parameter `d` from Protocol 3. -/
+  /-- Reduced degree parameter `d` from Protocol 3 (IOP for AIR using DEEP-ALI). -/
   reducedDegree : ℕ
 
-/-- Protocol 3 verifier challenge data used before the FRI layer. -/
+/-- Protocol 3 (IOP for AIR using DEEP-ALI) verifier challenge data used before the FRI layer. -/
 structure AIRChallenges (K : Type*) where
   /-- The batching challenge `λ ∈ F`. -/
   lambda : K
@@ -171,7 +172,7 @@ def embeddedTraceDomain (H : Finset (ZMod p)) : Finset K :=
 `p(X) = ∏_{w ∈ Q₁} (X^d - w^d) · ∏_{x ∈ Q₂} (X^d - x) · ∏_{x ∈ Q₃} (X - x)`.
 
 This is the polynomial whose roots define the enlarged environment `\bar Q` in the proof of
-Lemma 3. The current repo does not yet construct the protocol-specific sets `Q₁`, `Q₂`, `Q₃`,
+Lemma 3 (Quotient components). The current repo does not yet construct the protocol-specific sets `Q₁`, `Q₂`, `Q₃`,
 but this definition captures the exact polynomial schema the paper uses. -/
 def airEnvelopePolynomial
     (d_air : ℕ)
@@ -182,7 +183,7 @@ def airEnvelopePolynomial
     (∏ x ∈ Q2, (Polynomial.X ^ d_air - Polynomial.C (embedBasePoint (K := K) x))) *
     (∏ x ∈ Q3, (Polynomial.X - Polynomial.C (embedBasePoint (K := K) x)))
 
-/-- A quotient witness for Protocol 3.
+/-- A quotient witness for Protocol 3 (IOP for AIR using DEEP-ALI).
 
 This packages the semantic data that the current repo still lacks:
 - an overall quotient polynomial `q(X)`
@@ -207,7 +208,7 @@ structure AIRQuotientWitness
     ∀ x : K,
       overallConstraintAt (K := K) air g challenges w x =
         (vanishingPoly (embeddedTraceDomain (K := K) H)).eval x * quotient.eval x
-  /-- Equation `e:quotient:decomposition` from Protocol 3. -/
+  /-- Equation `e:quotient:decomposition` from Protocol 3 (IOP for AIR using DEEP-ALI). -/
   h_decomposition :
     quotient =
       ∑ j : Fin air.reducedDegree,
@@ -228,9 +229,10 @@ lemma AIRQuotientWitness.quotient_eval_eq_sum_components
   rw [qw.h_decomposition, Polynomial.eval_finset_sum]
   simp [Polynomial.eval_comp, Polynomial.eval_pow, Polynomial.eval_X]
 
-/-- Protocol 3 verifier identity at a DEEP query point.
+/-- Protocol 3 (IOP for AIR using DEEP-ALI) verifier identity at a DEEP query point.
 
-This is the explicit identity the verifier checks at each DEEP query `z_j` in Protocol 3:
+This is the explicit identity the verifier checks at each DEEP query `z_j` in
+Protocol 3 (IOP for AIR using DEEP-ALI):
 
 `Σ λ^(i-1) P_i(s_i(z), ŵ(z), ŵ(gz)) = Z_H(z) * Σ z^(j-1) q_j(z^d)`.
 
@@ -507,7 +509,7 @@ lemma shifted_witness_value_determination
     - Shifted witness evaluations at `z` (must have `g*z` in Qbar)
 
     This shows the deterministic dependence of the overall constraint on the witness values
-    required by the paper's Lemma 3 proof. -/
+    required by the paper's Lemma 3 (Quotient components) proof. -/
 lemma overall_constraint_determination
     {M C : ℕ}
     (air : AIRConstraintSystem p K M C)
@@ -621,7 +623,7 @@ def determinationBlockers : String :=
 the full Layer 2 queried transcript is determined by witness evaluations on an enlarged
 environment `Qbar`.
 
-This matches the end of the paper's Lemma 3 proof: once witness evaluations on `Qbar` are
+This matches the end of the paper's Lemma 3 (Quotient components) proof: once witness evaluations on `Qbar` are
 known, the queried quotient-component values are uniquely determined via the overall AIR
 constraint and the quotient decomposition. -/
 structure AIRTranscriptDeterminedByBarWitnessValues
@@ -647,7 +649,7 @@ structure AIRTranscriptDeterminedByBarWitnessValues
     transcriptFromBarWitnessValues (fun z => witnessEvalAt (K := K) w z.1) =
       layerTwoQueryTranscriptMap air H g w challenges qw Q_F Q_D
 
-/-- The paper's enlarged query environment for AIR Lemma 3.
+/-- The paper's enlarged query environment for AIR Lemma 3 (Quotient components).
 
 This records the explicit `Q₁`, `Q₂`, `Q₃`, and `\bar Q` objects that appear in the proof.
 It does not yet prove the paper's construction; it provides the typed target that the future
@@ -673,7 +675,7 @@ structure AIRBarQueryEnvironment
   h_Qbar_card :
     Qbar.card ≤ 2 * air.reducedDegree * (e_base * n_F + n_D) + n_D
 
-/-- Paper-shaped version of the enlarged environment statement for AIR Lemma 3.
+/-- Paper-shaped version of the enlarged environment statement for AIR Lemma 3 (Quotient components).
 
 The paper proves the existence of a set `\bar Q` of size at most
 `2 * d * (e * n_F + n_D) + n_D` on which witness evaluations determine all queried Layer 2
@@ -1110,7 +1112,7 @@ lemma PrimitiveRootFFTCosetRecoveryInterface.recovers_components_at
 
 --/ **FFT/Coset Recovery Interface**: The missing paper ingredient for quotient component recovery.
 --
---    The paper's Lemma 3 proof requires recovering the component tuple `(q_1(z^d), ..., q_d(z^d))`
+--    The paper's Lemma 3 (Quotient components) proof requires recovering the component tuple `(q_1(z^d), ..., q_d(z^d))`
 --    from the quotient polynomial `q` evaluated on a multiplicative coset `z · U`.
 --
 --    This structure states the needed mathematical fact in typed form:
@@ -1915,11 +1917,11 @@ section BaseFieldQueryEnvironment
 
 variable {e : ℕ} [he : Fact (e > 0)]
 
-/-- The ambient field `F = F_{p^e}` from Protocol 3. -/
+/-- The ambient field `F = F_{p^e}` from Protocol 3 (IOP for AIR using DEEP-ALI). -/
 abbrev AIRProtocolField (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)] :=
   GaloisField p e
 
-/-- A canonical algebraic closure of the Protocol 3 ambient field. -/
+/-- A canonical algebraic closure of the Protocol 3 (IOP for AIR using DEEP-ALI) ambient field. -/
 abbrev AIRProtocolAlgebraicClosure (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)] :=
   AlgebraicClosure (AIRProtocolField p e)
 
@@ -5269,7 +5271,7 @@ def AIRLayerTwoSplittingFieldEnvironment.toBarQueryEnvironment
 
 This theorem constructs `AIRTranscriptDeterminedByBarWitnessValues` from an
 `AIRLayerTwoSplittingFieldEnvironment`, completing the paper-side to reconstruction-side
-connection for AIR Protocol 3.
+connection for Protocol 3 (IOP for AIR using DEEP-ALI).
 
 **Prerequisites**: This theorem requires a witness family `w` and quotient witness `qw`
 satisfying the AIR constraint identity. These are semantic data that the current repo

@@ -8,9 +8,10 @@ import ZkStarks.Prob.Implication
 import ZkStarks.Prob.ProductMeasure
 import ZkStarks.Prob.Uniform
 
-/-! # Lemma 1: Extension Field Evaluation
+/-! # Lemma 1 (Extension field evaluation)
 
-**PAPER REFERENCE:** Lemma 1 from "A note on adding zero-knowledge to STARK"
+**PAPER REFERENCE:** Lemma 1 (Extension field evaluation) from
+"A note on adding zero-knowledge to STARK"
 
 ## Paper Statement
 
@@ -95,7 +96,7 @@ The query set structure captures Q_F (extension field queries) and Q_D
 from the trace domain H.
 -/
 
-/-- The combined query set structure for Lemma 1. -/
+/-- The combined query set structure for Lemma 1 (Extension field evaluation). -/
 structure QuerySet' (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
     (H : Finset (ZMod p)) (h : ℕ) (n_F n_D : ℕ) where
   /-- Extension field queries (out-of-domain) -/
@@ -167,7 +168,7 @@ lemma qF_card_mul_le_h
 
 end CardinalityBound
 
-/-! ## Lemma 1: The Main Theorem
+/-! ## Lemma 1 (Extension field evaluation): The Main Theorem
 
 **Lemma 1 (Extension field evaluation):**
 
@@ -188,7 +189,7 @@ variable {hdeg : ℕ}           -- Randomization degree
 variable {n_F n_D : ℕ}        -- Query count bounds
 variable {M : ℕ}              -- Number of witness columns
 
-/-- The main theorem: Lemma 1 - Extension field evaluation is uniform and independent.
+/-- The main theorem: Lemma 1 (Extension field evaluation) is uniform and independent.
 
     This is the foundational lemma for the zero-knowledge property. It establishes
     that when the randomizer degree is large enough (h ≥ e·n_F + n_D), the
@@ -247,7 +248,7 @@ theorem lemma1_extension_field_evaluation
             h_disjoint := fun q hq => qs.h_Q_F_disjoint q hq,
             h_independent := h_independent }
 
-/-- Corollary: Single witness case (M = 1) of Lemma 1. -/
+/-- Corollary: Single witness case (M = 1) of Lemma 1 (Extension field evaluation). -/
 theorem lemma1_single_witness
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -929,7 +930,7 @@ lemma jointRandomizedWitnessEvaluationProbabilityMeasure_apply_singleton_uniform
           exact jointRandomizedWitnessEvaluationProbabilityMeasure_apply_singleton
             H w' Q h h_card h_eval_uniform h_disjoint h_card_eq y
 
-/-- Legacy ambient-space form of Lemma 1 for joint distribution: the M-witness evaluation distribution
+/-- Legacy ambient-space form of Lemma 1 (Extension field evaluation) for joint distribution: the M-witness evaluation distribution
     is uniform over the current modeled `EvaluationSpace` product and independent
     of all witness polynomials, assuming `EvaluationMeasureUniformBridge`.
 
@@ -962,7 +963,7 @@ theorem lemma1_joint_distribution
   exact jointRandomizedWitnessEvaluationMeasure_witness_independent H w w' qs.Q_F hdeg
     (galoisClosure_card_le_h qs h_bound) h_eval_uniform qs.h_Q_F_disjoint
 
-/-- Probability-level version of Lemma 1 for joint distribution: the normalized
+/-- Probability-level version of Lemma 1 (Extension field evaluation) for joint distribution: the normalized
     M-witness evaluation law is independent of the witness family. -/
 theorem lemma1_joint_distribution_probability
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
@@ -989,7 +990,7 @@ theorem lemma1_joint_distribution_probability
     H w w' qs.Q_F hdeg (galoisClosure_card_le_h qs h_bound)
       h_eval_uniform qs.h_Q_F_disjoint
 
-/-- Probability-level form of Lemma 1: the normalized joint witness-evaluation
+/-- Probability-level form of Lemma 1 (Extension field evaluation): the normalized joint witness-evaluation
     law is exactly the product of uniform factor laws. -/
 theorem lemma1_joint_distribution_probability_eq_pi_uniform
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
@@ -1015,7 +1016,7 @@ theorem lemma1_joint_distribution_probability_eq_pi_uniform
     H w qs.Q_F hdeg (galoisClosure_card_le_h qs h_bound)
       h_eval_uniform qs.h_Q_F_disjoint h_card_eq
 
-/-- Probability-level marginal form of Lemma 1: every coordinate of the
+/-- Probability-level marginal form of Lemma 1 (Extension field evaluation): every coordinate of the
     normalized joint witness-evaluation law is uniformly distributed. -/
 theorem lemma1_joint_distribution_probability_map_eval_eq_uniform
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
@@ -1043,7 +1044,7 @@ theorem lemma1_joint_distribution_probability_map_eval_eq_uniform
     H w qs.Q_F hdeg (galoisClosure_card_le_h qs h_bound)
       h_eval_uniform qs.h_Q_F_disjoint h_card_eq i
 
-/-- Probability-level point-mass form of Lemma 1: every joint evaluation tuple
+/-- Probability-level point-mass form of Lemma 1 (Extension field evaluation): every joint evaluation tuple
     has the same normalized probability. -/
 theorem lemma1_joint_distribution_probability_apply_singleton
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
@@ -1070,7 +1071,7 @@ theorem lemma1_joint_distribution_probability_apply_singleton
     H w qs.Q_F hdeg (galoisClosure_card_le_h qs h_bound)
       h_eval_uniform qs.h_Q_F_disjoint h_card_eq x
 
-/-- Probability-level point-mass witness-independence form of Lemma 1: every
+/-- Probability-level point-mass witness-independence form of Lemma 1 (Extension field evaluation): every
     singleton event has the same probability for any two witness families. -/
 theorem lemma1_joint_distribution_probability_apply_singleton_witness_independent
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
@@ -1096,7 +1097,7 @@ theorem lemma1_joint_distribution_probability_apply_singleton_witness_independen
     H w w' qs.Q_F hdeg (galoisClosure_card_le_h qs h_bound)
       h_eval_uniform qs.h_Q_F_disjoint x
 
-/-- Probability-level uniform singleton-mass form of Lemma 1: under the exact
+/-- Probability-level uniform singleton-mass form of Lemma 1 (Extension field evaluation): under the exact
     cardinality hypothesis, any two witness families assign the same mass to any
     two singleton joint evaluation events. -/
 theorem lemma1_joint_distribution_probability_apply_singleton_uniform

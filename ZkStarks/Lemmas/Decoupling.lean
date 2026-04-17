@@ -14,19 +14,21 @@ open ZkStarks.Prob
 
 namespace ZkStarks
 
-/-! # Lemma 2: Decoupling Lemma
+/-! # Lemma 2 (Decoupling Lemma)
 
-This module formalizes Lemma 2 from the paper (the "Decoupling Lemma"):
+This module formalizes Lemma 2 (Decoupling Lemma) from the paper:
 
-**Lemma 2 (Decoupling), current modeled form:**
-Fix Q_F and Q_D as in Lemma 1, and fix λ ∈ F in Protocol batchFRI.
+**Lemma 2 (Decoupling Lemma), current modeled form:**
+Fix Q_F and Q_D as in Lemma 1 (Extension field evaluation), and fix λ ∈ F
+in Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]).
 Given the values ŵ_i(z)|_{z ∈ Q_F ∪ Q_D}, i = 1,..., M,
 the joint distribution of R(z)|_{z ∈ Q_D} and the batch polynomial h(X)
 is independent of ŵ_1(X), ..., ŵ_M(X).
 
 ## Key Insight
 
-The mask polynomial R(X) in Protocol batchFRI acts as a perfect isolator
+The mask polynomial R(X) in Protocol 2 (FRI batch evaluation proof with zk [BSCR+19])
+acts as a perfect isolator
 in the information-theoretic sense. It statistically separates the transcript
 following the commitment of R(X) from everything that has happened before.
 
@@ -101,7 +103,7 @@ structure MaskEvaluationsUniform
     5. Therefore P[output = v] = 1/|F|^{|Q_D|} for all v
 
     This is analogous to how the randomizer space evaluation was shown
-    to be uniform in Lemma 1. -/
+    to be uniform in Lemma 1 (Extension field evaluation). -/
 theorem mask_uniform
     (p : ℕ) [Fact p.Prime] (e : ℕ) [_he : Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -138,7 +140,7 @@ lemma batchingRandomness_pow_nonzero
 
 /-- The batch polynomial h(X) ∈ F[X] formed from witnesses and mask.
 
-    In Protocol batchFRI, the batch polynomial is:
+    In Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]), the batch polynomial is:
     h(X) = Σᵢ₌₁^M λⁱ · ŵ_i(X) + λ^{M+1} · R(X)
 
     where:
@@ -263,7 +265,7 @@ structure FRIIsolatedTranscript
   -- 3. The measure-level statement is obtained by deterministic pushforward
   h_lambda_nonzero : lambda.lambda ≠ 0  -- Required for batching to work correctly
 
-/-- Lemma 2 (Decoupling): The main theorem.
+/-- Lemma 2 (Decoupling Lemma): The main theorem.
 
     Given the values ŵ_i(z)|_{z ∈ Q_F ∪ Q_D}, the joint distribution of:
     - R(z)|_{z ∈ Q_D} (mask polynomial evaluations)
@@ -400,7 +402,7 @@ structure FRITranscriptIsolated
 
 /-- The entire FRI transcript is independent of the witness polynomials.
 
-    This combines Lemma 2 (Decoupling) with the structure of FRI to show
+    This combines Lemma 2 (Decoupling Lemma) with the structure of FRI to show
     that the complete protocol transcript reveals nothing about the
     witness polynomials beyond what is revealed by the query evaluations. -/
 theorem fri_transcript_independent
@@ -438,15 +440,16 @@ variable {hdeg : ℕ}
 variable {M : ℕ}
 variable {Q_D : Finset (ZMod p)}
 
-/-- Source space for the batch-FRI mask polynomial `R(X)`.
+/-- Source space for the Protocol 2 (FRI batch evaluation proof with zk [BSCR+19])
+mask polynomial `R(X)`.
 
-In the paper's `batchFRI` protocol, `R` is sampled uniformly from
+In Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]), `R` is sampled uniformly from
 `F_p[X]^{< |H| + h}`. -/
 abbrev MaskPolynomialSource (p : ℕ) [Fact p.Prime]
     (H : Finset (ZMod p)) (hdeg : ℕ) : Type :=
   PolynomialsDegreeLt p (H.card + hdeg)
 
-/-- Transcript fragment controlled by Lemma 2: mask evaluations on `Q_D`
+/-- Transcript fragment controlled by Lemma 2 (Decoupling Lemma): mask evaluations on `Q_D`
 and the batched polynomial `h(X)`.
 
 This is the pre-FRI object whose distribution is meant to be independent of
@@ -470,14 +473,14 @@ noncomputable instance maskBatchTranscriptDiscreteMeasurableSpace
     DiscreteMeasurableSpace (MaskBatchTranscript p e Q_D) where
   forall_measurableSet _ := MeasurableSpace.measurableSet_top
 
-/-- Counting source law for the Lemma 2 mask polynomial. -/
+/-- Counting source law for the Lemma 2 (Decoupling Lemma) mask polynomial. -/
 def maskPolynomialSourceMeasure
     [MeasurableSpace (MaskPolynomialSource p H hdeg)]
     [DiscreteMeasurableSpace (MaskPolynomialSource p H hdeg)] :
     Measure (MaskPolynomialSource p H hdeg) :=
   uniformPolynomialMeasure p (H.card + hdeg)
 
-/-- Normalized source law for the Lemma 2 mask polynomial. -/
+/-- Normalized source law for the Lemma 2 (Decoupling Lemma) mask polynomial. -/
 def maskPolynomialSourceProbabilityMeasure
     [MeasurableSpace (MaskPolynomialSource p H hdeg)]
     [DiscreteMeasurableSpace (MaskPolynomialSource p H hdeg)]
@@ -510,7 +513,7 @@ lemma maskPolynomialSourceProbabilityMeasure_map_equiv
     Measure.map_smul]
   rw [map_count_eq_of_equiv T]
 
-/-- Deterministic map from a sampled mask polynomial to the Lemma 2 pre-FRI
+/-- Deterministic map from a sampled mask polynomial to the Lemma 2 (Decoupling Lemma) pre-FRI
 mask+batch transcript. -/
 def maskBatchTranscriptMap
     (Q_D : Finset (ZMod p))
@@ -522,7 +525,7 @@ def maskBatchTranscriptMap
         algebraMap (ZMod p) (GaloisField p e) (R.val.eval z.1)
       batch_poly := batchPolynomial p e M lambda w_hat R.val }
 
-/-- Counting pre-FRI mask+batch transcript law from Lemma 2. -/
+/-- Counting pre-FRI mask+batch transcript law from Lemma 2 (Decoupling Lemma). -/
 def maskBatchTranscriptMeasure
     (Q_D : Finset (ZMod p))
     (lambda : GaloisField p e)
@@ -535,7 +538,7 @@ def maskBatchTranscriptMeasure
       (M := M) Q_D lambda w_hat)
     (maskPolynomialSourceMeasure (p := p) (H := H) (hdeg := hdeg))
 
-/-- Normalized pre-FRI mask+batch transcript law from Lemma 2. -/
+/-- Normalized pre-FRI mask+batch transcript law from Lemma 2 (Decoupling Lemma). -/
 def maskBatchTranscriptProbabilityMeasure
     (Q_D : Finset (ZMod p))
     (lambda : GaloisField p e)
@@ -550,7 +553,7 @@ def maskBatchTranscriptProbabilityMeasure
     (maskPolynomialSourceProbabilityMeasure
       (p := p) (H := H) (hdeg := hdeg) h_mask_degree_pos)
 
-/-- Measure-level Lemma 2 criterion, counting version.
+/-- Measure-level Lemma 2 (Decoupling Lemma) criterion, counting version.
 
 If changing the randomized witness polynomials can be absorbed by a bijection of
 the mask-polynomial source, then the pre-FRI mask+batch transcript law is
@@ -604,7 +607,7 @@ theorem maskBatchTranscriptMeasure_eq_of_source_equiv
           rw [maskPolynomialSourceMeasure_map_equiv (p := p) (H := H) (hdeg := hdeg) T]
           rfl
 
-/-- Measure-level Lemma 2 criterion, normalized probability version. -/
+/-- Measure-level Lemma 2 (Decoupling Lemma) criterion, normalized probability version. -/
 theorem maskBatchTranscriptProbabilityMeasure_eq_of_source_equiv
     (Q_D : Finset (ZMod p))
     (lambda : GaloisField p e)
@@ -725,7 +728,7 @@ variable {M : ℕ}
 variable {Q_D : Finset (ZMod p)}
 variable {Transcript : Type*} [MeasurableSpace Transcript]
 
-/-- Lemma 2 connected to deterministic FRI/batching pushforward, counting version.
+/-- Lemma 2 (Decoupling Lemma) connected to deterministic FRI/batching pushforward, counting version.
 
 Once the paper-specific mask-source translation proves equality of pre-FRI
 mask+batch laws, every deterministic transcript map out of that pre-FRI object
@@ -753,7 +756,7 @@ theorem deterministicTranscriptMeasure_eq_of_maskBatch_source_equiv
       (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M)
       Q_D lambda w_hat w_hat' T hT)
 
-/-- Lemma 2 connected to deterministic FRI/batching pushforward, normalized
+/-- Lemma 2 (Decoupling Lemma) connected to deterministic FRI/batching pushforward, normalized
 probability version. -/
 theorem deterministicTranscriptMeasure_eq_of_maskBatchProbability_source_equiv
     (lambda : GaloisField p e)

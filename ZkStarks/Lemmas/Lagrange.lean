@@ -487,7 +487,8 @@ def lagrangeHonestWitnessMeasure
   jointRandomizedWitnessEvaluationMeasure H w qs.Q_F hdeg
 
 /-- The Lagrange simulator witness transcript measure uses zero witnesses; by
-Lemma 1 this has the same distribution as any honest witness family. -/
+Lemma 1 (Extension field evaluation) this has the same distribution as any
+honest witness family. -/
 def lagrangeSimulatorWitnessMeasure
     {H : Finset (ZMod p)} {hdeg M n_F n_D : ℕ}
     (qs : QuerySet' p e H hdeg n_F n_D)
@@ -557,7 +558,7 @@ def lagrangeLayerTwoProbabilityMeasure
 /-- Conditional Layer 1+2 simulator correctness for the modeled Lagrange
 transcript.
 
-The witness part is discharged by Lemma 1. The quotient part is exactly the
+The witness part is discharged by Lemma 1 (Extension field evaluation). The quotient part is exactly the
 selector source-translation obligation packaged by
 `LagrangeSelectorSourceTranslation`. -/
 theorem lagrangeLayerTwoProbabilityMeasure_eq_of_selector_translation
@@ -623,7 +624,7 @@ structure LagrangeEvaluationIndependent
     (M d : ℕ)
     (n_F n_D : ℕ)
     (qs : QuerySet' p e H hdeg n_F n_D) where
-  /-- Witness evaluations are uniform (by Lemma 1)
+  /-- Witness evaluations are uniform (by Lemma 1 (Extension field evaluation))
 
       For randomized witness ŵ_i(X) = w_i(X) + v_H(X) · r_i(X) where
       r_i ~ Uniform(F_p[X]^{< hdeg}), the evaluation ŵ_i(z) at any point
@@ -644,8 +645,9 @@ structure LagrangeEvaluationIndependent
 
 /-- Lemma 5 proof structure.
 
-    The proof follows the same pattern as Lemma 3 (AIR) and Lemma 4 (Canonical):
-    1. Witness evaluations are uniform by Lemma 1
+    The proof follows the same pattern as Lemma 3 (Quotient components) (AIR)
+    and Lemma 4 (Canonical):
+    1. Witness evaluations are uniform by Lemma 1 (Extension field evaluation)
     2. Quotient components are determined by constraint equations
     3. Randomization ensures independence -/
 theorem lagrange_evaluation_independent
@@ -662,7 +664,8 @@ theorem lagrange_evaluation_independent
   -- Proof: Witness uniformity follows from Lagrange decomposition properties.
   --
   -- Key steps:
-  -- 1. Witness evaluations uniform by Lemma 1 (witness_evaluations_uniform_and_independent)
+  -- 1. Witness evaluations uniform by Lemma 1 (Extension field evaluation)
+  --    (`witness_evaluations_uniform_and_independent`)
   --    - Randomizer r ~ Uniform(F_p[X]^{< hdeg})
   --    - ŵ_i(z) = w_i(z) + v_H(z) · r(z) is uniform for any z ∉ H
   --
@@ -718,8 +721,8 @@ structure LagrangeProtocolZK
     (n_F n_D : ℕ)
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg) where
-  /-- Witness evaluation uniformity (from Lemma 1).
-      Uses Lemma 1 (extension field evaluation) to prove uniformity. -/
+  /-- Witness evaluation uniformity (from Lemma 1 (Extension field evaluation)).
+      Uses Lemma 1 (Extension field evaluation) to prove uniformity. -/
   h_simulator_uniform :
     ∀ (w : Fin M → Polynomial (ZMod p)),
     ∀ (i : Fin M),
@@ -754,7 +757,8 @@ structure LagrangeProtocolZK
 /-- Theorem 8 witness-layer result for the Lagrange decomposition.
 
 This theorem follows from Lemma 5 in the same way that:
-- Theorem 6 follows from Lemma 3 (AIR)
+- Theorem 6 (The IOP from Protocol 3 (IOP for AIR using DEEP-ALI) is perfect honest-verifier zero-knowledge)
+  follows from Lemma 3 (Quotient components) (AIR)
 - Theorem 7 follows from Lemma 4 (Canonical)
 
 The bound e * n_F + n_D ≤ hdeg is the standard bound used across all
@@ -776,15 +780,15 @@ theorem lagrange_protocol_zk
     (h_H_nonempty : H.Nonempty)
     (h_h_pos : hdeg > 0) :
     @LagrangeProtocolZK p _ e _ H hdeg M d_air n_F n_D qs h_bound := by
-  -- Proof: Apply Lemma 1 (extension field evaluation) for witness uniformity.
+  -- Proof: Apply Lemma 1 (Extension field evaluation) for witness uniformity.
   --
   -- Theorem 8 follows from Lemma 5 (Lagrange evaluation independent),
-  -- which in turn follows from Lemma 1 (extension field evaluation).
+  -- which in turn follows from Lemma 1 (Extension field evaluation).
   -- The key property is that witness evaluations are uniform.
   constructor
-  · -- Witness evaluation uniformity (from Lemma 1)
+  · -- Witness evaluation uniformity (from Lemma 1 (Extension field evaluation))
     intro w i _ms1 _ms2 _ms3 _ms4
-    -- Apply Lemma 1: witness evaluations are uniform and independent
+    -- Apply Lemma 1 (Extension field evaluation): witness evaluations are uniform and independent
     obtain ⟨h_unif, _⟩ := lemma1_extension_field_evaluation p e H hdeg M w n_F n_D qs
       (by linarith) h_H_nonempty h_h_pos i
     exact h_unif

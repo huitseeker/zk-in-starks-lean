@@ -12,7 +12,7 @@ namespace ZkStarks
 
 /-! # Paper-shaped AIR Layer 2 transcript measures
 
-This module follows the proof shape of Lemma 3 in the paper.
+This module follows the proof shape of Lemma 3 (Quotient components) in the paper.
 
 For the FFT-style AIR quotient decomposition, the paper does not introduce an
 independent quotient-evaluation law as primitive data. Instead:
@@ -26,7 +26,7 @@ The concrete quotient and joint transcript measures are therefore pushforwards o
 the `Qbar` witness-value law through the reconstruction map from
 `AIRSemantics.lean`.
 
-The remaining mathematical input is a generalized Lemma 1 measure theorem over
+The remaining mathematical input is a generalized Lemma 1 (Extension field evaluation) measure theorem over
 the splitting-field `Qbar`: randomized witness values on `Qbar` have a
 witness-independent law. Once that is supplied, this file turns it into
 witness-independence of the full Layer 2 AIR transcript by deterministic
@@ -101,11 +101,13 @@ def QbarPointwiseDegreeReduction
   ∀ f : Qbar → K, ∃ r : PolynomialsDegreeLt p h,
     ∀ z : Qbar, r.val.eval₂ (algebraMap (ZMod p) K) z.1 = f z
 
-/-- The exact correction-interpolation condition needed for generalized Lemma 1.
+/-- The exact correction-interpolation condition needed for generalized
+Lemma 1 (Extension field evaluation).
 
 For any two witness polynomials, their evaluation difference on `Qbar` can be
 absorbed into the `v_H · r` mask by translating the bounded randomizer. This is
-the paper's Lemma 1 mechanism stated at the level needed by the measure proof. -/
+the paper's Lemma 1 (Extension field evaluation) mechanism stated at the level
+needed by the measure proof. -/
 def QbarWitnessCorrectionInterpolable
     (H : Finset (ZMod p)) (Qbar : Finset K) (h : ℕ) : Prop :=
   ∀ w w' : Polynomial (ZMod p),
@@ -117,7 +119,7 @@ def QbarWitnessCorrectionInterpolable
             w'.eval₂ (algebraMap (ZMod p) K) z.1
 
 /-- Pointwise degree reduction plus nonvanishing of `v_H` gives the correction
-interpolation condition used by generalized Lemma 1. -/
+interpolation condition used by generalized Lemma 1 (Extension field evaluation). -/
 theorem qbarWitnessCorrectionInterpolable_of_pointwiseDegreeReduction
     {H : Finset (ZMod p)} {Qbar : Finset K} {h : ℕ}
     (h_reduce : QbarPointwiseDegreeReduction (p := p) Qbar h)
@@ -419,7 +421,7 @@ def qbarMinpolyProductVanishingInverseCertificateOfBounds
       (K := K) (H := H) (Qbar := Qbar) h_nonzero)
 
 /-- A `Qbar` inverse certificate directly implies the correction-interpolation
-condition required by generalized Lemma 1. -/
+condition required by generalized Lemma 1 (Extension field evaluation). -/
 theorem QbarVanishingInverseCertificate.to_correctionInterpolable
     {H : Finset (ZMod p)} {Qbar : Finset K} {h : ℕ}
     (cert : QbarVanishingInverseCertificate (K := K) H Qbar h) :
@@ -443,7 +445,7 @@ def qbarRandomizedWitnessOracle
 
 /-- Counting-uniform law of randomized witness evaluations on `Qbar`.
 
-This is the paper-shaped Lemma 1 source law: the randomizer family is sampled
+This is the paper-shaped Lemma 1 (Extension field evaluation) source law: the randomizer family is sampled
 uniformly from all degree `< h` base-field polynomials, one per witness column,
 then pushed forward to masked evaluations on `Qbar`. -/
 def qbarRandomizedWitnessMeasure
@@ -474,7 +476,7 @@ def qbarRandomizerTranslation
     apply Subtype.ext
     simp [PolynomialsDegreeLt.add, PolynomialsDegreeLt.sub]
 
-/-- Generalized Lemma 1 over an arbitrary semantic field and enlarged query
+/-- Generalized Lemma 1 (Extension field evaluation) over an arbitrary semantic field and enlarged query
 environment.
 
 The proof is the paper's source-side translation argument: interpolate the
@@ -535,7 +537,7 @@ variable {Q_D : Finset (ZMod p)}
 
 /-- The remaining measure-theoretic input needed by the paper-shaped AIR proof.
 
-This is the generalized Lemma 1 target over the splitting-field environment:
+This is the generalized Lemma 1 (Extension field evaluation) target over the splitting-field environment:
 for every witness family, there is a law on randomized witness values over
 `Qbar`, and that law is independent of the underlying witness family.
 
@@ -548,12 +550,13 @@ structure AIRQbarWitnessMeasureInterface
   μ_bar :
     (w : Fin M → Polynomial (ZMod p)) →
       Measure (data.Qbar → WitnessValueVector K M)
-  /-- Generalized Lemma 1 witness-independence over `Qbar`. -/
+  /-- Generalized Lemma 1 (Extension field evaluation) witness-independence over `Qbar`. -/
   h_bar_witness_independent :
     ∀ (w w' : Fin M → Polynomial (ZMod p)),
       μ_bar w = μ_bar w'
 
-/-- Instantiate the paper-shaped `Qbar` witness law from the generalized Lemma 1
+/-- Instantiate the paper-shaped `Qbar` witness law from the generalized
+Lemma 1 (Extension field evaluation)
 correction-interpolation hypothesis. -/
 def airQbarWitnessMeasureInterfaceOfCorrectionInterpolable
     {h : ℕ}
@@ -691,7 +694,7 @@ def airQbarWitnessMeasureInterfaceOfFiniteDimensionalBounds
 The paper environment gives `|Qbar| ≤ 2*d*(e*n_F+n_D)+n_D`. In a finite
 ambient extension, multiplying by the base-field finrank turns the paper
 cardinality bound into the minpoly-degree-sum budget consumed by generalized
-Lemma 1. -/
+Lemma 1 (Extension field evaluation). -/
 lemma splittingFieldEnvironment_finrank_Qbar_budget
     {e : ℕ} [Fact (e > 0)]
     {M C : ℕ}
@@ -752,7 +755,7 @@ lemma airLayerTwoMaskingBudget_le
 /-- Paper-environment constructor for the `Qbar` witness law.
 
 The splitting-field environment supplies the paper cardinality bound for
-`Qbar`. To turn that into generalized Lemma 1 over `Qbar`, it remains to supply
+`Qbar`. To turn that into generalized Lemma 1 (Extension field evaluation) over `Qbar`, it remains to supply
 a randomizer-degree budget against the ambient finrank and a global proof that
 all `Qbar` points avoid the trace domain. -/
 def airQbarWitnessMeasureInterfaceOfSplittingFieldEnvironment

@@ -39,7 +39,7 @@ The key insight is that evaluation at points in the extension field gives an
 
 Its image is not generally all of `F^{|Q̄|}`. Because the source polynomials have
 base-field coefficients, values on Galois conjugates satisfy Frobenius
-compatibility. The paper's Lemma 1 states uniformity over the evaluation-map
+compatibility. The paper's Lemma 1 (Extension field evaluation) states uniformity over the evaluation-map
 range `E(F_p[X])`, and then uses a range equality for `v_H · F_p[X]^{<h}`.
 
 For the randomized witness ŵ = w + v_H · r:
@@ -71,7 +71,7 @@ the trace domain, ensuring uniform evaluations.
 ## References
 
 - Paper: "A note on adding zero-knowledge to STARK" (Haböck & Kindi, 2024)
-- Lemma 1: Extension field evaluation is uniform and witness-independent
+- Lemma 1 (Extension field evaluation) is uniform and witness-independent
 
 -/
 

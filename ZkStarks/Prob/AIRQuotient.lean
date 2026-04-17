@@ -29,7 +29,7 @@ laws, not the final protocol semantics.
 
 See `ZkStarks.Lemmas.AIRSemantics` and `ZkStarks.Prob.AIRPaper` for the paper-sourced
 path:
-- the overall AIR constraint expression from Protocol 3
+- the overall AIR constraint expression from Protocol 3 (IOP for AIR using DEEP-ALI)
 - quotient witnesses carrying `Z_H(X) * q(X)` and `q(X) = Σ X^(j-1) q_j(X^d)`
 - the deterministic Layer 2 query transcript map induced by such quotient data
 - the paper-shaped Layer 2 transcript measure as a pushforward of `Qbar`

@@ -13,14 +13,15 @@ analysis.
 There are no explicit proof `sorry`s in the Lean sources. Remaining gaps are
 represented as theorem hypotheses, interfaces, or protocol-side side conditions.
 
-- **Lemma 1 / witness masking:** proved on the corrected evaluation-range
+- **Lemma 1 (Extension field evaluation):** proved on the corrected evaluation-range
   codomain, including constant-fiber uniformity, degree reduction by
   minpoly-product arguments, witness independence, joint transcript measures,
   and normalized probability versions.
-- **Theorem 4 / toy protocol:** proved for the modeled witness transcript, with
+- **Theorem 4 (The IOP from Protocol 1 (Toy IOP using FRI) is perfect honest-verifier zero-knowledge):** proved for the modeled witness transcript, with
   normalized probability equality. The strengthened witness-query surface for
   `Q_F` plus embedded `Q_D` is proved from the paper degree bound.
-- **Theorem 6 / AIR:** witness transcript ZK is proved. The paper-shaped Layer 2
+- **Theorem 6 (The IOP from Protocol 3 (IOP for AIR using DEEP-ALI) is perfect honest-verifier zero-knowledge):**
+  witness transcript ZK is proved. The paper-shaped Layer 2
   quotient transcript is modeled in `Prob/AIRPaper.lean` as a deterministic
   pushforward from the `Qbar` witness-value law, with an adapter into the
   theorem-wrapper quotient interface. The remaining AIR work is protocol-side:
@@ -33,7 +34,7 @@ represented as theorem hypotheses, interfaces, or protocol-side side conditions.
   selector-randomized quotient laws, and a modeled Layer 1+2 product transcript
   theorem are present. The full selector interpolation/bijection remains the
   paper-specific algebraic obligation.
-- **Lemma 2 / FRI batching:** the mask source law and mask+batch transcript
+- **Lemma 2 (Decoupling Lemma) / Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]):** the mask source law and mask+batch transcript
   pushforward are defined, with a source-equivalence criterion for distribution
   equality. Deterministic transcript maps out of equal pre-FRI measures preserve
   equality by pushforward.
@@ -42,13 +43,13 @@ represented as theorem hypotheses, interfaces, or protocol-side side conditions.
 
 | Paper item | Lean location | Status |
 |---|---|---|
-| Lemma 1 | `ZkStarks/Lemmas/Evaluation.lean`, `ZkStarks/Prob/Uniform.lean` | Proved for witness evaluations via corrected range uniformity |
-| Lemma 2 | `ZkStarks/Lemmas/Decoupling.lean` | Mask source law, mask+batch pushforward, source-equivalence criterion, and deterministic transcript pushforward theorem present; explicit paper source translation remains |
-| Lemma 3 | `ZkStarks/Lemmas/AIR.lean`, `ZkStarks/Lemmas/AIRSemantics.lean`, `ZkStarks/Prob/AIRPaper.lean` | Paper-shaped AIR Layer 2 measure path present; concrete environment obligations remain |
+| Lemma 1 (Extension field evaluation) | `ZkStarks/Lemmas/Evaluation.lean`, `ZkStarks/Prob/Uniform.lean` | Proved for witness evaluations via corrected range uniformity |
+| Lemma 2 (Decoupling Lemma) | `ZkStarks/Lemmas/Decoupling.lean` | Mask source law, mask+batch pushforward, source-equivalence criterion, and deterministic transcript pushforward theorem present; explicit paper source translation remains |
+| Lemma 3 (Quotient components) | `ZkStarks/Lemmas/AIR.lean`, `ZkStarks/Lemmas/AIRSemantics.lean`, `ZkStarks/Prob/AIRPaper.lean` | Paper-shaped AIR Layer 2 measure path present; concrete environment obligations remain |
 | Lemma 4 | `ZkStarks/Lemmas/Canonical.lean`, `ZkStarks/Prob/Canonical.lean` | Canonical quotient-randomizer measure path implemented for the modeled Layer 1+2 transcript |
 | Lemma 5 / Theorem 8 | `ZkStarks/Lemmas/Lagrange.lean` | Partial: witness law, selector quotient law, source-translation criterion, and conditional Layer 1+2 transcript theorem present; selector interpolation/bijection remains |
-| Theorem 4 | `ZkStarks/Theorems/ToyZK.lean` | Proved for the modeled transcript |
-| Theorem 6 | `ZkStarks/Theorems/AIRZK.lean` | Proved for witness transcript; conditional/paper-shaped Layer 2 wrappers present |
+| Theorem 4 (The IOP from Protocol 1 (Toy IOP using FRI) is perfect honest-verifier zero-knowledge) | `ZkStarks/Theorems/ToyZK.lean` | Proved for the modeled transcript |
+| Theorem 6 (The IOP from Protocol 3 (IOP for AIR using DEEP-ALI) is perfect honest-verifier zero-knowledge) | `ZkStarks/Theorems/AIRZK.lean` | Proved for witness transcript; conditional/paper-shaped Layer 2 wrappers present |
 | Theorem 7 | `ZkStarks/Theorems/CanonicalZK.lean` | Proved for witness transcript and concrete modeled Layer 1+2 canonical law |
 
 ## Main Remaining Obligations
@@ -57,7 +58,7 @@ represented as theorem hypotheses, interfaces, or protocol-side side conditions.
    assumptions for the AIR query environment: masking budget, trace-domain
    avoidance, and the final projection of the `Qbar` masking law to the existing
    witness-only transcript law.
-2. **Lemma 2 source translation.** Construct the explicit mask-source
+2. **Lemma 2 (Decoupling Lemma) source translation.** Construct the explicit mask-source
    equivalence that absorbs changes in the batched witness part.
 3. **Lagrange selector theorem.** Construct the selector interpolation/bijection
    needed to instantiate the Layer 1+2 source-translation criterion.

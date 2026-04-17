@@ -361,7 +361,8 @@ theorem canonicalQuotientRandomizerEvaluationMeasure_witness_independent
         (p := p) (e := e) (d_air := d_air) (H_card := H.card) (Q_D := qs.Q_D) := by
   rfl
 
-/-- The concrete canonical joint randomizer law is witness-independent by Lemma 1
+/-- The concrete canonical joint randomizer law is witness-independent by
+Lemma 1 (Extension field evaluation)
 on the witness component and by independence of the quotient-randomizer source. -/
 theorem canonicalIndependentRandomizerJointMeasure_witness_independent
     {H : Finset (ZMod p)} {hdeg M d_air n_F n_D : ℕ}

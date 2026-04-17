@@ -15,21 +15,22 @@ open ZkStarks.Prob
 
 namespace ZkStarks
 
-/-! # Theorem 4: Zero-Knowledge for Toy Protocol
+/-! # Theorem 4 (The IOP from Protocol 1 (Toy IOP using FRI) is perfect honest-verifier zero-knowledge)
 
-**PAPER REFERENCE:** Theorem 4 from "A note on adding zero-knowledge to STARK"
+**PAPER REFERENCE:** Theorem 4 (The IOP from Protocol 1 (Toy IOP using FRI) is perfect honest-verifier zero-knowledge)
+from "A note on adding zero-knowledge to STARK"
 
 **Paper Claim:**
-The IOP from Protocol 1 is perfect honest-verifier zero-knowledge.
+The IOP from Protocol 1 (Toy IOP using FRI) is perfect honest-verifier zero-knowledge.
 
 **FORMALIZATION STATUS:**
-- Witness uniformity: proved from Lemma 1
-- Witness independence: proved from Lemma 1
+- Witness uniformity: proved from Lemma 1 (Extension field evaluation)
+- Witness independence: proved from Lemma 1 (Extension field evaluation)
 - Simulator correctness: proved via witness independence on joint measure
 
 Proved properties:
-1. Uniformity of witness evaluations (from Lemma 1)
-2. Independence from witness polynomials (from Lemma 1)
+1. Uniformity of witness evaluations (from Lemma 1 (Extension field evaluation))
+2. Independence from witness polynomials (from Lemma 1 (Extension field evaluation))
 3. Simulator transcript measure equals honest transcript measure
 -/
 
@@ -37,7 +38,7 @@ variable {p : ℕ} [Fact p.Prime] {e : ℕ} [he : Fact (e > 0)]
 
 section TranscriptSpace
 
-/-- The paper's witness-query set for the toy protocol: extension-field queries
+/-- The paper's witness-query set for Protocol 1 (Toy IOP using FRI): extension-field queries
     together with embedded base-field `Q_D` queries. -/
 def toyWitnessQuerySet
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
@@ -142,7 +143,7 @@ lemma toyWitnessQuerySet_degreeReduction
 
 /-- The transcript of a ZK-STARK protocol interaction.
 
-    For the toy protocol, the transcript includes:
+    For Protocol 1 (Toy IOP using FRI), the transcript includes:
     - Challenge values (λ, out-of-domain point z_F, in-domain points x_i from Q_D)
     - Witness evaluations ŵ_i(z) for all query points z ∈ Q_F ∪ Q_D
     - FRI proof transcript (commitments, query responses)
@@ -213,7 +214,7 @@ variable {M : ℕ}              -- Number of witness columns
 
 /-! ## Honest and Simulator Transcript Measures
 
-The toy protocol transcript consists of witness evaluations at query points.
+The Protocol 1 (Toy IOP using FRI) transcript consists of witness evaluations at query points.
 We define the actual measures used in honest execution and simulation.
 
 **Honest execution:** The prover computes ŵ_i = w_i + v_H · r_i with uniform randomizers r_i,
@@ -222,7 +223,7 @@ then evaluates at points in the Galois closure of Q_F. This gives measure
 for the theorem-level distribution statement.
 
 **Simulation:** The simulator samples uniform evaluations directly without knowing the witnesses.
-By Lemma 1, this produces the same distribution as honest execution.
+By Lemma 1 (Extension field evaluation), this produces the same distribution as honest execution.
 
 The finite measures are convenient for compatibility with the Layer 2 interfaces.
 The corresponding normalized probability measures are
@@ -232,7 +233,7 @@ The strengthened `full*Transcript*` measures below model the witness-query
 transcript with embedded `Q_D`.
 -/
 
-/-- The honest transcript measure for the toy protocol.
+/-- The honest transcript measure for Protocol 1 (Toy IOP using FRI).
 
     This is the distribution of (ŵ_i(z))_{i ∈ [M], z ∈ Q̄} when:
     - Each ŵ_i = w_i + v_H · r_i with r_i ~ Uniform(F_p[X]^{< hdeg})
@@ -254,13 +255,14 @@ def honestTranscriptMeasure
     Measure (ProtocolTranscript p e M qs.Q_F) :=
   jointRandomizedWitnessEvaluationMeasure H w qs.Q_F hdeg
 
-/-- The simulator transcript measure for the toy protocol.
+/-- The simulator transcript measure for Protocol 1 (Toy IOP using FRI).
 
     This is the finite simulator measure on witness-evaluation transcripts.
     The simulator uses zero witnesses; by witness independence, this has the
     same finite law as honest execution for any witness.
 
-    By Lemma 1, this equals the honest transcript measure (witness-independence). -/
+    By Lemma 1 (Extension field evaluation), this equals the honest transcript measure
+    (witness-independence). -/
 def simulatorTranscriptMeasure
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     {H : Finset (ZMod p)}
@@ -273,11 +275,12 @@ def simulatorTranscriptMeasure
     [MeasurableSpace (EvaluationSpace qs.Q_F)]
     [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)] :
     Measure (ProtocolTranscript p e M qs.Q_F) :=
-  -- The simulator uses the zero witness; by witness independence (Lemma 1),
+  -- The simulator uses the zero witness; by witness independence
+  -- (Lemma 1 (Extension field evaluation)),
   -- this produces the same distribution as any other witness
   jointRandomizedWitnessEvaluationMeasure H (fun _ => 0) qs.Q_F hdeg
 
-/-- The normalized honest transcript probability measure for the toy protocol. -/
+/-- The normalized honest transcript probability measure for Protocol 1 (Toy IOP using FRI). -/
 def honestTranscriptProbabilityMeasure
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     {H : Finset (ZMod p)}
@@ -293,7 +296,7 @@ def honestTranscriptProbabilityMeasure
     Measure (ProtocolTranscript p e M qs.Q_F) :=
   jointRandomizedWitnessEvaluationProbabilityMeasure H w qs.Q_F hdeg
 
-/-- The normalized simulator transcript probability measure for the toy protocol. -/
+/-- The normalized simulator transcript probability measure for Protocol 1 (Toy IOP using FRI). -/
 def simulatorTranscriptProbabilityMeasure
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     {H : Finset (ZMod p)}
@@ -389,12 +392,12 @@ variable {hdeg : ℕ}           -- Randomization degree
 variable {n_F n_D : ℕ}        -- Query count bounds
 variable {M : ℕ}              -- Number of witness columns
 
-/-- Theorem 4 - Perfect honest-verifier zero-knowledge for the toy protocol.
+/-- Theorem 4 (The IOP from Protocol 1 (Toy IOP using FRI) is perfect honest-verifier zero-knowledge).
 
     The paper claims there exists a simulator producing transcripts with the same
     distribution as honest execution. This structure captures:
 
-    **Proved (from Lemma 1):**
+    **Proved (from Lemma 1 (Extension field evaluation)):**
     - Witness evaluation uniformity (h_simulator_uniform)
     - Witness independence (h_simulator_independent)
 
@@ -419,8 +422,8 @@ structure ToyProtocolZK
     (h_bound : e * n_F + n_D ≤ hdeg)
     (h_H_nonempty : H.Nonempty)
     (h_h_pos : hdeg > 0) where
-  /-- Witness evaluations are uniform (from Lemma 1).
-      Uses Lemma 1 (extension field evaluation) to prove uniformity. -/
+  /-- Witness evaluations are uniform (from Lemma 1 (Extension field evaluation)).
+      Uses Lemma 1 (Extension field evaluation) to prove uniformity. -/
   h_simulator_uniform :
     ∀ (w : Fin M → Polynomial (ZMod p)),
     ∀ (i : Fin M),
@@ -434,7 +437,7 @@ structure ToyProtocolZK
       as honest execution.
 
       This states that `simulatorTranscriptMeasure qs = honestTranscriptMeasure qs w`.
-      The equality follows from witness independence (Lemma 1) on the joint measure:
+      The equality follows from witness independence (Lemma 1 (Extension field evaluation)) on the joint measure:
       all witnesses produce the same randomized evaluation distribution. -/
   h_simulator_correct :
     ∀ (w : Fin M → Polynomial (ZMod p)),
@@ -455,7 +458,7 @@ structure ToyProtocolZK
     simulatorTranscriptProbabilityMeasure qs = honestTranscriptProbabilityMeasure qs w
 
   /-- Evaluations are independent of which witness was used.
-      Uses Lemma 1 (extension field evaluation) to prove independence. -/
+      Uses Lemma 1 (Extension field evaluation) to prove independence. -/
   h_simulator_independent :
     ∀ (_w : Fin M → Polynomial (ZMod p)),
     ∀ (_i : Fin M),
@@ -506,13 +509,15 @@ structure ToyFullWitnessProtocolZK
     fullSimulatorTranscriptProbabilityMeasure (M := M) qs =
       fullHonestTranscriptProbabilityMeasure (M := M) qs w
 
-/-- Theorem 4 - The IOP from Protocol 1 is perfect honest-verifier ZK.
+/-- Theorem 4 (The IOP from Protocol 1 (Toy IOP using FRI) is perfect honest-verifier zero-knowledge).
 
     This theorem constructs a ToyProtocolZK structure. All fields are now proved:
-    - h_simulator_uniform: witness evaluations are uniform (Lemma 1)
+    - h_simulator_uniform: witness evaluations are uniform
+      (Lemma 1 (Extension field evaluation))
     - h_simulator_correct: simulator equals honest measure (witness independence)
     - h_simulator_probability_correct: normalized simulator equals honest distribution
-    - h_simulator_independent: evaluations are witness-independent (Lemma 1) -/
+    - h_simulator_independent: evaluations are witness-independent
+      (Lemma 1 (Extension field evaluation)) -/
 theorem toy_protocol_zk
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -526,12 +531,12 @@ theorem toy_protocol_zk
     (h_h_pos : hdeg > 0) :
     ToyProtocolZK H hdeg M n_F n_D qs h_bound h_H_nonempty h_h_pos := by
   constructor
-  · -- h_simulator_uniform: Witness evaluations are uniform by Lemma 1
+  · -- h_simulator_uniform: Witness evaluations are uniform by Lemma 1 (Extension field evaluation)
     intro w i _ _ _ _
     exact evaluationsUniform_of_card_mul_le H (w i) qs.Q_F hdeg
       (qF_card_mul_le_h qs h_bound) qs.h_Q_F_disjoint
   · -- h_simulator_correct: The simulator measure equals the honest measure
-    -- This follows from witness independence (Lemma 1): all witnesses produce
+    -- This follows from witness independence (Lemma 1 (Extension field evaluation)): all witnesses produce
     -- the same randomized evaluation distribution.
     intro w _ _ _ _
     -- Use the joint measure witness independence lemma from the helper layer:
@@ -544,14 +549,15 @@ theorem toy_protocol_zk
     symm
     exact jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_card_mul_le
       H w (fun _ => 0) qs.Q_F hdeg (qF_card_mul_le_h qs h_bound) qs.h_Q_F_disjoint
-  · -- h_simulator_independent: Evaluations are witness-independent by Lemma 1
+  · -- h_simulator_independent: Evaluations are witness-independent by Lemma 1 (Extension field evaluation)
     intro w i _ _ _ _
     have h_card : (ZkStarks.galoisClosure qs.Q_F).card ≤ hdeg := galoisClosure_card_le_h qs h_bound
     exact ⟨h_card, qs.h_Q_F_disjoint,
            fun w1 w2 => witness_independence_of_card_mul_le H w1 w2 (qs.Q_F) hdeg
              (qF_card_mul_le_h qs h_bound) qs.h_Q_F_disjoint⟩
 
-/-- Theorem 4 witness-query upgrade: simulator correctness for the toy transcript
+/-- Theorem 4 (The IOP from Protocol 1 (Toy IOP using FRI) is perfect honest-verifier zero-knowledge)
+    witness-query upgrade: simulator correctness for the Protocol 1 (Toy IOP using FRI) transcript
     containing both `Q_F` and embedded `Q_D` witness evaluations. -/
 theorem toy_full_witness_protocol_zk
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
@@ -579,7 +585,8 @@ theorem toy_full_witness_protocol_zk
     exact jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_degreeReduction
       H w (fun _ => 0) (toyWitnessQuerySet qs) hdeg h_reduce h_disjoint
 
-/-- Theorem 4 strengthened to the paper's full witness-query set
+/-- Theorem 4 (The IOP from Protocol 1 (Toy IOP using FRI) is perfect honest-verifier zero-knowledge)
+    strengthened to the paper's full witness-query set
     `Q_F ∪ algebraMap(Q_D)`.
 
     The only extra algebra over the baseline theorem is mixed degree reduction:

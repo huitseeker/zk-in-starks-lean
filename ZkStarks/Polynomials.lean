@@ -15,7 +15,7 @@ This module defines:
 - Evaluation maps for polynomials
 - Randomized witness polynomials
 
-Key results for Lemma 1:
+Key results for Lemma 1 (Extension field evaluation):
 - Evaluation map linearity and kernel characterization
 - Coprimality of vanishing polynomials for disjoint sets
 - Randomizer space structure

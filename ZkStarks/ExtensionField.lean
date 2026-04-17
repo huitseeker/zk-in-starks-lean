@@ -16,7 +16,7 @@ namespace ZkStarks
 
 This module formalizes the key concepts for working with extension field evaluations.
 
-Key for Lemma 1:
+Key for Lemma 1 (Extension field evaluation):
 - Each extension field query reveals e base field elements
 - The vanishing polynomial of the Galois closure is over the base field
 - Evaluation maps and their properties on the closure

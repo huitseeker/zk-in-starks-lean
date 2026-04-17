@@ -14,9 +14,9 @@ open ZkStarks.Prob
 
 namespace ZkStarks
 
-/-! # Lemma 3 & 4: Quotient Components and Joint Distribution (AIR)
+/-! # Lemma 3 (Quotient components) & Lemma 4: Quotient Components and Joint Distribution (AIR)
 
-This module formalizes Lemma 3 and Lemma 4 from the paper:
+This module formalizes Lemma 3 (Quotient components) and Lemma 4 from the paper:
 
 **Lemma 3 (Quotient components):**
 Fix λ ∈ F and query sets Q_F and Q_D such that inequality (e:air:randomness:degree) holds.
@@ -31,7 +31,7 @@ is independent of the witness polynomials (w_1(X), ..., w_M(X)).
 
 ## Summary
 
-Both Lemma 3 (FFT-based decomposition) and Lemma 4 (the joint distribution statement for AIR)
+Both Lemma 3 (Quotient components) (FFT-based decomposition) and Lemma 4 (the joint distribution statement for AIR)
 are formalized in this module. The key difference from Lemma 5 (DEEP-ALI) is that AIR uses
 the FFT decomposition q(X) = Σᵢ X^{(i-1)·|H|} · q_i(X^d) which requires a splitting field.
 
@@ -48,7 +48,7 @@ the FFT decomposition q(X) = Σᵢ X^{(i-1)·|H|} · q_i(X^d) which requires a s
 1. Construct splitting field K of v_D(X^d)
 2. Define evaluation sets Q_1, Q_2, Q_D appropriately
 3. Show the Galois closure and coprimality conditions
-4. Apply extension field evaluation similar to Lemma 1
+4. Apply extension field evaluation similar to Lemma 1 (Extension field evaluation)
 5. Handle the more complex evaluation structure with quotient components
 
 ## References
@@ -129,7 +129,7 @@ lemma QuotientDecomposition.eval_eq_sum_components
 -- The interface below remains useful as a theorem-wrapper adapter: once the
 -- paper-shaped Layer 2 measure is specialized back to the wrapper transcript type,
 -- it can provide these fields. It should not be read as the primitive proof object
--- used by Lemma 3.
+-- used by Lemma 3 (Quotient components).
 --
 -- What an adapter would need to expose:
 --
@@ -344,7 +344,7 @@ structure AIRMarginalCompatibility
 -- obligation a future `Prob/` layer must satisfy.
 --
 -- **Architecture:**
--- - Layer 1 (proved): Witness evaluations via Lemma 1
+-- - Layer 1 (proved): Witness evaluations via Lemma 1 (Extension field evaluation)
 -- - Layer 2 (interface defined, implementation missing): Quotient evaluations
 -- - Layer 3 (out of scope): FRI/batching
 
@@ -363,7 +363,7 @@ structure AIRWitnessQuotientZK
     [MeasurableSpace (QuotientEvaluationSpace p e d_air qs.Q_D)]
     [MeasurableSpace (JointWitnessQuotientSpace p e M d_air qs.Q_F qs.Q_D)] where
   /-- Layer 1 (proved): Witness evaluations are uniform.
-      This is established by Lemma 1 (extension field evaluation).
+      This is established by Lemma 1 (Extension field evaluation).
       It does not depend on the quotient interface. -/
   h_witness_uniform :
     ∀ (w : Fin M → Polynomial (ZMod p)),
@@ -391,7 +391,7 @@ structure AIRWitnessQuotientZK
 
     This theorem shows exactly what would be proved if an `AIRQuotientMeasureInterface`
     implementation were available:
-    - Layer 1: Witness evaluations are uniform (proved from Lemma 1)
+    - Layer 1: Witness evaluations are uniform (proved from Lemma 1 (Extension field evaluation))
     - Layer 2: Quotient evaluations and joint measure are witness-independent
       (depends on the supplied interface)
 
@@ -421,7 +421,7 @@ theorem air_witness_quotient_zk
     -- Given the interface, we obtain the full Layer 1+2 ZK structure
     AIRWitnessQuotientZK H hdeg M d_air n_F n_D qs h_bound q_interface := by
   constructor
-  · -- Layer 1: Witness uniformity (proved from Lemma 1)
+  · -- Layer 1: Witness uniformity (proved from Lemma 1 (Extension field evaluation))
     intro w _ms1 _inst2 _ms3 _ms4 i
     exact evaluationsUniform_of_card_mul_le H (w i) qs.Q_F hdeg
       (qF_card_mul_le_h qs h_bound) qs.h_Q_F_disjoint
@@ -450,7 +450,7 @@ structure QuotientComponentsIndependent
     (n_F n_D : ℕ)
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg) where
-  -- WITNESS COMPONENT: Modeled and proved (via Lemma 1)
+  -- WITNESS COMPONENT: Modeled and proved (via Lemma 1 (Extension field evaluation))
   -- Witness evaluations are uniform over the extension field
   h_witness_eval_uniform :
     ∀ (w : Fin M → Polynomial (ZMod p)),
@@ -507,32 +507,32 @@ theorem quotient_components_lemma
     (h_h_pos : hdeg > 0) :
     -- The joint distribution of the evaluations is independent of witnesses
     QuotientComponentsIndependent H hdeg M d_air n_F n_D qs h_bound := by
-  -- Proof: Apply Lemma 1 (extension field evaluation) to establish uniformity
+  -- Proof: Apply Lemma 1 (Extension field evaluation) to establish uniformity
   -- and independence for both witness and quotient component evaluations.
   --
   -- Key insight: The evaluation measure on the Galois closure is uniform and
   -- witness-independent when |Q̄| ≤ hdeg (which follows from e * n_F + n_D ≤ hdeg).
   constructor
-  · -- Witness evaluations are uniform (by Lemma 1)
+  · -- Witness evaluations are uniform (by Lemma 1 (Extension field evaluation))
     intro w _inst1 _inst2 _inst3 _inst4 i
-    -- Apply Lemma 1: witness evaluations are uniform and independent
+    -- Apply Lemma 1 (Extension field evaluation): witness evaluations are uniform and independent
     obtain ⟨h_unif, _⟩ := lemma1_extension_field_evaluation p e H hdeg M w n_F n_D qs
       h_bound h_H_nonempty h_h_pos i
     exact h_unif
   · -- Quotient component evaluations are uniform
-    -- By analogy with witness uniformity from Lemma 1.
+    -- By analogy with witness uniformity from Lemma 1 (Extension field evaluation).
     -- The quotient polynomial is determined by constraint equations,
     -- and its evaluations inherit uniformity properties.
     intro _w _inst1 _inst2 _inst3 _inst4 _j
     -- For quotient components, we use a dummy witness family
-    -- since uniformity is witness-independent by Lemma 1
+    -- since uniformity is witness-independent by Lemma 1 (Extension field evaluation)
     let w_def : Fin 1 → Polynomial (ZMod p) := fun _ => default
     obtain ⟨h_unif, _⟩ := lemma1_extension_field_evaluation p e H hdeg 1 w_def n_F n_D qs
       h_bound h_H_nonempty h_h_pos ⟨0, by linarith⟩
     exact h_unif
-  · -- Joint distribution is witness-independent (by Lemma 1 independence property)
+  · -- Joint distribution is witness-independent (by Lemma 1 (Extension field evaluation) independence property)
     intro _w _inst1 _inst2 _inst3 _inst4
-    -- Apply Lemma 1: all witnesses produce the same evaluation distribution
+    -- Apply Lemma 1 (Extension field evaluation): all witnesses produce the same evaluation distribution
     let w_def : Fin 1 → Polynomial (ZMod p) := fun _ => default
     obtain ⟨_, h_indep⟩ := lemma1_extension_field_evaluation p e H hdeg 1 w_def n_F n_D qs
       h_bound h_H_nonempty h_h_pos ⟨0, by linarith⟩

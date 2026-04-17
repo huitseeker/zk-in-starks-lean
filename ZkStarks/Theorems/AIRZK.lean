@@ -18,15 +18,16 @@ open ZkStarks.Prob
 
 namespace ZkStarks
 
-/-! # Theorem 6: Zero-Knowledge for AIR
+/-! # Theorem 6 (The IOP from Protocol 3 (IOP for AIR using DEEP-ALI) is perfect honest-verifier zero-knowledge)
 
-**PAPER REFERENCE:** Theorem 6 from "A note on adding zero-knowledge to STARK"
+**PAPER REFERENCE:** Theorem 6 (The IOP from Protocol 3 (IOP for AIR using DEEP-ALI) is perfect honest-verifier zero-knowledge)
+from "A note on adding zero-knowledge to STARK"
 
 **Paper Claim:**
-The IOP from Protocol 3 (DEEP-ALI) is perfect honest-verifier zero-knowledge.
+The IOP from Protocol 3 (IOP for AIR using DEEP-ALI) is perfect honest-verifier zero-knowledge.
 
 **FORMALIZATION STATUS:**
-- Witness uniformity: proved from Lemma 1
+- Witness uniformity: proved from Lemma 1 (Extension field evaluation)
 - Simulator correctness: proved via witness independence
 - Paper-shaped Layer 2 AIR quotient transcript: represented as a deterministic
   pushforward from randomized witness values on the paper's enlarged `Qbar`
@@ -80,7 +81,7 @@ def D_bar (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
 -- Opaque commitment root placeholder for the theorem-level transcript model.
 def MerkleRoot : Type := UInt64
 
-/-- Verifier challenges for the DEEP-ALI protocol -/
+/-- Verifier challenges for Protocol 3 (IOP for AIR using DEEP-ALI). -/
 structure VerifierChallenges (p e : ℕ) [Fact p.Prime] [Fact (e > 0)] where
   /-- Batching randomness λ ∈ F^× -/
   lambda : GaloisField p e
@@ -96,7 +97,7 @@ structure VerifierChallenges (p e : ℕ) [Fact p.Prime] [Fact (e > 0)] where
 Layer 1 - WITNESS EVALUATIONS (Modeled and Proved)
 - Component: Witness evaluations ŵ_i(z) for z ∈ Q_F
 - Measure: `airHonestTranscriptMeasure` / `airSimulatorTranscriptMeasure`
-- Status: PROVED via Lemma 1 witness independence
+- Status: PROVED via Lemma 1 (Extension field evaluation) witness independence
 - Proof: `jointRandomizedWitnessEvaluationMeasure_witness_independent`
 
 Layer 2 - QUOTIENT EVALUATIONS (Paper-Shaped Pushforward + Legacy Interface)
@@ -105,7 +106,8 @@ Layer 2 - QUOTIENT EVALUATIONS (Paper-Shaped Pushforward + Legacy Interface)
   - `Prob.AIRPaper` samples randomized witness values on `Qbar`
   - `reconstructLayerTwoTranscriptFromQbar` deterministically reconstructs the
     witness-plus-quotient query transcript
-  - wrapper theorems below prove simulator correctness from generalized Lemma 1
+  - wrapper theorems below prove simulator correctness from generalized
+    Lemma 1 (Extension field evaluation)
     once the final `Qbar` budget and trace-avoidance obligations are supplied
 - Legacy generic interface:
   - Type: `QuotientEvaluationSpace p e d_air Q_D` (defined in lemma layer)
@@ -115,7 +117,7 @@ Layer 2 - QUOTIENT EVALUATIONS (Paper-Shaped Pushforward + Legacy Interface)
 - **TYPED DEPENDENCY**: `air_witness_quotient_zk` theorem (ZkStarks/Lemmas/AIR.lean lines 307-336)
   - Takes `AIRQuotientMeasureInterface` as explicit parameter
   - Proves full Layer 1+2 ZK when interface is supplied
-  - Layer 1 (witness) proved from Lemma 1
+  - Layer 1 (witness) proved from Lemma 1 (Extension field evaluation)
   - Layer 2 (quotient) depends on interface parameter
 - Status: paper-shaped measure path present; generic interface remains for
   downstream handoffs
@@ -162,7 +164,8 @@ def airHonestTranscriptMeasure
 /-- The simulator transcript measure for DEEP-ALI witness evaluations.
 
     The simulator (without knowing the witnesses) produces the same distribution
-    as honest execution by using zero witnesses. By witness independence (Lemma 1),
+    as honest execution by using zero witnesses. By witness independence
+    (Lemma 1 (Extension field evaluation)),
     this equals the honest transcript measure.
 
     **Note:** This only models witness evaluations, not the full DEEP-ALI transcript. -/
@@ -178,7 +181,8 @@ def airSimulatorTranscriptMeasure
     [MeasurableSpace (EvaluationSpace qs.Q_F)]
     [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)] :
     Measure (JointEvaluationSpace p e qs.Q_F M) :=
-  -- The simulator uses zero witnesses; by witness independence (Lemma 1),
+  -- The simulator uses zero witnesses; by witness independence
+  -- (Lemma 1 (Extension field evaluation)),
   -- this produces the same distribution as any other witness
   jointRandomizedWitnessEvaluationMeasure H (fun _ => 0) qs.Q_F hdeg
 
@@ -213,7 +217,7 @@ def airSimulatorTranscriptProbabilityMeasure
     Measure (JointEvaluationSpace p e qs.Q_F M) :=
   jointRandomizedWitnessEvaluationProbabilityMeasure H (fun _ => 0) qs.Q_F hdeg
 
-/-- Theorem 6 - DEEP-ALI is honest-verifier ZK.
+/-- Theorem 6 (The IOP from Protocol 3 (IOP for AIR using DEEP-ALI) is perfect honest-verifier zero-knowledge).
 
     This structure captures the ZK property for witness evaluations.
 
@@ -221,7 +225,7 @@ def airSimulatorTranscriptProbabilityMeasure
     Layer 1+2 quotient wrappers and deterministic FRI/batching pushforward
     routes are provided later in this file.
 
-    **Proved (from Lemma 1):**
+    **Proved (from Lemma 1 (Extension field evaluation)):**
     - Witness evaluation uniformity (h_simulator_uniform)
     - Simulator correctness: witness evaluation measures are equal (h_simulator_correct)
     - Probability-level simulator correctness for the normalized witness transcript
@@ -238,8 +242,8 @@ structure AIRProtocolZK
     (n_F n_D : ℕ)
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg) where
-  /-- Witness evaluation uniformity (from Lemma 1).
-      Uses Lemma 1 (extension field evaluation) to prove uniformity. -/
+  /-- Witness evaluation uniformity (from Lemma 1 (Extension field evaluation)).
+      Uses Lemma 1 (Extension field evaluation) to prove uniformity. -/
   h_simulator_uniform :
     ∀ (w : Fin M → Polynomial (ZMod p)),
     ∀ (i : Fin M),
@@ -253,7 +257,7 @@ structure AIRProtocolZK
       distribution as honest execution.
 
       This states that `airSimulatorTranscriptMeasure qs = airHonestTranscriptMeasure qs w`.
-      The equality follows from witness independence (Lemma 1) on the joint measure:
+      The equality follows from witness independence (Lemma 1 (Extension field evaluation)) on the joint measure:
       all witnesses produce the same randomized evaluation distribution.
 
       **Important limitation:** This field only equates the witness evaluation
@@ -277,9 +281,10 @@ structure AIRProtocolZK
     [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
     airSimulatorTranscriptProbabilityMeasure qs = airHonestTranscriptProbabilityMeasure qs w
 
-/-- Theorem 6 - The DEEP-ALI protocol witness evaluations are witness-independent.
+/-- Theorem 6 (The IOP from Protocol 3 (IOP for AIR using DEEP-ALI) is perfect honest-verifier zero-knowledge):
+    witness evaluations are witness-independent.
 
-    Constructs an AIRProtocolZK structure. Proved from Lemma 1:
+    Constructs an AIRProtocolZK structure. Proved from Lemma 1 (Extension field evaluation):
     - h_simulator_uniform: witness evaluations are uniform
     - h_simulator_correct: simulator equals honest measure (witness independence)
     - h_simulator_probability_correct: normalized simulator equals honest distribution
@@ -306,12 +311,12 @@ theorem air_protocol_zk
     (_h_h_pos : hdeg > 0) :
     AIRProtocolZK H D hdeg M n_F n_D qs h_bound := by
   constructor
-  · -- h_simulator_uniform: Witness evaluations are uniform by Lemma 1
+  · -- h_simulator_uniform: Witness evaluations are uniform by Lemma 1 (Extension field evaluation)
     intro w i _ _ _ _
     exact evaluationsUniform_of_card_mul_le H (w i) qs.Q_F hdeg
       (qF_card_mul_le_h qs h_bound) qs.h_Q_F_disjoint
   · -- h_simulator_correct: The simulator measure equals the honest measure
-    -- This follows from witness independence (Lemma 1): all witnesses produce
+    -- This follows from witness independence (Lemma 1 (Extension field evaluation)): all witnesses produce
     -- the same randomized evaluation distribution.
     -- NOTE: This field only applies to witness evaluations. Quotient and
     -- deterministic FRI/batching theorem surfaces are defined below.
@@ -336,7 +341,7 @@ on the Layer 2 interface explicit at the theorem-wrapper level.
 **Structure of the ZK guarantee:**
 
 1. **Bridge-free (current)**: `air_protocol_zk` proves witness-evaluation ZK
-   (Layer 1) using the corrected range-valued Lemma 1 path
+   (Layer 1) using the corrected range-valued Lemma 1 (Extension field evaluation) path
 2. **Conditional (strengthened)**: `AIRLayerTwoZK` + `air_layer_two_zk` provides
    witness+quotient ZK (Layer 1+2) assuming `AIRQuotientMeasureInterface`
 
@@ -464,7 +469,7 @@ def airLayerTwoSimulatorMeasure
     underlying witness polynomials beyond what is already public.
 
     **Current status:**
-    - Layer 1 (witness): PROVED via Lemma 1
+    - Layer 1 (witness): PROVED via Lemma 1 (Extension field evaluation)
     - Layer 2 (quotient): Depends on `q_interface` parameter
     - Layer 3 (FRI): deterministic maps from this Layer 1+2 transcript are
       handled by pushforward theorems below
@@ -623,7 +628,7 @@ reconstruction pushforward.
 
 The theorems below expose that paper-shaped path directly at wrapper level. The
 only remaining inputs are the final `Qbar` envelope facts needed by generalized
-Lemma 1: enough masking degree and nonvanishing of `v_H` on all of `Qbar`.
+Lemma 1 (Extension field evaluation): enough masking degree and nonvanishing of `v_H` on all of `Qbar`.
 -/
 
 /-- Paper-shaped AIR Layer 2 joint simulator correctness from explicit
@@ -792,7 +797,7 @@ environment and factorwise envelope trace avoidance.
 This is the wrapper-level handoff closest to the paper's construction: the
 semantic layer turns the envelope nonvanishing obligations into global
 nonvanishing of `v_H` on `Qbar`, and the measure layer then applies generalized
-Lemma 1 on that `Qbar`. -/
+Lemma 1 (Extension field evaluation) on that `Qbar`. -/
 theorem air_paper_layer_two_joint_simulator_correct_of_splitting_field_envelope_trace_avoidance
     {Ksplit : Type*}
     [Field Ksplit]
@@ -853,7 +858,7 @@ This is the most explicit theorem-wrapper form of the final AIR Layer 2
 obligations: supply the masking budget and finite disjointness of the envelope
 values from trace-domain values. The semantic layer derives factorwise
 trace-avoidance, then global `Qbar` trace-avoidance, and the measure layer
-applies generalized Lemma 1. -/
+applies generalized Lemma 1 (Extension field evaluation). -/
 theorem air_paper_layer_two_joint_simulator_correct_of_splitting_field_trace_exclusion
     {Ksplit : Type*}
     [Field Ksplit]
@@ -1219,7 +1224,8 @@ The following diagram commutes in the category of measures:
 - Result: witness-only honest = witness-only simulator (the witness-only ZK theorem)
 
 **Dependencies:**
-- Layer 1 (witness-only): PROVED in `air_protocol_zk` via corrected range-valued Lemma 1
+- Layer 1 (witness-only): PROVED in `air_protocol_zk` via corrected range-valued
+  Lemma 1 (Extension field evaluation)
 - Layer 1+2 (enriched): CONDITIONAL on `AIRQuotientMeasureInterface`
 - Marginal compatibility: CONDITIONAL on `AIRMarginalCompatibility`
 - The conservative extension result packages all three dependencies.
