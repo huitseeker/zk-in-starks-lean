@@ -206,8 +206,7 @@ theorem lagrange_evaluation_independent
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg)
     (h_H_nonempty : H.Nonempty)
-    (h_h_pos : hdeg > 0)
-    (h_eval_uniform : EvaluationMeasureUniformBridge qs.Q_F hdeg) :
+    (h_h_pos : hdeg > 0) :
     @LagrangeEvaluationIndependent p _ e _ H hdeg M d n_F n_D qs := by
   -- Proof: Witness uniformity follows from Lagrange decomposition properties.
   --
@@ -229,7 +228,7 @@ theorem lagrange_evaluation_independent
   intro w _ms1 _ms2 _ms3 _ms4 i
   obtain ⟨h_unif, _⟩ :=
     lemma1_extension_field_evaluation p e H hdeg M w n_F n_D qs
-      h_bound h_H_nonempty h_h_pos h_eval_uniform i
+      h_bound h_H_nonempty h_h_pos i
   exact h_unif
 
 end Lemma5
@@ -301,8 +300,7 @@ theorem lagrange_protocol_zk
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg)
     (h_H_nonempty : H.Nonempty)
-    (h_h_pos : hdeg > 0)
-    (h_eval_uniform : EvaluationMeasureUniformBridge qs.Q_F hdeg) :
+    (h_h_pos : hdeg > 0) :
     @LagrangeProtocolZK p _ e _ H hdeg M d_air n_F n_D qs
       (by
         -- Derive n_F + n_D ≤ hdeg from e * n_F + n_D ≤ hdeg
@@ -322,7 +320,7 @@ theorem lagrange_protocol_zk
     intro w i _ms1 _ms2 _ms3 _ms4
     -- Apply Lemma 1: witness evaluations are uniform and independent
     obtain ⟨h_unif, _⟩ := lemma1_extension_field_evaluation p e H hdeg M w n_F n_D qs
-      (by linarith) h_H_nonempty h_h_pos h_eval_uniform i
+      (by linarith) h_H_nonempty h_h_pos i
     exact h_unif
 
 end Theorem8

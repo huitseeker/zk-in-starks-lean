@@ -2024,8 +2024,13 @@ These structures provide convenient predicates for use in the main theorems.
 They encapsulate the key properties: uniformity and independence.
 -/
 
-/-- The statement that evaluations are uniformly distributed.
-    Used as a component in the main theorems about zero-knowledge. -/
+/-- The corrected statement that randomized witness evaluations are uniformly
+    distributed over the base-field evaluation range.
+
+    This is the paper-level uniformity target. It deliberately does not state
+    equality with `uniformEvaluationMeasure Q` on the full ambient function
+    space, since base-field polynomial evaluations generally occupy only the
+    Frobenius-compatible range `EvaluationRange Q h`. -/
 structure EvaluationsUniform
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -2035,11 +2040,38 @@ structure EvaluationsUniform
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
     [MeasurableSpace (EvaluationSpace Q)]
     [DiscreteMeasurableSpace (EvaluationSpace Q)] : Prop where
-  /-- The cardinality condition ensuring surjectivity -/
-  h_card_le : (galoisClosure Q).card ≤ h
-  /-- The randomized witness evaluation measure equals uniform measure -/
+  /-- The paper-shaped degree budget ensuring degree reduction on the Galois closure. -/
+  h_degree_budget : e * Q.card ≤ h
+  /-- The randomized witness probability law is the ambient pushforward of the
+      uniform probability measure on the corrected evaluation range. -/
   h_uniform :
-    randomizedWitnessEvaluationMeasure H w Q h = uniformEvaluationMeasure Q
+    randomizedWitnessEvaluationProbabilityMeasure H w Q h =
+      Measure.map (EvaluationRange.inclusion Q h)
+        (uniformEvaluationRangeProbabilityMeasure Q h)
+
+/-- Range-uniformity of randomized witness evaluations from the concrete
+    paper-shaped degree budget `e * |Q| ≤ h`. -/
+theorem evaluationsUniform_of_card_mul_le
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (w : Polynomial (ZMod p))
+    (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q)]
+    (h_card : e * Q.card ≤ h)
+    (h_disjoint : ∀ q ∈ Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
+    EvaluationsUniform H w Q h := by
+  have h_nonzero : ∀ q : galoisClosure Q,
+      (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q ≠ 0 := by
+    intro q
+    exact vanishingPoly_eval₂_ne_zero_of_not_mem_image H
+      (galoisClosure_disjoint_from_trace_image H Q h_disjoint q q.property)
+  exact
+    { h_degree_budget := h_card
+      h_uniform := randomizedWitnessEvaluationProbabilityMeasure_eq_uniformRangeAmbient
+        H w Q h (evaluationRangeDegreeReduction_of_card_mul_le Q h h_card) h_nonzero }
 
 /-- The statement that evaluations are independent of the witness.
     This means any two witnesses produce the same distribution. -/

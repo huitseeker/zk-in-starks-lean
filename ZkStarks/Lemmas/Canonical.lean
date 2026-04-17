@@ -348,9 +348,8 @@ theorem canonical_witness_quotient_zk
     (n_F n_D : ℕ)
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg)
-    (h_H_nonempty : H.Nonempty)
-    (h_h_pos : hdeg > 0)
-    (h_eval_uniform : EvaluationMeasureUniformBridge qs.Q_F hdeg)
+    (_h_H_nonempty : H.Nonempty)
+    (_h_h_pos : hdeg > 0)
     -- The Layer 2 interface: this is the typed dependency on future implementation
     (q_interface : @CanonicalQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound)
     [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
@@ -360,9 +359,8 @@ theorem canonical_witness_quotient_zk
   constructor
   · -- Layer 1: Witness uniformity (proved from Lemma 1)
     intro w _ms1 _inst2 _ms3 _ms4 i
-    obtain ⟨h_unif, _⟩ := lemma1_extension_field_evaluation p e H hdeg M w n_F n_D qs
-      h_bound h_H_nonempty h_h_pos h_eval_uniform i
-    exact h_unif
+    exact evaluationsUniform_of_card_mul_le H (w i) qs.Q_F hdeg
+      (qF_card_mul_le_h qs h_bound) qs.h_Q_F_disjoint
   · -- Layer 2: Quotient witness-independence (from interface)
     -- The interface provides `h_quotient_witness_independent`
     intro w w'
@@ -434,8 +432,7 @@ theorem canonical_decomposition_lemma
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg)
     (h_H_nonempty : H.Nonempty)
-    (h_h_pos : hdeg > 0)
-    (h_eval_uniform : EvaluationMeasureUniformBridge qs.Q_F hdeg) :
+    (h_h_pos : hdeg > 0) :
     -- The joint distribution of evaluations is independent of witnesses
     CanonicalJointDistributionIndependent H hdeg M d_air n_F n_D qs h_bound := by
   -- Proof: Apply Lemma 1 (extension field evaluation) to establish uniformity
@@ -449,7 +446,7 @@ theorem canonical_decomposition_lemma
     intro w _ms1 _ms2 _ms3 _ms4 i
     -- Apply Lemma 1: witness evaluations are uniform and independent
     obtain ⟨h_unif, _⟩ := lemma1_extension_field_evaluation p e H hdeg M w n_F n_D qs
-      h_bound h_H_nonempty h_h_pos h_eval_uniform i
+      h_bound h_H_nonempty h_h_pos i
     exact h_unif
   · -- Witness evaluations are independent of which witness was used (by Lemma 1)
     intro w _ms1 _ms2 _ms3 _ms4
@@ -461,8 +458,8 @@ theorem canonical_decomposition_lemma
     exact { h_card_le := h_card,
             h_disjoint := fun q hq => qs.h_Q_F_disjoint q hq,
             h_independent := fun w1 w2 =>
-              witness_independence H w1 w2 qs.Q_F hdeg h_card
-                h_eval_uniform qs.h_Q_F_disjoint }
+              witness_independence_of_card_mul_le H w1 w2 qs.Q_F hdeg
+                (qF_card_mul_le_h qs h_bound) qs.h_Q_F_disjoint }
 
 /-- Corollary: The proof of Lemma 4 carries over verbatim from Lemma 3.
 
@@ -483,7 +480,6 @@ theorem canonical_proof_by_reference
     (h_bound : e * n_F + n_D ≤ hdeg)
     (h_H_nonempty : H.Nonempty)
     (h_h_pos : hdeg > 0)
-    (h_eval_uniform : EvaluationMeasureUniformBridge qs.Q_F hdeg)
     (w : Polynomial (ZMod p))           -- Single non-randomized witness
     (w_hat : Polynomial (ZMod p))       -- Single randomized witness
     (_q : Polynomial (GaloisField p e)) :  -- Single quotient component
@@ -499,7 +495,7 @@ theorem canonical_proof_by_reference
   let q_fin : Fin (1 - 1) → Polynomial (GaloisField p e) :=
     h_zero ▸ (fun (i : Fin 0) => Fin.elim0 i)
   apply canonical_decomposition_lemma p e H hdeg 1 1 w_fin w_hat_fin q_fin n_F n_D qs
-    h_bound h_H_nonempty h_h_pos h_eval_uniform
+    h_bound h_H_nonempty h_h_pos
 
 end CanonicalSetup
 

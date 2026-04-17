@@ -40,15 +40,12 @@ The evaluation at the Galois closure gives a linear map:
 Because the randomizers have base-field coefficients, this map is not generally
 surjective onto the ambient full function space `Q̄ → F`: values on Galois
 conjugates must satisfy Frobenius compatibility. The paper proves uniformity
-over the evaluation-map range. In the current ambient-space model, that
-range/full-space identification is represented by the explicit
-`EvaluationMeasureUniformBridge` hypothesis.
+over the evaluation-map range.
 
 `Prob.Uniform` now also defines the corrected range codomain
-`EvaluationRange Q h` and proves that normalized range-valued evaluation laws
-are uniform once the finite evaluation map is shown to have constant fibers.
-That is the intended replacement path for the bridge; the Lemma 1 theorem
-surface remains stable while the lower-level range proof is completed.
+`EvaluationRange Q h`, proves normalized range-valued evaluation laws are
+uniform by constant fibers, and proves the degree-reduction condition from the
+paper-shaped bound `e * |Q_F| ≤ h`.
 
 For the randomized witness ŵ = w + v_H · r:
 - At q ∉ H: v_H(q) ≠ 0, so ŵ(q) = w(q) + v_H(q)·r(q) is uniform regardless of w(q)
@@ -60,10 +57,8 @@ Since the paper assumes Q ∩ H = ∅, all evaluations are uniform and witness-i
 
 1. Define the query set structure `QuerySet'` with bounds
 2. Prove the cardinality bound |Q̄| ≤ e·n_F + n_D ≤ h
-3. Apply the explicit uniformity bridge from `Prob.Uniform`
-   - future replacement: prove constant fibers for `restrictedEvaluationMapToRange`
-     and use the range-valued uniformity theorem
-4. Apply the independence theorem from `Prob.Uniform`
+3. Prove the sharper degree budget `e * |Q_F| ≤ h`
+4. Apply corrected range-valued uniformity and bridge-free independence from `Prob.Uniform`
 
 -/
 
@@ -134,9 +129,9 @@ variable {n_F n_D : ℕ}        -- Query count bounds
 /-- The size of the Galois closure satisfies the key bound:
     |Q̄| ≤ e·n_F ≤ h (when the condition from the paper holds).
 
-    This cardinality bound is one input to the paper's range-uniformity proof.
-    In the current ambient function-space model, the remaining range/full-space
-    bridge is represented by `EvaluationMeasureUniformBridge`. -/
+    This cardinality bound is one input to legacy ambient helper lemmas.
+    The theorem-level uniformity path below uses the sharper degree budget
+    `e * |Q_F| ≤ h` and the corrected range codomain. -/
 lemma galoisClosure_card_le_h
     {H : Finset (ZMod p)}
     {h : ℕ}
@@ -201,9 +196,9 @@ variable {M : ℕ}              -- Number of witness columns
     reveal information about the underlying witnesses.
 
     **Proof structure:**
-    1. Show |Q̄| ≤ h (using galoisClosure_card_le_h)
-    2. Apply randomizedEval_eq_uniform to get uniformity
-    3. Apply witness_independence to get independence
+    1. Show the paper-shaped degree budget `e * |Q_F| ≤ h`
+    2. Apply range-valued randomized-witness uniformity
+    3. Apply bridge-free witness independence
     -/
 theorem lemma1_extension_field_evaluation
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
@@ -221,46 +216,38 @@ theorem lemma1_extension_field_evaluation
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [MeasurableSpace (EvaluationSpace qs.Q_F)]
     [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
-    evaluationMeasure qs.Q_F hdeg = uniformEvaluationMeasure qs.Q_F →
     -- Conclusion: Evaluations are uniform and independent for each witness
     ∀ (i : Fin M),
       EvaluationsUniform H (w i) qs.Q_F hdeg ∧
       EvaluationsIndependent H qs.Q_F hdeg := by
-  intro measurableSpace1 discreteSpace1 measurableSpace2 discreteSpace2 h_eval_uniform i
-  -- Step 1: Prove |Q̄| ≤ hdeg
+  intro measurableSpace1 discreteSpace1 measurableSpace2 discreteSpace2 i
+  -- Step 1: Prove |Q̄| ≤ hdeg and `e * |Q_F| ≤ hdeg`
   have h_card : (galoisClosure qs.Q_F).card ≤ hdeg :=
     galoisClosure_card_le_h qs h_bound
-  -- Step 2: Prove uniformity using the uniformity theorem
-  have h_uniform : randomizedWitnessEvaluationMeasure H (w i) qs.Q_F hdeg = uniformEvaluationMeasure qs.Q_F := by
-    -- Apply randomizedEval_eq_uniform: requires |Q̄| ≤ h and Q ∩ H = ∅
-    apply randomizedEval_eq_uniform H (w i) qs.Q_F hdeg h_card h_eval_uniform
-    -- Prove the disjointness condition from qs.h_Q_F_disjoint
-    intro q hq
-    exact qs.h_Q_F_disjoint q hq
-  -- Step 3: Prove independence using the independence theorem
+  have h_degree_budget : e * qs.Q_F.card ≤ hdeg :=
+    qF_card_mul_le_h qs h_bound
+  -- Step 2: Prove corrected range-valued uniformity.
+  have h_uniform : EvaluationsUniform H (w i) qs.Q_F hdeg :=
+    evaluationsUniform_of_card_mul_le H (w i) qs.Q_F hdeg
+      h_degree_budget qs.h_Q_F_disjoint
+  -- Step 3: Prove independence using the bridge-free independence theorem.
   have h_independent :
     ∀ (w1 w2 : Polynomial (ZMod p)),
       randomizedWitnessEvaluationMeasure H w1 qs.Q_F hdeg =
       randomizedWitnessEvaluationMeasure H w2 qs.Q_F hdeg := by
     intro w1 w2
-    apply witness_independence H w1 w2 qs.Q_F hdeg h_card h_eval_uniform
-    intro q hq
-    exact qs.h_Q_F_disjoint q hq
+    exact witness_independence_of_card_mul_le H w1 w2 qs.Q_F hdeg
+      h_degree_budget qs.h_Q_F_disjoint
   -- Step 4: Construct the results
   constructor
   · -- EvaluationsUniform
-    exact { h_card_le := h_card, h_uniform := h_uniform }
+    exact h_uniform
   · -- EvaluationsIndependent
     exact { h_card_le := h_card,
             h_disjoint := fun q hq => qs.h_Q_F_disjoint q hq,
             h_independent := h_independent }
 
-/-- Corollary: Single witness case (M = 1) of Lemma 1.
-
-    For a single witness w and randomizer r ~ Uniform(F_p[X]^{< h}),
-    the evaluation ŵ(z)|_{z∈Q̄} is uniform in the current modeled
-    `EvaluationSpace`, assuming the explicit `EvaluationMeasureUniformBridge`.
-    -/
+/-- Corollary: Single witness case (M = 1) of Lemma 1. -/
 theorem lemma1_single_witness
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -275,15 +262,14 @@ theorem lemma1_single_witness
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [MeasurableSpace (EvaluationSpace qs.Q_F)]
     [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
-    evaluationMeasure qs.Q_F hdeg = uniformEvaluationMeasure qs.Q_F →
     EvaluationsUniform H w qs.Q_F hdeg ∧
     EvaluationsIndependent H qs.Q_F hdeg := by
-  intro measurableSpace1 discreteSpace1 measurableSpace2 discreteSpace2 h_eval_uniform
+  intro measurableSpace1 discreteSpace1 measurableSpace2 discreteSpace2
   -- Convert single witness to Fin 1 indexed family
   let w_fin : Fin 1 → Polynomial (ZMod p) := fun _ => w
   have h := lemma1_extension_field_evaluation p e H hdeg 1 w_fin n_F n_D qs h_bound h_H_nonempty h_h_pos
   -- Extract the result for the single witness (index 0)
-  specialize h h_eval_uniform 0
+  specialize h 0
   exact ⟨h.1, h.2⟩
 
 end Lemma1Proof
@@ -291,9 +277,9 @@ end Lemma1Proof
 /-! ## Joint Distribution (Multi-Witness)
 
 For M witnesses, the joint distribution over all evaluations is the product
-of the individual distributions. Since each witness's evaluations are independent
-and uniform under `EvaluationMeasureUniformBridge`, the joint distribution is
-uniform over the current modeled product space.
+of the individual distributions. The bridge-free statements below use the
+corrected range model; older ambient-space helper theorems remain for
+compatibility where explicitly stated.
 
 This is used in later lemmas about the complete protocol.
 -/
@@ -514,7 +500,7 @@ lemma jointRandomizedWitnessEvaluationMeasure_map_eval_eq_uniform
     (h_disjoint : ∀ q ∈ Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
     (i : Fin M) :
     Measure.map (Function.eval i) (jointRandomizedWitnessEvaluationMeasure H w Q h) =
-      ((∏ j ∈ Finset.univ.erase i, uniformEvaluationMeasure Q Set.univ) : ℝ≥0∞) •
+      ((∏ _j ∈ Finset.univ.erase i, uniformEvaluationMeasure Q Set.univ) : ℝ≥0∞) •
         uniformEvaluationMeasure Q := by
   have hfactor : ∀ j : Fin M,
       randomizedWitnessEvaluationMeasure H (w j) Q h = uniformEvaluationMeasure Q := by
@@ -943,7 +929,7 @@ lemma jointRandomizedWitnessEvaluationProbabilityMeasure_apply_singleton_uniform
           exact jointRandomizedWitnessEvaluationProbabilityMeasure_apply_singleton
             H w' Q h h_card h_eval_uniform h_disjoint h_card_eq y
 
-/-- Lemma 1 for joint distribution: the M-witness evaluation distribution
+/-- Legacy ambient-space form of Lemma 1 for joint distribution: the M-witness evaluation distribution
     is uniform over the current modeled `EvaluationSpace` product and independent
     of all witness polynomials, assuming `EvaluationMeasureUniformBridge`.
 
@@ -1182,7 +1168,6 @@ def MultiWitnessEvaluationUniform
   [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
   [MeasurableSpace (EvaluationSpace qs.Q_F)]
   [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
-  evaluationMeasure qs.Q_F hdeg = uniformEvaluationMeasure qs.Q_F →
   ∀ (i : Fin M), EvaluationsUniform H (w i) qs.Q_F hdeg
     ∧ EvaluationsIndependent H qs.Q_F hdeg
 
@@ -1200,10 +1185,10 @@ theorem extension_field_evaluation
     (h_H_nonempty : H.Nonempty)
     (h_h_pos : hdeg > 0) :
     MultiWitnessEvaluationUniform p e H hdeg M w n_F n_D qs := by
-  intro _ _ _ _ h_eval_uniform i
+  intro _ _ _ _ i
   exact
     lemma1_extension_field_evaluation p e H hdeg M w n_F n_D qs
-      h_bound h_H_nonempty h_h_pos h_eval_uniform i
+      h_bound h_H_nonempty h_h_pos i
 
 /-- Legacy theorem name for backward compatibility.
     This is now an alias for `lemma1_single_witness`. -/
@@ -1221,12 +1206,11 @@ theorem uniform_distribution_eval
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [MeasurableSpace (EvaluationSpace qs.Q_F)]
     [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
-    evaluationMeasure qs.Q_F hdeg = uniformEvaluationMeasure qs.Q_F →
     EvaluationsUniform H w qs.Q_F hdeg ∧
     EvaluationsIndependent H qs.Q_F hdeg := by
-  intro _ _ _ _ h_eval_uniform
+  intro _ _ _ _
   exact
     lemma1_single_witness p e H hdeg w n_F n_D qs
-      h_bound h_H_nonempty h_h_pos h_eval_uniform
+      h_bound h_H_nonempty h_h_pos
 
 end ZkStarks
