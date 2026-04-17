@@ -244,15 +244,10 @@ def canonicalSimulatorWitnessProbabilityMeasure
     - Simulator correctness: witness evaluation measures are equal (h_simulator_distribution_correct)
     - Probability-level simulator correctness for the normalized witness transcript
 
-    **Not modeled (gaps from paper):**
-    - Quotient polynomial evaluations q_i(z) for z ∈ Q_D (depend on witness via AIR constraints)
-    - Batched polynomial h(X) with λ weighting
-    - FRI transcript (commitments, query responses, etc.)
-    - Full transcript distribution equivalence
-
-    The current formalization only proves ZK for witness evaluations, which is
-    the component shared with ToyZK and AIRZK. The canonical-specific components
-    (quotient decomposition, FRI on h(X)) are not yet modeled in the measure layer. -/
+    **Scope:** This structure is the unconditional witness-transcript theorem.
+    Canonical quotient evaluations are handled by the concrete Layer 1+2
+    quotient-randomizer implementation later in this file, and deterministic
+    FRI/batching maps are handled by pushforward. -/
 structure CanonicalProtocolZK
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -279,9 +274,9 @@ structure CanonicalProtocolZK
       This states that `canonicalSimulatorWitnessMeasure qs = canonicalHonestWitnessMeasure qs w`.
       The equality follows from witness independence (Lemma 1).
 
-      **Important limitation:** This only equates the witness evaluation measures.
-      The full canonical protocol transcript includes quotient evaluations, FRI proofs,
-      and commitments which are not modeled in the current formalization.
+      **Important limitation:** This field only equates the witness evaluation
+      measures. Canonical quotient evaluations and deterministic FRI/batching
+      transcript maps are handled by the theorem surfaces below.
 
       The measure is on `JointEvaluationSpace p e qs.Q_F M`, which represents only
       the witness evaluation component of the full `CanonicalProtocolTranscript`. -/
@@ -310,13 +305,12 @@ structure CanonicalProtocolZK
     - h_simulator_distribution_correct: simulator equals honest measure (witness independence)
     - h_simulator_probability_correct: normalized simulator equals honest distribution
 
-    **Modeling limitation:** This only proves ZK for witness evaluations. The full
-    canonical protocol includes quotient evaluations and FRI proofs which are not
-    modeled here. The proof uses the same witness-independence argument as ToyZK.
+    **Scope:** This theorem proves the unconditional witness-evaluation result.
+    The concrete Layer 1+2 canonical quotient theorem and deterministic
+    FRI/batching pushforward routes are provided later in this file.
 
-    The transcript model for witness evaluations is identical to ToyZK/AIRZK.
-    The additional canonical components (quotient decomposition, FRI on h(X))
-    are not represented in the measure equality. -/
+    The transcript model here is intentionally identical to ToyZK/AIRZK
+    (witness evaluations only). -/
 theorem canonical_protocol_zk
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -338,8 +332,8 @@ theorem canonical_protocol_zk
   · -- h_simulator_distribution_correct: The simulator measure equals the honest measure
     -- This follows from witness independence (Lemma 1): all witnesses produce
     -- the same randomized evaluation distribution.
-    -- NOTE: This only applies to witness evaluations. The full canonical protocol
-    -- transcript (with quotient polynomials and FRI) is not modeled.
+    -- NOTE: This field only applies to witness evaluations. Quotient and
+    -- deterministic FRI/batching theorem surfaces are defined below.
     intro w _ _ _ _
     -- Use the joint measure witness independence lemma from the helper layer:
     -- the product measure over all witnesses is independent of the witness choice.
@@ -365,22 +359,22 @@ dependency on the Layer 2 interface explicit at the theorem-wrapper level.
 2. **Conditional (strengthened)**: `CanonicalLayerTwoZK` + `canonical_layer_two_zk` provides
    witness+quotient ZK (Layer 1+2) assuming `CanonicalQuotientMeasureInterface`
 
-**Path to full paper-transcript ZK:**
-- Implement `μ_quotient` and `μ_joint` in `Prob/` layer
-- Instantiate `CanonicalQuotientMeasureInterface`
-- Apply `canonical_layer_two_zk` to obtain full Layer 1+2 guarantees
+**Path to modeled full-transcript ZK:**
+- Use the concrete normalized canonical quotient implementation from
+  `Prob/Canonical.lean`, or supply another `CanonicalQuotientMeasureInterface`
+- Apply `canonical_layer_two_zk` to obtain Layer 1+2 guarantees
 - For deterministic FRI/batching maps out of Layer 1+2, apply
   `canonical_layer_two_deterministic_fri_simulator_correct`
-- For a separately measured full transcript, instantiate the Layer 3 interfaces below
+- For separately randomized FRI laws, instantiate the optional Layer 3
+  interfaces below
 
 **Remaining ZK modeling tasks:**
-- Canonical quotient evaluation measure implementation (`μ_quotient`, `μ_joint`)
-- Joint measure construction (not assumed to be product)
-- FRI transcript modeling (Layer 3)
+- Optional separately randomized FRI transcript laws, if needed beyond
+  deterministic pushforward
 
 Note: This is a typed conditional theorem. It does not use `sorry`, `axiom`, or fake proofs.
 It genuinely depends on the interface parameter to establish Layer 2 properties.
-The interface parameter represents the exact obligation for a quotient-measure implementation.
+The interface parameter represents the obligation for non-default quotient-measure implementations.
 -/
 
 /-- Enriched Canonical transcript type for Layer 1+2 (witness + canonical quotient evaluations).
@@ -1059,11 +1053,12 @@ structure CanonicalFRIProofInterface
     - `h_layer_two_zk`: The enriched Layer 1+2 ZK structure
     - `h_conservative_ext`: The witness-only simulator-correctness theorem recovered
       from the enriched model by projection
-    - `h_layer_three_pending`: Documentation marker for separately measured Layer 3 laws
+    - `h_deterministic_layer_three_available`: Documentation marker that
+      deterministic Layer 3 maps are already handled by pushforward
 
-    **Note:** The `h_layer_three_pending` field is not a proof obligation. It records
-    that deterministic Layer 3 maps are handled by pushforward, while separately
-    randomized FRI/batching laws can still be supplied through
+    **Note:** The `h_deterministic_layer_three_available` field is not a proof
+    obligation. It records that deterministic Layer 3 maps are handled by
+    pushforward, while separately randomized FRI/batching laws can still be supplied through
     `CanonicalFRIProofInterface`. -/
 structure CanonicalLayerTwoZKResults
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
@@ -1096,21 +1091,18 @@ structure CanonicalLayerTwoZKResults
   h_conservative_ext :
     ∀ (w : Fin M → Polynomial (ZMod p)),
       canonicalHonestWitnessMeasure qs w = canonicalSimulatorWitnessMeasure qs
-  /-- **Pending Concrete Model: Layer 3 (FRI / Batching)**
+  /-- **Deterministic Layer 3 Route (FRI / Batching)**
 
       The current formalization handles:
       - Layer 1 (witness evaluations): PROVED via corrected range-valued Lemma 1
       - Layer 2 (canonical quotient evaluations): PROVED via the supplied implementation
 
-      **Not modeled by this Layer 1+2 result:**
-      - Batched polynomial h(X) construction with λ weighting
-      - separately randomized FRI transcript laws
+      Deterministic transcript maps out of this Layer 1+2 law are handled by
+      pushforward. Separately randomized FRI transcript laws are optional and
+      can still be supplied through `CanonicalFRIProofInterface`.
 
-      Deterministic transcript maps are handled by
-      `canonical_layer_two_deterministic_fri_simulator_correct` and by the deterministic
-      constructors below. A separately randomized FRI/batching law can use
-      `CanonicalFRIProofInterface`. -/
-  h_layer_three_pending : Unit  -- Documentation marker
+      This field is a documentation marker, not an extra proof obligation. -/
+  h_deterministic_layer_three_available : Unit
 
 /-- Theorem: Instantiate all Layer 1+2 ZK results from a complete implementation.
 
@@ -1125,7 +1117,7 @@ structure CanonicalLayerTwoZKResults
     **Output:** A `CanonicalLayerTwoZKResults` structure containing:
     - Enriched Layer 1+2 ZK (`h_layer_two_zk`)
     - Conservative extension to witness-only (`h_conservative_ext`)
-    - Explicit documentation of pending concrete Layer 3 transcript modeling
+    - Explicit documentation that deterministic Layer 3 maps are available
 
     **Usage Pattern (Prob/ Code):**
     ```lean
@@ -1152,8 +1144,8 @@ structure CanonicalLayerTwoZKResults
 
     **What is achieved:** Full Layer 1+2 ZK for witness + canonical quotient evaluations.
 
-    **Layer 3 status:** deterministic FRI maps are handled by pushforward; a concrete
-    full-transcript measure remains pending. -/
+    **Layer 3 status:** deterministic FRI maps are handled by pushforward.
+    Separately randomized FRI laws can still use `CanonicalFRIProofInterface`. -/
 def canonical_instantiate_layer_two
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     {H : Finset (ZMod p)}
@@ -1208,7 +1200,7 @@ def canonical_instantiate_layer_two
   exact {
     h_layer_two_zk := h_layer_two,
     h_conservative_ext := h_conservative,
-    h_layer_three_pending := ()
+    h_deterministic_layer_three_available := ()
   }
 
 /-- Concrete canonical Layer 2 implementation using the normalized quotient-randomizer

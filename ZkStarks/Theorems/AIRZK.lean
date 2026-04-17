@@ -217,19 +217,18 @@ def airSimulatorTranscriptProbabilityMeasure
 
     This structure captures the ZK property for witness evaluations.
 
-    **Modeling gap:** The full DEEP-ALI protocol includes quotient evaluations
-    and FRI proofs, which are not modeled here. The current formalization only
-    proves witness-independence for the evaluation component.
+    **Scope:** This structure is the unconditional witness-transcript theorem.
+    Layer 1+2 quotient wrappers and deterministic FRI/batching pushforward
+    routes are provided later in this file.
 
     **Proved (from Lemma 1):**
     - Witness evaluation uniformity (h_simulator_uniform)
     - Simulator correctness: witness evaluation measures are equal (h_simulator_correct)
     - Probability-level simulator correctness for the normalized witness transcript
 
-    **Not modeled (gaps from paper):**
-    - Quotient polynomial evaluations q_i(z) for z ∈ Q_D
-    - Batched polynomial h(X) with λ weighting
-    - FRI transcript (commitments, query responses, etc.) -/
+    **Outside this structure:** quotient polynomial evaluations and
+    FRI/batching transcripts are handled by the conditional Layer 1+2 and
+    deterministic Layer 3 theorem surfaces below. -/
 structure AIRProtocolZK
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -257,9 +256,9 @@ structure AIRProtocolZK
       The equality follows from witness independence (Lemma 1) on the joint measure:
       all witnesses produce the same randomized evaluation distribution.
 
-      **Important limitation:** This only equates the witness evaluation measures.
-      The full DEEP-ALI transcript includes quotient evaluations and FRI proofs
-      which are not modeled in the current formalization. -/
+      **Important limitation:** This field only equates the witness evaluation
+      measures. Quotient evaluations and deterministic FRI/batching transcript
+      maps are handled by the strengthened theorem surfaces below. -/
   h_simulator_correct :
     ∀ (w : Fin M → Polynomial (ZMod p)),
     ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
@@ -285,13 +284,13 @@ structure AIRProtocolZK
     - h_simulator_correct: simulator equals honest measure (witness independence)
     - h_simulator_probability_correct: normalized simulator equals honest distribution
 
-    **Modeling limitation:** This only proves ZK for witness evaluations. The full
-    DEEP-ALI protocol includes quotient evaluations and FRI proofs which are not
-    modeled here. The proof uses the same witness-independence argument as ToyZK.
+    **Scope:** This theorem proves the unconditional witness-evaluation result.
+    The conditional Layer 1+2 theorem surfaces below add quotient evaluations
+    once a quotient measure implementation is supplied, and deterministic
+    FRI/batching maps are handled by pushforward.
 
-    The transcript model is currently identical to ToyZK (witness evaluations only).
-    The additional DEEP-ALI components (λ batching, quotient polynomials, FRI)
-    are not represented in the measure equality. -/
+    The transcript model here is intentionally identical to ToyZK
+    (witness evaluations only). -/
 theorem air_protocol_zk
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -314,8 +313,8 @@ theorem air_protocol_zk
   · -- h_simulator_correct: The simulator measure equals the honest measure
     -- This follows from witness independence (Lemma 1): all witnesses produce
     -- the same randomized evaluation distribution.
-    -- NOTE: This only applies to witness evaluations. The full DEEP-ALI transcript
-    -- (with quotient polynomials and FRI) is not modeled.
+    -- NOTE: This field only applies to witness evaluations. Quotient and
+    -- deterministic FRI/batching theorem surfaces are defined below.
     intro w _ _ _ _
     -- Use the joint measure witness independence lemma from the helper layer:
     -- the product measure over all witnesses is independent of the witness choice.
@@ -352,7 +351,8 @@ on the Layer 2 interface explicit at the theorem-wrapper level.
 **Remaining ZK modeling tasks:**
 - Quotient evaluation measure implementation (`μ_quotient`, `μ_joint`)
 - Joint measure construction (not assumed to be product)
-- FRI transcript modeling (Layer 3)
+- Optional separately randomized FRI transcript laws, if needed beyond
+  deterministic pushforward
 
 Note: This is a typed conditional theorem. It does not use `sorry`, `axiom`, or fake proofs.
 It genuinely depends on the interface parameter to establish Layer 2 properties.
@@ -1473,7 +1473,8 @@ structure AIRFRIProofInterface
     This packages:
     - the enriched witness+quotient ZK theorem
     - the conservative-extension theorem recovering the witness-only theorem
-    - a marker that separately measured Layer 3 transcript laws remain optional
+    - a marker that deterministic Layer 3 transcript maps are available by
+      pushforward from Layer 1+2
 
     Deterministic Layer 3 transcript maps are implemented below by
     `airDeterministicFRIProofInterface` and
@@ -1505,12 +1506,13 @@ structure AIRLayerTwoZKResults
   h_conservative_ext :
     ∀ (w : Fin M → Polynomial (ZMod p)),
       airHonestTranscriptMeasure qs w = airSimulatorTranscriptMeasure qs
-  /-- Separately measured Layer 3 transcript laws are not part of this Layer 1+2
-      result. Deterministic transcript maps are covered by
-      `air_layer_two_deterministic_fri_simulator_correct` and by the deterministic
-      constructors below; separately randomized FRI laws can use
+  /-- Deterministic Layer 3 transcript maps out of the modeled Layer 1+2
+      transcript are available by pushforward.
+
+      This is a documentation marker, not an extra proof obligation. Separately
+      measured randomized FRI laws remain optional and can use
       `AIRFRIProofInterface`. -/
-  h_layer_three_pending : Unit
+  h_deterministic_layer_three_available : Unit
 
 /-- Instantiate all Layer 1+2 AIR theorem consequences from a complete
     quotient-measure implementation bundle. -/
@@ -1565,7 +1567,7 @@ def air_instantiate_layer_two
   exact {
     h_layer_two_zk := h_layer_two
     h_conservative_ext := h_conservative
-    h_layer_three_pending := ()
+    h_deterministic_layer_three_available := ()
   }
 
 /-- Interface for a full AIR transcript implementation extending
