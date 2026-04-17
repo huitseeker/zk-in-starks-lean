@@ -1114,6 +1114,114 @@ theorem air_paper_layer_two_joint_simulator_correct_of_splitting_field_full_quer
       (p := p) (e := e) env h_QF_subset h_QD_subset)
     w (fun _ => 0)
 
+/-! ## Generic Paper-Shaped Layer 2 Theorem Packaging
+
+The following structures package the paper-faithful Protocol 3 (IOP for AIR using DEEP-ALI)
+Layer 2 result over an arbitrary splitting field
+`Ksplit`. This is the primary path for Lemma 3 (Quotient components): it avoids
+the legacy `QuerySet'` / `GaloisField p e` wrapper and states transcript
+distribution equality directly for the semantic field used by the paper.
+-/
+
+/-- Generic theorem-level Layer 2 ZK package for Protocol 3 (IOP for AIR using DEEP-ALI).
+
+The package contains the joint witness-plus-quotient transcript equality and
+the quotient-marginal equality. Both are direct consequences of deterministic
+pushforward from the witness-independent `Qbar` law. -/
+structure AIRPaperLayerTwoZKOver
+    {K : Type*} [Field K]
+    {M d : ℕ}
+    {Q_F : Finset K}
+    {Q_D : Finset (ZMod p)}
+    [MeasurableSpace (AIRQuotientEvaluationSpaceOver (p := p) K d Q_D)]
+    [MeasurableSpace (AIRJointWitnessQuotientSpaceOver K M d Q_F Q_D)]
+    (impl : AIRLayerTwoImplementationOver (p := p) K M d Q_F Q_D) where
+  /-- The full modeled Layer 2 transcript law is independent of the witness. -/
+  h_joint_simulator_correct :
+    ∀ (w : Fin M → Polynomial (ZMod p)),
+      impl.h_interface.μ_joint w =
+        impl.h_interface.μ_joint (fun _ => 0)
+  /-- The quotient-component marginal law is independent of the witness. -/
+  h_quotient_simulator_correct :
+    ∀ (w : Fin M → Polynomial (ZMod p)),
+      impl.h_interface.μ_quotient w =
+        impl.h_interface.μ_quotient (fun _ => 0)
+
+/-- Any generic paper-shaped Layer 2 implementation immediately gives the
+Layer 2 simulator-correctness package. -/
+theorem air_paper_layer_two_zk_over
+    {K : Type*} [Field K]
+    {M d : ℕ}
+    {Q_F : Finset K}
+    {Q_D : Finset (ZMod p)}
+    [MeasurableSpace (AIRQuotientEvaluationSpaceOver (p := p) K d Q_D)]
+    [MeasurableSpace (AIRJointWitnessQuotientSpaceOver K M d Q_F Q_D)]
+    (impl : AIRLayerTwoImplementationOver (p := p) K M d Q_F Q_D) :
+    AIRPaperLayerTwoZKOver impl where
+  h_joint_simulator_correct w :=
+    impl.h_interface.h_joint_witness_independent w (fun _ => 0)
+  h_quotient_simulator_correct w :=
+    impl.h_interface.h_quotient_witness_independent w (fun _ => 0)
+
+/-- Exact-budget, full-query-domain generic Layer 2 ZK theorem for
+Protocol 3 (IOP for AIR using DEEP-ALI).
+
+This is the theorem-level handoff closest to the paper: the semantic field is an
+arbitrary splitting field `Ksplit`, the query sets remain in that field via
+`liftedProtocolQueries`, and the only query-environment obligations are full
+paper-safe query-domain membership for `Q_F` and `Q_D`. -/
+theorem air_paper_layer_two_zk_over_of_splitting_field_full_query_domains_exact_budget
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra.IsIntegral (ZMod p) Ksplit]
+    [FiniteDimensional (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
+    {M C n_F n_D : ℕ}
+    {air : AIRConstraintSystem p Ksplit M C}
+    {H : Finset (ZMod p)}
+    {D : Finset (ZMod p)}
+    {g : ZMod p}
+    {Q_F_base : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    {h_d_pos : 0 < air.reducedDegree}
+    {ζ : Ksplit}
+    {rootBase : ZMod p → Ksplit}
+    (env : AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F_base Q_D
+      n_F n_D h_d_pos)
+    (challenges : AIRChallenges Ksplit)
+    [MeasurableSpace
+      (Fin M →
+        PolynomialsDegreeLt p
+          (airLayerTwoMaskingBudget (p := p) (e := e) air n_F n_D))]
+    [DiscreteMeasurableSpace
+      (Fin M →
+        PolynomialsDegreeLt p
+          (airLayerTwoMaskingBudget (p := p) (e := e) air n_F n_D))]
+    [MeasurableSpace
+      ((AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar →
+        WitnessValueVector Ksplit M)]
+    [MeasurableSpace
+      (AIRQuotientEvaluationSpaceOver (p := p) Ksplit air.reducedDegree Q_D)]
+    [MeasurableSpace
+      (AIRJointWitnessQuotientSpaceOver Ksplit M air.reducedDegree
+        (liftedProtocolQueries (p := p) (e := e) Ksplit Q_F_base) Q_D)]
+    (h_QF_subset :
+      Q_F_base ⊆
+        airDeepFullQueryDomain (p := p) (e := e) Ksplit air.reducedDegree H D g ζ)
+    (h_QD_subset :
+      Q_D ⊆
+        airFRIFullQueryDomain
+          (p := p) (e := e) Ksplit air.reducedDegree H D g ζ rootBase) :
+    AIRPaperLayerTwoZKOver
+      (airPaperLayerTwoImplementationOverOfSplittingFieldFullQueryDomainsExactBudget
+        (p := p) (e := e) env challenges h_QF_subset h_QD_subset) :=
+  air_paper_layer_two_zk_over
+    (airPaperLayerTwoImplementationOverOfSplittingFieldFullQueryDomainsExactBudget
+      (p := p) (e := e) env challenges h_QF_subset h_QD_subset)
+
 /-! ## Conditional Projection Theorems: Enriched Model Recovers Witness-Only Model
 
 These theorems connect the enriched Layer 1+2 transcript model back to the existing

@@ -1236,6 +1236,16 @@ def AIRQuotientEvaluationSpaceOver
     (K : Type*) (d : ℕ) (Q_D : Finset (ZMod p)) : Type _ :=
   Fin d → Q_D → K
 
+noncomputable instance airQuotientEvaluationSpaceOverMeasurableSpace
+    {K : Type*} {d : ℕ} {Q_D : Finset (ZMod p)} :
+    MeasurableSpace (AIRQuotientEvaluationSpaceOver K d Q_D) :=
+  ⊤
+
+noncomputable instance airQuotientEvaluationSpaceOverDiscreteMeasurableSpace
+    {K : Type*} {d : ℕ} {Q_D : Finset (ZMod p)} :
+    DiscreteMeasurableSpace (AIRQuotientEvaluationSpaceOver K d Q_D) where
+  forall_measurableSet _ := MeasurableSpace.measurableSet_top
+
 /-- Generic witness-plus-quotient transcript space for Protocol 3 (IOP for AIR using DEEP-ALI).
 
 The witness component is evaluated on the semantic DEEP query set `Q_F` over
