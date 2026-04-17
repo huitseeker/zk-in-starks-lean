@@ -1,5 +1,6 @@
 import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 import ZkStarks.Lemmas.AIRSemantics
+import ZkStarks.Lemmas.AIR
 import ZkStarks.Prob.Uniform
 
 noncomputable section
@@ -1146,5 +1147,204 @@ theorem airPaperLayerTwoReconstruction_recovers_honest_transcript
     (K := K) air H g w challenges qw Q_F Q_D data
 
 end AIRPaperLayerTwoMeasures
+
+section AIRPaperAdapterInterface
+
+variable {e : ℕ} [Fact (e > 0)]
+variable {M C : ℕ}
+variable {air : AIRConstraintSystem p (GaloisField p e) M C}
+variable {H : Finset (ZMod p)}
+variable {g : ZMod p}
+variable {n_F n_D hdeg : ℕ}
+variable {qs : QuerySet' p e H hdeg n_F n_D}
+
+/-- Adapter projection from the paper-shaped semantic Layer 2 transcript to the
+legacy quotient-evaluation space used by `AIRQuotientMeasureInterface`.
+
+The legacy quotient interface only records in-domain `Q_D` quotient component
+values. The paper-shaped transcript is richer: it also contains DEEP quotient
+component values and witness/shifted-witness query values. -/
+def projectAIRPaperLayerTwoToQuotientEvaluationSpace
+    (d : ℕ)
+    (t : AIRLayerTwoQueryTranscript
+      (GaloisField p e) M d (Prob.galoisClosure qs.Q_F) qs.Q_D) :
+    QuotientEvaluationSpace p e d qs.Q_D :=
+  fun j x => (t.fri_values x).quotient_values j
+
+/-- Adapter projection from the paper-shaped semantic Layer 2 transcript to the
+legacy witness+quotient space used by theorem wrappers.
+
+The paper transcript is queried on `Prob.galoisClosure qs.Q_F`, exactly the
+codomain of the witness-only `EvaluationSpace qs.Q_F`. This makes the witness
+component compatible with the existing Layer 1 model, while the quotient
+component is the in-domain `Q_D` part of the paper transcript. -/
+def projectAIRPaperLayerTwoToJointWitnessQuotientSpace
+    (d : ℕ)
+    (t : AIRLayerTwoQueryTranscript
+      (GaloisField p e) M d (Prob.galoisClosure qs.Q_F) qs.Q_D) :
+    JointWitnessQuotientSpace p e M d qs.Q_F qs.Q_D where
+  witness_evals := fun i z => (t.deep_values z).witness_values i
+  quotient_evals := fun j x => (t.fri_values x).quotient_values j
+
+/-- Project a `Qbar` witness oracle to the legacy witness-only transcript on
+`qs.Q_F`.
+
+For the adapter path the semantic DEEP query set is `Prob.galoisClosure qs.Q_F`;
+`data.h_deep_query_mem` embeds those points into the enlarged `Qbar`
+environment. -/
+def projectQbarOracleToJointWitnessEvaluation
+    (data : AIRLayerTwoCosetReconstructionData
+      (K := GaloisField p e) air H g (Prob.galoisClosure qs.Q_F) qs.Q_D) :
+    (data.Qbar → WitnessValueVector (GaloisField p e) M) →
+      JointEvaluationSpace p e qs.Q_F M :=
+  fun oracle i z => oracle ⟨z.1, data.h_deep_query_mem z.1 z.2⟩ i
+
+/-- Instantiate the legacy AIR quotient-measure interface from the paper-shaped
+`Qbar` pushforward measure.
+
+This is an adapter, not a new primitive law: quotient and joint measures are
+deterministic projections of `airPaperLayerTwoJointMeasure`. The semantic
+transcript is queried on `Prob.galoisClosure qs.Q_F`, so its witness component
+has the same domain as the wrapper's witness-only transcript. -/
+def airPaperAIRQuotientMeasureInterface
+    (challenges : AIRChallenges (GaloisField p e))
+    (data : AIRLayerTwoCosetReconstructionData
+      (K := GaloisField p e) air H g (Prob.galoisClosure qs.Q_F) qs.Q_D)
+    [MeasurableSpace (data.Qbar → WitnessValueVector (GaloisField p e) M)]
+    (bar_interface :
+      AIRQbarWitnessMeasureInterface
+        (K := GaloisField p e) (air := air) (H := H) (g := g)
+        (Q_F := Prob.galoisClosure qs.Q_F) (Q_D := qs.Q_D) data)
+    (h_bound : e * n_F + n_D ≤ hdeg) :
+    AIRQuotientMeasureInterface H hdeg M air.reducedDegree n_F n_D qs h_bound where
+  μ_quotient := by
+    intro _inst w
+    exact
+      Measure.map
+        (projectAIRPaperLayerTwoToQuotientEvaluationSpace
+          (p := p) (e := e) (M := M) (hdeg := hdeg) (n_F := n_F) (n_D := n_D)
+          (qs := qs) air.reducedDegree)
+        (airPaperLayerTwoJointMeasure
+          (K := GaloisField p e) (air := air) (H := H) (g := g)
+          challenges data bar_interface w)
+  h_quotient_witness_independent := by
+    intro _inst w w'
+    exact congrArg
+      (Measure.map
+        (projectAIRPaperLayerTwoToQuotientEvaluationSpace
+          (p := p) (e := e) (M := M) (hdeg := hdeg) (n_F := n_F) (n_D := n_D)
+          (qs := qs) air.reducedDegree))
+      (airPaperLayerTwoJointMeasure_witness_independent
+        (K := GaloisField p e) (air := air) (H := H) (g := g)
+        challenges data bar_interface w w')
+  μ_joint := by
+    intro _inst w
+    exact
+      Measure.map
+        (projectAIRPaperLayerTwoToJointWitnessQuotientSpace
+          (p := p) (e := e) (M := M) (hdeg := hdeg) (n_F := n_F) (n_D := n_D)
+          (qs := qs) air.reducedDegree)
+        (airPaperLayerTwoJointMeasure
+          (K := GaloisField p e) (air := air) (H := H) (g := g)
+          challenges data bar_interface w)
+  h_joint_witness_independent := by
+    intro _inst w w'
+    exact congrArg
+      (Measure.map
+        (projectAIRPaperLayerTwoToJointWitnessQuotientSpace
+          (p := p) (e := e) (M := M) (hdeg := hdeg) (n_F := n_F) (n_D := n_D)
+          (qs := qs) air.reducedDegree))
+      (airPaperLayerTwoJointMeasure_witness_independent
+        (K := GaloisField p e) (air := air) (H := H) (g := g)
+        challenges data bar_interface w w')
+
+/-- The paper adapter's witness marginal reduces to the corresponding `Qbar`
+oracle marginal.
+
+This theorem isolates the only compatibility fact needed to turn the
+paper-shaped quotient interface into a full `AIRLayerTwoImplementation`: the
+projection of the `Qbar` witness law to `galoisClosure qs.Q_F` must be the
+existing witness-only randomized evaluation law. For the concrete
+`qbarRandomizedWitnessMeasure` source this is the expected restriction of the
+same randomizer family; keeping it as a named hypothesis avoids hiding that
+bridge inside the quotient interface. -/
+def airPaperAIRMarginalCompatibilityOfQbarProjection
+    (challenges : AIRChallenges (GaloisField p e))
+    (data : AIRLayerTwoCosetReconstructionData
+      (K := GaloisField p e) air H g (Prob.galoisClosure qs.Q_F) qs.Q_D)
+    [MeasurableSpace (data.Qbar → WitnessValueVector (GaloisField p e) M)]
+    [DiscreteMeasurableSpace (data.Qbar → WitnessValueVector (GaloisField p e) M)]
+    (bar_interface :
+      AIRQbarWitnessMeasureInterface
+        (K := GaloisField p e) (air := air) (H := H) (g := g)
+        (Q_F := Prob.galoisClosure qs.Q_F) (Q_D := qs.Q_D) data)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (QuotientEvaluationSpace p e air.reducedDegree qs.Q_D)]
+    [MeasurableSpace (JointWitnessQuotientSpace p e M air.reducedDegree qs.Q_F qs.Q_D)]
+    [DiscreteMeasurableSpace (JointWitnessQuotientSpace p e M air.reducedDegree qs.Q_F qs.Q_D)]
+    (h_qbar_witness_marginal :
+      ∀ w : Fin M → Polynomial (ZMod p),
+        Measure.map (projectQbarOracleToJointWitnessEvaluation
+            (p := p) (e := e) (M := M) (hdeg := hdeg) (n_F := n_F) (n_D := n_D)
+            (qs := qs) data)
+          (bar_interface.μ_bar w) =
+        jointRandomizedWitnessEvaluationMeasure H w qs.Q_F hdeg) :
+    AIRMarginalCompatibility H hdeg M air.reducedDegree n_F n_D qs h_bound
+      (airPaperAIRQuotientMeasureInterface
+        (p := p) (e := e) (M := M) (hdeg := hdeg) (n_F := n_F) (n_D := n_D)
+        (qs := qs) challenges data bar_interface h_bound) where
+  h_marginal_compatible := by
+    intro w
+    calc
+      Measure.map projectToWitnessOnly
+          ((airPaperAIRQuotientMeasureInterface
+            (p := p) (e := e) (M := M) (hdeg := hdeg) (n_F := n_F) (n_D := n_D)
+            (qs := qs) challenges data bar_interface h_bound).μ_joint w)
+          =
+        Measure.map
+          (fun t =>
+            projectToWitnessOnly
+              (projectAIRPaperLayerTwoToJointWitnessQuotientSpace
+                (p := p) (e := e) (M := M) (hdeg := hdeg) (n_F := n_F) (n_D := n_D)
+                (qs := qs) air.reducedDegree t))
+          (airPaperLayerTwoJointMeasure
+            (K := GaloisField p e) (air := air) (H := H) (g := g)
+            challenges data bar_interface w) := by
+            change
+              Measure.map projectToWitnessOnly
+                (Measure.map
+                  (projectAIRPaperLayerTwoToJointWitnessQuotientSpace
+                    (p := p) (e := e) (M := M) (hdeg := hdeg) (n_F := n_F) (n_D := n_D)
+                    (qs := qs) air.reducedDegree)
+                  (airPaperLayerTwoJointMeasure
+                    (K := GaloisField p e) (air := air) (H := H) (g := g)
+                    challenges data bar_interface w)) =
+              Measure.map
+                (fun t =>
+                  projectToWitnessOnly
+                    (projectAIRPaperLayerTwoToJointWitnessQuotientSpace
+                      (p := p) (e := e) (M := M) (hdeg := hdeg) (n_F := n_F) (n_D := n_D)
+                      (qs := qs) air.reducedDegree t))
+                (airPaperLayerTwoJointMeasure
+                  (K := GaloisField p e) (air := air) (H := H) (g := g)
+                  challenges data bar_interface w)
+            rw [Measure.map_map Measurable.of_discrete Measurable.of_discrete]
+            rfl
+      _ =
+        Measure.map (projectQbarOracleToJointWitnessEvaluation
+            (p := p) (e := e) (M := M) (hdeg := hdeg) (n_F := n_F) (n_D := n_D)
+            (qs := qs) data)
+          (bar_interface.μ_bar w) := by
+            rw [airPaperLayerTwoJointMeasure]
+            rw [Measure.map_map Measurable.of_discrete Measurable.of_discrete]
+            rfl
+      _ = jointRandomizedWitnessEvaluationMeasure H w qs.Q_F hdeg :=
+            h_qbar_witness_marginal w
+
+end AIRPaperAdapterInterface
 
 end ZkStarks
