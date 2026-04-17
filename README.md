@@ -36,15 +36,15 @@ represented as theorem hypotheses, interfaces, or protocol-side side conditions.
   paper-specific algebraic obligation.
 - **Lemma 2 (Decoupling Lemma) / Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]):**
   the paper-correct extension-field mask source law, mask+batch transcript
-  pushforward, explicit bounded-difference source translation, and deterministic
-  transcript pushforward theorem are present.
+  pushforward, concrete DEEP quotient batching formula, explicit bounded-difference
+  source translation, and deterministic transcript pushforward theorem are present.
 
 ## Paper Coverage
 
 | Paper item | Lean location | Status |
 |---|---|---|
 | Lemma 1 (Extension field evaluation) | `ZkStarks/Lemmas/Evaluation.lean`, `ZkStarks/Prob/Uniform.lean` | Proved for witness evaluations via corrected range uniformity |
-| Lemma 2 (Decoupling Lemma) | `ZkStarks/Lemmas/Decoupling.lean` | Paper-correct extension-field mask law, explicit bounded-vanishing-difference source translation, and deterministic transcript pushforward theorem present |
+| Lemma 2 (Decoupling Lemma) | `ZkStarks/Lemmas/Decoupling.lean` | Paper-correct extension-field mask law, concrete Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]) DEEP quotient batching formula, explicit bounded-vanishing-difference source translation, and deterministic transcript pushforward theorem present |
 | Lemma 3 (Quotient components) | `ZkStarks/Lemmas/AIR.lean`, `ZkStarks/Lemmas/AIRSemantics.lean`, `ZkStarks/Prob/AIRPaper.lean` | Paper-shaped AIR Layer 2 measure path present; concrete environment obligations remain |
 | Lemma 4 | `ZkStarks/Lemmas/Canonical.lean`, `ZkStarks/Prob/Canonical.lean` | Canonical quotient-randomizer measure path implemented for the modeled Layer 1+2 transcript |
 | Lemma 5 / Theorem 8 | `ZkStarks/Lemmas/Lagrange.lean` | Partial: witness law, selector quotient law, source-translation criterion, and conditional Layer 1+2 transcript theorem present; selector interpolation/bijection remains |
@@ -58,12 +58,9 @@ represented as theorem hypotheses, interfaces, or protocol-side side conditions.
    assumptions for the AIR query environment: masking budget, trace-domain
    avoidance, and the final projection of the `Qbar` masking law to the existing
    witness-only transcript law.
-2. **Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]) concrete batching formula.**
-   Instantiate the generic Lemma 2 (Decoupling Lemma) bounded-vanishing-difference
-   theorem with the paper's DEEP quotient batching formula.
-3. **Lagrange selector theorem.** Construct the selector interpolation/bijection
+2. **Lagrange selector theorem.** Construct the selector interpolation/bijection
    needed to instantiate the Layer 1+2 source-translation criterion.
-4. **Optional legacy cleanup.** Some old ambient full-space helper lemmas still
+3. **Optional legacy cleanup.** Some old ambient full-space helper lemmas still
    mention `EvaluationMeasureUniformBridge`; the main theorem path uses the
    corrected range-valued formulation instead.
 

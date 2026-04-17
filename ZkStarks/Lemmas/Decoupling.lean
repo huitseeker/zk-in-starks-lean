@@ -795,6 +795,125 @@ def paperMaskBatchTranscriptProbabilityMeasure
     (extensionMaskPolynomialSourceProbabilityMeasure
       (p := p) (e := e) (H.card + hdeg))
 
+/-! ### Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]) DEEP quotient formula -/
+
+/-- Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]) DEEP quotient
+data for the witness family `w_hat`.
+
+For each witness polynomial and each claimed `Q_F` point, the quotient
+polynomial is characterized by the paper equation
+`(X - z_j) * q_{i,j}(X) = ŵ_i(X) - v_i(z_j)`.
+The `points` and `values` parameters are shared between honest/simulator
+instances when applying Lemma 2 (Decoupling Lemma). -/
+structure Protocol2DeepQuotientData
+    {m M : ℕ}
+    (points : Fin m → GaloisField p e)
+    (values : Fin M → Fin m → GaloisField p e)
+    (w_hat : Fin M → Polynomial (ZMod p)) where
+  /-- DEEP quotient polynomials `(ŵ_i(X)-v_i(z_j))/(X-z_j)`. -/
+  quotients : Fin M → Fin m → Polynomial (GaloisField p e)
+  /-- Defining quotient equation from Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]). -/
+  h_quotient : ∀ i j,
+    (Polynomial.X - Polynomial.C (points j)) * quotients i j =
+      (w_hat i).map (algebraMap (ZMod p) (GaloisField p e)) -
+        Polynomial.C (values i j)
+
+/-- Deterministic witness-dependent batch part in Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]),
+excluding the mask polynomial `R`.
+
+This is the second term in the paper equation
+`h(X) = R(X) + Σ_i λ^{|Q_F|(i-1)} Σ_j λ^j q_{i,j}(X)`.
+Lean uses zero-based indices, so the inner exponent is `j + 1`. -/
+def protocol2DeepQuotientBatchPart
+    {m M : ℕ}
+    {points : Fin m → GaloisField p e}
+    {values : Fin M → Fin m → GaloisField p e}
+    {w_hat : Fin M → Polynomial (ZMod p)}
+    (lambda : GaloisField p e)
+    (data : Protocol2DeepQuotientData
+      (p := p) (e := e) (m := m) (M := M) points values w_hat) :
+    Polynomial (GaloisField p e) :=
+  ∑ i : Fin M,
+    (lambda ^ (m * i.1)) •
+      (∑ j : Fin m, (lambda ^ (j.1 + 1)) • data.quotients i j)
+
+/-- Evaluation of one Protocol 2 (FRI batch evaluation proof with zk [BSCR+19])
+DEEP quotient is determined by the witness value at the evaluation point and
+the claimed value at the corresponding `Q_F` point. -/
+lemma protocol2DeepQuotient_eval_eq_of_witness_eval_eq
+    {m M : ℕ}
+    {points : Fin m → GaloisField p e}
+    {values : Fin M → Fin m → GaloisField p e}
+    {w_hat w_hat' : Fin M → Polynomial (ZMod p)}
+    (data : Protocol2DeepQuotientData
+      (p := p) (e := e) (m := m) (M := M) points values w_hat)
+    (data' : Protocol2DeepQuotientData
+      (p := p) (e := e) (m := m) (M := M) points values w_hat')
+    (i : Fin M) (j : Fin m) (x : GaloisField p e)
+    (h_x_ne : x ≠ points j)
+    (h_witness_eval :
+      (w_hat i).eval₂ (algebraMap (ZMod p) (GaloisField p e)) x =
+        (w_hat' i).eval₂ (algebraMap (ZMod p) (GaloisField p e)) x) :
+    (data.quotients i j).eval x = (data'.quotients i j).eval x := by
+  have _he_used := he
+  have h1 := congrArg (fun P : Polynomial (GaloisField p e) => P.eval x)
+    (data.h_quotient i j)
+  have h2 := congrArg (fun P : Polynomial (GaloisField p e) => P.eval x)
+    (data'.h_quotient i j)
+  have hden : x - points j ≠ 0 := sub_ne_zero.mpr h_x_ne
+  apply mul_left_cancel₀ hden
+  calc
+    (x - points j) * (data.quotients i j).eval x
+        = (w_hat i).eval₂ (algebraMap (ZMod p) (GaloisField p e)) x -
+            values i j := by
+            simpa [Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_C,
+              Polynomial.eval_X, Polynomial.eval_map, mul_comm, mul_left_comm,
+              mul_assoc] using h1
+    _ = (w_hat' i).eval₂ (algebraMap (ZMod p) (GaloisField p e)) x -
+            values i j := by rw [h_witness_eval]
+    _ = (x - points j) * (data'.quotients i j).eval x := by
+            simpa [Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_C,
+              Polynomial.eval_X, Polynomial.eval_map, mul_comm, mul_left_comm,
+              mul_assoc] using h2.symm
+
+/-- The Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]) batch part has
+the same value on `Q_D` for two witness families that agree on `Q_D`, provided
+the DEEP query points are disjoint from `Q_D`. -/
+lemma protocol2DeepQuotientBatchPart_eval_eq_of_qd_agreement
+    {m M : ℕ}
+    {points : Fin m → GaloisField p e}
+    {values : Fin M → Fin m → GaloisField p e}
+    {w_hat w_hat' : Fin M → Polynomial (ZMod p)}
+    (lambda : GaloisField p e)
+    (data : Protocol2DeepQuotientData
+      (p := p) (e := e) (m := m) (M := M) points values w_hat)
+    (data' : Protocol2DeepQuotientData
+      (p := p) (e := e) (m := m) (M := M) points values w_hat')
+    (h_qd_disjoint : ∀ x : Q_D, ∀ j : Fin m,
+      algebraMap (ZMod p) (GaloisField p e) x.1 ≠ points j)
+    (h_qd_witness_eval : ∀ i : Fin M, ∀ x : Q_D,
+      (w_hat i).eval₂ (algebraMap (ZMod p) (GaloisField p e))
+          (algebraMap (ZMod p) (GaloisField p e) x.1) =
+        (w_hat' i).eval₂ (algebraMap (ZMod p) (GaloisField p e))
+          (algebraMap (ZMod p) (GaloisField p e) x.1))
+    (x : Q_D) :
+    (protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data).eval
+        (algebraMap (ZMod p) (GaloisField p e) x.1) =
+      (protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data').eval
+        (algebraMap (ZMod p) (GaloisField p e) x.1) := by
+  have _he_used := he
+  simp [protocol2DeepQuotientBatchPart, Polynomial.eval_finset_sum, Polynomial.eval_smul]
+  apply Finset.sum_congr rfl
+  intro i _
+  congr 1
+  apply Finset.sum_congr rfl
+  intro j _
+  congr 1
+  exact protocol2DeepQuotient_eval_eq_of_witness_eval_eq
+    (p := p) (e := e) data data' i j
+    (algebraMap (ZMod p) (GaloisField p e) x.1)
+    (h_qd_disjoint x j) (h_qd_witness_eval i x)
+
 /-- Pointwise source-translation identity behind Lemma 2 (Decoupling Lemma).
 
 If `delta = batchPart - batchPart'` is a bounded mask-source polynomial and
@@ -932,6 +1051,110 @@ theorem paperMaskBatchTranscriptProbabilityMeasure_eq_of_bounded_vanishing_diffe
           rw [extensionMaskPolynomialSourceProbabilityMeasure_map_translate
             (p := p) (e := e) delta]
           rfl
+
+/-- Bounded source element witnessing that two Protocol 2 (FRI batch evaluation proof with zk [BSCR+19])
+batch parts differ inside the mask source.
+
+The degree side of this certificate is the concrete Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]) batching-degree
+obligation. Once supplied, the vanishing-on-`Q_D` part follows from the quotient
+equations and witness-value agreement. -/
+structure Protocol2BatchDifferenceCertificate
+    {m M : ℕ}
+    {points : Fin m → GaloisField p e}
+    {values : Fin M → Fin m → GaloisField p e}
+    {w_hat w_hat' : Fin M → Polynomial (ZMod p)}
+    (lambda : GaloisField p e)
+    (data : Protocol2DeepQuotientData
+      (p := p) (e := e) (m := m) (M := M) points values w_hat)
+    (data' : Protocol2DeepQuotientData
+      (p := p) (e := e) (m := m) (M := M) points values w_hat') where
+  /-- The bounded difference polynomial in the mask source. -/
+  delta : ExtensionMaskPolynomialSource p e (H.card + hdeg)
+  /-- It is exactly the difference of the two Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]) batch parts. -/
+  h_delta_poly :
+    delta.val =
+      protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data -
+        protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data'
+
+/-- Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]) instantiation of
+Lemma 2 (Decoupling Lemma), counting version.
+
+Given two witness families with the same claimed `Q_F` values and the same
+`Q_D` values, and given the concrete bounded-degree difference certificate for
+their DEEP quotient batch parts, the pre-FRI mask+batch laws are equal. -/
+theorem paperMaskBatchTranscriptMeasure_eq_of_protocol2_deep_quotient_agreement
+    {m M : ℕ}
+    {points : Fin m → GaloisField p e}
+    {values : Fin M → Fin m → GaloisField p e}
+    {w_hat w_hat' : Fin M → Polynomial (ZMod p)}
+    (lambda : GaloisField p e)
+    (data : Protocol2DeepQuotientData
+      (p := p) (e := e) (m := m) (M := M) points values w_hat)
+    (data' : Protocol2DeepQuotientData
+      (p := p) (e := e) (m := m) (M := M) points values w_hat')
+    (cert : Protocol2BatchDifferenceCertificate
+      (p := p) (e := e) (H := H) (hdeg := hdeg) lambda data data')
+    (h_qd_disjoint : ∀ x : Q_D, ∀ j : Fin m,
+      algebraMap (ZMod p) (GaloisField p e) x.1 ≠ points j)
+    (h_qd_witness_eval : ∀ i : Fin M, ∀ x : Q_D,
+      (w_hat i).eval₂ (algebraMap (ZMod p) (GaloisField p e))
+          (algebraMap (ZMod p) (GaloisField p e) x.1) =
+        (w_hat' i).eval₂ (algebraMap (ZMod p) (GaloisField p e))
+          (algebraMap (ZMod p) (GaloisField p e) x.1)) :
+    paperMaskBatchTranscriptMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
+        Q_D (protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data) =
+      paperMaskBatchTranscriptMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
+        Q_D (protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data') := by
+  refine paperMaskBatchTranscriptMeasure_eq_of_bounded_vanishing_difference
+    (p := p) (e := e) (H := H) (hdeg := hdeg)
+    Q_D
+    (protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data)
+    (protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data')
+    cert.delta cert.h_delta_poly ?_
+  intro x
+  rw [cert.h_delta_poly, Polynomial.eval_sub]
+  rw [protocol2DeepQuotientBatchPart_eval_eq_of_qd_agreement
+    (p := p) (e := e) (Q_D := Q_D) lambda data data'
+    h_qd_disjoint h_qd_witness_eval x]
+  simp
+
+/-- Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]) instantiation of
+Lemma 2 (Decoupling Lemma), normalized probability version. -/
+theorem paperMaskBatchTranscriptProbabilityMeasure_eq_of_protocol2_deep_quotient_agreement
+    {m M : ℕ}
+    {points : Fin m → GaloisField p e}
+    {values : Fin M → Fin m → GaloisField p e}
+    {w_hat w_hat' : Fin M → Polynomial (ZMod p)}
+    (lambda : GaloisField p e)
+    (data : Protocol2DeepQuotientData
+      (p := p) (e := e) (m := m) (M := M) points values w_hat)
+    (data' : Protocol2DeepQuotientData
+      (p := p) (e := e) (m := m) (M := M) points values w_hat')
+    (cert : Protocol2BatchDifferenceCertificate
+      (p := p) (e := e) (H := H) (hdeg := hdeg) lambda data data')
+    (h_qd_disjoint : ∀ x : Q_D, ∀ j : Fin m,
+      algebraMap (ZMod p) (GaloisField p e) x.1 ≠ points j)
+    (h_qd_witness_eval : ∀ i : Fin M, ∀ x : Q_D,
+      (w_hat i).eval₂ (algebraMap (ZMod p) (GaloisField p e))
+          (algebraMap (ZMod p) (GaloisField p e) x.1) =
+        (w_hat' i).eval₂ (algebraMap (ZMod p) (GaloisField p e))
+          (algebraMap (ZMod p) (GaloisField p e) x.1)) :
+    paperMaskBatchTranscriptProbabilityMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
+        Q_D (protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data) =
+      paperMaskBatchTranscriptProbabilityMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
+        Q_D (protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data') := by
+  refine paperMaskBatchTranscriptProbabilityMeasure_eq_of_bounded_vanishing_difference
+    (p := p) (e := e) (H := H) (hdeg := hdeg)
+    Q_D
+    (protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data)
+    (protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data')
+    cert.delta cert.h_delta_poly ?_
+  intro x
+  rw [cert.h_delta_poly, Polynomial.eval_sub]
+  rw [protocol2DeepQuotientBatchPart_eval_eq_of_qd_agreement
+    (p := p) (e := e) (Q_D := Q_D) lambda data data'
+    h_qd_disjoint h_qd_witness_eval x]
+  simp
 
 end PaperMaskBatchMeasures
 
@@ -1095,6 +1318,78 @@ theorem deterministicTranscriptMeasure_eq_of_paperMaskBatchProbability_bounded_v
     (paperMaskBatchTranscriptProbabilityMeasure_eq_of_bounded_vanishing_difference
       (p := p) (e := e) (H := H) (hdeg := hdeg)
       Q_D batchPart batchPart' delta h_delta_poly h_delta_eval)
+
+/-- Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]) concrete
+Lemma 2 (Decoupling Lemma) followed by deterministic transcript pushforward,
+counting version. -/
+theorem deterministicTranscriptMeasure_eq_of_protocol2_deep_quotient_agreement
+    {m M : ℕ}
+    {points : Fin m → GaloisField p e}
+    {values : Fin M → Fin m → GaloisField p e}
+    {w_hat w_hat' : Fin M → Polynomial (ZMod p)}
+    (lambda : GaloisField p e)
+    (data : Protocol2DeepQuotientData
+      (p := p) (e := e) (m := m) (M := M) points values w_hat)
+    (data' : Protocol2DeepQuotientData
+      (p := p) (e := e) (m := m) (M := M) points values w_hat')
+    (cert : Protocol2BatchDifferenceCertificate
+      (p := p) (e := e) (H := H) (hdeg := hdeg) lambda data data')
+    (h_qd_disjoint : ∀ x : Q_D, ∀ j : Fin m,
+      algebraMap (ZMod p) (GaloisField p e) x.1 ≠ points j)
+    (h_qd_witness_eval : ∀ i : Fin M, ∀ x : Q_D,
+      (w_hat i).eval₂ (algebraMap (ZMod p) (GaloisField p e))
+          (algebraMap (ZMod p) (GaloisField p e) x.1) =
+        (w_hat' i).eval₂ (algebraMap (ZMod p) (GaloisField p e))
+          (algebraMap (ZMod p) (GaloisField p e) x.1))
+    (transcriptMap : MaskBatchTranscript p e Q_D → Transcript) :
+    deterministicHonestTranscriptMeasure transcriptMap
+        (paperMaskBatchTranscriptMeasure
+          (p := p) (e := e) (H := H) (hdeg := hdeg) Q_D
+          (protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data)) =
+      deterministicSimulatorTranscriptMeasure transcriptMap
+        (paperMaskBatchTranscriptMeasure
+          (p := p) (e := e) (H := H) (hdeg := hdeg) Q_D
+          (protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data')) := by
+  exact deterministic_simulator_correct_of_pretranscript_eq transcriptMap
+    (paperMaskBatchTranscriptMeasure_eq_of_protocol2_deep_quotient_agreement
+      (p := p) (e := e) (H := H) (hdeg := hdeg) (Q_D := Q_D)
+      lambda data data' cert h_qd_disjoint h_qd_witness_eval)
+
+/-- Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]) concrete
+Lemma 2 (Decoupling Lemma) followed by deterministic transcript pushforward,
+normalized probability version. -/
+theorem deterministicTranscriptMeasure_eq_of_protocol2_deep_quotient_probability_agreement
+    {m M : ℕ}
+    {points : Fin m → GaloisField p e}
+    {values : Fin M → Fin m → GaloisField p e}
+    {w_hat w_hat' : Fin M → Polynomial (ZMod p)}
+    (lambda : GaloisField p e)
+    (data : Protocol2DeepQuotientData
+      (p := p) (e := e) (m := m) (M := M) points values w_hat)
+    (data' : Protocol2DeepQuotientData
+      (p := p) (e := e) (m := m) (M := M) points values w_hat')
+    (cert : Protocol2BatchDifferenceCertificate
+      (p := p) (e := e) (H := H) (hdeg := hdeg) lambda data data')
+    (h_qd_disjoint : ∀ x : Q_D, ∀ j : Fin m,
+      algebraMap (ZMod p) (GaloisField p e) x.1 ≠ points j)
+    (h_qd_witness_eval : ∀ i : Fin M, ∀ x : Q_D,
+      (w_hat i).eval₂ (algebraMap (ZMod p) (GaloisField p e))
+          (algebraMap (ZMod p) (GaloisField p e) x.1) =
+        (w_hat' i).eval₂ (algebraMap (ZMod p) (GaloisField p e))
+          (algebraMap (ZMod p) (GaloisField p e) x.1))
+    (transcriptMap : MaskBatchTranscript p e Q_D → Transcript) :
+    deterministicHonestTranscriptMeasure transcriptMap
+        (paperMaskBatchTranscriptProbabilityMeasure
+          (p := p) (e := e) (H := H) (hdeg := hdeg) Q_D
+          (protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data)) =
+      deterministicSimulatorTranscriptMeasure transcriptMap
+        (paperMaskBatchTranscriptProbabilityMeasure
+          (p := p) (e := e) (H := H) (hdeg := hdeg) Q_D
+          (protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data')) := by
+  exact deterministic_simulator_correct_of_pretranscript_eq transcriptMap
+    (paperMaskBatchTranscriptProbabilityMeasure_eq_of_protocol2_deep_quotient_agreement
+      (p := p) (e := e) (H := H) (hdeg := hdeg) (Q_D := Q_D)
+      lambda data data' cert h_qd_disjoint h_qd_witness_eval)
 
 end MaskBatchDeterministicPushforward
 
