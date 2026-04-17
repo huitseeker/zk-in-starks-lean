@@ -1,9 +1,11 @@
 import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 import ZkStarks.Lemmas.AIRSemantics
+import ZkStarks.Prob.Uniform
 
 noncomputable section
 open scoped BigOperators
 open MeasureTheory
+open ZkStarks.Prob
 
 namespace ZkStarks
 
@@ -82,6 +84,153 @@ def projectAIRLayerTwoToQuotient
 
 end MeasurableInstances
 
+section GeneralizedLemmaOne
+
+variable {K : Type*} [Field K] [Algebra (ZMod p) K]
+
+/-- A sufficient pointwise degree-reduction hypothesis over an enlarged query
+environment.
+
+This says every `K`-valued function on `Qbar` is represented by evaluations of
+a base-field polynomial of degree `< h`. The paper usually proves the needed
+statement through the image/range of a Reed-Solomon map; this stronger version
+is useful as a direct sufficient condition. -/
+def QbarPointwiseDegreeReduction
+    (Qbar : Finset K) (h : ℕ) : Prop :=
+  ∀ f : Qbar → K, ∃ r : PolynomialsDegreeLt p h,
+    ∀ z : Qbar, r.val.eval₂ (algebraMap (ZMod p) K) z.1 = f z
+
+/-- The exact correction-interpolation condition needed for generalized Lemma 1.
+
+For any two witness polynomials, their evaluation difference on `Qbar` can be
+absorbed into the `v_H · r` mask by translating the bounded randomizer. This is
+the paper's Lemma 1 mechanism stated at the level needed by the measure proof. -/
+def QbarWitnessCorrectionInterpolable
+    (H : Finset (ZMod p)) (Qbar : Finset K) (h : ℕ) : Prop :=
+  ∀ w w' : Polynomial (ZMod p),
+    ∃ delta : PolynomialsDegreeLt p h,
+      ∀ z : Qbar,
+        (vanishingPoly H).eval₂ (algebraMap (ZMod p) K) z.1 *
+            delta.val.eval₂ (algebraMap (ZMod p) K) z.1 =
+          w.eval₂ (algebraMap (ZMod p) K) z.1 -
+            w'.eval₂ (algebraMap (ZMod p) K) z.1
+
+/-- Pointwise degree reduction plus nonvanishing of `v_H` gives the correction
+interpolation condition used by generalized Lemma 1. -/
+theorem qbarWitnessCorrectionInterpolable_of_pointwiseDegreeReduction
+    {H : Finset (ZMod p)} {Qbar : Finset K} {h : ℕ}
+    (h_reduce : QbarPointwiseDegreeReduction (p := p) Qbar h)
+    (h_nonzero : ∀ z : Qbar,
+      (vanishingPoly H).eval₂ (algebraMap (ZMod p) K) z.1 ≠ 0) :
+    QbarWitnessCorrectionInterpolable (p := p) H Qbar h := by
+  intro w w'
+  classical
+  rcases h_reduce
+      (fun z : Qbar =>
+        (w.eval₂ (algebraMap (ZMod p) K) z.1 -
+            w'.eval₂ (algebraMap (ZMod p) K) z.1) /
+          (vanishingPoly H).eval₂ (algebraMap (ZMod p) K) z.1) with
+    ⟨delta, h_delta⟩
+  refine ⟨delta, ?_⟩
+  intro z
+  rw [h_delta z]
+  field_simp [h_nonzero z]
+
+/-- Randomized witness evaluations on an enlarged semantic query environment. -/
+def qbarRandomizedWitnessOracle
+    {M h : ℕ}
+    (H : Finset (ZMod p))
+    (Qbar : Finset K)
+    (w : Fin M → Polynomial (ZMod p))
+    (r : Fin M → PolynomialsDegreeLt p h) :
+    Qbar → WitnessValueVector K M :=
+  fun z i =>
+    (w i).eval₂ (algebraMap (ZMod p) K) z.1 +
+      (vanishingPoly H).eval₂ (algebraMap (ZMod p) K) z.1 *
+        (r i).val.eval₂ (algebraMap (ZMod p) K) z.1
+
+/-- Counting-uniform law of randomized witness evaluations on `Qbar`.
+
+This is the paper-shaped Lemma 1 source law: the randomizer family is sampled
+uniformly from all degree `< h` base-field polynomials, one per witness column,
+then pushed forward to masked evaluations on `Qbar`. -/
+def qbarRandomizedWitnessMeasure
+    {M h : ℕ}
+    (H : Finset (ZMod p))
+    (Qbar : Finset K)
+    [MeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
+    [MeasurableSpace (Qbar → WitnessValueVector K M)]
+    (w : Fin M → Polynomial (ZMod p)) :
+    Measure (Qbar → WitnessValueVector K M) :=
+  Measure.map (qbarRandomizedWitnessOracle H Qbar w)
+    (Measure.count : Measure (Fin M → PolynomialsDegreeLt p h))
+
+/-- Translation of every randomizer column by a bounded correction polynomial. -/
+def qbarRandomizerTranslation
+    {M h : ℕ}
+    (delta : Fin M → PolynomialsDegreeLt p h) :
+    (Fin M → PolynomialsDegreeLt p h) ≃
+      (Fin M → PolynomialsDegreeLt p h) where
+  toFun r := fun i => PolynomialsDegreeLt.add (r i) (delta i)
+  invFun r := fun i => PolynomialsDegreeLt.sub (r i) (delta i)
+  left_inv r := by
+    funext i
+    apply Subtype.ext
+    simp [PolynomialsDegreeLt.add, PolynomialsDegreeLt.sub]
+  right_inv r := by
+    funext i
+    apply Subtype.ext
+    simp [PolynomialsDegreeLt.add, PolynomialsDegreeLt.sub]
+
+/-- Generalized Lemma 1 over an arbitrary semantic field and enlarged query
+environment.
+
+The proof is the paper's source-side translation argument: interpolate the
+pointwise correction `(w - w') / v_H` as a bounded randomizer, translate the
+randomizer source by that correction, and use invariance of counting measure
+under equivalence. -/
+theorem qbarRandomizedWitnessMeasure_witness_independent
+    {M h : ℕ}
+    {H : Finset (ZMod p)}
+    {Qbar : Finset K}
+    [MeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
+    [MeasurableSpace (Qbar → WitnessValueVector K M)]
+    (h_corr : QbarWitnessCorrectionInterpolable (p := p) H Qbar h)
+    (w w' : Fin M → Polynomial (ZMod p)) :
+    qbarRandomizedWitnessMeasure (M := M) (h := h) H Qbar w =
+      qbarRandomizedWitnessMeasure (M := M) (h := h) H Qbar w' := by
+  classical
+  choose delta h_delta using fun i : Fin M => h_corr (w i) (w' i)
+  let T := qbarRandomizerTranslation (M := M) (h := h) delta
+  have h_oracle :
+      qbarRandomizedWitnessOracle (M := M) (h := h) H Qbar w =
+        fun r =>
+          qbarRandomizedWitnessOracle (M := M) (h := h) H Qbar w' (T r) := by
+    funext r z i
+    have hdi := h_delta i z
+    simp [qbarRandomizedWitnessOracle, T, qbarRandomizerTranslation,
+      PolynomialsDegreeLt.add, Polynomial.eval₂_add, mul_add] at hdi ⊢
+    rw [hdi]
+    ring
+  calc
+    qbarRandomizedWitnessMeasure (M := M) (h := h) H Qbar w
+        = Measure.map
+            (fun r =>
+              qbarRandomizedWitnessOracle (M := M) (h := h) H Qbar w' (T r))
+            Measure.count := by
+          rw [qbarRandomizedWitnessMeasure, h_oracle]
+    _ = Measure.map
+          (qbarRandomizedWitnessOracle (M := M) (h := h) H Qbar w')
+          (Measure.map T Measure.count) := by
+          rw [Measure.map_map Measurable.of_discrete Measurable.of_discrete]
+          rfl
+    _ = qbarRandomizedWitnessMeasure (M := M) (h := h) H Qbar w' := by
+          rw [map_count_eq_of_equiv T]
+          rw [qbarRandomizedWitnessMeasure]
+
+end GeneralizedLemmaOne
+
 section AIRPaperLayerTwoMeasures
 
 variable {K : Type*} [Field K] [DecidableEq K] [Algebra (ZMod p) K]
@@ -111,6 +260,41 @@ structure AIRQbarWitnessMeasureInterface
   h_bar_witness_independent :
     ∀ (w w' : Fin M → Polynomial (ZMod p)),
       μ_bar w = μ_bar w'
+
+/-- Instantiate the paper-shaped `Qbar` witness law from the generalized Lemma 1
+correction-interpolation hypothesis. -/
+def airQbarWitnessMeasureInterfaceOfCorrectionInterpolable
+    {h : ℕ}
+    (data : AIRLayerTwoCosetReconstructionData (K := K) air H g Q_F Q_D)
+    [MeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
+    [MeasurableSpace (data.Qbar → WitnessValueVector K M)]
+    (h_corr : QbarWitnessCorrectionInterpolable (p := p) H data.Qbar h) :
+    AIRQbarWitnessMeasureInterface (K := K) (air := air) (H := H)
+      (g := g) (Q_F := Q_F) (Q_D := Q_D) data where
+  μ_bar w := qbarRandomizedWitnessMeasure (M := M) (h := h) H data.Qbar w
+  h_bar_witness_independent w w' :=
+    qbarRandomizedWitnessMeasure_witness_independent
+      (K := K) (M := M) (h := h) h_corr w w'
+
+/-- A direct sufficient constructor using pointwise degree reduction and
+nonvanishing of the trace-domain vanishing polynomial on `Qbar`. -/
+def airQbarWitnessMeasureInterfaceOfPointwiseDegreeReduction
+    {h : ℕ}
+    (data : AIRLayerTwoCosetReconstructionData (K := K) air H g Q_F Q_D)
+    [MeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
+    [MeasurableSpace (data.Qbar → WitnessValueVector K M)]
+    (h_reduce : QbarPointwiseDegreeReduction (p := p) data.Qbar h)
+    (h_nonzero : ∀ z : data.Qbar,
+      (vanishingPoly H).eval₂ (algebraMap (ZMod p) K) z.1 ≠ 0) :
+    AIRQbarWitnessMeasureInterface (K := K) (air := air) (H := H)
+      (g := g) (Q_F := Q_F) (Q_D := Q_D) data :=
+  airQbarWitnessMeasureInterfaceOfCorrectionInterpolable
+    (K := K) (air := air) (H := H) (g := g) (Q_F := Q_F) (Q_D := Q_D)
+    data
+    (qbarWitnessCorrectionInterpolable_of_pointwiseDegreeReduction
+      (K := K) (H := H) (Qbar := data.Qbar) (h := h) h_reduce h_nonzero)
 
 /-- Paper-shaped full Layer 2 AIR transcript law.
 
