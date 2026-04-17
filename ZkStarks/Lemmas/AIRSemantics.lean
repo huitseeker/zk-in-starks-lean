@@ -3455,6 +3455,49 @@ structure AIRSplittingRootChoices
     ∀ x : Q_D, (friRootBase x) ^ air.reducedDegree =
       algebraMap (ZMod p) Ksplit x.1
 
+/-- Global root provider for a paper-level sampling domain.
+
+The paper fixes a primitive `d`-th root and chooses one `d`-th root for each
+base-field FRI target before sampling subsets. This structure models that
+choice directly. Subset-specific `AIRSplittingRootChoices` are then obtained by
+restriction, avoiding equality hypotheses between executable samplers and
+noncomputable `Classical.choose` roots. -/
+structure AIRGlobalRootProvider
+    {M C : ℕ}
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    (air : AIRConstraintSystem p Ksplit M C)
+    (D : Finset (ZMod p)) where
+  /-- Primitive `d`-th root used by all sampled recovery cosets. -/
+  ζ : Ksplit
+  /-- Primitive-root proof for the AIR reduced degree. -/
+  h_primitive : IsPrimitiveRoot ζ air.reducedDegree
+  /-- A global choice of `d`-th root for each base-field FRI target. -/
+  rootBase : ZMod p → Ksplit
+  /-- The root equation on the ambient FRI domain. -/
+  h_rootBase_pow :
+    ∀ x ∈ D, (rootBase x) ^ air.reducedDegree =
+      algebraMap (ZMod p) Ksplit x
+
+/-- Restrict global paper root choices to a sampled FRI query set. -/
+def AIRGlobalRootProvider.toSplittingRootChoices
+    {M C : ℕ}
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    {air : AIRConstraintSystem p Ksplit M C}
+    {D Q_D : Finset (ZMod p)}
+    (provider : AIRGlobalRootProvider (p := p) Ksplit air D)
+    (h_QD_subset_D : Q_D ⊆ D) :
+    AIRSplittingRootChoices (p := p) Ksplit air Q_D where
+  ζ := provider.ζ
+  h_primitive := provider.h_primitive
+  friRootBase := fun x => provider.rootBase x.1
+  h_friRootBase_pow := by
+    intro x
+    exact provider.h_rootBase_pow x.1 (h_QD_subset_D x.2)
+
 /-- A primitive root of the requested order in the protocol algebraic closure.
 
 The only characteristic-side input is the paper's condition that the reduced degree is
@@ -3732,6 +3775,20 @@ def airFRIQueryDomain
       x ≠ 0 ∧
       rootBase x ∉ recoveryCosetTraceBadBasesForRoot (p := p) Ksplit d H ζ)
 
+lemma airFRIQueryDomain_subset_baseDomain
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    (d : ℕ)
+    (H : Finset (ZMod p))
+    (D : Finset (ZMod p))
+    (ζ : Ksplit)
+    (rootBase : ZMod p → Ksplit) :
+    airFRIQueryDomain (p := p) Ksplit d H D ζ rootBase ⊆ D := by
+  intro x hx
+  exact (Finset.mem_filter.mp hx).1
+
 /-- Full paper-safe DEEP query domain.
 
 This combines the recovery-coset safety conditions needed for quotient
@@ -3771,6 +3828,23 @@ def airFRIFullQueryDomain
     Finset (ZMod p) :=
   airFRIQueryDomain (p := p) Ksplit d H D ζ rootBase ∩
     airFRIEnvelopeQueryDomain (p := p) (e := e) Ksplit H g d
+
+lemma airFRIFullQueryDomain_subset_baseDomain
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (d : ℕ)
+    (H : Finset (ZMod p))
+    (D : Finset (ZMod p))
+    (g : ZMod p)
+    (ζ : Ksplit)
+    (rootBase : ZMod p → Ksplit) :
+    airFRIFullQueryDomain (p := p) (e := e) Ksplit d H D g ζ rootBase ⊆ D := by
+  intro x hx
+  exact airFRIQueryDomain_subset_baseDomain
+    (p := p) Ksplit d H D ζ rootBase (Finset.mem_inter.mp hx).1
 
 /-- Build finite envelope trace exclusions from query sets contained in the full
 paper-safe domains. -/
@@ -4401,6 +4475,105 @@ def AIRQuerySamplingConditions.ofPaperFullQueryDomains
       intro x hx
       exact (Finset.mem_inter.mp (h_QD_subset hx)).1)
 
+/-- Paper-style query-domain constructor using a global root provider.
+
+This is the paper-facing version of `ofPaperQueryDomains`: the sampler and the
+semantic reconstruction environment use the same abstractly supplied root data,
+so no equality bridge to a separately chosen root package is needed. -/
+def AIRQuerySamplingConditions.ofPaperQueryDomainsProvider
+    {M C : ℕ}
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (air : AIRConstraintSystem p Ksplit M C)
+    (H : Finset (ZMod p))
+    (D : Finset (ZMod p))
+    (Q_F : Finset (AIRProtocolField p e))
+    (Q_D : Finset (ZMod p))
+    (n_F n_D : ℕ)
+    (provider : AIRGlobalRootProvider (p := p) Ksplit air D)
+    (h_nF : Q_F.card ≤ n_F)
+    (h_nD : Q_D.card ≤ n_D)
+    (h_degree_base_nonzero : (air.reducedDegree : ZMod p) ≠ 0)
+    (h_QF_subset :
+      Q_F ⊆ airDeepQueryDomain
+        (p := p) (e := e) Ksplit air.reducedDegree H D provider.ζ)
+    (h_QD_subset :
+      Q_D ⊆ airFRIQueryDomain
+        (p := p) Ksplit air.reducedDegree H D provider.ζ provider.rootBase) :
+    AIRQuerySamplingConditions
+      (p := p) (e := e) Ksplit air H Q_F Q_D n_F n_D
+      (provider.toSplittingRootChoices
+        (p := p)
+        (by
+          intro x hx
+          exact airFRIQueryDomain_subset_baseDomain
+            (p := p) Ksplit air.reducedDegree H D provider.ζ provider.rootBase
+            (h_QD_subset hx))) :=
+  AIRQuerySamplingConditions.ofPaperQueryDomains
+    (p := p) (e := e) (Ksplit := Ksplit) air H D Q_F Q_D n_F n_D
+    (provider.toSplittingRootChoices
+      (p := p)
+      (by
+        intro x hx
+        exact airFRIQueryDomain_subset_baseDomain
+          (p := p) Ksplit air.reducedDegree H D provider.ζ provider.rootBase
+          (h_QD_subset hx)))
+    provider.rootBase
+    h_nF h_nD h_degree_base_nonzero
+    (by intro x; rfl)
+    h_QF_subset h_QD_subset
+
+/-- Full paper-safe query-domain constructor using a global root provider. -/
+def AIRQuerySamplingConditions.ofPaperFullQueryDomainsProvider
+    {M C : ℕ}
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (air : AIRConstraintSystem p Ksplit M C)
+    (H : Finset (ZMod p))
+    (D : Finset (ZMod p))
+    (g : ZMod p)
+    (Q_F : Finset (AIRProtocolField p e))
+    (Q_D : Finset (ZMod p))
+    (n_F n_D : ℕ)
+    (provider : AIRGlobalRootProvider (p := p) Ksplit air D)
+    (h_nF : Q_F.card ≤ n_F)
+    (h_nD : Q_D.card ≤ n_D)
+    (h_degree_base_nonzero : (air.reducedDegree : ZMod p) ≠ 0)
+    (h_QF_subset :
+      Q_F ⊆ airDeepFullQueryDomain
+        (p := p) (e := e) Ksplit air.reducedDegree H D g provider.ζ)
+    (h_QD_subset :
+      Q_D ⊆ airFRIFullQueryDomain
+        (p := p) (e := e) Ksplit air.reducedDegree H D g provider.ζ provider.rootBase) :
+    AIRQuerySamplingConditions
+      (p := p) (e := e) Ksplit air H Q_F Q_D n_F n_D
+      (provider.toSplittingRootChoices
+        (p := p)
+        (by
+          intro x hx
+          exact airFRIFullQueryDomain_subset_baseDomain
+            (p := p) (e := e) Ksplit air.reducedDegree H D g provider.ζ provider.rootBase
+            (h_QD_subset hx))) :=
+  AIRQuerySamplingConditions.ofPaperFullQueryDomains
+    (p := p) (e := e) (Ksplit := Ksplit) air H D g Q_F Q_D n_F n_D
+    (provider.toSplittingRootChoices
+      (p := p)
+      (by
+        intro x hx
+        exact airFRIFullQueryDomain_subset_baseDomain
+          (p := p) (e := e) Ksplit air.reducedDegree H D g provider.ζ provider.rootBase
+          (h_QD_subset hx)))
+    provider.rootBase
+    h_nF h_nD h_degree_base_nonzero
+    (by intro x; rfl)
+    h_QF_subset h_QD_subset
+
 /-- Concrete rejection-sampler instantiation of `AIRQuerySamplingConditions`.
 
 Given candidate streams for DEEP and FRI queries, this filters them through the paper-style
@@ -4513,6 +4686,113 @@ def AIRQuerySamplingConditions.ofPaperFullRejectionSampler
       simpa [h_ζ] using
         airFRIFullQueryRejectionSampler_subset_domain
           (p := p) (e := e) Ksplit air.reducedDegree H D g ζ rootBase n_D friCandidates)
+
+/-- Rejection-sampler instantiation using a global root provider.
+
+This is the executable counterpart of `ofPaperQueryDomainsProvider`: candidate
+streams are filtered using the same provider root choices that are packaged into
+the semantic root-choice structure. -/
+def AIRQuerySamplingConditions.ofPaperRejectionSamplerProvider
+    {M C : ℕ}
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (air : AIRConstraintSystem p Ksplit M C)
+    (H : Finset (ZMod p))
+    (D : Finset (ZMod p))
+    (n_F n_D : ℕ)
+    (provider : AIRGlobalRootProvider (p := p) Ksplit air D)
+    (deepCandidates : List (AIRProtocolField p e))
+    (friCandidates : List (ZMod p))
+    (h_degree_base_nonzero : (air.reducedDegree : ZMod p) ≠ 0) :
+    AIRQuerySamplingConditions
+      (p := p) (e := e) Ksplit air H
+      (airDeepQueryRejectionSampler
+        (p := p) (e := e) Ksplit air.reducedDegree H D provider.ζ n_F deepCandidates)
+      (airFRIQueryRejectionSampler
+        (p := p) Ksplit air.reducedDegree H D provider.ζ provider.rootBase n_D friCandidates)
+      n_F n_D
+      (provider.toSplittingRootChoices
+        (p := p)
+        (by
+          intro x hx
+          exact airFRIQueryDomain_subset_baseDomain
+            (p := p) Ksplit air.reducedDegree H D provider.ζ provider.rootBase
+            (airFRIQueryRejectionSampler_subset_domain
+              (p := p) Ksplit air.reducedDegree H D provider.ζ provider.rootBase
+              n_D friCandidates hx))) :=
+  AIRQuerySamplingConditions.ofPaperQueryDomainsProvider
+    (p := p) (e := e) (Ksplit := Ksplit) air H D
+    (airDeepQueryRejectionSampler
+      (p := p) (e := e) Ksplit air.reducedDegree H D provider.ζ n_F deepCandidates)
+    (airFRIQueryRejectionSampler
+      (p := p) Ksplit air.reducedDegree H D provider.ζ provider.rootBase n_D friCandidates)
+    n_F n_D provider
+    (airDeepQueryRejectionSampler_card_le
+      (p := p) (e := e) Ksplit air.reducedDegree H D provider.ζ n_F deepCandidates)
+    (airFRIQueryRejectionSampler_card_le
+      (p := p) Ksplit air.reducedDegree H D provider.ζ provider.rootBase n_D friCandidates)
+    h_degree_base_nonzero
+    (airDeepQueryRejectionSampler_subset_domain
+      (p := p) (e := e) Ksplit air.reducedDegree H D provider.ζ n_F deepCandidates)
+    (airFRIQueryRejectionSampler_subset_domain
+      (p := p) Ksplit air.reducedDegree H D provider.ζ provider.rootBase n_D friCandidates)
+
+/-- Full paper-safe rejection-sampler instantiation using a global root provider. -/
+def AIRQuerySamplingConditions.ofPaperFullRejectionSamplerProvider
+    {M C : ℕ}
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (air : AIRConstraintSystem p Ksplit M C)
+    (H : Finset (ZMod p))
+    (D : Finset (ZMod p))
+    (g : ZMod p)
+    (n_F n_D : ℕ)
+    (provider : AIRGlobalRootProvider (p := p) Ksplit air D)
+    (deepCandidates : List (AIRProtocolField p e))
+    (friCandidates : List (ZMod p))
+    (h_degree_base_nonzero : (air.reducedDegree : ZMod p) ≠ 0) :
+    AIRQuerySamplingConditions
+      (p := p) (e := e) Ksplit air H
+      (airDeepFullQueryRejectionSampler
+        (p := p) (e := e) Ksplit air.reducedDegree H D g provider.ζ n_F deepCandidates)
+      (airFRIFullQueryRejectionSampler
+        (p := p) (e := e) Ksplit air.reducedDegree H D g provider.ζ provider.rootBase n_D
+        friCandidates)
+      n_F n_D
+      (provider.toSplittingRootChoices
+        (p := p)
+        (by
+          intro x hx
+          exact airFRIFullQueryDomain_subset_baseDomain
+            (p := p) (e := e) Ksplit air.reducedDegree H D g provider.ζ provider.rootBase
+            (airFRIFullQueryRejectionSampler_subset_domain
+              (p := p) (e := e) Ksplit air.reducedDegree H D g provider.ζ
+              provider.rootBase n_D friCandidates hx))) :=
+  AIRQuerySamplingConditions.ofPaperFullQueryDomainsProvider
+    (p := p) (e := e) (Ksplit := Ksplit) air H D g
+    (airDeepFullQueryRejectionSampler
+      (p := p) (e := e) Ksplit air.reducedDegree H D g provider.ζ n_F deepCandidates)
+    (airFRIFullQueryRejectionSampler
+      (p := p) (e := e) Ksplit air.reducedDegree H D g provider.ζ provider.rootBase n_D
+      friCandidates)
+    n_F n_D provider
+    (airDeepFullQueryRejectionSampler_card_le
+      (p := p) (e := e) Ksplit air.reducedDegree H D g provider.ζ n_F deepCandidates)
+    (airFRIFullQueryRejectionSampler_card_le
+      (p := p) (e := e) Ksplit air.reducedDegree H D g provider.ζ provider.rootBase n_D
+      friCandidates)
+    h_degree_base_nonzero
+    (airDeepFullQueryRejectionSampler_subset_domain
+      (p := p) (e := e) Ksplit air.reducedDegree H D g provider.ζ n_F deepCandidates)
+    (airFRIFullQueryRejectionSampler_subset_domain
+      (p := p) (e := e) Ksplit air.reducedDegree H D g provider.ζ provider.rootBase n_D
+      friCandidates)
 
 -- ================================================================================
 -- Lane A: Splitting-Field Environment for Layer 2 Reconstruction
@@ -4638,6 +4918,7 @@ nonzeroness conditions plus trace-domain avoidance as inputs. -/
 noncomputable def AIRLayerTwoSplittingFieldEnvironment.ofAlgebraicClosure
     {M C : ℕ}
     {air : AIRConstraintSystem p (AIRProtocolAlgebraicClosure p e) M C}
+    [IsScalarTower (ZMod p) (AIRProtocolField p e) (AIRProtocolAlgebraicClosure p e)]
     {H : Finset (ZMod p)}
     {g : ZMod p}
     {Q_F : Finset (AIRProtocolField p e)}
@@ -5114,6 +5395,7 @@ data. -/
 noncomputable def airPaperQueryEnvironmentOfAlgebraicClosure
     {M C : ℕ}
     {air : AIRConstraintSystem p (AIRProtocolAlgebraicClosure p e) M C}
+    [IsScalarTower (ZMod p) (AIRProtocolField p e) (AIRProtocolAlgebraicClosure p e)]
     {H : Finset (ZMod p)}
     {g : ZMod p}
     {Q_F : Finset (AIRProtocolField p e)}
@@ -5187,6 +5469,59 @@ noncomputable def airPaperQueryEnvironmentOfAlgebraicClosureSampling
       h_QD_zero_not_mem := sampling.h_QD_zero_not_mem }
     (AIRQuerySamplingConditions.toRecoveryCosetAvoidance
       (p := p) (e := e) sampling)
+    w challenges qw
+
+/-- Algebraic-closure Layer 2 entry point using externally supplied paper root choices.
+
+Unlike `airPaperQueryEnvironmentOfAlgebraicClosureSampling`, this does not force
+the sampler to agree with the noncomputable `protocolAlgebraicClosureRootChoices`.
+It accepts any global root provider satisfying the paper root equations and
+restricts it to the sampled `Q_D`. -/
+noncomputable def airPaperQueryEnvironmentOfAlgebraicClosureSamplingProvider
+    {M C : ℕ}
+    {air : AIRConstraintSystem p (AIRProtocolAlgebraicClosure p e) M C}
+    [IsScalarTower (ZMod p) (AIRProtocolField p e) (AIRProtocolAlgebraicClosure p e)]
+    {H : Finset (ZMod p)}
+    {D : Finset (ZMod p)}
+    {g : ZMod p}
+    {Q_F : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    {n_F n_D : ℕ}
+    {h_d_pos : 0 < air.reducedDegree}
+    (provider :
+      AIRGlobalRootProvider
+        (p := p) (AIRProtocolAlgebraicClosure p e) air D)
+    (h_QD_subset_D : Q_D ⊆ D)
+    (sampling : AIRQuerySamplingConditions
+      (p := p) (e := e) (AIRProtocolAlgebraicClosure p e)
+      air H Q_F Q_D n_F n_D
+      (provider.toSplittingRootChoices (p := p) h_QD_subset_D))
+    (w : Fin M → Polynomial (ZMod p))
+    (challenges : AIRChallenges (AIRProtocolAlgebraicClosure p e))
+    (qw : AIRQuotientWitness
+      (K := AIRProtocolAlgebraicClosure p e) air H g w challenges) :
+    AIRPaperQueryEnvironment
+      (K := AIRProtocolAlgebraicClosure p e)
+      air H g w challenges qw
+      (liftedProtocolQueries (p := p) (e := e) (AIRProtocolAlgebraicClosure p e) Q_F)
+      Q_D e n_F n_D :=
+  airPaperQueryEnvironmentOfSplittingField
+    (Ksplit := AIRProtocolAlgebraicClosure p e)
+    (ScalarTower := by infer_instance)
+    (AIRLayerTwoSplittingFieldEnvironment.ofComponents
+      (p := p) (e := e)
+      (Ksplit := AIRProtocolAlgebraicClosure p e)
+      (ScalarTower := by infer_instance)
+      (air := air) (H := H) (g := g) (Q_F := Q_F) (Q_D := Q_D)
+      (n_F := n_F) (n_D := n_D) (h_d_pos := h_d_pos)
+      (protocolAlgebraicClosureSplittingSetup
+        (p := p) (e := e) g air.reducedDegree Q_F Q_D n_F n_D
+        h_d_pos sampling.h_nF sampling.h_nD)
+      (AIRQuerySamplingConditions.toProtocolSideConditions
+        (p := p) (e := e) sampling)
+      (provider.toSplittingRootChoices (p := p) h_QD_subset_D)
+      (AIRQuerySamplingConditions.toRecoveryCosetAvoidance
+        (p := p) (e := e) sampling))
     w challenges qw
 
 /-- Algebraic-closure Layer 2 entry point driven directly by full paper-safe
@@ -5273,6 +5608,73 @@ noncomputable def airPaperQueryEnvironmentOfAlgebraicClosureFullRejectionSampler
         h_d_pos h_degree_base_nonzero)
       h_ζ h_degree_base_nonzero h_rootBase_eq)
     w challenges qw
+
+/-- Algebraic-closure Layer 2 entry point driven by full paper-safe rejection
+samplers and a global root provider.
+
+This is the preferred sampler-facing constructor. It removes the previous
+equality bridge to `protocolAlgebraicClosureRootChoices`: the same provider
+roots define the allowed domains and the semantic reconstruction environment. -/
+noncomputable def airPaperQueryEnvironmentOfAlgebraicClosureFullRejectionSamplerProvider
+    {M C : ℕ}
+    {air : AIRConstraintSystem p (AIRProtocolAlgebraicClosure p e) M C}
+    [IsScalarTower (ZMod p) (AIRProtocolField p e) (AIRProtocolAlgebraicClosure p e)]
+    {H : Finset (ZMod p)}
+    {D : Finset (ZMod p)}
+    {g : ZMod p}
+    {n_F n_D : ℕ}
+    {h_d_pos : 0 < air.reducedDegree}
+    (provider :
+      AIRGlobalRootProvider
+        (p := p) (AIRProtocolAlgebraicClosure p e) air D)
+    (h_degree_base_nonzero : (air.reducedDegree : ZMod p) ≠ 0)
+    (deepCandidates : List (AIRProtocolField p e))
+    (friCandidates : List (ZMod p))
+    (w : Fin M → Polynomial (ZMod p))
+    (challenges : AIRChallenges (AIRProtocolAlgebraicClosure p e))
+    (qw : AIRQuotientWitness
+      (K := AIRProtocolAlgebraicClosure p e) air H g w challenges) :
+    AIRPaperQueryEnvironment
+      (K := AIRProtocolAlgebraicClosure p e)
+      air H g w challenges qw
+      (liftedProtocolQueries
+        (p := p) (e := e) (AIRProtocolAlgebraicClosure p e)
+        (airDeepFullQueryRejectionSampler
+          (p := p) (e := e) (AIRProtocolAlgebraicClosure p e)
+          air.reducedDegree H D g provider.ζ n_F deepCandidates))
+      (airFRIFullQueryRejectionSampler
+        (p := p) (e := e) (AIRProtocolAlgebraicClosure p e)
+        air.reducedDegree H D g provider.ζ provider.rootBase n_D friCandidates)
+      e n_F n_D := by
+  let Q_F :=
+    airDeepFullQueryRejectionSampler
+      (p := p) (e := e) (AIRProtocolAlgebraicClosure p e)
+      air.reducedDegree H D g provider.ζ n_F deepCandidates
+  let Q_D :=
+    airFRIFullQueryRejectionSampler
+      (p := p) (e := e) (AIRProtocolAlgebraicClosure p e)
+      air.reducedDegree H D g provider.ζ provider.rootBase n_D friCandidates
+  have h_QD_subset_D : Q_D ⊆ D := by
+    intro x hx
+    exact airFRIFullQueryDomain_subset_baseDomain
+      (p := p) (e := e) (AIRProtocolAlgebraicClosure p e)
+      air.reducedDegree H D g provider.ζ provider.rootBase
+      (airFRIFullQueryRejectionSampler_subset_domain
+        (p := p) (e := e) (AIRProtocolAlgebraicClosure p e)
+        air.reducedDegree H D g provider.ζ provider.rootBase n_D friCandidates hx)
+  exact
+    airPaperQueryEnvironmentOfAlgebraicClosureSamplingProvider
+      (p := p) (e := e)
+      (air := air) (H := H) (D := D) (g := g)
+      (Q_F := Q_F) (Q_D := Q_D)
+      (n_F := n_F) (n_D := n_D) (h_d_pos := h_d_pos)
+      provider h_QD_subset_D
+      (AIRQuerySamplingConditions.ofPaperFullRejectionSamplerProvider
+        (p := p) (e := e)
+        (Ksplit := AIRProtocolAlgebraicClosure p e)
+        air H D g n_F n_D provider deepCandidates friCandidates
+        h_degree_base_nonzero)
+      w challenges qw
 
 end BaseFieldQueryEnvironment
 

@@ -18,7 +18,7 @@ namespace ZkStarks
 
 This module formalizes Lemma 2 from the paper (the "Decoupling Lemma"):
 
-**Lemma 2 (Decoupling):**
+**Lemma 2 (Decoupling), current modeled form:**
 Fix Q_F and Q_D as in Lemma 1, and fix λ ∈ F in Protocol batchFRI.
 Given the values ŵ_i(z)|_{z ∈ Q_F ∪ Q_D}, i = 1,..., M,
 the joint distribution of R(z)|_{z ∈ Q_D} and the batch polynomial h(X)
@@ -34,7 +34,12 @@ The batch polynomial is:
     h(X) = Σᵢ λⁱ · ŵ_i(X) + λ^{M+1} · R(X)
 
 Given the evaluation values ŵ_i(z), the values h(z) are determined at the
-query points. But as a polynomial, h(X) is uniformly distributed because:
+query points. The certificate-style declarations below record the algebraic
+inputs used by the paper's argument. The measure-level API for modeled
+FRI/batching transcript maps is the deterministic pushforward theorem at the
+end of this file.
+
+The intended paper argument is:
 1. The ŵ_i(X) are determined by their values and the witness polynomials
 2. R(X) is uniform and independent
 3. The batching randomness λ creates a random linear combination where
@@ -57,8 +62,9 @@ structure MaskPolynomial where
   /-- Degree bound: R ∈ F_p[X]^{< |H| + hdeg} -/
   h_degree_lt : R.degree < H.card + hdeg
 
-/-- Structure representing that mask polynomial evaluations are uniform.
-    When R ~ Uniform(F_p[X]^{<|H|+hdeg}), the evaluations at Q_D are uniform. -/
+/-- Certificate for the cardinality/dimension hypotheses behind mask-evaluation
+uniformity. This is not itself a measure equality; it records the side
+conditions used by the paper argument. -/
 structure MaskEvaluationsUniform
     {p : ℕ} [Fact p.Prime]
     (H : Finset (ZMod p))
@@ -75,9 +81,12 @@ structure MaskEvaluationsUniform
   -- which (combined with linearity) implies surjectivity.
   h_dim_condition : Q_D.card ≤ H.card + hdeg
 
-/-- The distribution of R(z)|_{z∈Q_D} is uniform over F^{|Q_D|}.
+/-- Certificate-producing form of mask-evaluation uniformity.
 
-    This is the key probabilistic property. When R is sampled uniformly
+    The intended distributional statement is: the pushforward of the uniform
+    polynomial law by `R ↦ (R(z))_{z∈Q_D}` is uniform over F^{|Q_D|}.
+
+    This theorem currently returns the side-condition certificate. When R is sampled uniformly
     from F_p[X]^{<|H|+hdeg}, the evaluations at |Q_D| ≤ |H|+hdeg points
     are uniformly distributed.
 
@@ -112,9 +121,10 @@ structure BatchingRandomness (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)] w
   lambda : GaloisField p e
   /-- Lambda is non-zero (required for invertibility in batching) -/
   h_lambda_ne_zero : lambda ≠ 0
-  /-- Lambda is uniformly sampled from F^× -/
-  -- This ensures the batching randomness provides strong mixing properties
-  h_uniform : lambda ≠ 0  -- Non-zero ensures invertibility for proper batching
+  /-- Nonzero witness for the batching scalar. Distributional sampling of λ is
+      outside this certificate; deterministic transcript pushforward is handled
+      separately below. -/
+  h_lambda_nonzero_for_batching : lambda ≠ 0
 
 /-- Any positive batching scalar power remains nonzero. -/
 lemma batchingRandomness_pow_nonzero
@@ -163,9 +173,9 @@ lemma batchPolynomial_eval
 
 -- QuerySet' alias for this file (using the one from Evaluation.lean)
 
-/-- Structure representing that the batch polynomial is uniform and independent.
-    The batch polynomial h(X) = Σᵢ λⁱ·ŵ_i(X) + λ^{M+1}·R(X) is uniform because
-    the mask part dominates the distribution. -/
+/-- Certificate for the algebraic inputs behind batch-polynomial isolation.
+    The measure-level isolation statement is represented downstream by equality
+    of pre-FRI transcript measures and deterministic pushforward. -/
 structure BatchPolynomialUniform
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -177,16 +187,16 @@ structure BatchPolynomialUniform
   h_mask_degree : R.degree < H.card + hdeg
   -- Lambda is non-zero (ensured by BatchingRandomness structure)
   h_lambda_nonzero : lambda.lambda ≠ 0
-  -- The mask part dominates: λ^{M+1}·R(X) is uniform
+  -- The mask part dominates in the paper's distributional argument
   -- Proof: R(X) ~ Uniform(F_p[X]^{<|H|+hdeg}) implies λ^{M+1}·R(X) is uniform
   -- because λ ≠ 0 and multiplication by non-zero scalar is bijective on polynomials
   h_mask_scalar_nonzero : lambda.lambda ^ (M + 1) ≠ 0
-  -- The batch polynomial is independent of specific witnesses
+  -- The batch polynomial is independent of specific witnesses in the paper's argument
   -- Proof: Given evaluation values ŵ_i(z)|_{z∈Q}, the witness part is determined.
   -- Adding the uniform mask part makes h(X) uniform and witness-independent.
   h_mask_degree_bound : R.degree < H.card + hdeg
 
-/-- The batch polynomial h(X) is uniformly distributed over its support.
+/-- Certificate-producing form of batch-polynomial isolation.
 
     This follows because:
     1. The mask part λ^{M+1} · R(X) is uniform (R is uniform, λ^{M+1} ≠ 0)
@@ -205,7 +215,7 @@ theorem batch_polynomial_uniform
     (lambda : BatchingRandomness p e)        -- Batching randomness
     (_h_H_nonempty : H.Nonempty)
     (_h_h_pos : hdeg > 0) :
-    -- The batch polynomial h(X) is uniformly distributed and independent
+    -- Certificate for the batch polynomial isolation argument
     BatchPolynomialUniform H hdeg M lambda R := by
   -- Proof: The mask part dominates the distribution.
   --
@@ -224,7 +234,7 @@ theorem batch_polynomial_uniform
   · -- R has correct degree bound (provided as hypothesis)
     exact h_R_degree
 
-/-- Structure representing the decoupling property: FRI transcript is isolated.
+/-- Certificate-style structure representing the decoupling property.
     Given evaluation values ŵ_i(z)|_{z∈Q_F∪Q_D}, the joint distribution of
     R(z)|_{z∈Q_D} and h(X) is independent of the specific witness polynomials. -/
 structure FRIIsolatedTranscript
@@ -240,14 +250,14 @@ structure FRIIsolatedTranscript
   h_mask_degree : R.degree < H.card + hdeg
   -- The bound for query counts holds
   h_bound : e * n_F + n_D ≤ hdeg
-  -- The mask evaluations are uniform (by mask_uniform)
+  -- The mask-evaluation side conditions hold (by mask_uniform)
   h_mask_eval_uniform : MaskEvaluationsUniform H hdeg qs.Q_D
-  -- The batch polynomial is uniform (by batch_polynomial_uniform)
+  -- The batch-polynomial side conditions hold (by batch_polynomial_uniform)
   h_batch_uniform : BatchPolynomialUniform H hdeg M lambda R
-  -- The FRI protocol transcript is witness-independent because:
-  -- 1. The batch polynomial h(X) is uniform (h_batch_uniform)
+  -- The intended FRI isolation argument is:
+  -- 1. The batch-polynomial certificate supplies the mask/batching side conditions
   -- 2. FRI folding is deterministic given h(X)
-  -- 3. Therefore FRI transcript depends only on uniform h(X), not specific witnesses
+  -- 3. The measure-level statement is obtained by deterministic pushforward
   h_lambda_nonzero : lambda.lambda ≠ 0  -- Required for batching to work correctly
 
 /-- Lemma 2 (Decoupling): The main theorem.

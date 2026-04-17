@@ -119,7 +119,7 @@ structure RandomizedLagrangeComponents
   /-- Original Lagrange components q_i(X) -/
   original_components : Fin d → Polynomial (GaloisField p e)
   /-- Randomizers t_i(X) for i = 1,...,d-1 (uniform polynomials of degree < hdeg) -/
-  randomizers : Fin d → Polynomial (ZMod p)
+  randomizers : Fin (d - 1) → Polynomial (ZMod p)
   /-- Randomized components hat_q_i(X) -/
   randomized_components : Fin d → Polynomial (GaloisField p e)
   /-- Vanishing polynomials v_{H_i}(X) for each coset -/
@@ -128,11 +128,12 @@ structure RandomizedLagrangeComponents
   selector_constants : Fin d → ZMod p
   /-- First d-1 components: hat_q_i = q_i + v_{H_i} · t_i
       For i < d-1, the component is randomized with t_i -/
-  h_randomization_first : ∀ i : Fin d, i.val < d - 1 →
+  h_randomization_first : ∀ i : Fin d, (h_i : i.val < d - 1) →
     randomized_components i =
       original_components i +
       (vanishing_polys i).map (algebraMap (ZMod p) (GaloisField p e)) *
-      (randomizers i).map (algebraMap (ZMod p) (GaloisField p e))
+      (randomizers ⟨i.val, h_i⟩).map
+        (algebraMap (ZMod p) (GaloisField p e))
   /-- Last component: hat_q_d = q_d - v_{H_d} · Σ c_d^{-1}·c_i·t_i
       The last component absorbs all randomization to preserve the sum.
       The randomizers are polynomials in (ZMod p)[X] and the selector constants
@@ -142,11 +143,13 @@ structure RandomizedLagrangeComponents
     randomized_components last_idx =
       original_components last_idx -
       (vanishing_polys last_idx).map (algebraMap (ZMod p) (GaloisField p e)) *
-      (∑ i : Fin d, if i.val < d - 1 then
-        ((selector_constants last_idx)⁻¹ * selector_constants i) • ((randomizers i).map (algebraMap (ZMod p) (GaloisField p e)))
+      (∑ i : Fin d, if h : i.val < d - 1 then
+        ((selector_constants last_idx)⁻¹ * selector_constants i) •
+          ((randomizers ⟨i.val, h⟩).map
+            (algebraMap (ZMod p) (GaloisField p e)))
       else 0)
   /-- Degree bound for randomizers: deg(t_i) < hdeg -/
-  h_randomizer_degree : ∀ i : Fin d, (randomizers i).degree < hdeg
+  h_randomizer_degree : ∀ i : Fin (d - 1), (randomizers i).degree < hdeg
 
 /-- Evaluation-space type for randomized Lagrange quotient components on a query set. -/
 def LagrangeQuotientEvaluationSpace
@@ -165,19 +168,21 @@ def lagrangeSelectorRandomizedQuotientEvaluationMap
     (original_components : Fin d → Polynomial (GaloisField p e))
     (vanishing_polys : Fin d → Polynomial (ZMod p))
     (selector_constants : Fin d → ZMod p)
-    (randomizers : Fin d → PolynomialsDegreeLt p hdeg) :
+    (randomizers : Fin (d - 1) → PolynomialsDegreeLt p hdeg) :
     LagrangeQuotientEvaluationSpace p e d Q :=
   fun i z =>
     let v_i := (vanishing_polys i).eval₂ (algebraMap (ZMod p) (GaloisField p e)) z.1
-    if i.val < d - 1 then
+    if h : i.val < d - 1 then
       (original_components i).eval z.1 + v_i *
-        (randomizers i).val.eval₂ (algebraMap (ZMod p) (GaloisField p e)) z.1
+        (randomizers ⟨i.val, h⟩).val.eval₂
+          (algebraMap (ZMod p) (GaloisField p e)) z.1
     else
       (original_components i).eval z.1 - v_i *
-        (∑ j : Fin d, if j.val < d - 1 then
+        (∑ j : Fin d, if h : j.val < d - 1 then
           algebraMap (ZMod p) (GaloisField p e)
             ((selector_constants i)⁻¹ * selector_constants j) *
-            (randomizers j).val.eval₂ (algebraMap (ZMod p) (GaloisField p e)) z.1
+            (randomizers ⟨j.val, h⟩).val.eval₂
+              (algebraMap (ZMod p) (GaloisField p e)) z.1
         else 0)
 
 /-- Counting pushforward law for the selector-randomized Lagrange quotient
@@ -198,32 +203,33 @@ def lagrangeSelectorRandomizedQuotientEvaluationMeasure
     (lagrangeSelectorRandomizedQuotientEvaluationMap
       (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
       original_components vanishing_polys selector_constants)
-    (Measure.pi (fun _ : Fin d => uniformPolynomialMeasure p hdeg))
+    (Measure.pi (fun _ : Fin (d - 1) => uniformPolynomialMeasure p hdeg))
 
 /-- Normalized source law for the Lagrange selector randomizers.
 
 This is the probability version of sampling all selector randomizer polynomials
-uniformly from `(F_p[X]^{< hdeg})^d`. -/
+uniformly from `(F_p[X]^{< hdeg})^(d-1)`, matching the paper's convention
+that the final component absorbs the selector-weighted sum. -/
 def lagrangeSelectorRandomizerProbabilityMeasure
     {hdeg d : ℕ}
-    [MeasurableSpace (Fin d → PolynomialsDegreeLt p hdeg)] :
-    Measure (Fin d → PolynomialsDegreeLt p hdeg) :=
-  let card := Fintype.card (Fin d → PolynomialsDegreeLt p hdeg)
+    [MeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)] :
+    Measure (Fin (d - 1) → PolynomialsDegreeLt p hdeg) :=
+  let card := Fintype.card (Fin (d - 1) → PolynomialsDegreeLt p hdeg)
   (card : ENNReal)⁻¹ • Measure.count
 
 lemma lagrangeSelectorRandomizerProbabilityMeasure_isProbabilityMeasure
     {hdeg d : ℕ}
-    [MeasurableSpace (Fin d → PolynomialsDegreeLt p hdeg)] :
+    [MeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)] :
     IsProbabilityMeasure
       (lagrangeSelectorRandomizerProbabilityMeasure
         (p := p) (hdeg := hdeg) (d := d)) := by
   constructor
   rw [lagrangeSelectorRandomizerProbabilityMeasure, Measure.smul_apply]
   have h_card_pos :
-      0 < Fintype.card (Fin d → PolynomialsDegreeLt p hdeg) :=
+      0 < Fintype.card (Fin (d - 1) → PolynomialsDegreeLt p hdeg) :=
     Fintype.card_pos_iff.mpr inferInstance
   have h_card_ne_top :
-      ((Fintype.card (Fin d → PolynomialsDegreeLt p hdeg) : ℕ) : ENNReal) ≠ ⊤ := by
+      ((Fintype.card (Fin (d - 1) → PolynomialsDegreeLt p hdeg) : ℕ) : ENNReal) ≠ ⊤ := by
     simp
   simpa using ENNReal.inv_mul_cancel
     (by exact_mod_cast Nat.ne_of_gt h_card_pos) h_card_ne_top
@@ -231,7 +237,7 @@ lemma lagrangeSelectorRandomizerProbabilityMeasure_isProbabilityMeasure
 /-- The normalized source law for Lagrange selector randomizers has total mass one. -/
 lemma lagrangeSelectorRandomizerProbabilityMeasure_univ
     {hdeg d : ℕ}
-    [MeasurableSpace (Fin d → PolynomialsDegreeLt p hdeg)] :
+    [MeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)] :
     lagrangeSelectorRandomizerProbabilityMeasure
         (p := p) (hdeg := hdeg) (d := d) Set.univ = 1 := by
   haveI : IsProbabilityMeasure
@@ -250,8 +256,8 @@ def lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
     (original_components : Fin d → Polynomial (GaloisField p e))
     (vanishing_polys : Fin d → Polynomial (ZMod p))
     (selector_constants : Fin d → ZMod p)
-    [MeasurableSpace (Fin d → PolynomialsDegreeLt p hdeg)]
-    [DiscreteMeasurableSpace (Fin d → PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
     [MeasurableSpace (LagrangeQuotientEvaluationSpace p e d Q)] :
     Measure (LagrangeQuotientEvaluationSpace p e d Q) :=
   Measure.map
@@ -267,8 +273,8 @@ lemma lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure_isProbabili
     (original_components : Fin d → Polynomial (GaloisField p e))
     (vanishing_polys : Fin d → Polynomial (ZMod p))
     (selector_constants : Fin d → ZMod p)
-    [MeasurableSpace (Fin d → PolynomialsDegreeLt p hdeg)]
-    [DiscreteMeasurableSpace (Fin d → PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
     [MeasurableSpace (LagrangeQuotientEvaluationSpace p e d Q)] :
     IsProbabilityMeasure
       (lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
@@ -288,8 +294,8 @@ lemma lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure_univ
     (original_components : Fin d → Polynomial (GaloisField p e))
     (vanishing_polys : Fin d → Polynomial (ZMod p))
     (selector_constants : Fin d → ZMod p)
-    [MeasurableSpace (Fin d → PolynomialsDegreeLt p hdeg)]
-    [DiscreteMeasurableSpace (Fin d → PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
     [MeasurableSpace (LagrangeQuotientEvaluationSpace p e d Q)] :
     lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
         (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
@@ -307,10 +313,10 @@ lemma lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure_univ
 equivalence of the finite randomizer space. -/
 lemma lagrangeSelectorRandomizerProbabilityMeasure_map_equiv
     {hdeg d : ℕ}
-    [MeasurableSpace (Fin d → PolynomialsDegreeLt p hdeg)]
-    [DiscreteMeasurableSpace (Fin d → PolynomialsDegreeLt p hdeg)]
-    (T : (Fin d → PolynomialsDegreeLt p hdeg) ≃
-      (Fin d → PolynomialsDegreeLt p hdeg)) :
+    [MeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
+    (T : (Fin (d - 1) → PolynomialsDegreeLt p hdeg) ≃
+      (Fin (d - 1) → PolynomialsDegreeLt p hdeg)) :
     Measure.map T
         (lagrangeSelectorRandomizerProbabilityMeasure
           (p := p) (hdeg := hdeg) (d := d)) =
@@ -333,11 +339,11 @@ theorem lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure_eq_of_sou
       Fin d → Polynomial (GaloisField p e))
     (vanishing_polys : Fin d → Polynomial (ZMod p))
     (selector_constants : Fin d → ZMod p)
-    [MeasurableSpace (Fin d → PolynomialsDegreeLt p hdeg)]
-    [DiscreteMeasurableSpace (Fin d → PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
     [MeasurableSpace (LagrangeQuotientEvaluationSpace p e d Q)]
-    (T : (Fin d → PolynomialsDegreeLt p hdeg) ≃
-      (Fin d → PolynomialsDegreeLt p hdeg))
+    (T : (Fin (d - 1) → PolynomialsDegreeLt p hdeg) ≃
+      (Fin (d - 1) → PolynomialsDegreeLt p hdeg))
     (hT : ∀ r,
       lagrangeSelectorRandomizedQuotientEvaluationMap
           (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
