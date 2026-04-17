@@ -104,17 +104,25 @@ Layer 2 - QUOTIENT EVALUATIONS (Interface Connected to Theorem Surfaces)
   - Layer 2 (quotient) depends on interface parameter
 - Status: INTERFACE CONNECTED TO THEOREM SURFACE, IMPLEMENTATION MISSING in measure layer
 
-Layer 3 - FRI / BATCHING TRANSCRIPT (Out of Scope)
+Layer 3 - FRI / BATCHING TRANSCRIPT (Deterministic Pushforward Modeled)
 - Component: Batched polynomial h(X), FRI commitments, query responses
-- Status: NOT MODELED (requires Layers 1+2 first)
+- Status:
+  - deterministic FRI/batching maps from the Layer 1+2 pre-FRI transcript are
+    modeled by pushforward
+  - separately randomized FRI laws remain an explicit interface
+- Theorem surface:
+  - `air_layer_two_deterministic_fri_simulator_correct`
+  - `airDeterministicFRIProofInterface`
+  - `airDeterministicLayerThreeImplementation`
 
 **REMAINING BLOCKER (typed dependency chain):**
 `ZkStarks/Lemmas/AIR.lean` lines 238-336 define the exact typed dependency:
 - `AIRWitnessQuotientZK` structure (lines 250-289): packages Layer 1+2 ZK with interface parameter
 - `air_witness_quotient_zk` theorem (lines 307-336): proves Layer 1+2 ZK given interface
 
-To upgrade: Implement `μ_quotient` and `μ_joint` in `Prob/` layer, then instantiate
-the `air_witness_quotient_zk` theorem with the implementation.
+To upgrade: Implement `μ_quotient` and `μ_joint` in the `Prob/` layer, instantiate
+the `air_witness_quotient_zk` theorem, then use deterministic Layer 3 constructors
+for any deterministic FRI/batching transcript map.
 -/
 
 /-- The honest transcript measure for DEEP-ALI witness evaluations.
@@ -446,7 +454,8 @@ def airLayerTwoSimulatorMeasure
     **Current status:**
     - Layer 1 (witness): PROVED via Lemma 1
     - Layer 2 (quotient): Depends on `q_interface` parameter
-    - Layer 3 (FRI): NOT MODELED
+    - Layer 3 (FRI): deterministic maps from this Layer 1+2 transcript are
+      handled by pushforward theorems below
     -/
 structure AIRLayerTwoZK
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
@@ -959,7 +968,11 @@ structure AIRFRIProofInterface
     This packages:
     - the enriched witness+quotient ZK theorem
     - the conservative-extension theorem recovering the witness-only theorem
-    - a marker that concrete Layer 3 transcript modeling is still pending -/
+    - a marker that separately measured Layer 3 transcript laws remain optional
+
+    Deterministic Layer 3 transcript maps are implemented below by
+    `airDeterministicFRIProofInterface` and
+    `airDeterministicLayerThreeImplementation`. -/
 structure AIRLayerTwoZKResults
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -987,9 +1000,11 @@ structure AIRLayerTwoZKResults
   h_conservative_ext :
     ∀ (w : Fin M → Polynomial (ZMod p)),
       airHonestTranscriptMeasure qs w = airSimulatorTranscriptMeasure qs
-  /-- Concrete Layer 3 transcript modeling is pending. Deterministic transcript maps
-      are covered by `air_layer_two_deterministic_fri_simulator_correct`; separately
-      measured FRI laws can use `AIRFRIProofInterface`. -/
+  /-- Separately measured Layer 3 transcript laws are not part of this Layer 1+2
+      result. Deterministic transcript maps are covered by
+      `air_layer_two_deterministic_fri_simulator_correct` and by the deterministic
+      constructors below; separately randomized FRI laws can use
+      `AIRFRIProofInterface`. -/
   h_layer_three_pending : Unit
 
 /-- Instantiate all Layer 1+2 AIR theorem consequences from a complete
@@ -1100,6 +1115,82 @@ structure AIRLayerThreeImplementation
     letI := fri_interface.fri_measurable_space
     ∀ (w : Fin M → Polynomial (ZMod p)),
       Measure.map projectToFRI (μ_full w) = fri_interface.μ_fri w
+
+/-- Concrete Layer 3 interface for deterministic FRI / batching maps.
+
+    Once a Layer 2 quotient interface is supplied, any deterministic transcript
+    map out of the Layer 2 pre-FRI transcript induces a witness-independent FRI
+    law by pushforward. -/
+def airDeterministicFRIProofInterface
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)}
+    {hdeg : ℕ}
+    {M : ℕ}
+    {d_air : ℕ}
+    {n_F n_D : ℕ}
+    {qs : QuerySet' p e H hdeg n_F n_D}
+    {h_bound : e * n_F + n_D ≤ hdeg}
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (QuotientEvaluationSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointWitnessQuotientSpace p e M d_air qs.Q_F qs.Q_D)]
+    (q_interface : @AIRQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound)
+    (FRITranscript : Type)
+    [MeasurableSpace FRITranscript]
+    (friMap : AIRLayerTwoTranscript p e M d_air qs.Q_F qs.Q_D → FRITranscript) :
+    AIRFRIProofInterface H hdeg M d_air n_F n_D qs h_bound q_interface where
+  FRITranscript := FRITranscript
+  fri_measurable_space := inferInstance
+  μ_fri := fun w =>
+    deterministicTranscriptMeasure friMap
+      (airLayerTwoHonestMeasure qs w h_bound q_interface)
+  h_fri_witness_independent := by
+    intro w w'
+    exact deterministicTranscriptMeasure_eq_of_eq friMap
+      (q_interface.h_joint_witness_independent w w')
+
+/-- Concrete full-transcript implementation for deterministic FRI / batching maps.
+
+    The full transcript can be represented by the Layer 2 pre-FRI transcript
+    itself when the FRI/batching transcript is a deterministic projection of it. -/
+def airDeterministicLayerThreeImplementation
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)}
+    {hdeg : ℕ}
+    {M : ℕ}
+    {d_air : ℕ}
+    {n_F n_D : ℕ}
+    {qs : QuerySet' p e H hdeg n_F n_D}
+    {h_bound : e * n_F + n_D ≤ hdeg}
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (QuotientEvaluationSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointWitnessQuotientSpace p e M d_air qs.Q_F qs.Q_D)]
+    (layer_two_impl : AIRLayerTwoImplementation H hdeg M d_air n_F n_D qs h_bound)
+    (FRITranscript : Type)
+    [MeasurableSpace FRITranscript]
+    (friMap : AIRLayerTwoTranscript p e M d_air qs.Q_F qs.Q_D → FRITranscript) :
+    AIRLayerThreeImplementation H hdeg M d_air n_F n_D qs h_bound
+      layer_two_impl
+      (airDeterministicFRIProofInterface layer_two_impl.h_interface FRITranscript friMap) where
+  FullTranscript := AIRLayerTwoTranscript p e M d_air qs.Q_F qs.Q_D
+  full_measurable_space := inferInstance
+  projectToLayerTwo := id
+  projectToFRI := friMap
+  μ_full := fun w => airLayerTwoHonestMeasure qs w h_bound layer_two_impl.h_interface
+  h_full_witness_independent := by
+    intro w w'
+    exact layer_two_impl.h_interface.h_joint_witness_independent w w'
+  h_layer_two_projection := by
+    intro w
+    simp
+  h_fri_projection := by
+    intro w
+    rfl
 
 /-- The theorem-layer consequences of supplying a full AIR transcript
     implementation extending the Layer 1+2 model. -/
