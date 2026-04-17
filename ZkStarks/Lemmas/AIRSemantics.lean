@@ -2970,6 +2970,319 @@ structure AIREnvelopeTraceExclusion
       (airQ3EnvelopeValues (p := p) (e := e) Ksplit Q_D)
       (embeddedTraceDomain (K := Ksplit) H)
 
+/-- DEEP-query bases whose full `Q₁` contribution hits the trace-domain `d`-power set.
+
+Avoiding this finite set is the executable query-side condition that implies the
+`Q₁` part of `AIREnvelopeTraceExclusion`. -/
+def airQ1EnvelopeTraceBadBases
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (d_air : ℕ) :
+    Finset (AIRProtocolField p e) := by
+  classical
+  exact (Finset.univ : Finset (AIRProtocolField p e)).filter
+    (fun z =>
+      ∃ w ∈ airQ1 (p := p) (e := e) g ({z} : Finset (AIRProtocolField p e)),
+        algebraMap (AIRProtocolField p e) Ksplit (w ^ d_air) ∈
+          traceDthPowerSet (p := p) Ksplit H d_air)
+
+/-- FRI targets whose `Q₂ = Q_D ∪ g^d·Q_D` contribution hits the trace-domain
+`d`-power set. -/
+def airQ2EnvelopeTraceBadTargets
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (d_air : ℕ) :
+    Finset (ZMod p) := by
+  classical
+  exact (Finset.univ : Finset (ZMod p)).filter
+    (fun x =>
+      ∃ y ∈ airQ2 g d_air ({x} : Finset (ZMod p)),
+        algebraMap (AIRProtocolField p e) Ksplit
+            (embedBasePoint (K := AIRProtocolField p e) y) ∈
+          traceDthPowerSet (p := p) Ksplit H d_air)
+
+/-- FRI targets whose direct `Q₃` contribution lies in the embedded trace domain. -/
+def airQ3EnvelopeTraceBadTargets
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (H : Finset (ZMod p)) :
+    Finset (ZMod p) := by
+  classical
+  exact (Finset.univ : Finset (ZMod p)).filter
+    (fun x =>
+      algebraMap (AIRProtocolField p e) Ksplit
+          (embedBasePoint (K := AIRProtocolField p e) x) ∈
+        embeddedTraceDomain (K := Ksplit) H)
+
+/-- Combined FRI target bad set for the `Q₂` and `Q₃` envelope factors. -/
+def airQ23EnvelopeTraceBadTargets
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (d_air : ℕ) :
+    Finset (ZMod p) :=
+  airQ2EnvelopeTraceBadTargets (p := p) (e := e) Ksplit H g d_air ∪
+    airQ3EnvelopeTraceBadTargets (p := p) (e := e) Ksplit H
+
+/-- Envelope-safe DEEP query domain: bases whose entire singleton `Q₁`
+contribution avoids trace-domain envelope roots. -/
+def airDeepEnvelopeQueryDomain
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (d_air : ℕ) :
+    Finset (AIRProtocolField p e) :=
+  (Finset.univ : Finset (AIRProtocolField p e)) \
+    airQ1EnvelopeTraceBadBases (p := p) (e := e) Ksplit H g d_air
+
+/-- Envelope-safe FRI target domain: targets whose `Q₂` and `Q₃` contributions
+avoid trace-domain envelope roots. -/
+def airFRIEnvelopeQueryDomain
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (H : Finset (ZMod p))
+    (g : ZMod p)
+    (d_air : ℕ) :
+    Finset (ZMod p) :=
+  (Finset.univ : Finset (ZMod p)) \
+    airQ23EnvelopeTraceBadTargets (p := p) (e := e) Ksplit H g d_air
+
+/-- Any element of `Q₁(Q_F)` comes from the singleton `Q₁({z})` for some
+`z ∈ Q_F`. -/
+lemma exists_mem_airQ1_singleton_of_mem_airQ1
+    {g : ZMod p}
+    {Q_F : Finset (AIRProtocolField p e)}
+    {w : AIRProtocolField p e}
+    (hw : w ∈ airQ1 (p := p) (e := e) g Q_F) :
+    ∃ z ∈ Q_F,
+      w ∈ airQ1 (p := p) (e := e) g ({z} : Finset (AIRProtocolField p e)) := by
+  classical
+  simp only [airQ1, galoisOrbit, Finset.mem_biUnion, Finset.mem_union,
+    deepQueryTranslate, Finset.mem_image, Finset.mem_range] at hw ⊢
+  rcases hw with ⟨base, hbase, i, hi, hpow⟩
+  rcases hbase with hbase | hbase
+  · exact ⟨base, hbase, base, Or.inl (by simp), i, hi, hpow⟩
+  · rcases hbase with ⟨z, hz, rfl⟩
+    exact ⟨z, hz,
+      (algebraMap (ZMod p) (AIRProtocolField p e) g) * z,
+      Or.inr ⟨z, by simp, rfl⟩, i, hi, hpow⟩
+
+/-- Any element of `Q₂(Q_D)` comes from the singleton `Q₂({x})` for some
+`x ∈ Q_D`. -/
+lemma exists_mem_airQ2_singleton_of_mem_airQ2
+    {g : ZMod p}
+    {d_air : ℕ}
+    {Q_D : Finset (ZMod p)}
+    {y : ZMod p}
+    (hy : y ∈ airQ2 g d_air Q_D) :
+    ∃ x ∈ Q_D, y ∈ airQ2 g d_air ({x} : Finset (ZMod p)) := by
+  classical
+  simp only [airQ2, Finset.mem_union, Finset.mem_image] at hy ⊢
+  rcases hy with hy | hy
+  · exact ⟨y, hy, Or.inl (by simp)⟩
+  · rcases hy with ⟨x, hx, rfl⟩
+    exact ⟨x, hx, Or.inr ⟨x, by simp, rfl⟩⟩
+
+/-- The `Q₁` envelope-value set is disjoint from trace `d`-powers if every
+selected DEEP query base avoids `airQ1EnvelopeTraceBadBases`. -/
+lemma airQ1EnvelopeDthPowerValues_disjoint_of_badBaseAvoidance
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    {H : Finset (ZMod p)}
+    {g : ZMod p}
+    {d_air : ℕ}
+    {Q_F : Finset (AIRProtocolField p e)}
+    (h_avoid :
+      ∀ z ∈ Q_F,
+        z ∉ airQ1EnvelopeTraceBadBases (p := p) (e := e) Ksplit H g d_air) :
+    Disjoint
+      (airQ1EnvelopeDthPowerValues (p := p) (e := e) Ksplit g d_air Q_F)
+      (traceDthPowerSet (p := p) Ksplit H d_air) := by
+  classical
+  rw [Finset.disjoint_left]
+  intro value hvalue htrace
+  rcases Finset.mem_image.mp hvalue with ⟨w, hw, rfl⟩
+  rcases exists_mem_airQ1_singleton_of_mem_airQ1
+      (p := p) (e := e) (g := g) (Q_F := Q_F) hw with
+    ⟨z, hz, hw_singleton⟩
+  exact h_avoid z hz (by
+    unfold airQ1EnvelopeTraceBadBases
+    exact Finset.mem_filter.mpr
+      ⟨Finset.mem_univ z, ⟨w, hw_singleton, htrace⟩⟩)
+
+/-- The `Q₂` envelope-value set is disjoint from trace `d`-powers if every
+selected FRI target avoids `airQ2EnvelopeTraceBadTargets`. -/
+lemma airQ2EnvelopeValues_disjoint_of_badTargetAvoidance
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    {H : Finset (ZMod p)}
+    {g : ZMod p}
+    {d_air : ℕ}
+    {Q_D : Finset (ZMod p)}
+    (h_avoid :
+      ∀ x ∈ Q_D,
+        x ∉ airQ2EnvelopeTraceBadTargets (p := p) (e := e) Ksplit H g d_air) :
+    Disjoint
+      (airQ2EnvelopeValues (p := p) (e := e) Ksplit g d_air Q_D)
+      (traceDthPowerSet (p := p) Ksplit H d_air) := by
+  classical
+  rw [Finset.disjoint_left]
+  intro value hvalue htrace
+  rcases Finset.mem_image.mp hvalue with ⟨y, hy, rfl⟩
+  rcases exists_mem_airQ2_singleton_of_mem_airQ2
+      (g := g) (d_air := d_air) (Q_D := Q_D) hy with
+    ⟨x, hx, hy_singleton⟩
+  exact h_avoid x hx (by
+    unfold airQ2EnvelopeTraceBadTargets
+    exact Finset.mem_filter.mpr
+      ⟨Finset.mem_univ x, ⟨y, hy_singleton, htrace⟩⟩)
+
+/-- The `Q₃` envelope-value set is disjoint from the trace domain if every
+selected FRI target avoids `airQ3EnvelopeTraceBadTargets`. -/
+lemma airQ3EnvelopeValues_disjoint_of_badTargetAvoidance
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    {H : Finset (ZMod p)}
+    {Q_D : Finset (ZMod p)}
+    (h_avoid :
+      ∀ x ∈ Q_D,
+        x ∉ airQ3EnvelopeTraceBadTargets (p := p) (e := e) Ksplit H) :
+    Disjoint
+      (airQ3EnvelopeValues (p := p) (e := e) Ksplit Q_D)
+      (embeddedTraceDomain (K := Ksplit) H) := by
+  classical
+  rw [Finset.disjoint_left]
+  intro value hvalue htrace
+  rcases Finset.mem_image.mp hvalue with ⟨x, hx, rfl⟩
+  have hx_QD : x ∈ Q_D := by
+    simpa [airQ3] using hx
+  exact h_avoid x hx_QD (by
+    unfold airQ3EnvelopeTraceBadTargets
+    exact Finset.mem_filter.mpr ⟨Finset.mem_univ x, htrace⟩)
+
+/-- Build finite envelope trace exclusions from bad-set avoidance by the sampled
+DEEP and FRI query sets. -/
+def AIREnvelopeTraceExclusion.ofBadSetAvoidance
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    {H : Finset (ZMod p)}
+    {g : ZMod p}
+    {d_air : ℕ}
+    {Q_F : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    (h_QF_avoid :
+      ∀ z ∈ Q_F,
+        z ∉ airQ1EnvelopeTraceBadBases (p := p) (e := e) Ksplit H g d_air)
+    (h_QD_Q2_avoid :
+      ∀ x ∈ Q_D,
+        x ∉ airQ2EnvelopeTraceBadTargets (p := p) (e := e) Ksplit H g d_air)
+    (h_QD_Q3_avoid :
+      ∀ x ∈ Q_D,
+        x ∉ airQ3EnvelopeTraceBadTargets (p := p) (e := e) Ksplit H) :
+    AIREnvelopeTraceExclusion (p := p) (e := e) Ksplit H g d_air Q_F Q_D where
+  h_airQ1_disjoint :=
+    airQ1EnvelopeDthPowerValues_disjoint_of_badBaseAvoidance
+      (p := p) (e := e) h_QF_avoid
+  h_airQ2_disjoint :=
+    airQ2EnvelopeValues_disjoint_of_badTargetAvoidance
+      (p := p) (e := e) h_QD_Q2_avoid
+  h_airQ3_disjoint :=
+    airQ3EnvelopeValues_disjoint_of_badTargetAvoidance
+      (p := p) (e := e) h_QD_Q3_avoid
+
+/-- Combined-target variant of `AIREnvelopeTraceExclusion.ofBadSetAvoidance`. -/
+def AIREnvelopeTraceExclusion.ofCombinedBadSetAvoidance
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    {H : Finset (ZMod p)}
+    {g : ZMod p}
+    {d_air : ℕ}
+    {Q_F : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    (h_QF_avoid :
+      ∀ z ∈ Q_F,
+        z ∉ airQ1EnvelopeTraceBadBases (p := p) (e := e) Ksplit H g d_air)
+    (h_QD_avoid :
+      ∀ x ∈ Q_D,
+        x ∉ airQ23EnvelopeTraceBadTargets (p := p) (e := e) Ksplit H g d_air) :
+    AIREnvelopeTraceExclusion (p := p) (e := e) Ksplit H g d_air Q_F Q_D :=
+  AIREnvelopeTraceExclusion.ofBadSetAvoidance
+    (p := p) (e := e) h_QF_avoid
+    (by
+      intro x hx hbad
+      exact h_QD_avoid x hx (Finset.mem_union_left _ hbad))
+    (by
+      intro x hx hbad
+      exact h_QD_avoid x hx (Finset.mem_union_right _ hbad))
+
+/-- Build finite envelope trace exclusions from query sets contained in the
+envelope-safe domains. -/
+def AIREnvelopeTraceExclusion.ofEnvelopeQueryDomains
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    {H : Finset (ZMod p)}
+    {g : ZMod p}
+    {d_air : ℕ}
+    {Q_F : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    (h_QF_subset :
+      Q_F ⊆ airDeepEnvelopeQueryDomain (p := p) (e := e) Ksplit H g d_air)
+    (h_QD_subset :
+      Q_D ⊆ airFRIEnvelopeQueryDomain (p := p) (e := e) Ksplit H g d_air) :
+    AIREnvelopeTraceExclusion (p := p) (e := e) Ksplit H g d_air Q_F Q_D :=
+  AIREnvelopeTraceExclusion.ofCombinedBadSetAvoidance
+    (p := p) (e := e)
+    (by
+      intro z hz hbad
+      have hz_domain := h_QF_subset hz
+      exact (Finset.mem_sdiff.mp hz_domain).2 hbad)
+    (by
+      intro x hx hbad
+      have hx_domain := h_QD_subset hx
+      exact (Finset.mem_sdiff.mp hx_domain).2 hbad)
+
 /-- Finite envelope-value exclusions imply the pointwise trace-avoidance predicate
 used by the `Qbar` certificate. -/
 def AIREnvelopeTraceAvoidance.ofTraceExclusion

@@ -906,6 +906,69 @@ theorem air_paper_layer_two_joint_simulator_correct_of_splitting_field_trace_exc
       (p := p) (e := e) env h_budget h_exclusion)
     w (fun _ => 0)
 
+/-- Paper-shaped AIR Layer 2 joint simulator correctness from envelope-safe
+query-domain membership.
+
+This is the theorem-wrapper form closest to an executable query sampler:
+choose `Q_F` and `Q_D` as subsets of the finite envelope-safe domains, and
+supply the numeric masking budget. The finite disjointness and trace-avoidance
+obligations are derived automatically. -/
+theorem air_paper_layer_two_joint_simulator_correct_of_splitting_field_envelope_query_domains
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra.IsIntegral (ZMod p) Ksplit]
+    [FiniteDimensional (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
+    {M C h n_F n_D : ℕ}
+    {air : AIRConstraintSystem p Ksplit M C}
+    {H : Finset (ZMod p)}
+    {g : ZMod p}
+    {Q_F_base : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    {h_d_pos : 0 < air.reducedDegree}
+    (env : AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F_base Q_D
+      n_F n_D h_d_pos)
+    (challenges : AIRChallenges Ksplit)
+    [MeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
+    [MeasurableSpace
+      ((AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar →
+        WitnessValueVector Ksplit M)]
+    (h_budget :
+      Module.finrank (ZMod p) Ksplit *
+          (2 * air.reducedDegree * (e * n_F + n_D) + n_D) ≤ h)
+    (h_QF_subset :
+      Q_F_base ⊆
+        airDeepEnvelopeQueryDomain (p := p) (e := e) Ksplit H g air.reducedDegree)
+    (h_QD_subset :
+      Q_D ⊆
+        airFRIEnvelopeQueryDomain (p := p) (e := e) Ksplit H g air.reducedDegree)
+    (w : Fin M → Polynomial (ZMod p)) :
+    airPaperLayerTwoJointMeasure
+        (K := Ksplit) (air := air) (H := H) (g := g)
+        challenges
+        (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env)
+        (airQbarWitnessMeasureInterfaceOfSplittingFieldEnvelopeQueryDomains
+          (p := p) (e := e) env h_budget h_QF_subset h_QD_subset)
+        w =
+      airPaperLayerTwoJointMeasure
+        (K := Ksplit) (air := air) (H := H) (g := g)
+        challenges
+        (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env)
+        (airQbarWitnessMeasureInterfaceOfSplittingFieldEnvelopeQueryDomains
+          (p := p) (e := e) env h_budget h_QF_subset h_QD_subset)
+        (fun _ => 0) := by
+  exact airPaperLayerTwoJointMeasure_witness_independent
+    (K := Ksplit) (air := air) (H := H) (g := g)
+    challenges
+    (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env)
+    (airQbarWitnessMeasureInterfaceOfSplittingFieldEnvelopeQueryDomains
+      (p := p) (e := e) env h_budget h_QF_subset h_QD_subset)
+    w (fun _ => 0)
+
 /-! ## Conditional Projection Theorems: Enriched Model Recovers Witness-Only Model
 
 These theorems connect the enriched Layer 1+2 transcript model back to the existing
