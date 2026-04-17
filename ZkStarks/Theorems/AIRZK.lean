@@ -163,6 +163,37 @@ def airSimulatorTranscriptMeasure
   -- this produces the same distribution as any other witness
   jointRandomizedWitnessEvaluationMeasure H (fun _ => 0) qs.Q_F hdeg
 
+/-- The normalized honest transcript probability measure for DEEP-ALI witness evaluations. -/
+def airHonestTranscriptProbabilityMeasure
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)}
+    {hdeg : ℕ}
+    {M : ℕ}
+    {n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (w : Fin M → Polynomial (ZMod p))
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)] :
+    Measure (JointEvaluationSpace p e qs.Q_F M) :=
+  jointRandomizedWitnessEvaluationProbabilityMeasure H w qs.Q_F hdeg
+
+/-- The normalized simulator transcript probability measure for DEEP-ALI witness evaluations. -/
+def airSimulatorTranscriptProbabilityMeasure
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)}
+    {hdeg : ℕ}
+    {M : ℕ}
+    {n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)] :
+    Measure (JointEvaluationSpace p e qs.Q_F M) :=
+  jointRandomizedWitnessEvaluationProbabilityMeasure H (fun _ => 0) qs.Q_F hdeg
+
 /-- Theorem 6 - DEEP-ALI is honest-verifier ZK.
 
     This structure captures the ZK property for witness evaluations.
@@ -174,6 +205,7 @@ def airSimulatorTranscriptMeasure
     **Proved (from Lemma 1):**
     - Witness evaluation uniformity (h_simulator_uniform)
     - Simulator correctness: witness evaluation measures are equal (h_simulator_correct)
+    - Probability-level simulator correctness for the normalized witness transcript
 
     **Not modeled (gaps from paper):**
     - Quotient polynomial evaluations q_i(z) for z ∈ Q_D
@@ -217,11 +249,22 @@ structure AIRProtocolZK
     [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
     airSimulatorTranscriptMeasure qs = airHonestTranscriptMeasure qs w
 
+  /-- Probability-level simulator correctness: the normalized simulator witness
+      evaluation distribution equals the normalized honest witness distribution. -/
+  h_simulator_probability_correct :
+    ∀ (w : Fin M → Polynomial (ZMod p)),
+    ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
+    airSimulatorTranscriptProbabilityMeasure qs = airHonestTranscriptProbabilityMeasure qs w
+
 /-- Theorem 6 - The DEEP-ALI protocol witness evaluations are witness-independent.
 
     Constructs an AIRProtocolZK structure. Proved from Lemma 1:
     - h_simulator_uniform: witness evaluations are uniform
     - h_simulator_correct: simulator equals honest measure (witness independence)
+    - h_simulator_probability_correct: normalized simulator equals honest distribution
 
     **Modeling limitation:** This only proves ZK for witness evaluations. The full
     DEEP-ALI protocol includes quotient evaluations and FRI proofs which are not
@@ -259,6 +302,11 @@ theorem air_protocol_zk
     -- the product measure over all witnesses is independent of the witness choice.
     symm
     exact jointRandomizedWitnessEvaluationMeasure_witness_independent_of_card_mul_le
+      H w (fun _ => 0) qs.Q_F hdeg (qF_card_mul_le_h qs h_bound) qs.h_Q_F_disjoint
+  · -- h_simulator_probability_correct: normalized simulator equals honest distribution
+    intro w _ _ _ _
+    symm
+    exact jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_card_mul_le
       H w (fun _ => 0) qs.Q_F hdeg (qF_card_mul_le_h qs h_bound) qs.h_Q_F_disjoint
 
 /-! ## Conditional Strengthened Theorem: Layer 1+2 ZK (Quotient Interface Required)

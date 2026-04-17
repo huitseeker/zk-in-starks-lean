@@ -42,6 +42,7 @@ The core idea is that a witness polynomial $f(X)$ encoding a computation trace c
   - Theorem 4 (`ToyZK`)
   - Theorem 6 (`AIRZK`)
   - Theorem 7 (`CanonicalZK`)
+  - includes normalized probability-measure equalities for the modeled witness transcript
 - **Finite product-measure helper lemmas** used to prove transcript-measure equalities
 
 `Prob/Uniform.lean` exposes the corrected range codomain
@@ -77,9 +78,9 @@ Theorem 4/6/7 wrapper path.
 | Lemma 3 | `Lemmas/AIR.lean` | **Partial** | Witness side repaired; full paper joint tuple still not represented |
 | Lemma 4 | `Lemmas/Canonical.lean` | **Partial** | Witness side repaired; full paper quotient/FRI statement still not represented |
 | Lemma 5 | `Lemmas/Lagrange.lean` | **Partial** | Witness-uniformity side present; selector-randomization/full claim still partial |
-| Theorem 4 | `Theorems/ToyZK.lean` | **Proved for modeled transcript** | Honest/simulator measure equality on the current witness-evaluation transcript |
-| Theorem 6 | `Theorems/AIRZK.lean` | **Proved for modeled transcript** | Witness-only theorem proved without the ambient bridge; typed Layer 2 and Layer 3 handoff surfaces now exist for future quotient/FRI implementations |
-| Theorem 7 | `Theorems/CanonicalZK.lean` | **Proved for modeled transcript** | Witness-only theorem proved without the ambient bridge; typed Layer 2 and Layer 3 handoff surfaces now exist for future quotient/FRI implementations |
+| Theorem 4 | `Theorems/ToyZK.lean` | **Proved for modeled transcript** | Honest/simulator finite-measure and normalized probability-measure equality on the current witness-evaluation transcript |
+| Theorem 6 | `Theorems/AIRZK.lean` | **Proved for modeled transcript** | Witness-only finite/probability theorem proved without the ambient bridge; typed Layer 2 and Layer 3 handoff surfaces now exist for future quotient/FRI implementations |
+| Theorem 7 | `Theorems/CanonicalZK.lean` | **Proved for modeled transcript** | Witness-only finite/probability theorem proved without the ambient bridge; typed Layer 2 and Layer 3 handoff surfaces now exist for future quotient/FRI implementations |
 | Theorem 8 | `Lemmas/Lagrange.lean` | **Partial** | Witness uniformity is present; full HVZK theorem is not proved |
 
 **Legend:**
@@ -182,10 +183,10 @@ The remaining admitted item is a genuine mathematical gap. The proved items abov
 | `Lemmas/AIRSemantics.lean` | Protocol 3 semantic layer for the overall AIR constraint and quotient decomposition | Existence / witness-independence of quotient data and transcript measures |
 | `Lemmas/Canonical.lean` | Witness-side canonical lemma layer | Full paper quotient/FRI distribution claim still not modeled |
 | `Lemmas/Lagrange.lean` | Witness uniformity side of Lemma 5 / Theorem 8 | Full Lagrange HVZK theorem |
-| `Theorems/ToyZK.lean` | Theorem 4 on current modeled witness-evaluation transcript, bridge-free | Paper transcript with `Q_D` / FRI still not modeled |
-| `Theorems/AIRZK.lean` | Theorem 6 on current modeled witness-evaluation transcript, bridge-free; conditional Layer 2 theorem; deterministic FRI-map pushforward theorem | Protocol-faithful DEEP-ALI quotient/FRI transcript measures |
+| `Theorems/ToyZK.lean` | Theorem 4 on current modeled witness-evaluation transcript, bridge-free, with normalized probability equality | Paper transcript with `Q_D` / FRI still not modeled |
+| `Theorems/AIRZK.lean` | Theorem 6 on current modeled witness-evaluation transcript, bridge-free, with normalized probability equality; conditional Layer 2 theorem; deterministic FRI-map pushforward theorem | Protocol-faithful DEEP-ALI quotient/FRI transcript measures |
 | `Prob/AIRQuotient.lean` | Honest auxiliary AIR quotient/joint randomizer pushforwards; projection identities back to witness-only maps | Concrete constraint-system-driven Layer 2 interface instance |
-| `Theorems/CanonicalZK.lean` | Theorem 7 on current modeled witness-evaluation transcript, bridge-free; conditional Layer 2 theorem; deterministic FRI-map pushforward theorem | Concrete canonical quotient/FRI transcript measures |
+| `Theorems/CanonicalZK.lean` | Theorem 7 on current modeled witness-evaluation transcript, bridge-free, with normalized probability equality; conditional Layer 2 theorem; deterministic FRI-map pushforward theorem | Concrete canonical quotient/FRI transcript measures |
 
 **Build Status**: Compiles successfully with warnings; no explicit proof `sorry`s remain in Lean sources
 

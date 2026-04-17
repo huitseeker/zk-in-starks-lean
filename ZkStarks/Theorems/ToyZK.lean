@@ -86,12 +86,15 @@ We define the actual measures used in honest execution and simulation.
 
 **Honest execution:** The prover computes ŵ_i = w_i + v_H · r_i with uniform randomizers r_i,
 then evaluates at points in the Galois closure of Q_F. This gives measure
-`honestTranscriptMeasure`.
+`honestTranscriptMeasure`. Normalized probability variants are exposed below
+for the theorem-level distribution statement.
 
 **Simulation:** The simulator samples uniform evaluations directly without knowing the witnesses.
 By Lemma 1, this produces the same distribution as honest execution.
 
-Both measures are probability measures on `ProtocolTranscript p e M (galoisClosure qs.Q_F)`.
+The finite measures are convenient for compatibility with the Layer 2 interfaces.
+The corresponding normalized probability measures are
+`honestTranscriptProbabilityMeasure` and `simulatorTranscriptProbabilityMeasure`.
 
 Note: Q_D is present in the paper but not modeled in the current transcript type.
 -/
@@ -141,10 +144,36 @@ def simulatorTranscriptMeasure
   -- this produces the same distribution as any other witness
   jointRandomizedWitnessEvaluationMeasure H (fun _ => 0) qs.Q_F hdeg
 
--- Note: IsProbabilityMeasure instances for the transcript measures are omitted.
--- They would require additional infrastructure to prove that product measures
--- of probability measures are probability measures. For now, the proof of
--- h_simulator_correct works directly with the measure equality.
+/-- The normalized honest transcript probability measure for the toy protocol. -/
+def honestTranscriptProbabilityMeasure
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)}
+    {hdeg : ℕ}
+    {M : ℕ}
+    {n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (w : Fin M → Polynomial (ZMod p))
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)] :
+    Measure (ProtocolTranscript p e M qs.Q_F) :=
+  jointRandomizedWitnessEvaluationProbabilityMeasure H w qs.Q_F hdeg
+
+/-- The normalized simulator transcript probability measure for the toy protocol. -/
+def simulatorTranscriptProbabilityMeasure
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)}
+    {hdeg : ℕ}
+    {M : ℕ}
+    {n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)] :
+    Measure (ProtocolTranscript p e M qs.Q_F) :=
+  jointRandomizedWitnessEvaluationProbabilityMeasure H (fun _ => 0) qs.Q_F hdeg
 
 end TranscriptMeasures
 
@@ -167,6 +196,8 @@ variable {M : ℕ}              -- Number of witness columns
     **Core ZK property (now explicit):**
     - The simulator transcript measure equals the honest transcript measure
       (h_simulator_correct)
+    - The normalized simulator transcript probability measure equals the normalized
+      honest transcript probability measure (h_simulator_probability_correct)
 
     **Gap from paper:**
     - Q_D (in-domain queries) is not represented in the transcript type
@@ -208,6 +239,16 @@ structure ToyProtocolZK
     [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
     simulatorTranscriptMeasure qs = honestTranscriptMeasure qs w
 
+  /-- Probability-level simulator correctness: the normalized simulator transcript
+      distribution equals the normalized honest transcript distribution. -/
+  h_simulator_probability_correct :
+    ∀ (w : Fin M → Polynomial (ZMod p)),
+    ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
+    simulatorTranscriptProbabilityMeasure qs = honestTranscriptProbabilityMeasure qs w
+
   /-- Evaluations are independent of which witness was used.
       Uses Lemma 1 (extension field evaluation) to prove independence. -/
   h_simulator_independent :
@@ -224,6 +265,7 @@ structure ToyProtocolZK
     This theorem constructs a ToyProtocolZK structure. All fields are now proved:
     - h_simulator_uniform: witness evaluations are uniform (Lemma 1)
     - h_simulator_correct: simulator equals honest measure (witness independence)
+    - h_simulator_probability_correct: normalized simulator equals honest distribution
     - h_simulator_independent: evaluations are witness-independent (Lemma 1) -/
 theorem toy_protocol_zk
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
@@ -250,6 +292,11 @@ theorem toy_protocol_zk
     -- the product measure over all witnesses is independent of the witness choice.
     symm
     exact jointRandomizedWitnessEvaluationMeasure_witness_independent_of_card_mul_le
+      H w (fun _ => 0) qs.Q_F hdeg (qF_card_mul_le_h qs h_bound) qs.h_Q_F_disjoint
+  · -- h_simulator_probability_correct: normalized simulator equals honest distribution
+    intro w _ _ _ _
+    symm
+    exact jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_card_mul_le
       H w (fun _ => 0) qs.Q_F hdeg (qF_card_mul_le_h qs h_bound) qs.h_Q_F_disjoint
   · -- h_simulator_independent: Evaluations are witness-independent by Lemma 1
     intro w i _ _ _ _

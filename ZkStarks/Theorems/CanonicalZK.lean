@@ -192,6 +192,37 @@ def canonicalSimulatorWitnessMeasure
     Measure (JointEvaluationSpace p e qs.Q_F M) :=
   jointRandomizedWitnessEvaluationMeasure H (fun _ => 0) qs.Q_F hdeg
 
+/-- The normalized honest witness-evaluation probability measure for the canonical protocol. -/
+def canonicalHonestWitnessProbabilityMeasure
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)}
+    {hdeg : ℕ}
+    {M : ℕ}
+    {n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (w : Fin M → Polynomial (ZMod p))
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)] :
+    Measure (JointEvaluationSpace p e qs.Q_F M) :=
+  jointRandomizedWitnessEvaluationProbabilityMeasure H w qs.Q_F hdeg
+
+/-- The normalized simulator witness-evaluation probability measure for the canonical protocol. -/
+def canonicalSimulatorWitnessProbabilityMeasure
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)}
+    {hdeg : ℕ}
+    {M : ℕ}
+    {n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)] :
+    Measure (JointEvaluationSpace p e qs.Q_F M) :=
+  jointRandomizedWitnessEvaluationProbabilityMeasure H (fun _ => 0) qs.Q_F hdeg
+
 /-- Theorem 7 - Canonical decomposition protocol witness evaluations are witness-independent.
 
     The paper claims this follows "almost verbatim" from Theorem 2, with only
@@ -200,6 +231,7 @@ def canonicalSimulatorWitnessMeasure
     **Proved (from Lemma 1):**
     - Witness evaluation uniformity (h_simulator_uniform)
     - Simulator correctness: witness evaluation measures are equal (h_simulator_distribution_correct)
+    - Probability-level simulator correctness for the normalized witness transcript
 
     **Not modeled (gaps from paper):**
     - Quotient polynomial evaluations q_i(z) for z ∈ Q_D (depend on witness via AIR constraints)
@@ -250,11 +282,22 @@ structure CanonicalProtocolZK
     [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
     canonicalSimulatorWitnessMeasure qs = canonicalHonestWitnessMeasure qs w
 
+  /-- Probability-level simulator correctness: the normalized simulator witness
+      distribution equals the normalized honest witness distribution. -/
+  h_simulator_probability_correct :
+    ∀ (w : Fin M → Polynomial (ZMod p)),
+    ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
+    canonicalSimulatorWitnessProbabilityMeasure qs = canonicalHonestWitnessProbabilityMeasure qs w
+
 /-- Theorem 7 - Protocol with canonical decomposition witness evaluations are witness-independent.
 
     Constructs a CanonicalProtocolZK structure. Proved from Lemma 1:
     - h_simulator_uniform: witness evaluations are uniform
     - h_simulator_distribution_correct: simulator equals honest measure (witness independence)
+    - h_simulator_probability_correct: normalized simulator equals honest distribution
 
     **Modeling limitation:** This only proves ZK for witness evaluations. The full
     canonical protocol includes quotient evaluations and FRI proofs which are not
@@ -291,6 +334,11 @@ theorem canonical_protocol_zk
     -- the product measure over all witnesses is independent of the witness choice.
     symm
     exact jointRandomizedWitnessEvaluationMeasure_witness_independent_of_card_mul_le
+      H w (fun _ => 0) qs.Q_F hdeg (qF_card_mul_le_h qs h_bound) qs.h_Q_F_disjoint
+  · -- h_simulator_probability_correct: normalized simulator equals honest distribution
+    intro w _ _ _ _
+    symm
+    exact jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_card_mul_le
       H w (fun _ => 0) qs.Q_F hdeg (qF_card_mul_le_h qs h_bound) qs.h_Q_F_disjoint
 
 /-! ## Conditional Strengthened Theorem: Layer 1+2 ZK (Quotient Interface Required)
