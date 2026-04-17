@@ -452,12 +452,13 @@ def qbarRandomizedWitnessMeasure
     {M h : ℕ}
     (H : Finset (ZMod p))
     (Qbar : Finset K)
-    [MeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
     [MeasurableSpace (Qbar → WitnessValueVector K M)]
     (w : Fin M → Polynomial (ZMod p)) :
     Measure (Qbar → WitnessValueVector K M) :=
   Measure.map (qbarRandomizedWitnessOracle H Qbar w)
-    (Measure.count : Measure (Fin M → PolynomialsDegreeLt p h))
+    (Measure.pi (fun _ : Fin M => uniformPolynomialMeasure p h))
 
 /-- Translation of every randomizer column by a bounded correction polynomial. -/
 def qbarRandomizerTranslation
@@ -476,6 +477,77 @@ def qbarRandomizerTranslation
     apply Subtype.ext
     simp [PolynomialsDegreeLt.add, PolynomialsDegreeLt.sub]
 
+/-- Translation of one bounded-randomizer column. -/
+def polynomialDegreeLtTranslation
+    {h : ℕ}
+    (delta : PolynomialsDegreeLt p h) :
+    PolynomialsDegreeLt p h ≃ PolynomialsDegreeLt p h where
+  toFun r := PolynomialsDegreeLt.add r delta
+  invFun r := PolynomialsDegreeLt.sub r delta
+  left_inv r := by
+    apply Subtype.ext
+    simp [PolynomialsDegreeLt.add, PolynomialsDegreeLt.sub]
+  right_inv r := by
+    apply Subtype.ext
+    simp [PolynomialsDegreeLt.add, PolynomialsDegreeLt.sub]
+
+/-- The product source measure for `Qbar` randomizers is invariant under
+coordinatewise translation. -/
+lemma qbarRandomizerTranslation_map_pi_uniformPolynomialMeasure
+    {M h : ℕ}
+    (delta : Fin M → PolynomialsDegreeLt p h)
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)] :
+    Measure.map (qbarRandomizerTranslation (M := M) (h := h) delta)
+        (Measure.pi (fun _ : Fin M => uniformPolynomialMeasure p h)) =
+      Measure.pi (fun _ : Fin M => uniformPolynomialMeasure p h) := by
+  classical
+  have h_meas :
+      ∀ i : Fin M,
+        AEMeasurable (fun r : PolynomialsDegreeLt p h =>
+          PolynomialsDegreeLt.add r (delta i)) (uniformPolynomialMeasure p h) := by
+    intro i
+    exact AEMeasurable.of_discrete
+  have h_sigma :
+      ∀ i : Fin M,
+        SigmaFinite
+          (Measure.map
+            (fun r : PolynomialsDegreeLt p h => PolynomialsDegreeLt.add r (delta i))
+            (uniformPolynomialMeasure p h)) := by
+    intro i
+    haveI : IsFiniteMeasure (uniformPolynomialMeasure p h) := by
+      dsimp [uniformPolynomialMeasure]
+      infer_instance
+    haveI : IsFiniteMeasure
+        (Measure.map
+          (fun r : PolynomialsDegreeLt p h => PolynomialsDegreeLt.add r (delta i))
+          (uniformPolynomialMeasure p h)) := by
+      exact Measure.isFiniteMeasure_map (uniformPolynomialMeasure p h) _
+    infer_instance
+  letI : ∀ i : Fin M,
+      SigmaFinite
+        (Measure.map
+          (fun r : PolynomialsDegreeLt p h => PolynomialsDegreeLt.add r (delta i))
+          (uniformPolynomialMeasure p h)) := h_sigma
+  calc
+    Measure.map (qbarRandomizerTranslation (M := M) (h := h) delta)
+        (Measure.pi (fun _ : Fin M => uniformPolynomialMeasure p h))
+        =
+      Measure.pi (fun i : Fin M =>
+        Measure.map
+          (fun r : PolynomialsDegreeLt p h => PolynomialsDegreeLt.add r (delta i))
+          (uniformPolynomialMeasure p h)) := by
+        simpa [qbarRandomizerTranslation] using
+          (Measure.pi_map_pi
+            (μ := fun _ : Fin M => uniformPolynomialMeasure p h)
+            (f := fun i (r : PolynomialsDegreeLt p h) => PolynomialsDegreeLt.add r (delta i))
+            h_meas)
+    _ = Measure.pi (fun _ : Fin M => uniformPolynomialMeasure p h) := by
+        congr
+        funext i
+        simpa [uniformPolynomialMeasure, polynomialDegreeLtTranslation] using
+          (map_count_eq_of_equiv (polynomialDegreeLtTranslation (p := p) (h := h) (delta i)))
+
 /-- Generalized Lemma 1 (Extension field evaluation) over an arbitrary semantic field and enlarged query
 environment.
 
@@ -487,8 +559,8 @@ theorem qbarRandomizedWitnessMeasure_witness_independent
     {M h : ℕ}
     {H : Finset (ZMod p)}
     {Qbar : Finset K}
-    [MeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
     [MeasurableSpace (Qbar → WitnessValueVector K M)]
     (h_corr : QbarWitnessCorrectionInterpolable (p := p) H Qbar h)
     (w w' : Fin M → Polynomial (ZMod p)) :
@@ -512,15 +584,15 @@ theorem qbarRandomizedWitnessMeasure_witness_independent
         = Measure.map
             (fun r =>
               qbarRandomizedWitnessOracle (M := M) (h := h) H Qbar w' (T r))
-            Measure.count := by
+            (Measure.pi (fun _ : Fin M => uniformPolynomialMeasure p h)) := by
           rw [qbarRandomizedWitnessMeasure, h_oracle]
     _ = Measure.map
           (qbarRandomizedWitnessOracle (M := M) (h := h) H Qbar w')
-          (Measure.map T Measure.count) := by
+          (Measure.map T (Measure.pi (fun _ : Fin M => uniformPolynomialMeasure p h))) := by
           rw [Measure.map_map Measurable.of_discrete Measurable.of_discrete]
           rfl
     _ = qbarRandomizedWitnessMeasure (M := M) (h := h) H Qbar w' := by
-          rw [map_count_eq_of_equiv T]
+          rw [qbarRandomizerTranslation_map_pi_uniformPolynomialMeasure]
           rw [qbarRandomizedWitnessMeasure]
 
 end GeneralizedLemmaOne
@@ -1202,6 +1274,31 @@ def projectQbarOracleToJointWitnessEvaluation
       JointEvaluationSpace p e qs.Q_F M :=
   fun oracle i z => oracle ⟨z.1, data.h_deep_query_mem z.1 z.2⟩ i
 
+/-- The concrete `Qbar` randomized witness law restricts to the existing
+witness-only joint law on the DEEP query set.
+
+This discharges the adapter bridge for the paper-shaped Lemma 1 (Extension field evaluation)
+source law: both sides are the same product
+randomizer measure pushed through the same masked-evaluation function, with the
+left side first evaluating on the enlarged `Qbar` environment and then
+projecting back to `galoisClosure qs.Q_F`. -/
+theorem qbarRandomizedWitnessMeasure_projectQbarOracleToJointWitnessEvaluation_eq
+    (data : AIRLayerTwoCosetReconstructionData
+      (K := GaloisField p e) air H g (Prob.galoisClosure qs.Q_F) qs.Q_D)
+    [MeasurableSpace (data.Qbar → WitnessValueVector (GaloisField p e) M)]
+    [DiscreteMeasurableSpace (data.Qbar → WitnessValueVector (GaloisField p e) M)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    (w : Fin M → Polynomial (ZMod p)) :
+    Measure.map (projectQbarOracleToJointWitnessEvaluation
+        (p := p) (e := e) (M := M) (hdeg := hdeg) (n_F := n_F) (n_D := n_D)
+        (qs := qs) data)
+      (qbarRandomizedWitnessMeasure (M := M) (h := hdeg) H data.Qbar w) =
+    jointRandomizedWitnessEvaluationMeasure H w qs.Q_F hdeg := by
+  rw [qbarRandomizedWitnessMeasure, jointRandomizedWitnessEvaluationMeasure]
+  rw [Measure.map_map Measurable.of_discrete Measurable.of_discrete]
+  rfl
+
 /-- Instantiate the legacy AIR quotient-measure interface from the paper-shaped
 `Qbar` pushforward measure.
 
@@ -1347,6 +1444,100 @@ def airPaperAIRMarginalCompatibilityOfQbarProjection
             rfl
       _ = jointRandomizedWitnessEvaluationMeasure H w qs.Q_F hdeg :=
             h_qbar_witness_marginal w
+
+/-- Concrete marginal compatibility for the paper-shaped AIR adapter when the
+`Qbar` source law is instantiated by generalized Lemma 1 (Extension field evaluation).
+
+This removes the extra witness-marginal bridge from the main adapter path: for
+the concrete `qbarRandomizedWitnessMeasure`, projecting the enlarged `Qbar`
+witness oracle back to `galoisClosure qs.Q_F` is exactly the existing
+witness-only joint randomized evaluation law. -/
+def airPaperAIRMarginalCompatibilityOfCorrectionInterpolable
+    (challenges : AIRChallenges (GaloisField p e))
+    (data : AIRLayerTwoCosetReconstructionData
+      (K := GaloisField p e) air H g (Prob.galoisClosure qs.Q_F) qs.Q_D)
+    [MeasurableSpace (Fin M → PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (Fin M → PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (data.Qbar → WitnessValueVector (GaloisField p e) M)]
+    [DiscreteMeasurableSpace (data.Qbar → WitnessValueVector (GaloisField p e) M)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (QuotientEvaluationSpace p e air.reducedDegree qs.Q_D)]
+    [MeasurableSpace (JointWitnessQuotientSpace p e M air.reducedDegree qs.Q_F qs.Q_D)]
+    [DiscreteMeasurableSpace (JointWitnessQuotientSpace p e M air.reducedDegree qs.Q_F qs.Q_D)]
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    (h_corr : QbarWitnessCorrectionInterpolable (p := p) H data.Qbar hdeg) :
+    AIRMarginalCompatibility H hdeg M air.reducedDegree n_F n_D qs h_bound
+      (airPaperAIRQuotientMeasureInterface
+        (p := p) (e := e) (M := M) (hdeg := hdeg) (n_F := n_F) (n_D := n_D)
+        (qs := qs) challenges data
+        (airQbarWitnessMeasureInterfaceOfCorrectionInterpolable
+          (K := GaloisField p e) (M := M) (air := air) (H := H) (g := g)
+          (Q_F := Prob.galoisClosure qs.Q_F) (Q_D := qs.Q_D) (h := hdeg)
+          data h_corr)
+        h_bound) :=
+  airPaperAIRMarginalCompatibilityOfQbarProjection
+    (p := p) (e := e) (M := M) (hdeg := hdeg) (n_F := n_F) (n_D := n_D)
+    (air := air) (H := H) (g := g) (qs := qs) challenges data
+    (airQbarWitnessMeasureInterfaceOfCorrectionInterpolable
+      (K := GaloisField p e) (M := M) (air := air) (H := H) (g := g)
+      (Q_F := Prob.galoisClosure qs.Q_F) (Q_D := qs.Q_D) (h := hdeg)
+      data h_corr)
+    h_bound
+    (fun w => by
+      simpa [airQbarWitnessMeasureInterfaceOfCorrectionInterpolable] using
+        qbarRandomizedWitnessMeasure_projectQbarOracleToJointWitnessEvaluation_eq
+        (p := p) (e := e) (M := M) (hdeg := hdeg) (n_F := n_F) (n_D := n_D)
+        (air := air) (H := H) (g := g) (qs := qs) data w)
+
+/-- Concrete marginal compatibility for the paper-shaped AIR adapter from the
+paper envelope facts: minpoly-degree budget and trace-domain avoidance.
+
+This is the query-environment-facing version of
+`airPaperAIRMarginalCompatibilityOfCorrectionInterpolable`. -/
+def airPaperAIRMarginalCompatibilityOfMinpolyBounds
+    [Algebra.IsIntegral (ZMod p) (GaloisField p e)]
+    (challenges : AIRChallenges (GaloisField p e))
+    (data : AIRLayerTwoCosetReconstructionData
+      (K := GaloisField p e) air H g (Prob.galoisClosure qs.Q_F) qs.Q_D)
+    [MeasurableSpace (Fin M → PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (Fin M → PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (data.Qbar → WitnessValueVector (GaloisField p e) M)]
+    [DiscreteMeasurableSpace (data.Qbar → WitnessValueVector (GaloisField p e) M)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (QuotientEvaluationSpace p e air.reducedDegree qs.Q_D)]
+    [MeasurableSpace (JointWitnessQuotientSpace p e M air.reducedDegree qs.Q_F qs.Q_D)]
+    [DiscreteMeasurableSpace (JointWitnessQuotientSpace p e M air.reducedDegree qs.Q_F qs.Q_D)]
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    (h_sum : (∑ z ∈ data.Qbar, (minpoly (ZMod p) z).natDegree) ≤ hdeg)
+    (h_trace_avoid : ∀ z : data.Qbar,
+      z.1 ∉ embeddedTraceDomain (K := GaloisField p e) H) :
+    AIRMarginalCompatibility H hdeg M air.reducedDegree n_F n_D qs h_bound
+      (airPaperAIRQuotientMeasureInterface
+        (p := p) (e := e) (M := M) (hdeg := hdeg) (n_F := n_F) (n_D := n_D)
+        (qs := qs) challenges data
+        (airQbarWitnessMeasureInterfaceOfMinpolyBounds
+          (K := GaloisField p e) (M := M) (air := air) (H := H) (g := g)
+          (Q_F := Prob.galoisClosure qs.Q_F) (Q_D := qs.Q_D) (h := hdeg)
+          data h_sum h_trace_avoid)
+        h_bound) :=
+  airPaperAIRMarginalCompatibilityOfQbarProjection
+    (p := p) (e := e) (M := M) (hdeg := hdeg) (n_F := n_F) (n_D := n_D)
+    (air := air) (H := H) (g := g) (qs := qs) challenges data
+    (airQbarWitnessMeasureInterfaceOfMinpolyBounds
+      (K := GaloisField p e) (M := M) (air := air) (H := H) (g := g)
+      (Q_F := Prob.galoisClosure qs.Q_F) (Q_D := qs.Q_D) (h := hdeg)
+      data h_sum h_trace_avoid)
+    h_bound
+    (fun w => by
+      simpa [airQbarWitnessMeasureInterfaceOfMinpolyBounds,
+        airQbarWitnessMeasureInterfaceOfCertificate,
+        airQbarWitnessMeasureInterfaceOfVanishingInverse,
+        airQbarWitnessMeasureInterfaceOfCorrectionInterpolable] using
+        qbarRandomizedWitnessMeasure_projectQbarOracleToJointWitnessEvaluation_eq
+        (p := p) (e := e) (M := M) (hdeg := hdeg) (n_F := n_F) (n_D := n_D)
+        (air := air) (H := H) (g := g) (qs := qs) data w)
 
 end AIRPaperAdapterInterface
 
