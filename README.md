@@ -39,8 +39,8 @@ The paper's ZK proofs are organized in three layers, from innermost to outermost
 | Layer | Component | What it contains | Status |
 |-------|-----------|------------------|--------|
 | **Layer 1** | Witness evaluations | Randomized witness polynomials ŵ_i(z) evaluated at out-of-domain points z ∈ Q_F | Proved via Lemma 1 |
-| **Layer 2** | Quotient evaluations | Quotient polynomial evaluations q_i(z) at in-domain points z ∈ Q_D (derived from AIR constraint system) | Conditional on quotient measure interface |
-| **Layer 3** | FRI/batching transcript | Batched polynomial h(X), FRI commitments, folded polynomials, query responses | Deterministic constructors provided |
+| **Layer 2** | Quotient evaluations | Quotient polynomial evaluations q_i(z) at in-domain points z ∈ Q_D (derived from AIR constraint system or decomposition randomizers) | AIR paper path conditional on final `Qbar` obligations; Canonical has a concrete normalized quotient-randomizer law; Lagrange has a source-translation criterion |
+| **Layer 3** | FRI/batching transcript | Batched polynomial h(X), FRI commitments, folded polynomials, query responses | Deterministic pushforward constructors provided; separately randomized FRI laws are not modeled |
 
 **Layer 1+2** together form the "pre-FRI transcript" — everything before FRI folding begins. Layer 3 is what gets sent to the verifier after batching and FRI.
 
@@ -66,8 +66,8 @@ flowchart TB
 
 **Theorem mapping:**
 - **Theorem 4** (Toy): Proves Layer 1; strengthened version includes Layer 1+2 for Q_F ∪ embedded Q_D
-- **Theorem 6** (AIR): Layer 1 proved; Layer 2 conditional; Layer 3 deterministic constructors provided
-- **Theorem 7** (Canonical): Same structure as Theorem 6
+- **Theorem 6** (AIR): Layer 1 proved; paper-shaped Layer 2 pushforward exists, but final `Qbar` degree/trace-avoidance obligations are still external; Layer 3 deterministic constructors provided
+- **Theorem 7** (Canonical): Layer 1 proved; concrete normalized canonical Layer 1+2 randomizer law and exact marginal compatibility are present; Layer 3 deterministic constructors provided
 
 ## Formalization Status
 

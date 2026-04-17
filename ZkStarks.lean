@@ -123,7 +123,8 @@ def formalizationStatus : String :=
   "  - Typed Layer 2 and Layer 3 handoff surfaces: PRESENT\n\n" ++
   "Paper Theorem 7 (Protocol 3 with canonical decomp is ZK): PROVED ON CURRENT WITNESS TRANSCRIPT\n" ++
   "  - Honest/simulator measure equality: PROVED\n" ++
-  "  - Quotient/FRI transcript pieces: NOT CONCRETELY IMPLEMENTED\n" ++
+  "  - Concrete normalized canonical Layer 1+2 quotient-randomizer law: PRESENT\n" ++
+  "  - FRI transcript pieces beyond deterministic pushforwards: NOT CONCRETELY IMPLEMENTED\n" ++
   "  - Typed Layer 2 and Layer 3 handoff surfaces: PRESENT\n\n" ++
   "Paper Theorem 8 (Protocol 3 with Lagrange decomp is ZK): PARTIAL\n" ++
   "  - Witness uniformity: PROVED\n" ++
