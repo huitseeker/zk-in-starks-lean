@@ -200,6 +200,109 @@ def lagrangeSelectorRandomizedQuotientEvaluationMeasure
       original_components vanishing_polys selector_constants)
     (Measure.pi (fun _ : Fin d => uniformPolynomialMeasure p hdeg))
 
+/-- Normalized source law for the Lagrange selector randomizers.
+
+This is the probability version of sampling all selector randomizer polynomials
+uniformly from `(F_p[X]^{< hdeg})^d`. -/
+def lagrangeSelectorRandomizerProbabilityMeasure
+    {hdeg d : ℕ}
+    [MeasurableSpace (Fin d → PolynomialsDegreeLt p hdeg)] :
+    Measure (Fin d → PolynomialsDegreeLt p hdeg) :=
+  let card := Fintype.card (Fin d → PolynomialsDegreeLt p hdeg)
+  (card : ENNReal)⁻¹ • Measure.count
+
+lemma lagrangeSelectorRandomizerProbabilityMeasure_isProbabilityMeasure
+    {hdeg d : ℕ}
+    [MeasurableSpace (Fin d → PolynomialsDegreeLt p hdeg)] :
+    IsProbabilityMeasure
+      (lagrangeSelectorRandomizerProbabilityMeasure
+        (p := p) (hdeg := hdeg) (d := d)) := by
+  constructor
+  rw [lagrangeSelectorRandomizerProbabilityMeasure, Measure.smul_apply]
+  have h_card_pos :
+      0 < Fintype.card (Fin d → PolynomialsDegreeLt p hdeg) :=
+    Fintype.card_pos_iff.mpr inferInstance
+  have h_card_ne_top :
+      ((Fintype.card (Fin d → PolynomialsDegreeLt p hdeg) : ℕ) : ENNReal) ≠ ⊤ := by
+    simp
+  simpa using ENNReal.inv_mul_cancel
+    (by exact_mod_cast Nat.ne_of_gt h_card_pos) h_card_ne_top
+
+/-- The normalized source law for Lagrange selector randomizers has total mass one. -/
+lemma lagrangeSelectorRandomizerProbabilityMeasure_univ
+    {hdeg d : ℕ}
+    [MeasurableSpace (Fin d → PolynomialsDegreeLt p hdeg)] :
+    lagrangeSelectorRandomizerProbabilityMeasure
+        (p := p) (hdeg := hdeg) (d := d) Set.univ = 1 := by
+  haveI : IsProbabilityMeasure
+      (lagrangeSelectorRandomizerProbabilityMeasure
+        (p := p) (hdeg := hdeg) (d := d)) :=
+    lagrangeSelectorRandomizerProbabilityMeasure_isProbabilityMeasure
+      (p := p) (hdeg := hdeg) (d := d)
+  exact measure_univ
+
+/-- Probability pushforward law for selector-randomized Lagrange quotient
+evaluations. This normalizes the randomizer source while preserving the same
+deterministic selector-randomization map. -/
+def lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
+    {hdeg d : ℕ}
+    {Q : Finset (GaloisField p e)}
+    (original_components : Fin d → Polynomial (GaloisField p e))
+    (vanishing_polys : Fin d → Polynomial (ZMod p))
+    (selector_constants : Fin d → ZMod p)
+    [MeasurableSpace (Fin d → PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (Fin d → PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (LagrangeQuotientEvaluationSpace p e d Q)] :
+    Measure (LagrangeQuotientEvaluationSpace p e d Q) :=
+  Measure.map
+    (lagrangeSelectorRandomizedQuotientEvaluationMap
+      (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+      original_components vanishing_polys selector_constants)
+    (lagrangeSelectorRandomizerProbabilityMeasure
+      (p := p) (hdeg := hdeg) (d := d))
+
+lemma lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure_isProbabilityMeasure
+    {hdeg d : ℕ}
+    {Q : Finset (GaloisField p e)}
+    (original_components : Fin d → Polynomial (GaloisField p e))
+    (vanishing_polys : Fin d → Polynomial (ZMod p))
+    (selector_constants : Fin d → ZMod p)
+    [MeasurableSpace (Fin d → PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (Fin d → PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (LagrangeQuotientEvaluationSpace p e d Q)] :
+    IsProbabilityMeasure
+      (lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
+        (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+        original_components vanishing_polys selector_constants) := by
+  haveI : IsProbabilityMeasure
+      (lagrangeSelectorRandomizerProbabilityMeasure
+        (p := p) (hdeg := hdeg) (d := d)) :=
+    lagrangeSelectorRandomizerProbabilityMeasure_isProbabilityMeasure
+      (p := p) (hdeg := hdeg) (d := d)
+  exact Measure.isProbabilityMeasure_map AEMeasurable.of_discrete
+
+/-- The normalized Lagrange quotient-evaluation law has total mass one. -/
+lemma lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure_univ
+    {hdeg d : ℕ}
+    {Q : Finset (GaloisField p e)}
+    (original_components : Fin d → Polynomial (GaloisField p e))
+    (vanishing_polys : Fin d → Polynomial (ZMod p))
+    (selector_constants : Fin d → ZMod p)
+    [MeasurableSpace (Fin d → PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (Fin d → PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (LagrangeQuotientEvaluationSpace p e d Q)] :
+    lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
+        (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+        original_components vanishing_polys selector_constants Set.univ = 1 := by
+  haveI : IsProbabilityMeasure
+      (lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
+        (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+        original_components vanishing_polys selector_constants) :=
+    lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure_isProbabilityMeasure
+      (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+      original_components vanishing_polys selector_constants
+  exact measure_univ
+
 end RandomizedLagrangeComponents
 
 section Lemma5

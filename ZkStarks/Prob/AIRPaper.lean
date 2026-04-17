@@ -234,12 +234,69 @@ lemma qbarMinpolyProduct_natDegree_le_sum
   simpa [qbarMinpolyProduct] using
     Polynomial.natDegree_prod_le Qbar (fun z => minpoly (ZMod p) z)
 
+lemma qbar_minpoly_natDegree_sum_le_card_mul_finrank
+    [FiniteDimensional (ZMod p) K]
+    (Qbar : Finset K) :
+    (∑ z ∈ Qbar, (minpoly (ZMod p) z).natDegree) ≤
+      Module.finrank (ZMod p) K * Qbar.card := by
+  calc
+    (∑ z ∈ Qbar, (minpoly (ZMod p) z).natDegree)
+        ≤ ∑ _z ∈ Qbar, Module.finrank (ZMod p) K := by
+          exact Finset.sum_le_sum (fun z _hz => minpoly.natDegree_le z)
+    _ = Module.finrank (ZMod p) K * Qbar.card := by
+          simp [mul_comm]
+
 lemma qbarMinpolyProduct_degree_le_of_natDegree_sum_le
     {Qbar : Finset K} {h : ℕ}
     (h_sum : (∑ z ∈ Qbar, (minpoly (ZMod p) z).natDegree) ≤ h) :
     (qbarMinpolyProduct (p := p) Qbar).degree ≤ h := by
   exact Polynomial.degree_le_of_natDegree_le
     ((qbarMinpolyProduct_natDegree_le_sum (p := p) Qbar).trans h_sum)
+
+lemma vanishingPoly_eval₂_eq_zero_iff_mem_embeddedTraceDomain
+    [DecidableEq K]
+    {H : Finset (ZMod p)} {q : K} :
+    (vanishingPoly H).eval₂ (algebraMap (ZMod p) K) q = 0 ↔
+      q ∈ embeddedTraceDomain (K := K) H := by
+  classical
+  induction H using Finset.induction_on with
+  | empty =>
+      simp [vanishingPoly, embeddedTraceDomain]
+  | insert a H ha ih =>
+      rw [vanishingPoly, Finset.prod_insert ha, Polynomial.eval₂_mul,
+        Polynomial.eval₂_sub, Polynomial.eval₂_X, Polynomial.eval₂_C]
+      change
+        (q - algebraMap (ZMod p) K a) *
+            (vanishingPoly H).eval₂ (algebraMap (ZMod p) K) q = 0 ↔
+          q ∈ embeddedTraceDomain (K := K) (insert a H)
+      constructor
+      · intro hq
+        rcases mul_eq_zero.mp hq with hqa | hH
+        · exact Finset.mem_image.mpr ⟨a, Finset.mem_insert_self a H, by
+            rw [sub_eq_zero] at hqa
+            exact hqa.symm⟩
+        · have hmem : q ∈ H.image (embedBasePoint (K := K)) := by
+            simpa [embeddedTraceDomain] using ih.mp hH
+          rcases Finset.mem_image.mp hmem with ⟨b, hb, hqb⟩
+          exact Finset.mem_image.mpr ⟨b, Finset.mem_insert_of_mem hb, hqb⟩
+      · intro hq
+        have hmem : q ∈ (insert a H).image (embedBasePoint (K := K)) := by
+          simpa [embeddedTraceDomain] using hq
+        rcases Finset.mem_image.mp hmem with ⟨b, hb, hqb⟩
+        rcases Finset.mem_insert.mp hb with rfl | hbH
+        · apply mul_eq_zero_of_left
+          exact sub_eq_zero.mpr hqb.symm
+        · apply mul_eq_zero_of_right
+          exact ih.mpr (by
+            simpa [embeddedTraceDomain] using Finset.mem_image.mpr ⟨b, hbH, hqb⟩)
+
+lemma vanishingPoly_eval₂_ne_zero_of_not_mem_embeddedTraceDomain
+    [DecidableEq K]
+    {H : Finset (ZMod p)} {q : K}
+    (hq : q ∉ embeddedTraceDomain (K := K) H) :
+    (vanishingPoly H).eval₂ (algebraMap (ZMod p) K) q ≠ 0 := by
+  simpa [vanishingPoly_eval₂_eq_zero_iff_mem_embeddedTraceDomain
+    (K := K) (H := H) (q := q)] using hq
 
 lemma minpoly_isCoprime_vanishingPoly_of_eval₂_ne_zero
     [Algebra.IsIntegral (ZMod p) K]
@@ -573,6 +630,111 @@ def airQbarWitnessMeasureInterfaceOfCertificate
     (K := K) (air := air) (H := H) (g := g) (Q_F := Q_F) (Q_D := Q_D)
     data
     cert.hP_monic cert.hP_degree cert.hP_vanish cert.h_inv
+
+/-- Instantiate the paper-shaped `Qbar` witness law from the concrete minpoly
+degree budget and a global trace-domain avoidance condition for `Qbar`.
+
+The two hypotheses are the exact algebraic facts needed by the paper's
+envelope argument:
+- the sum of base-field minimal-polynomial degrees fits in the randomizer
+  degree budget, and
+- every enlarged query point avoids the trace domain, so `v_H` is invertible
+  there. -/
+def airQbarWitnessMeasureInterfaceOfMinpolyBounds
+    [Algebra.IsIntegral (ZMod p) K]
+    {h : ℕ}
+    (data : AIRLayerTwoCosetReconstructionData (K := K) air H g Q_F Q_D)
+    [MeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
+    [MeasurableSpace (data.Qbar → WitnessValueVector K M)]
+    (h_sum : (∑ z ∈ data.Qbar, (minpoly (ZMod p) z).natDegree) ≤ h)
+    (h_trace_avoid : ∀ z : data.Qbar, z.1 ∉ embeddedTraceDomain (K := K) H) :
+    AIRQbarWitnessMeasureInterface (K := K) (air := air) (H := H)
+      (g := g) (Q_F := Q_F) (Q_D := Q_D) data :=
+  airQbarWitnessMeasureInterfaceOfCertificate
+    (K := K) (air := air) (H := H) (g := g) (Q_F := Q_F) (Q_D := Q_D)
+    data
+    (qbarMinpolyProductVanishingInverseCertificateOfBounds
+      (K := K) (H := H) (Qbar := data.Qbar) (h := h)
+      h_sum
+      (fun z =>
+        vanishingPoly_eval₂_ne_zero_of_not_mem_embeddedTraceDomain
+          (K := K) (H := H) (q := z.1) (h_trace_avoid z)))
+
+/-- Finite-dimensional variant of `airQbarWitnessMeasureInterfaceOfMinpolyBounds`.
+
+For a finite extension over the base field, every minimal-polynomial degree is
+bounded by the extension finrank. Thus a cardinality/finrank budget for `Qbar`
+implies the minpoly-degree-sum budget. -/
+def airQbarWitnessMeasureInterfaceOfFiniteDimensionalBounds
+    [Algebra.IsIntegral (ZMod p) K]
+    [FiniteDimensional (ZMod p) K]
+    {h : ℕ}
+    (data : AIRLayerTwoCosetReconstructionData (K := K) air H g Q_F Q_D)
+    [MeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
+    [MeasurableSpace (data.Qbar → WitnessValueVector K M)]
+    (h_budget : Module.finrank (ZMod p) K * data.Qbar.card ≤ h)
+    (h_trace_avoid : ∀ z : data.Qbar, z.1 ∉ embeddedTraceDomain (K := K) H) :
+    AIRQbarWitnessMeasureInterface (K := K) (air := air) (H := H)
+      (g := g) (Q_F := Q_F) (Q_D := Q_D) data :=
+  airQbarWitnessMeasureInterfaceOfMinpolyBounds
+    (K := K) (air := air) (H := H) (g := g) (Q_F := Q_F) (Q_D := Q_D)
+    data
+    ((qbar_minpoly_natDegree_sum_le_card_mul_finrank
+      (p := p) (K := K) data.Qbar).trans h_budget)
+    h_trace_avoid
+
+/-- Paper-environment constructor for the `Qbar` witness law.
+
+The splitting-field environment supplies the paper cardinality bound for
+`Qbar`. To turn that into generalized Lemma 1 over `Qbar`, it remains to supply
+a randomizer-degree budget against the ambient finrank and a global proof that
+all `Qbar` points avoid the trace domain. -/
+def airQbarWitnessMeasureInterfaceOfSplittingFieldEnvironment
+    {e : ℕ} [Fact (e > 0)]
+    {M C : ℕ}
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra.IsIntegral (ZMod p) Ksplit]
+    [FiniteDimensional (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
+    {air : AIRConstraintSystem p Ksplit M C}
+    {H : Finset (ZMod p)}
+    {g : ZMod p}
+    {Q_F_base : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    {n_F n_D h : ℕ}
+    {h_d_pos : 0 < air.reducedDegree}
+    (env : AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F_base Q_D
+      n_F n_D h_d_pos)
+    [MeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
+    [MeasurableSpace
+      ((AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar →
+        WitnessValueVector Ksplit M)]
+    (h_budget :
+      Module.finrank (ZMod p) Ksplit *
+          (2 * air.reducedDegree * (e * n_F + n_D) + n_D) ≤ h)
+    (h_trace_avoid :
+      ∀ z : (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar,
+        z.1 ∉ embeddedTraceDomain (K := Ksplit) H) :
+    AIRQbarWitnessMeasureInterface
+      (K := Ksplit) (air := air) (H := H) (g := g)
+      (Q_F := liftedProtocolQueries (p := p) (e := e) Ksplit Q_F_base)
+      (Q_D := Q_D)
+      (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env) := by
+  refine airQbarWitnessMeasureInterfaceOfFiniteDimensionalBounds
+    (K := Ksplit) (air := air) (H := H) (g := g) (h := h)
+    (Q_F := liftedProtocolQueries (p := p) (e := e) Ksplit Q_F_base)
+    (Q_D := Q_D)
+    (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env) ?_ h_trace_avoid
+  exact (Nat.mul_le_mul_left (Module.finrank (ZMod p) Ksplit)
+    (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData_Qbar_card
+      (p := p) (e := e) env)).trans h_budget
 
 /-- Paper-shaped full Layer 2 AIR transcript law.
 

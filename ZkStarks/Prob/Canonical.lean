@@ -129,6 +129,18 @@ lemma canonicalQuotientRandomizerProbabilityMeasure_isProbabilityMeasure
   simpa using ENNReal.inv_mul_cancel
     (by exact_mod_cast Nat.ne_of_gt h_card_pos) h_card_ne_top
 
+/-- The normalized canonical quotient-randomizer law has total mass one. -/
+lemma canonicalQuotientRandomizerProbabilityMeasure_univ
+    {d_air H_card : ℕ} :
+    canonicalQuotientRandomizerProbabilityMeasure
+        (p := p) (e := e) (d_air := d_air) (H_card := H_card) Set.univ = 1 := by
+  haveI : IsProbabilityMeasure
+      (canonicalQuotientRandomizerProbabilityMeasure
+        (p := p) (e := e) (d_air := d_air) (H_card := H_card)) :=
+    canonicalQuotientRandomizerProbabilityMeasure_isProbabilityMeasure
+      (p := p) (e := e) (d_air := d_air) (H_card := H_card)
+  exact measure_univ
+
 /-- Canonical quotient-evaluation law induced by the independent quotient randomizers. -/
 def canonicalQuotientRandomizerEvaluationMeasure
     {d_air H_card : ℕ} {Q_D : Finset (ZMod p)}
@@ -164,6 +176,20 @@ lemma canonicalQuotientRandomizerEvaluationProbabilityMeasure_isProbabilityMeasu
     canonicalQuotientRandomizerProbabilityMeasure_isProbabilityMeasure
       (p := p) (e := e) (d_air := d_air) (H_card := H_card)
   exact Measure.isProbabilityMeasure_map AEMeasurable.of_discrete
+
+/-- The normalized canonical quotient-evaluation law has total mass one. -/
+lemma canonicalQuotientRandomizerEvaluationProbabilityMeasure_univ
+    {d_air H_card : ℕ} {Q_D : Finset (ZMod p)}
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air Q_D)] :
+    canonicalQuotientRandomizerEvaluationProbabilityMeasure
+        (p := p) (e := e) (d_air := d_air) (H_card := H_card) (Q_D := Q_D)
+        Set.univ = 1 := by
+  haveI : IsProbabilityMeasure
+      (canonicalQuotientRandomizerEvaluationProbabilityMeasure
+        (p := p) (e := e) (d_air := d_air) (H_card := H_card) (Q_D := Q_D)) :=
+    canonicalQuotientRandomizerEvaluationProbabilityMeasure_isProbabilityMeasure
+      (p := p) (e := e) (d_air := d_air) (H_card := H_card) (Q_D := Q_D)
+  exact measure_univ
 
 /-- Pair witness evaluations with canonical quotient evaluations into the enriched
 canonical Layer 2 transcript type. -/
@@ -461,6 +487,28 @@ def canonicalNormalizedRandomizerQuotientMeasureInterface
     exact canonicalNormalizedQuotientJointMeasure_witness_independent
       (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (d_air := d_air)
       qs h_bound w w'
+
+/-- The normalized quotient law inside the concrete canonical interface has
+total mass one, for every witness parameter. -/
+lemma canonicalNormalizedRandomizerQuotientMeasureInterface_quotient_univ
+    {H : Finset (ZMod p)}
+    {hdeg M d_air n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    (w : Fin M → Polynomial (ZMod p))
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (EvaluationRange qs.Q_F hdeg)]
+    [DiscreteMeasurableSpace (EvaluationRange qs.Q_F hdeg)]
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)] :
+    (canonicalNormalizedRandomizerQuotientMeasureInterface
+        (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (d_air := d_air)
+        qs h_bound).μ_quotient w Set.univ = 1 := by
+  exact canonicalQuotientRandomizerEvaluationProbabilityMeasure_univ
+    (p := p) (e := e) (d_air := d_air) (H_card := H.card) (Q_D := qs.Q_D)
 
 /-- The normalized canonical interface satisfies exact marginal compatibility. -/
 def canonicalNormalizedRandomizerMarginalCompatibility
