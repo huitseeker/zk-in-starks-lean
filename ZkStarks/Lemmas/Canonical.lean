@@ -81,6 +81,15 @@ structure CanonicalDecomposition where
 --
 -- What would need to exist to honestly model canonical quotient evaluations:
 --
+-- Unlike the AIR FFT decomposition, the paper's canonical decomposition adds
+-- independent quotient randomizers `t_i` for the first `d - 1` components and
+-- determines the final component from the identity. A paper-faithful canonical
+-- measure should therefore be a joint pushforward of:
+-- - randomized witness values, and
+-- - the independent quotient-randomizer evaluations.
+--
+-- It should not be modeled as a primitive constraint-only quotient law.
+--
 -- 1. TYPE: Canonical quotient evaluation space
 --    `CanonicalQuotientSpace (d : ℕ) (Q_D : Finset (GaloisField p e)) : Type`
 --    Represents: evaluations (q_i(z^{|H|})) for i ∈ [d-1], z ∈ Q_D
@@ -94,13 +103,14 @@ structure CanonicalDecomposition where
 -- 3. MEASURE: Canonical quotient evaluation measure (MISSING)
 --    `canonicalQuotientMeasure {d : ℕ} (Q_D : Finset (GaloisField p e)) : Measure (CanonicalQuotientSpace d Q_D)`
 --    Represents: distribution of canonical quotient evaluations at points in Q_D
---    Construction: pushforward of canonical decomposition through evaluation map
---    NOTE: q_i are determined by witness + constraint system, then composed with X^{|H|}
+--    Construction: pushforward of the paper's canonical quotient randomizers `t_i`,
+--    followed by the deterministic final-component reconstruction.
 --
 -- 4. MEASURE: Joint canonical measure (MISSING)
 --    `jointCanonicalMeasure (w : Fin M → Polynomial (ZMod p)) : Measure (JointCanonicalSpace M d Q_F Q_D)`
 --    Represents: combined distribution of witness and canonical quotient evaluations
---    Construction: should be derived from underlying randomizers, NOT arbitrary product
+--    Construction: should combine witness randomizers and quotient randomizers as in
+--    the paper, then push forward through the canonical transcript map.
 --
 -- 5. THEOREM: Canonical quotient evaluations are witness-independent (MISSING)
 --    `canonicalQuotientIndependent (w w' : Fin M → Polynomial (ZMod p)) :
@@ -148,9 +158,10 @@ noncomputable instance
     DiscreteMeasurableSpace (JointCanonicalSpace p e M d Q_F Q_D) where
   forall_measurableSet _ := MeasurableSpace.measurableSet_top
 
-/-- REPAIRED INTERFACE: Canonical Quotient Evaluation Measure (Non-Tautological Version)
+/-- ADAPTER INTERFACE: Canonical Quotient Evaluation Measure (Non-Tautological Version)
     This is NOT an implementation - it is a typed interface that a future measure
-    layer implementation must satisfy.
+    layer implementation must satisfy after constructing the paper's canonical
+    quotient-randomizer law.
 
     The fields specify exactly what properties a canonical quotient measure must have
     to honestly model the canonical decomposition quotient evaluations.
@@ -169,9 +180,9 @@ structure CanonicalQuotientMeasureInterface
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg) where
   /-- The witness-parameterized canonical quotient measure (MISSING IMPLEMENTATION).
-      This would be: pushforward of canonical constraint system applied to witnesses.
-      The measure depends on w because q(X) = Σᵢ X^{(i-1)·|H|} · q_i(X^{|H|}) is
-      determined by the constraint system applied to those witnesses.
+      Paper-shaped construction: pushforward of independent canonical quotient
+      randomizers for the first `d - 1` components, with the final component
+      determined by the quotient identity and randomized witness values.
 
       Type signature: `(w : Fin M → Polynomial (ZMod p)) -> Measure (...)`
       OLD (tautological): didn't depend on w
@@ -192,8 +203,9 @@ structure CanonicalQuotientMeasureInterface
     μ_quotient w = μ_quotient w'
   /-- The witness-parameterized joint canonical measure (MISSING IMPLEMENTATION).
       This combines witness and canonical quotient evaluations honestly.
-      NOTE: Not declared as a product measure - implementation should use pushforward
-      of underlying randomizers, not arbitrary product construction.
+      NOTE: Not declared as an arbitrary product measure. The paper-shaped source is
+      the product of witness randomizers and the explicit canonical quotient
+      randomizers, followed by deterministic reconstruction.
 
       Type signature: `(w : Fin M → Polynomial (ZMod p)) -> Measure (...)`
       OLD (tautological): didn't depend on w

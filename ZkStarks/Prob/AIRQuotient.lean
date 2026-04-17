@@ -27,10 +27,13 @@ Those stronger statements still require real AIR constraint-system semantics tyi
 polynomials to valid witnesses. The constructions here are auxiliary randomizer-pushforward
 laws, not the final protocol semantics.
 
-See `ZkStarks.Lemmas.AIRSemantics` for the paper-sourced semantic layer that now records:
+See `ZkStarks.Lemmas.AIRSemantics` and `ZkStarks.Prob.AIRPaper` for the paper-sourced
+path:
 - the overall AIR constraint expression from Protocol 3
 - quotient witnesses carrying `Z_H(X) * q(X)` and `q(X) = Σ X^(j-1) q_j(X^d)`
 - the deterministic Layer 2 query transcript map induced by such quotient data
+- the paper-shaped Layer 2 transcript measure as a pushforward of `Qbar`
+  randomized witness values
 -/
 
 noncomputable section

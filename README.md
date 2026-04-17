@@ -99,10 +99,16 @@ Theorem 4/6/7 wrapper path.
 
 ### What is Still Missing or Partial
 - **Full paper transcript modeling**
-  - concrete quotient-evaluation transcript measures for AIR and Canonical
+  - AIR quotient transcript measures should now be derived via the paper-shaped
+    `Qbar` pushforward in `Prob/AIRPaper.lean`; the remaining input is generalized
+    Lemma 1 witness-independence over the splitting-field `Qbar`
+  - Canonical quotient transcript measures still need the paper's explicit
+    quotient-randomizer law for the `t_i` polynomials and final-component reconstruction
   - separately randomized FRI/batching laws, if a future model needs randomness beyond a
     deterministic map out of the pre-FRI transcript
   - AIR Protocol 3 semantics are encoded in `Lemmas/AIRSemantics.lean`
+  - `Prob/AIRPaper.lean` derives AIR Layer 2 joint and quotient transcript measures
+    by deterministic pushforward from the `Qbar` witness-value law
   - `Lemmas/Decoupling.lean` now contains the generic deterministic-pushforward step needed for modeled FRI/batching transcript maps
   - theorem-layer deterministic Layer 3 constructors for AIR and Canonical now instantiate
     full-transcript interfaces from any deterministic FRI/batching map, conditional on the
@@ -225,13 +231,14 @@ The remaining admitted item is a genuine mathematical gap. The proved items abov
 | `Prob/Uniform.lean` | Corrected `EvaluationRange` probability uniformity, constant-fiber theorem, minpoly-product degree reduction, affine transport, bridge-free witness uniformity and independence under `e * |Q| ≤ h`, plus explicit `EvaluationMeasureUniformBridge` for legacy ambient full-space uniformity | Optional cleanup of old ambient helper lemmas |
 | `Lemmas/Evaluation.lean` | Lemma 1 witness-evaluation theorem via corrected range uniformity; legacy ambient joint/product helpers | Full paper transcript beyond witness evaluations |
 | `Lemmas/Decoupling.lean` | Decoupling/mask and batch-polynomial layer; deterministic pushforward theorem for modeled FRI/batching transcript maps | Full transcript-level paper claim remains broader |
-| `Lemmas/AIR.lean` | Witness-side AIR lemma layer | Full paper joint tuple still not modeled |
-| `Lemmas/AIRSemantics.lean` | Protocol 3 semantic layer for the overall AIR constraint and quotient decomposition | Existence / witness-independence of quotient data and transcript measures |
+| `Lemmas/AIR.lean` | Witness-side AIR lemma layer and adapter interfaces | Wrapper adapter from paper-shaped Layer 2 measures to legacy quotient interfaces |
+| `Lemmas/AIRSemantics.lean` | Protocol 3 semantic layer for the overall AIR constraint, quotient decomposition, and `Qbar` reconstruction | Generalized Lemma 1 measure law over splitting-field `Qbar` |
+| `Prob/AIRPaper.lean` | Paper-shaped AIR Layer 2 joint and quotient transcript measures as deterministic pushforwards from `Qbar` witness values | Concrete `Qbar` witness-value law from generalized Lemma 1 |
 | `Lemmas/Canonical.lean` | Witness-side canonical lemma layer | Full paper quotient/FRI distribution claim still not modeled |
 | `Lemmas/Lagrange.lean` | Witness uniformity side of Lemma 5 / Theorem 8 | Full Lagrange HVZK theorem |
 | `Theorems/ToyZK.lean` | Theorem 4 on current modeled witness-evaluation transcript, bridge-free, with normalized probability equality; strengthened `Q_F ∪ Q_D` witness-query surface with mixed degree reduction | FRI transcript remains outside the toy witness-query surface |
 | `Theorems/AIRZK.lean` | Theorem 6 on current modeled witness-evaluation transcript, bridge-free, with normalized probability equality; conditional Layer 2 theorem; deterministic FRI-map pushforward theorem and full-transcript constructor | Protocol-faithful DEEP-ALI quotient measures; separately randomized FRI laws if needed |
-| `Prob/AIRQuotient.lean` | Honest auxiliary AIR quotient/joint randomizer pushforwards; projection identities back to witness-only maps | Concrete constraint-system-driven Layer 2 interface instance |
+| `Prob/AIRQuotient.lean` | Auxiliary AIR quotient/joint randomizer pushforwards; projection identities back to witness-only maps | Superseded for paper AIR semantics by `Prob/AIRPaper.lean`; not a protocol-faithful interface instance |
 | `Theorems/CanonicalZK.lean` | Theorem 7 on current modeled witness-evaluation transcript, bridge-free, with normalized probability equality; conditional Layer 2 theorem; deterministic FRI-map pushforward theorem and full-transcript constructor | Concrete canonical quotient measures; separately randomized FRI laws if needed |
 
 **Build Status**: Compiles successfully with warnings; no explicit proof `sorry`s remain in Lean sources

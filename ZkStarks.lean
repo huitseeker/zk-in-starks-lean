@@ -10,6 +10,7 @@ import ZkStarks.Lemmas.Evaluation
 import ZkStarks.Lemmas.Decoupling
 import ZkStarks.Lemmas.AIR
 import ZkStarks.Lemmas.AIRSemantics
+import ZkStarks.Prob.AIRPaper
 import ZkStarks.Prob.AIRQuotient
 import ZkStarks.Lemmas.Canonical
 import ZkStarks.Lemmas.Lagrange
@@ -60,6 +61,7 @@ The paper uses a shared counter for Lemmas and Theorems:
 - `ZkStarks.Lemmas.Decoupling` - Decoupling via mask polynomial
 - `ZkStarks.Lemmas.AIR` - AIR quotient components
 - `ZkStarks.Lemmas.AIRSemantics` - Protocol 3 AIR semantics sourced from the paper
+- `ZkStarks.Prob.AIRPaper` - Paper-shaped AIR Layer 2 pushforward measures
 - `ZkStarks.Lemmas.Canonical` - Canonical decomposition
 
 ### Main Theorems
@@ -78,7 +80,7 @@ namespace ZkStarks
 /-- Current formalization status (using paper numbering) -/
 def formalizationStatus : String :=
   "FORMALIZATION STATUS: INCOMPLETE\n\n" ++
-  "Paper Lemma 1 (Extension field evaluation): COMPLETE IN THE MODELED SETTING, MODULO 2 UNIFORM BRIDGE SORRYS\n" ++
+  "Paper Lemma 1 (Extension field evaluation): COMPLETE FOR THE CURRENT CORRECTED-RANGE MODEL\n" ++
   "  - Cardinality bound: PROVED\n" ++
   "  - Affine change-of-variables: PROVED (bijection + measure preservation)\n" ++
   "  - Randomized witness uniformity: PROVED\n" ++
@@ -86,29 +88,30 @@ def formalizationStatus : String :=
   "  - Joint witness-evaluation measure: PROVED\n" ++
   "  - Normalized probability version: PROVED\n" ++
   "  - Reed-Solomon matrix surjectivity: PROVED\n" ++
-  "  - Direct evaluation-map surjectivity: STILL ADMITTED IN Prob.Uniform\n" ++
-  "  - Direct uniformity (via surjectivity): STILL ADMITTED IN Prob.Uniform\n\n" ++
+  "  - Constant-fiber/range uniformity: PROVED\n" ++
+  "  - Legacy ambient full-space bridge: EXPLICIT HYPOTHESIS ONLY\n\n" ++
   "Paper Lemma 2 (Decoupling): PARTIAL\n" ++
   "  - Mask / batching layer: PARTIALLY PROVED\n" ++
   "  - Full paper transcript-level claim: NOT FULLY CAPTURED\n\n" ++
   "Paper Lemma 3 (Quotient components / AIR): PARTIAL\n" ++
   "  - Witness-side quotient-components layer: PARTIALLY PROVED\n" ++
   "  - Protocol 3 semantic layer for the overall constraint and quotient transcript: PRESENT\n" ++
-  "  - Full witness-independent Layer 2 measure semantics: NOT YET IMPLEMENTED\n\n" ++
+  "  - Paper-shaped Layer 2 measure pushforward from Qbar witness values: PRESENT\n" ++
+  "  - Remaining input: generalized Lemma 1 law over the splitting-field Qbar\n\n" ++
   "Paper Lemma 4 (Canonical decomposition evaluation): PARTIAL\n" ++
   "  - Witness-side canonical layer: PARTIALLY PROVED\n" ++
   "  - Full paper quotient/FRI claim: NOT FULLY REPRESENTED\n\n" ++
   "Paper Lemma 5 (DEEP-ALI joint distribution): PARTIAL\n" ++
   "  - Witness-uniformity side: PROVED\n" ++
   "  - Selector randomization / full theorem path: PARTIAL\n\n" ++
-  "Paper Theorem 4 (Protocol 1 / Toy is ZK): PROVED ON CURRENT MODELED TRANSCRIPT, MODULO THE UNIFORM BRIDGE LAYER\n" ++
+  "Paper Theorem 4 (Protocol 1 / Toy is ZK): PROVED ON CURRENT MODELED TRANSCRIPT\n" ++
   "  - Honest/simulator measure equality: PROVED\n" ++
   "  - Paper-level extra transcript pieces (Q_D/FRI): NOT MODELED\n\n" ++
-  "Paper Theorem 6 (Protocol 3 / DEEP-ALI is ZK): PROVED ON CURRENT MODELED TRANSCRIPT, MODULO THE UNIFORM BRIDGE LAYER\n" ++
+  "Paper Theorem 6 (Protocol 3 / DEEP-ALI is ZK): PROVED ON CURRENT WITNESS TRANSCRIPT\n" ++
   "  - Honest/simulator measure equality: PROVED\n" ++
   "  - Quotient/FRI transcript pieces: NOT CONCRETELY IMPLEMENTED\n" ++
   "  - Typed Layer 2 and Layer 3 handoff surfaces: PRESENT\n\n" ++
-  "Paper Theorem 7 (Protocol 3 with canonical decomp is ZK): PROVED ON CURRENT MODELED TRANSCRIPT, MODULO THE UNIFORM BRIDGE LAYER\n" ++
+  "Paper Theorem 7 (Protocol 3 with canonical decomp is ZK): PROVED ON CURRENT WITNESS TRANSCRIPT\n" ++
   "  - Honest/simulator measure equality: PROVED\n" ++
   "  - Quotient/FRI transcript pieces: NOT CONCRETELY IMPLEMENTED\n" ++
   "  - Typed Layer 2 and Layer 3 handoff surfaces: PRESENT\n\n" ++
@@ -117,10 +120,10 @@ def formalizationStatus : String :=
   "  - Full HVZK theorem: NOT PROVED\n\n" ++
   "SUMMARY:\n" ++
   "- Proved above the remaining bridge layer: Lemma 1 witness-evaluation results, normalized joint measure facts, Theorems 4/6/7 on the current modeled transcript\n" ++
-  "- Remaining explicit sorrys: 2 bridge theorems in Prob.Uniform\n" ++
   "- Remaining centralized assumption: distributionEqualityOnFunctionSpace in Assumptions.lean\n" ++
   "- Present lower-layer quotient foundation: Prob.AIRQuotient defines honest auxiliary quotient/joint randomizer pushforwards and projection identities\n" ++
   "- Present semantic bridge from the paper: Lemmas.AIRSemantics defines the overall AIR constraint, quotient witness objects, and Layer 2 transcript map\n" ++
+  "- Present paper-shaped AIR measure bridge: Prob.AIRPaper derives Layer 2 joint/quotient transcript measures by Qbar pushforward\n" ++
   "- Present FRI/ZK bridge: Lemmas.Decoupling includes deterministic pushforward lemmas for modeled FRI transcript maps\n" ++
   "- Out of scope here: soundness bounds, Fiat-Shamir cryptanalysis, concrete deployment parameters, and VM-specific AIRs unless needed for the paper's ZK distribution theorems\n" ++
   "- Missing: protocol-faithful Layer 2 / Layer 3 transcript measures needed to close the full paper transcript semantics above the typed handoff surfaces"

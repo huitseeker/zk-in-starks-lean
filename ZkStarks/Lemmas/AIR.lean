@@ -115,9 +115,23 @@ lemma QuotientDecomposition.eval_eq_sum_components
   rw [qd.h_decomposition, Polynomial.eval_finset_sum]
   simp [Polynomial.eval_comp, Polynomial.eval_pow, Polynomial.eval_X]
 
--- FUTURE-TARGET INTERFACE: Quotient Evaluation Measure
+-- ADAPTER INTERFACE: Quotient Evaluation Measure
 --
--- What would need to exist to honestly model quotient polynomial evaluations:
+-- The paper does not make the AIR quotient law primitive. It proves that the full
+-- witness-plus-quotient Layer 2 transcript is a deterministic function of randomized
+-- witness values on an enlarged splitting-field environment `Qbar`.
+--
+-- See `ZkStarks.Prob.AIRPaper` for the paper-shaped measure construction:
+-- `airPaperLayerTwoJointMeasure` pushes the `Qbar` witness-value law through the
+-- deterministic reconstruction map from `AIRSemantics.lean`, and
+-- `airPaperLayerTwoQuotientMeasure` is its quotient projection.
+--
+-- The interface below remains useful as a theorem-wrapper adapter: once the
+-- paper-shaped Layer 2 measure is specialized back to the wrapper transcript type,
+-- it can provide these fields. It should not be read as the primitive proof object
+-- used by Lemma 3.
+--
+-- What an adapter would need to expose:
 --
 -- 1. TYPE: Quotient evaluation space
 --    `QuotientEvaluationSpace (d : ℕ) (Q_D : Finset (GaloisField p e)) : Type`
@@ -129,23 +143,22 @@ lemma QuotientDecomposition.eval_eq_sum_components
 --    Represents: combined evaluations (ŵ_i(z)) for z ∈ Q_F and (q_j(z)) for z ∈ Q_D
 --    Definition: `(Fin M → Q_F → F) × (Fin d → Q_D → F)` or custom structure
 --
--- 3. MEASURE: Quotient evaluation measure (MISSING)
+-- 3. MEASURE: Quotient evaluation measure (DERIVED)
 --    `quotientEvaluationMeasure {d : ℕ} (Q_D : Finset (GaloisField p e)) : Measure (QuotientEvaluationSpace d Q_D)`
 --    Represents: distribution of quotient polynomial evaluations at points in Q_D
---    Construction: pushforward of constraint system through evaluation map
---    NOTE: This is NOT a product measure; quotient evaluations are DETERMINED by witnesses
---          through AIR constraint system, then randomized via the decomposition
+--    Construction: quotient projection of the paper-shaped Layer 2 pushforward measure.
 --
--- 4. MEASURE: Joint witness+quotient measure (MISSING)
+-- 4. MEASURE: Joint witness+quotient measure (DERIVED)
 --    `jointWitnessQuotientMeasure (w : Fin M → Polynomial (ZMod p)) : Measure (JointWitnessQuotientSpace M d Q_F Q_D)`
 --    Represents: combined distribution of witness and quotient evaluations
---    Construction: should be derived from underlying randomizers, NOT arbitrary product
+--    Construction: deterministic pushforward from randomized witness values on `Qbar`,
+--    not an arbitrary product and not a direct primitive constraint law.
 --
--- 5. THEOREM: Quotient evaluations are witness-independent (MISSING)
+-- 5. THEOREM: Quotient evaluations are witness-independent (DERIVED)
 --    `quotientEvaluationsIndependent (w w' : Fin M → Polynomial (ZMod p)) :
 --      quotientEvaluationMeasure Q_D = quotientEvaluationMeasure Q_D`
---    Note: equality holds because quotient is determined by constraint system which
---    produces same evaluation distribution regardless of which witness satisfies constraints
+--    Note: equality follows because the `Qbar` witness-value law is witness-independent
+--    and reconstruction/projection are deterministic.
 
 -- TYPED INTERFACE: Quotient Evaluation Layer (Implementation Target)
 --
@@ -189,9 +202,10 @@ noncomputable instance
     DiscreteMeasurableSpace (JointWitnessQuotientSpace p e M d Q_F Q_D) where
   forall_measurableSet _ := MeasurableSpace.measurableSet_top
 
-/-- REPAIRED INTERFACE: Quotient Evaluation Measure (Non-Tautological Version)
-    This is NOT an implementation - it is a typed interface that a future measure
-    layer implementation must satisfy.
+/-- ADAPTER INTERFACE: Quotient Evaluation Measure (Non-Tautological Version)
+    This is NOT the primitive paper implementation. It is a typed theorem-wrapper
+    interface that a measure layer can satisfy after deriving the Layer 2 transcript
+    law by the paper-shaped pushforward construction in `ZkStarks.Prob.AIRPaper`.
 
     The fields specify exactly what properties a quotient evaluation measure must have
     to honestly model the AIR quotient polynomial evaluations.
@@ -210,9 +224,8 @@ structure AIRQuotientMeasureInterface
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg) where
   /-- The witness-parameterized quotient evaluation measure (MISSING IMPLEMENTATION).
-      This would be: pushforward of AIR constraint system applied to witnesses.
-      The measure depends on the witness family w because the quotient polynomial
-      q(X) is determined by the AIR constraint system applied to those witnesses.
+      Paper-shaped construction: quotient projection of the deterministic pushforward
+      from randomized witness values on `Qbar`.
 
       Type signature: `(w : Fin M → Polynomial (ZMod p)) -> Measure (...)`
       OLD (tautological): didn't depend on w
@@ -233,8 +246,9 @@ structure AIRQuotientMeasureInterface
     μ_quotient w = μ_quotient w'
   /-- The witness-parameterized joint witness+quotient measure (MISSING IMPLEMENTATION).
       This combines witness and quotient evaluations honestly.
-      NOTE: Not declared as a product measure - implementation should use pushforward
-      of underlying randomizers, not arbitrary product construction.
+      NOTE: Not declared as a product measure. For the paper's FFT decomposition,
+      implementation should use the deterministic `Qbar` reconstruction pushforward
+      from `ZkStarks.Prob.AIRPaper`.
 
       Type signature: `(w : Fin M → Polynomial (ZMod p)) -> Measure (...)`
       OLD (tautological): didn't depend on w
