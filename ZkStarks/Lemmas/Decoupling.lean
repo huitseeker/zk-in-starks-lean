@@ -32,8 +32,11 @@ acts as a perfect isolator
 in the information-theoretic sense. It statistically separates the transcript
 following the commitment of R(X) from everything that has happened before.
 
-The batch polynomial is:
-    h(X) = Σᵢ λⁱ · ŵ_i(X) + λ^{M+1} · R(X)
+The Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]) batch polynomial
+has the shape:
+    h(X) = R(X) + B_λ(X)
+where `B_λ(X)` is the deterministic λ-batched DEEP quotient expression built
+from the already claimed witness evaluations.
 
 Given the evaluation values ŵ_i(z), the values h(z) are determined at the
 query points. The certificate-style declarations below record the algebraic
@@ -47,8 +50,10 @@ The intended paper argument is:
 2. R(X) is uniform and independent
 3. The batching randomness λ creates a random linear combination where
 the R(X) term "stirs" the distribution to be uniform
-4. The remaining paper-specific proof obligation is the explicit source
-translation equivalence absorbing changes in the batched witness part
+4. The explicit source translation equivalence is the bounded polynomial
+translation proved below: if two batch parts differ by a bounded polynomial
+vanishing on the opened mask coordinates, translating `R` by that difference
+preserves the pre-FRI transcript law.
 -/
 
 variable {p : ℕ} [Fact p.Prime] {e : ℕ} [he : Fact (e > 0)]
@@ -138,10 +143,14 @@ lemma batchingRandomness_pow_nonzero
     lambda.lambda ^ (M + 1) ≠ 0 :=
   pow_ne_zero _ lambda.h_lambda_ne_zero
 
-/-- The batch polynomial h(X) ∈ F[X] formed from witnesses and mask.
+/-- Legacy simplified batch polynomial `h(X) ∈ F[X]` formed from witnesses and mask.
 
-    In Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]), the batch polynomial is:
+    Earlier certificate-style declarations used the simplified batching shape:
     h(X) = Σᵢ₌₁^M λⁱ · ŵ_i(X) + λ^{M+1} · R(X)
+
+    The paper-correct measure-level Lemma 2 (Decoupling Lemma) API below uses
+    `paperMaskBatchTranscriptMap`, where Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]) contributes a deterministic batched DEEP quotient
+    polynomial `batchPart` and the mask enters as `R + batchPart`.
 
     where:
     - λ is the batching randomness
@@ -667,6 +676,265 @@ theorem maskBatchTranscriptProbabilityMeasure_eq_of_source_equiv
 
 end MaskBatchMeasures
 
+section PaperMaskBatchMeasures
+
+variable {H : Finset (ZMod p)}
+variable {hdeg : ℕ}
+variable {Q_D : Finset (ZMod p)}
+
+/-- Paper-correct Protocol 2 (FRI batch evaluation proof with zk [BSCR+19])
+mask source over the extension field.
+
+The paper samples `R(X) ∈ F[X]^{< |H| + h}` for the batching step. This is
+the source with enough extension-field freedom to absorb changes in the
+extension-field batched witness part. The older `MaskPolynomialSource` above is
+kept for compatibility with earlier base-field certificates. -/
+abbrev ExtensionMaskPolynomialSource
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)] (N : ℕ) : Type :=
+  Polynomial.degreeLT (GaloisField p e) N
+
+instance extensionMaskPolynomialSourceMeasurableSpace
+    {N : ℕ} :
+    MeasurableSpace (ExtensionMaskPolynomialSource p e N) :=
+  ⊤
+
+instance extensionMaskPolynomialSourceDiscrete
+    {N : ℕ} :
+    DiscreteMeasurableSpace (ExtensionMaskPolynomialSource p e N) where
+  forall_measurableSet _ := MeasurableSpace.measurableSet_top
+
+instance extensionMaskPolynomialSourceInhabited
+    {N : ℕ} :
+    Inhabited (ExtensionMaskPolynomialSource p e N) :=
+  ⟨0⟩
+
+instance extensionMaskPolynomialSourceFintype
+    {N : ℕ} :
+    Fintype (ExtensionMaskPolynomialSource p e N) :=
+  Fintype.ofEquiv (Fin N → GaloisField p e)
+    (Polynomial.degreeLTEquiv (GaloisField p e) N).toEquiv.symm
+
+/-- Counting source law for the paper-correct extension-field mask polynomial. -/
+def extensionMaskPolynomialSourceMeasure
+    (N : ℕ) :
+    Measure (ExtensionMaskPolynomialSource p e N) :=
+  Measure.count
+
+/-- Normalized source law for the paper-correct extension-field mask polynomial. -/
+def extensionMaskPolynomialSourceProbabilityMeasure
+    (N : ℕ) :
+    Measure (ExtensionMaskPolynomialSource p e N) :=
+  (Fintype.card (ExtensionMaskPolynomialSource p e N) : ENNReal)⁻¹ • Measure.count
+
+/-- Translation by a bounded extension-field polynomial is a source equivalence. -/
+def extensionMaskSourceTranslate
+    {N : ℕ}
+    (delta : ExtensionMaskPolynomialSource p e N) :
+    ExtensionMaskPolynomialSource p e N ≃ ExtensionMaskPolynomialSource p e N where
+  toFun R := R + delta
+  invFun R := R - delta
+  left_inv R := by
+    ext x
+    simp [sub_eq_add_neg, add_assoc]
+  right_inv R := by
+    ext x
+    simp [sub_eq_add_neg, add_assoc]
+
+/-- Counting paper-correct extension mask law is invariant under translation. -/
+lemma extensionMaskPolynomialSourceMeasure_map_translate
+    {N : ℕ}
+    (delta : ExtensionMaskPolynomialSource p e N) :
+    Measure.map (extensionMaskSourceTranslate (p := p) (e := e) delta)
+        (extensionMaskPolynomialSourceMeasure (p := p) (e := e) N) =
+      extensionMaskPolynomialSourceMeasure (p := p) (e := e) N := by
+  rw [extensionMaskPolynomialSourceMeasure]
+  exact map_count_eq_of_equiv (extensionMaskSourceTranslate (p := p) (e := e) delta)
+
+/-- Normalized paper-correct extension mask law is invariant under translation. -/
+lemma extensionMaskPolynomialSourceProbabilityMeasure_map_translate
+    {N : ℕ}
+    (delta : ExtensionMaskPolynomialSource p e N) :
+    Measure.map (extensionMaskSourceTranslate (p := p) (e := e) delta)
+        (extensionMaskPolynomialSourceProbabilityMeasure (p := p) (e := e) N) =
+      extensionMaskPolynomialSourceProbabilityMeasure (p := p) (e := e) N := by
+  rw [extensionMaskPolynomialSourceProbabilityMeasure, Measure.map_smul]
+  rw [map_count_eq_of_equiv (extensionMaskSourceTranslate (p := p) (e := e) delta)]
+
+/-- Paper-correct pre-FRI map for Lemma 2 (Decoupling Lemma).
+
+The argument only needs the witness-dependent part of Protocol 2 (FRI batch evaluation proof with zk [BSCR+19])
+as a deterministic polynomial `batchPart`.
+The sampled mask contributes both its `Q_D` openings and the masked batch
+polynomial `R + batchPart`. -/
+def paperMaskBatchTranscriptMap
+    (Q_D : Finset (ZMod p))
+    (batchPart : Polynomial (GaloisField p e)) :
+    ExtensionMaskPolynomialSource p e (H.card + hdeg) → MaskBatchTranscript p e Q_D :=
+  fun R =>
+    { mask_evals := fun z => R.val.eval (algebraMap (ZMod p) (GaloisField p e) z.1)
+      batch_poly := R.val + batchPart }
+
+/-- Counting pre-FRI law for the paper-correct Lemma 2 (Decoupling Lemma) model. -/
+def paperMaskBatchTranscriptMeasure
+    (Q_D : Finset (ZMod p))
+    (batchPart : Polynomial (GaloisField p e)) :
+    Measure (MaskBatchTranscript p e Q_D) :=
+  Measure.map
+    (paperMaskBatchTranscriptMap (p := p) (e := e) (H := H) (hdeg := hdeg)
+      Q_D batchPart)
+    (extensionMaskPolynomialSourceMeasure (p := p) (e := e) (H.card + hdeg))
+
+/-- Normalized pre-FRI law for the paper-correct Lemma 2 (Decoupling Lemma) model. -/
+def paperMaskBatchTranscriptProbabilityMeasure
+    (Q_D : Finset (ZMod p))
+    (batchPart : Polynomial (GaloisField p e)) :
+    Measure (MaskBatchTranscript p e Q_D) :=
+  Measure.map
+    (paperMaskBatchTranscriptMap (p := p) (e := e) (H := H) (hdeg := hdeg)
+      Q_D batchPart)
+    (extensionMaskPolynomialSourceProbabilityMeasure
+      (p := p) (e := e) (H.card + hdeg))
+
+/-- Pointwise source-translation identity behind Lemma 2 (Decoupling Lemma).
+
+If `delta = batchPart - batchPart'` is a bounded mask-source polynomial and
+`delta` vanishes on `Q_D`, then translating the mask by `delta` preserves the
+opened mask values and changes `R + batchPart'` into `R + batchPart`. -/
+lemma paperMaskBatchTranscriptMap_translate
+    (Q_D : Finset (ZMod p))
+    (batchPart batchPart' : Polynomial (GaloisField p e))
+    (delta : ExtensionMaskPolynomialSource p e (H.card + hdeg))
+    (h_delta_poly : delta.val = batchPart - batchPart')
+    (h_delta_eval : ∀ z : Q_D,
+      delta.val.eval (algebraMap (ZMod p) (GaloisField p e) z.1) = 0)
+    (R : ExtensionMaskPolynomialSource p e (H.card + hdeg)) :
+    paperMaskBatchTranscriptMap (p := p) (e := e) (H := H) (hdeg := hdeg)
+        Q_D batchPart R =
+      paperMaskBatchTranscriptMap (p := p) (e := e) (H := H) (hdeg := hdeg)
+        Q_D batchPart' (extensionMaskSourceTranslate (p := p) (e := e) delta R) := by
+  apply congrArg₂ (MaskBatchTranscript.mk (p := p) (e := e) (Q_D := Q_D))
+  · funext z
+    simp [extensionMaskSourceTranslate, h_delta_eval z]
+  · simp [extensionMaskSourceTranslate, h_delta_poly,
+      sub_eq_add_neg, add_comm, add_left_comm]
+
+/-- Measure-level Lemma 2 (Decoupling Lemma), counting version.
+
+This is the explicit source-translation theorem requested by the paper proof:
+when two deterministic Protocol 2 (FRI batch evaluation proof with zk [BSCR+19])
+batch parts differ by a bounded polynomial that vanishes on the
+opened `Q_D` mask positions, the joint law of `R|_{Q_D}` and `R + batchPart`
+is identical. -/
+theorem paperMaskBatchTranscriptMeasure_eq_of_bounded_vanishing_difference
+    (Q_D : Finset (ZMod p))
+    (batchPart batchPart' : Polynomial (GaloisField p e))
+    (delta : ExtensionMaskPolynomialSource p e (H.card + hdeg))
+    (h_delta_poly : delta.val = batchPart - batchPart')
+    (h_delta_eval : ∀ z : Q_D,
+      delta.val.eval (algebraMap (ZMod p) (GaloisField p e) z.1) = 0) :
+    paperMaskBatchTranscriptMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
+        Q_D batchPart =
+      paperMaskBatchTranscriptMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
+        Q_D batchPart' := by
+  let f :=
+    paperMaskBatchTranscriptMap (p := p) (e := e) (H := H) (hdeg := hdeg)
+      Q_D batchPart
+  let g :=
+    paperMaskBatchTranscriptMap (p := p) (e := e) (H := H) (hdeg := hdeg)
+      Q_D batchPart'
+  let T := extensionMaskSourceTranslate (p := p) (e := e) delta
+  have hf : f = fun R => g (T R) := by
+    funext R
+    exact paperMaskBatchTranscriptMap_translate
+      (p := p) (e := e) (H := H) (hdeg := hdeg)
+      Q_D batchPart batchPart' delta h_delta_poly h_delta_eval R
+  calc
+    paperMaskBatchTranscriptMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
+        Q_D batchPart
+        = Measure.map (fun R => g (T R))
+            (extensionMaskPolynomialSourceMeasure
+              (p := p) (e := e) (H.card + hdeg)) := by
+            rw [paperMaskBatchTranscriptMeasure]
+            change Measure.map f
+                (extensionMaskPolynomialSourceMeasure
+                  (p := p) (e := e) (H.card + hdeg)) =
+              Measure.map (fun R => g (T R))
+                (extensionMaskPolynomialSourceMeasure
+                  (p := p) (e := e) (H.card + hdeg))
+            rw [hf]
+    _ = Measure.map (g ∘ T)
+          (extensionMaskPolynomialSourceMeasure
+            (p := p) (e := e) (H.card + hdeg)) := by
+          rfl
+    _ = Measure.map g
+          (Measure.map T
+            (extensionMaskPolynomialSourceMeasure
+              (p := p) (e := e) (H.card + hdeg))) := by
+          rw [Measure.map_map Measurable.of_discrete Measurable.of_discrete]
+    _ = paperMaskBatchTranscriptMeasure
+          (p := p) (e := e) (H := H) (hdeg := hdeg)
+          Q_D batchPart' := by
+          rw [extensionMaskPolynomialSourceMeasure_map_translate
+            (p := p) (e := e) delta]
+          rfl
+
+/-- Measure-level Lemma 2 (Decoupling Lemma), normalized probability version. -/
+theorem paperMaskBatchTranscriptProbabilityMeasure_eq_of_bounded_vanishing_difference
+    (Q_D : Finset (ZMod p))
+    (batchPart batchPart' : Polynomial (GaloisField p e))
+    (delta : ExtensionMaskPolynomialSource p e (H.card + hdeg))
+    (h_delta_poly : delta.val = batchPart - batchPart')
+    (h_delta_eval : ∀ z : Q_D,
+      delta.val.eval (algebraMap (ZMod p) (GaloisField p e) z.1) = 0) :
+    paperMaskBatchTranscriptProbabilityMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
+        Q_D batchPart =
+      paperMaskBatchTranscriptProbabilityMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
+        Q_D batchPart' := by
+  let f :=
+    paperMaskBatchTranscriptMap (p := p) (e := e) (H := H) (hdeg := hdeg)
+      Q_D batchPart
+  let g :=
+    paperMaskBatchTranscriptMap (p := p) (e := e) (H := H) (hdeg := hdeg)
+      Q_D batchPart'
+  let T := extensionMaskSourceTranslate (p := p) (e := e) delta
+  have hf : f = fun R => g (T R) := by
+    funext R
+    exact paperMaskBatchTranscriptMap_translate
+      (p := p) (e := e) (H := H) (hdeg := hdeg)
+      Q_D batchPart batchPart' delta h_delta_poly h_delta_eval R
+  calc
+    paperMaskBatchTranscriptProbabilityMeasure
+        (p := p) (e := e) (H := H) (hdeg := hdeg)
+        Q_D batchPart
+        = Measure.map (fun R => g (T R))
+            (extensionMaskPolynomialSourceProbabilityMeasure
+              (p := p) (e := e) (H.card + hdeg)) := by
+            rw [paperMaskBatchTranscriptProbabilityMeasure]
+            change Measure.map f
+                (extensionMaskPolynomialSourceProbabilityMeasure
+                  (p := p) (e := e) (H.card + hdeg)) =
+              Measure.map (fun R => g (T R))
+                (extensionMaskPolynomialSourceProbabilityMeasure
+                  (p := p) (e := e) (H.card + hdeg))
+            rw [hf]
+    _ = Measure.map (g ∘ T)
+          (extensionMaskPolynomialSourceProbabilityMeasure
+            (p := p) (e := e) (H.card + hdeg)) := by
+          rfl
+    _ = Measure.map g
+          (Measure.map T
+            (extensionMaskPolynomialSourceProbabilityMeasure
+              (p := p) (e := e) (H.card + hdeg))) := by
+          rw [Measure.map_map Measurable.of_discrete Measurable.of_discrete]
+    _ = paperMaskBatchTranscriptProbabilityMeasure
+          (p := p) (e := e) (H := H) (hdeg := hdeg)
+          Q_D batchPart' := by
+          rw [extensionMaskPolynomialSourceProbabilityMeasure_map_translate
+            (p := p) (e := e) delta]
+          rfl
+
+end PaperMaskBatchMeasures
+
 section DeterministicTranscriptPushforward
 
 variable {PreTranscript Transcript : Type*}
@@ -783,6 +1051,50 @@ theorem deterministicTranscriptMeasure_eq_of_maskBatchProbability_source_equiv
     (maskBatchTranscriptProbabilityMeasure_eq_of_source_equiv
       (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M)
       Q_D lambda w_hat w_hat' h_mask_degree_pos T hT)
+
+/-- Paper-correct Lemma 2 (Decoupling Lemma) connected to deterministic
+FRI/batching pushforward, counting version.
+
+The source translation is now concrete: the difference between two
+witness-dependent batch parts is represented by a bounded extension-field mask
+polynomial `delta` that vanishes on the opened `Q_D` mask coordinates. -/
+theorem deterministicTranscriptMeasure_eq_of_paperMaskBatch_bounded_vanishing_difference
+    (batchPart batchPart' : Polynomial (GaloisField p e))
+    (delta : ExtensionMaskPolynomialSource p e (H.card + hdeg))
+    (h_delta_poly : delta.val = batchPart - batchPart')
+    (h_delta_eval : ∀ z : Q_D,
+      delta.val.eval (algebraMap (ZMod p) (GaloisField p e) z.1) = 0)
+    (transcriptMap : MaskBatchTranscript p e Q_D → Transcript) :
+    deterministicHonestTranscriptMeasure transcriptMap
+        (paperMaskBatchTranscriptMeasure
+          (p := p) (e := e) (H := H) (hdeg := hdeg) Q_D batchPart) =
+      deterministicSimulatorTranscriptMeasure transcriptMap
+        (paperMaskBatchTranscriptMeasure
+          (p := p) (e := e) (H := H) (hdeg := hdeg) Q_D batchPart') := by
+  exact deterministic_simulator_correct_of_pretranscript_eq transcriptMap
+    (paperMaskBatchTranscriptMeasure_eq_of_bounded_vanishing_difference
+      (p := p) (e := e) (H := H) (hdeg := hdeg)
+      Q_D batchPart batchPart' delta h_delta_poly h_delta_eval)
+
+/-- Paper-correct Lemma 2 (Decoupling Lemma) connected to deterministic
+FRI/batching pushforward, normalized probability version. -/
+theorem deterministicTranscriptMeasure_eq_of_paperMaskBatchProbability_bounded_vanishing_difference
+    (batchPart batchPart' : Polynomial (GaloisField p e))
+    (delta : ExtensionMaskPolynomialSource p e (H.card + hdeg))
+    (h_delta_poly : delta.val = batchPart - batchPart')
+    (h_delta_eval : ∀ z : Q_D,
+      delta.val.eval (algebraMap (ZMod p) (GaloisField p e) z.1) = 0)
+    (transcriptMap : MaskBatchTranscript p e Q_D → Transcript) :
+    deterministicHonestTranscriptMeasure transcriptMap
+        (paperMaskBatchTranscriptProbabilityMeasure
+          (p := p) (e := e) (H := H) (hdeg := hdeg) Q_D batchPart) =
+      deterministicSimulatorTranscriptMeasure transcriptMap
+        (paperMaskBatchTranscriptProbabilityMeasure
+          (p := p) (e := e) (H := H) (hdeg := hdeg) Q_D batchPart') := by
+  exact deterministic_simulator_correct_of_pretranscript_eq transcriptMap
+    (paperMaskBatchTranscriptProbabilityMeasure_eq_of_bounded_vanishing_difference
+      (p := p) (e := e) (H := H) (hdeg := hdeg)
+      Q_D batchPart batchPart' delta h_delta_poly h_delta_eval)
 
 end MaskBatchDeterministicPushforward
 
