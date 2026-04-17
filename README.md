@@ -26,11 +26,12 @@ represented as theorem hypotheses, interfaces, or protocol-side side conditions.
   field `Ksplit` as a deterministic pushforward from the `Qbar` witness-value
   law, and `Theorems/AIRZK.lean` packages the corresponding generic Layer 2
   simulator-correctness theorem. The theorem layer now also exposes a
-  sampler-facing exact-budget route from full paper-safe query domains. The
-  older `GaloisField p e` theorem-wrapper quotient interface is now a
-  compatibility adapter, not the paper proof object. The remaining AIR work is
-  protocol-side: provide concrete splitting/root data and prove sampled query
-  sets lie in the full paper-safe domains.
+  sampler-facing exact-budget route from full paper-safe query domains, including
+  the executable rejection samplers. The older `GaloisField p e` theorem-wrapper
+  quotient interface is now a compatibility adapter, not the paper proof object.
+  The remaining AIR work is protocol-side: provide concrete splitting/root data;
+  sampled query-set cardinality and domain-membership facts are now derived by
+  the theorem layer.
 - **Theorem 7 / canonical protocol:** witness transcript ZK is proved. The
   canonical quotient-randomizer law is implemented with normalized mass-one and
   exact marginal compatibility, giving a concrete Layer 1+2 wrapper theorem.
@@ -49,7 +50,7 @@ represented as theorem hypotheses, interfaces, or protocol-side side conditions.
 |---|---|---|
 | Lemma 1 (Extension field evaluation) | `ZkStarks/Lemmas/Evaluation.lean`, `ZkStarks/Prob/Uniform.lean` | Proved for witness evaluations via corrected range uniformity |
 | Lemma 2 (Decoupling Lemma) | `ZkStarks/Lemmas/Decoupling.lean` | Paper-correct extension-field mask law, concrete Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]) DEEP quotient batching formula, explicit bounded-vanishing-difference source translation, and deterministic transcript pushforward theorem present |
-| Lemma 3 (Quotient components) | `ZkStarks/Lemmas/AIR.lean`, `ZkStarks/Lemmas/AIRSemantics.lean`, `ZkStarks/Prob/AIRPaper.lean` | Primary paper-shaped AIR Layer 2 measure path and theorem package present over arbitrary finite-dimensional `Ksplit`; sampler-facing exact-budget handoff present; legacy `GaloisField p e` adapter available |
+| Lemma 3 (Quotient components) | `ZkStarks/Lemmas/AIR.lean`, `ZkStarks/Lemmas/AIRSemantics.lean`, `ZkStarks/Prob/AIRPaper.lean` | Primary paper-shaped AIR Layer 2 measure path and theorem package present over arbitrary finite-dimensional `Ksplit`; full-domain and rejection-sampler exact-budget handoffs present; legacy `GaloisField p e` adapter available |
 | Lemma 4 | `ZkStarks/Lemmas/Canonical.lean`, `ZkStarks/Prob/Canonical.lean` | Canonical quotient-randomizer measure path implemented for the modeled Layer 1+2 transcript |
 | Lemma 5 / Theorem 8 | `ZkStarks/Lemmas/Lagrange.lean` | Partial: witness law, selector quotient law, source-translation criterion, and conditional Layer 1+2 transcript theorem present; selector interpolation/bijection remains |
 | Theorem 4 (The IOP from Protocol 1 (Toy IOP using FRI) is perfect honest-verifier zero-knowledge) | `ZkStarks/Theorems/ToyZK.lean` | Proved for the modeled transcript |
@@ -59,10 +60,10 @@ represented as theorem hypotheses, interfaces, or protocol-side side conditions.
 ## Main Remaining Obligations
 
 1. **Protocol 3 (IOP for AIR using DEEP-ALI) query-environment instantiation.** Supply concrete
-   finite-dimensional splitting/root data and prove the sampled `Q_F`/`Q_D`
-   query sets lie in the full paper-safe domains. The theorem layer now derives
-   the exact masking budget, protocol side conditions, recovery-coset avoidance,
-   envelope trace avoidance, and `Qbar` measure law from those inputs.
+   finite-dimensional splitting/root data for the sampled query sets. The theorem
+   layer now derives sampled query-set cardinality, full-domain membership, exact
+   masking budget, protocol side conditions, recovery-coset avoidance, envelope
+   trace avoidance, and the `Qbar` measure law from those inputs.
 2. **Lagrange selector theorem.** Construct the selector interpolation/bijection
    needed to instantiate the Layer 1+2 source-translation criterion.
 3. **Optional legacy cleanup.** Some old ambient full-space helper lemmas still

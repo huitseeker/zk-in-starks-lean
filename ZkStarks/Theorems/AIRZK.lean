@@ -1274,6 +1274,51 @@ theorem air_paper_layer_two_zk_over_of_splitting_setup_full_query_domains_provid
       splitting provider h_nF h_nD h_degree_base_nonzero challenges
       h_QF_subset h_QD_subset)
 
+/-- Executable-sampler exact-budget generic Layer 2 ZK theorem for
+Protocol 3 (IOP for AIR using DEEP-ALI).
+
+This is the same theorem package as
+`air_paper_layer_two_zk_over_of_splitting_setup_full_query_domains_provider_exact_budget`,
+specialized to query sets obtained by full-domain rejection sampling from
+candidate streams. -/
+theorem air_paper_layer_two_zk_over_of_splitting_setup_full_rejection_sampler_provider_exact_budget
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra.IsIntegral (ZMod p) Ksplit]
+    [FiniteDimensional (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
+    {M C n_F n_D : ℕ}
+    {air : AIRConstraintSystem p Ksplit M C}
+    {H : Finset (ZMod p)}
+    {D : Finset (ZMod p)}
+    {g : ZMod p}
+    {h_d_pos : 0 < air.reducedDegree}
+    (provider : AIRGlobalRootProvider (p := p) Ksplit air D)
+    (deepCandidates : List (AIRProtocolField p e))
+    (friCandidates : List (ZMod p))
+    (splitting : AIRSplittingFieldSetup (p := p) (e := e) Ksplit
+      g air.reducedDegree
+      (airDeepFullQueryRejectionSampler
+        (p := p) (e := e) Ksplit air.reducedDegree H D g provider.ζ n_F
+        deepCandidates)
+      (airFRIFullQueryRejectionSampler
+        (p := p) (e := e) Ksplit air.reducedDegree H D g provider.ζ
+        provider.rootBase n_D friCandidates)
+      n_F n_D)
+    (h_degree_base_nonzero : (air.reducedDegree : ZMod p) ≠ 0)
+    (challenges : AIRChallenges Ksplit) :
+    AIRPaperLayerTwoZKOver
+      (airPaperLayerTwoImplementationOverOfSplittingSetupFullRejectionSamplerProviderExactBudget
+        (p := p) (e := e) (h_d_pos := h_d_pos)
+        provider deepCandidates friCandidates splitting h_degree_base_nonzero challenges) :=
+  air_paper_layer_two_zk_over
+    (airPaperLayerTwoImplementationOverOfSplittingSetupFullRejectionSamplerProviderExactBudget
+      (p := p) (e := e) (h_d_pos := h_d_pos)
+      provider deepCandidates friCandidates splitting h_degree_base_nonzero challenges)
+
 /-! ## Conditional Projection Theorems: Enriched Model Recovers Witness-Only Model
 
 These theorems connect the enriched Layer 1+2 transcript model back to the existing
