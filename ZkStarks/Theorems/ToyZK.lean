@@ -65,6 +65,81 @@ lemma toyWitnessQuerySet_disjoint
     have hxy : x = y := hinj (by rw [hxq, hyq])
     exact qs.h_Q_D_disjoint x hxQD (by simpa [hxy] using hyH)
 
+/-- Mixed vanishing polynomial for the toy paper query set.
+
+    Extension-field query points cost up to `e` base-field degrees through their
+    minimal polynomials. Embedded base-field query points cost only one degree
+    each through the ordinary linear factors. -/
+def toyMixedQueryVanishingProduct
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)} {hdeg n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D) : Polynomial (ZMod p) :=
+  galoisClosureMinpolyProduct qs.Q_F * vanishingPoly qs.Q_D
+
+lemma toyMixedQueryVanishingProduct_monic
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)} {hdeg n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D) :
+    (toyMixedQueryVanishingProduct qs).Monic := by
+  exact (galoisClosureMinpolyProduct_monic qs.Q_F).mul vanishingPoly.monic
+
+lemma toyMixedQueryVanishingProduct_degree_le
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)} {hdeg n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D) :
+    (toyMixedQueryVanishingProduct qs).degree ≤ e * qs.Q_F.card + qs.Q_D.card := by
+  unfold toyMixedQueryVanishingProduct
+  calc
+    (galoisClosureMinpolyProduct qs.Q_F * vanishingPoly qs.Q_D).degree
+        ≤ (galoisClosureMinpolyProduct qs.Q_F).degree + (vanishingPoly qs.Q_D).degree := by
+          exact Polynomial.degree_mul_le _ _
+    _ ≤ (e * qs.Q_F.card : WithBot ℕ) + (qs.Q_D.card : WithBot ℕ) := by
+          exact add_le_add (galoisClosureMinpolyProduct_degree_le qs.Q_F)
+            (by rw [vanishingPoly.degree_eq_card])
+
+lemma toyMixedQueryVanishingProduct_eval₂_eq_zero
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)} {hdeg n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (q : galoisClosure (toyWitnessQuerySet qs)) :
+    (toyMixedQueryVanishingProduct qs).eval₂
+      (algebraMap (ZMod p) (GaloisField p e)) q = 0 := by
+  rcases q with ⟨q, hq⟩
+  simp only [galoisClosure, galoisOrbit, toyWitnessQuerySet, Finset.mem_biUnion,
+    Finset.mem_union, Finset.mem_image, Finset.mem_range] at hq
+  rcases hq with ⟨x, hx, i, _hi, rfl⟩
+  rw [toyMixedQueryVanishingProduct, Polynomial.eval₂_mul]
+  rcases hx with hxF | ⟨a, haQD, rfl⟩
+  · apply mul_eq_zero_of_left
+    rw [galoisClosureMinpolyProduct, Polynomial.eval₂_finset_prod]
+    exact Finset.prod_eq_zero hxF (minpoly_eval₂_frobenius_pow_eq_zero x i)
+  · apply mul_eq_zero_of_right
+    change (vanishingPoly qs.Q_D).eval₂
+        (algebraMap (ZMod p) (GaloisField p e))
+        ((algebraMap (ZMod p) (GaloisField p e)) a ^ p ^ i) = 0
+    rw [algebraMap_zmod_pow_pow_eq_self (p := p) (e := e) a i]
+    rw [vanishingPoly, Polynomial.eval₂_finset_prod]
+    exact Finset.prod_eq_zero haQD (by simp)
+
+lemma toyWitnessQuerySet_degreeReduction
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)} {hdeg n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg) :
+    EvaluationRangeDegreeReduction (toyWitnessQuerySet qs) hdeg := by
+  have h_query_budget : e * qs.Q_F.card + qs.Q_D.card ≤ hdeg := by
+    calc
+      e * qs.Q_F.card + qs.Q_D.card ≤ e * n_F + n_D := by
+        exact Nat.add_le_add (Nat.mul_le_mul_left e qs.h_Q_F_card) qs.h_Q_D_card
+      _ ≤ hdeg := h_bound
+  have h_degree :
+      (toyMixedQueryVanishingProduct qs).degree ≤ (hdeg : WithBot ℕ) := by
+    exact (toyMixedQueryVanishingProduct_degree_le qs).trans (by exact_mod_cast h_query_budget)
+  exact evaluationRangeDegreeReduction_of_base_vanishing (toyWitnessQuerySet qs) hdeg
+    (toyMixedQueryVanishingProduct_monic qs)
+    h_degree
+    (toyMixedQueryVanishingProduct_eval₂_eq_zero qs)
+
 /-- The transcript of a ZK-STARK protocol interaction.
 
     For the toy protocol, the transcript includes:
@@ -393,9 +468,9 @@ structure ToyProtocolZK
 /-- Strengthened toy theorem surface for the paper's witness-query transcript.
 
     Unlike `ToyProtocolZK`, this includes the embedded `Q_D` query points. The
-    explicit `h_reduce` hypothesis is the remaining mixed-query degree-reduction
-    obligation: for `Q_F ∪ Q_D`, the paper budget is `e * |Q_F| + |Q_D| ≤ h`,
-    not the stronger sufficient condition `e * |Q_F ∪ Q_D| ≤ h`. -/
+    mixed-query degree-reduction obligation is discharged by
+    `toyWitnessQuerySet_degreeReduction`: extension-field queries cost `e`
+    degrees and embedded base-field queries cost one degree. -/
 structure ToyFullWitnessProtocolZK
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -479,12 +554,11 @@ theorem toy_protocol_zk
 /-- Theorem 4 witness-query upgrade: simulator correctness for the toy transcript
     containing both `Q_F` and embedded `Q_D` witness evaluations. -/
 theorem toy_full_witness_protocol_zk
-    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (hdeg : ℕ)
-    (M : ℕ)
-    (_w : Fin M → Polynomial (ZMod p))
-    (n_F n_D : ℕ)
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)}
+    {hdeg : ℕ}
+    {M : ℕ}
+    {n_F n_D : ℕ}
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_reduce : EvaluationRangeDegreeReduction (toyWitnessQuerySet qs) hdeg)
     (h_disjoint :
@@ -504,6 +578,25 @@ theorem toy_full_witness_protocol_zk
     symm
     exact jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_degreeReduction
       H w (fun _ => 0) (toyWitnessQuerySet qs) hdeg h_reduce h_disjoint
+
+/-- Theorem 4 strengthened to the paper's full witness-query set
+    `Q_F ∪ algebraMap(Q_D)`.
+
+    The only extra algebra over the baseline theorem is mixed degree reduction:
+    the polynomial used for reduction is a product of minimal polynomials for
+    `Q_F` and ordinary linear factors for the embedded base-field `Q_D`. -/
+theorem toy_full_witness_protocol_zk_of_bound
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)}
+    {hdeg : ℕ}
+    {M : ℕ}
+    {n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg) :
+    ToyFullWitnessProtocolZK H hdeg M n_F n_D qs :=
+  toy_full_witness_protocol_zk (M := M) qs
+    (toyWitnessQuerySet_degreeReduction qs h_bound)
+    (toyWitnessQuerySet_disjoint qs)
 
 end ToyZKStatement
 
