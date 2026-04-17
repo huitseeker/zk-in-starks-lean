@@ -100,15 +100,18 @@ def formalizationStatus : String :=
   "  - Paper-shaped Layer 2 measure pushforward from Qbar witness values: PRESENT\n" ++
   "  - Generalized Lemma 1 over Qbar: PRESENT from correction interpolation or envelope/inverse data\n" ++
   "  - Minpoly-product Qbar envelope and inverse-certificate constructors: PRESENT\n" ++
-  "  - Remaining input: paper-specific degree bound and coprimality for the Qbar envelope\n\n" ++
+  "  - Degree/coprime reduced to minpoly-degree-sum and v_H-nonvanishing obligations: PRESENT\n" ++
+  "  - Remaining input: derive those obligations from the concrete paper query environment\n\n" ++
   "Paper Lemma 4 (Canonical decomposition evaluation): PARTIAL\n" ++
   "  - Witness-side canonical layer: PARTIALLY PROVED\n" ++
   "  - Independent canonical quotient-randomizer law and interface implementation: PRESENT\n" ++
   "  - Concrete wrapper-level Layer 1+2 theorem: PRESENT\n" ++
-  "  - Exact conservative marginal compatibility: PENDING NORMALIZATION / QUOTIENT-MASS PROOF\n\n" ++
+  "  - Normalized exact-marginal implementation: PRESENT\n\n" ++
   "Paper Lemma 5 (DEEP-ALI joint distribution): PARTIAL\n" ++
   "  - Witness-uniformity side: PROVED\n" ++
-  "  - Selector randomization / full theorem path: PARTIAL\n\n" ++
+  "  - Witness simulator finite/probability equality: PROVED\n" ++
+  "  - Selector-randomized quotient evaluation measure: PRESENT\n" ++
+  "  - Selector uniformity / full theorem path: PARTIAL\n\n" ++
   "Paper Theorem 4 (Protocol 1 / Toy is ZK): PROVED ON CURRENT MODELED TRANSCRIPT\n" ++
   "  - Honest/simulator measure equality: PROVED\n" ++
   "  - Paper-level extra transcript pieces (Q_D/FRI): NOT MODELED\n\n" ++
@@ -122,17 +125,19 @@ def formalizationStatus : String :=
   "  - Typed Layer 2 and Layer 3 handoff surfaces: PRESENT\n\n" ++
   "Paper Theorem 8 (Protocol 3 with Lagrange decomp is ZK): PARTIAL\n" ++
   "  - Witness uniformity: PROVED\n" ++
-  "  - Full HVZK theorem: NOT PROVED\n\n" ++
+  "  - Witness simulator finite/probability equality: PROVED\n" ++
+  "  - Full selector-quotient / FRI transcript theorem: NOT PROVED\n\n" ++
   "SUMMARY:\n" ++
   "- Proved above the remaining bridge layer: Lemma 1 witness-evaluation results, normalized joint measure facts, Theorems 4/6/7 on the current modeled transcript\n" ++
   "- Remaining centralized assumption: distributionEqualityOnFunctionSpace in Assumptions.lean\n" ++
   "- Present lower-layer quotient foundation: Prob.AIRQuotient defines honest auxiliary quotient/joint randomizer pushforwards and projection identities\n" ++
   "- Present semantic bridge from the paper: Lemmas.AIRSemantics defines the overall AIR constraint, quotient witness objects, and Layer 2 transcript map\n" ++
   "- Present paper-shaped AIR measure bridge: Prob.AIRPaper derives Layer 2 joint/quotient transcript measures by Qbar pushforward\n" ++
-  "- Present AIR Qbar certificate bridge: Prob.AIRPaper constructs minpoly envelopes and reduces the remaining AIR input to degree/coprime obligations\n" ++
-  "- Present canonical quotient measure bridge: Prob.Canonical implements independent quotient-randomizer pushforward measures, the canonical quotient interface, concrete wrapper theorems, and a scaled marginal theorem\n" ++
+  "- Present AIR Qbar certificate bridge: Prob.AIRPaper constructs minpoly envelopes and proves degree/coprime from explicit minpoly-degree-sum and v_H-nonvanishing obligations\n" ++
+  "- Present canonical quotient measure bridge: Prob.Canonical implements independent and normalized quotient-randomizer pushforward measures, concrete wrapper theorems, and exact normalized marginal compatibility\n" ++
+  "- Present Lagrange witness bridge: Lemmas.Lagrange proves modeled witness simulator correctness and defines the selector-randomized quotient evaluation law\n" ++
   "- Present FRI/ZK bridge: Lemmas.Decoupling includes deterministic pushforward lemmas for modeled FRI transcript maps\n" ++
   "- Out of scope here: soundness bounds, Fiat-Shamir cryptanalysis, concrete deployment parameters, and VM-specific AIRs unless needed for the paper's ZK distribution theorems\n" ++
-  "- Missing: AIR Qbar degree/coprime inputs, exact canonical conservative marginal compatibility, and any separately randomized Layer 3 law beyond deterministic pushforwards"
+  "- Missing: AIR derivation of minpoly-degree/nonvanishing obligations from the concrete paper environment, Lagrange selector-uniformity theorem, and any separately randomized Layer 3 law beyond deterministic pushforwards"
 
 end ZkStarks

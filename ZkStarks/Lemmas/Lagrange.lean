@@ -148,6 +148,58 @@ structure RandomizedLagrangeComponents
   /-- Degree bound for randomizers: deg(t_i) < hdeg -/
   h_randomizer_degree : ∀ i : Fin d, (randomizers i).degree < hdeg
 
+/-- Evaluation-space type for randomized Lagrange quotient components on a query set. -/
+def LagrangeQuotientEvaluationSpace
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
+    (d : ℕ) (Q : Finset (GaloisField p e)) : Type :=
+  Fin d → Q → GaloisField p e
+
+/-- Evaluate the paper's Lagrange selector-randomized quotient components.
+
+For `i < d - 1`, the component is `q_i + v_{H_i} t_i`; the last component
+absorbs the selector-weighted sum of the same randomizers. This is the concrete
+map whose pushforward should become the Lagrange quotient transcript law. -/
+def lagrangeSelectorRandomizedQuotientEvaluationMap
+    {hdeg d : ℕ}
+    {Q : Finset (GaloisField p e)}
+    (original_components : Fin d → Polynomial (GaloisField p e))
+    (vanishing_polys : Fin d → Polynomial (ZMod p))
+    (selector_constants : Fin d → ZMod p)
+    (randomizers : Fin d → PolynomialsDegreeLt p hdeg) :
+    LagrangeQuotientEvaluationSpace p e d Q :=
+  fun i z =>
+    let v_i := (vanishing_polys i).eval₂ (algebraMap (ZMod p) (GaloisField p e)) z.1
+    if i.val < d - 1 then
+      (original_components i).eval z.1 + v_i *
+        (randomizers i).val.eval₂ (algebraMap (ZMod p) (GaloisField p e)) z.1
+    else
+      (original_components i).eval z.1 - v_i *
+        (∑ j : Fin d, if j.val < d - 1 then
+          algebraMap (ZMod p) (GaloisField p e)
+            ((selector_constants i)⁻¹ * selector_constants j) *
+            (randomizers j).val.eval₂ (algebraMap (ZMod p) (GaloisField p e)) z.1
+        else 0)
+
+/-- Counting pushforward law for the selector-randomized Lagrange quotient
+evaluations. This is a concrete transcript measure; proving it independent of
+the original components requires the paper's selector-randomization uniformity
+argument. -/
+def lagrangeSelectorRandomizedQuotientEvaluationMeasure
+    {hdeg d : ℕ}
+    {Q : Finset (GaloisField p e)}
+    (original_components : Fin d → Polynomial (GaloisField p e))
+    (vanishing_polys : Fin d → Polynomial (ZMod p))
+    (selector_constants : Fin d → ZMod p)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (LagrangeQuotientEvaluationSpace p e d Q)] :
+    Measure (LagrangeQuotientEvaluationSpace p e d Q) :=
+  Measure.map
+    (lagrangeSelectorRandomizedQuotientEvaluationMap
+      (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+      original_components vanishing_polys selector_constants)
+    (Measure.pi (fun _ : Fin d => uniformPolynomialMeasure p hdeg))
+
 end RandomizedLagrangeComponents
 
 section Lemma5
@@ -156,6 +208,54 @@ variable {H : Finset (ZMod p)}  -- Trace domain
 variable {hdeg : ℕ}             -- Randomization degree
 variable {M : ℕ}               -- Number of witness columns
 variable {n_F n_D : ℕ}         -- Query count bounds
+
+/-- The Lagrange honest witness transcript measure on the currently modeled
+witness-evaluation layer. -/
+def lagrangeHonestWitnessMeasure
+    {H : Finset (ZMod p)} {hdeg M n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (w : Fin M → Polynomial (ZMod p))
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)] :
+    Measure (JointEvaluationSpace p e qs.Q_F M) :=
+  jointRandomizedWitnessEvaluationMeasure H w qs.Q_F hdeg
+
+/-- The Lagrange simulator witness transcript measure uses zero witnesses; by
+Lemma 1 this has the same distribution as any honest witness family. -/
+def lagrangeSimulatorWitnessMeasure
+    {H : Finset (ZMod p)} {hdeg M n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)] :
+    Measure (JointEvaluationSpace p e qs.Q_F M) :=
+  jointRandomizedWitnessEvaluationMeasure H (fun _ => 0) qs.Q_F hdeg
+
+/-- Normalized honest witness transcript probability measure for the Lagrange path. -/
+def lagrangeHonestWitnessProbabilityMeasure
+    {H : Finset (ZMod p)} {hdeg M n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (w : Fin M → Polynomial (ZMod p))
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)] :
+    Measure (JointEvaluationSpace p e qs.Q_F M) :=
+  jointRandomizedWitnessEvaluationProbabilityMeasure H w qs.Q_F hdeg
+
+/-- Normalized simulator witness transcript probability measure for the Lagrange path. -/
+def lagrangeSimulatorWitnessProbabilityMeasure
+    {H : Finset (ZMod p)} {hdeg M n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)] :
+    Measure (JointEvaluationSpace p e qs.Q_F M) :=
+  jointRandomizedWitnessEvaluationProbabilityMeasure H (fun _ => 0) qs.Q_F hdeg
 
 /-- Lemma 5 (Lagrange Decomposition Evaluation):
 
@@ -241,7 +341,7 @@ variable {M : ℕ}               -- Number of witness columns
 variable {d_air : ℕ}           -- AIR degree
 variable {n_F n_D : ℕ}         -- Query count bounds
 
-/-- **ADMITTED / STRUCTURE ONLY**: Theorem 8 - ZK for Lagrange decomposition.
+/-- Theorem 8 witness-layer ZK structure for Lagrange decomposition.
 
     **PAPER REFERENCE:** Theorem 8 from "A note on adding zero-knowledge to STARK"
 
@@ -249,14 +349,15 @@ variable {n_F n_D : ℕ}         -- Query count bounds
     (e:zk:quotient:lagrange) instead of (e:quotient:decomposition),
     is claimed to be perfect honest-verifier zero-knowledge.
 
-    **STATUS:** Structure only. The simulator correctness claim only proves
-    a cardinality bound, not actual distribution equality.
+    **STATUS:** Proved for the modeled witness transcript. The quotient selector
+    randomization map is defined above, but its full joint distribution theorem
+    remains a separate quotient-layer obligation.
 
     **Gaps:**
-    - No proof that simulator produces same distribution as honest execution
-    - Joint distribution over (ŵ_i(z), ŵ_i(g·z), q̂_j(z)) not represented
+    - Joint distribution over (ŵ_i(z), ŵ_i(g·z), q̂_j(z)) not fully represented
     - λ (batching randomness) not incorporated
-    - Selector polynomial randomization not modeled -/
+    - Selector polynomial randomization measure is modeled, but its uniformity
+      theorem is not yet proved -/
 structure LagrangeProtocolZK
     (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -265,7 +366,7 @@ structure LagrangeProtocolZK
     (d_air : ℕ)
     (n_F n_D : ℕ)
     (qs : QuerySet' p e H hdeg n_F n_D)
-    (h_bound : n_F + n_D ≤ hdeg) where
+    (h_bound : e * n_F + n_D ≤ hdeg) where
   /-- Witness evaluation uniformity (from Lemma 1).
       Uses Lemma 1 (extension field evaluation) to prove uniformity. -/
   h_simulator_uniform :
@@ -276,8 +377,30 @@ structure LagrangeProtocolZK
     [MeasurableSpace (EvaluationSpace qs.Q_F)]
     [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
     EvaluationsUniform H (w i) qs.Q_F hdeg
+  /-- Simulator correctness on the modeled witness transcript. -/
+  h_simulator_correct :
+    ∀ (w : Fin M → Polynomial (ZMod p)),
+    ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (EvaluationRange qs.Q_F hdeg)]
+    [DiscreteMeasurableSpace (EvaluationRange qs.Q_F hdeg)],
+    lagrangeSimulatorWitnessMeasure (M := M) qs =
+      lagrangeHonestWitnessMeasure (M := M) qs w
+  /-- Normalized probability-level simulator correctness on the modeled witness transcript. -/
+  h_simulator_probability_correct :
+    ∀ (w : Fin M → Polynomial (ZMod p)),
+    ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (EvaluationRange qs.Q_F hdeg)]
+    [DiscreteMeasurableSpace (EvaluationRange qs.Q_F hdeg)],
+    lagrangeSimulatorWitnessProbabilityMeasure (M := M) qs =
+      lagrangeHonestWitnessProbabilityMeasure (M := M) qs w
 
-/-- **ADMITTED**: Theorem 8 - Lagrange decomposition is perfect HVZK.
+/-- Theorem 8 witness-layer result for the Lagrange decomposition.
 
 This theorem follows from Lemma 5 in the same way that:
 - Theorem 6 follows from Lemma 3 (AIR)
@@ -301,15 +424,7 @@ theorem lagrange_protocol_zk
     (h_bound : e * n_F + n_D ≤ hdeg)
     (h_H_nonempty : H.Nonempty)
     (h_h_pos : hdeg > 0) :
-    @LagrangeProtocolZK p _ e _ H hdeg M d_air n_F n_D qs
-      (by
-        -- Derive n_F + n_D ≤ hdeg from e * n_F + n_D ≤ hdeg
-        -- Since e ≥ 1 (from Fact (e > 0)), we have n_F ≤ e * n_F
-        have he_pos : e > 0 := he.1
-        have he1 : e ≥ 1 := Nat.succ_le_of_lt he_pos
-        have h1 : n_F ≤ e * n_F := Nat.le_mul_of_pos_left n_F he1
-        -- Therefore n_F + n_D ≤ e * n_F + n_D ≤ hdeg
-        linarith [h1, h_bound]) := by
+    @LagrangeProtocolZK p _ e _ H hdeg M d_air n_F n_D qs h_bound := by
   -- Proof: Apply Lemma 1 (extension field evaluation) for witness uniformity.
   --
   -- Theorem 8 follows from Lemma 5 (Lagrange evaluation independent),
@@ -322,6 +437,16 @@ theorem lagrange_protocol_zk
     obtain ⟨h_unif, _⟩ := lemma1_extension_field_evaluation p e H hdeg M w n_F n_D qs
       (by linarith) h_H_nonempty h_h_pos i
     exact h_unif
+  · -- Finite-measure simulator correctness on the modeled witness transcript.
+    intro w _ms1 _ms2 _ms3 _ms4 _ms5 _ms6
+    exact (jointRandomizedWitnessEvaluationMeasure_witness_independent_of_card_mul_le
+      H w (fun _ => 0) qs.Q_F hdeg
+      (qF_card_mul_le_h qs h_bound) qs.h_Q_F_disjoint).symm
+  · -- Probability-measure simulator correctness on the modeled witness transcript.
+    intro w _ms1 _ms2 _ms3 _ms4 _ms5 _ms6
+    exact (jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_card_mul_le
+      H w (fun _ => 0) qs.Q_F hdeg
+      (qF_card_mul_le_h qs h_bound) qs.h_Q_F_disjoint).symm
 
 end Theorem8
 

@@ -123,7 +123,10 @@ Theorem 4/6/7 wrapper path.
   - degree reduction for base-field polynomial evaluations is proved from the minpoly-product construction under `e * Q.card ≤ h`
   - some old ambient full-space helper lemmas remain bridge-dependent; they are no longer on the main theorem-wrapper path
 - **Lagrange path**
-  - Theorem 8 remains partial
+  - Theorem 8 has modeled witness-transcript finite and normalized probability
+    simulator correctness
+  - Selector-randomized quotient evaluation measure is defined, but the full
+    selector-uniformity/joint-distribution theorem remains partial
 - **Some assumptions remain centralized in `Assumptions.lean`**
 
 ### Paper-to-Lean Coverage Matrix
@@ -132,13 +135,13 @@ Theorem 4/6/7 wrapper path.
 |-----------------|------|--------|-------|
 | Lemma 1 | `Lemmas/Evaluation.lean` | **Proved for witness evaluations** | Corrected-range uniformity and witness independence are proved under `e * |Q_F| ≤ h`; legacy ambient full-space helpers still use `EvaluationMeasureUniformBridge` |
 | Lemma 2 | `Lemmas/Decoupling.lean` | **Partial** | Decoupling/mask layer exists, plus deterministic pushforward lemmas for modeled FRI transcript maps |
-| Lemma 3 | `Lemmas/AIR.lean` / `Prob/AIRPaper.lean` | **Partial** | Witness side repaired; paper-shaped Layer 2 measures are pushforwards from `Qbar`; minpoly-product envelope and inverse-certificate constructors are present; remaining input is the paper-specific degree/coprime proof for that envelope |
-| Lemma 4 | `Lemmas/Canonical.lean` / `Prob/Canonical.lean` | **Partial** | Witness side repaired; independent canonical quotient-randomizer law, interface implementation, and wrapper-level concrete Layer 1+2 theorem are present; exact conservative marginal compatibility needs normalization or a quotient-mass-one proof |
-| Lemma 5 | `Lemmas/Lagrange.lean` | **Partial** | Witness-uniformity side present; selector-randomization/full claim still partial |
+| Lemma 3 | `Lemmas/AIR.lean` / `Prob/AIRPaper.lean` | **Partial** | Witness side repaired; paper-shaped Layer 2 measures are pushforwards from `Qbar`; minpoly-product envelope and inverse-certificate constructors are present; degree/coprime are proved from explicit minpoly-degree-sum and `v_H`-nonvanishing obligations |
+| Lemma 4 | `Lemmas/Canonical.lean` / `Prob/Canonical.lean` | **Partial** | Witness side repaired; independent canonical quotient-randomizer law, normalized exact-marginal implementation, and wrapper-level concrete Layer 1+2 theorem are present |
+| Lemma 5 | `Lemmas/Lagrange.lean` | **Partial** | Witness-transcript simulator correctness is proved; selector-randomized quotient evaluation measure is defined; selector-uniformity/joint theorem remains partial |
 | Theorem 4 | `Theorems/ToyZK.lean` | **Proved for modeled transcript** | Honest/simulator finite-measure and normalized probability-measure equality on `Q_F`; strengthened `Q_F ∪ Q_D` witness-query theorem proved from the paper degree bound |
 | Theorem 6 | `Theorems/AIRZK.lean` | **Proved for modeled transcript** | Witness-only finite/probability theorem proved without the ambient bridge; conditional Layer 2 quotient surface plus deterministic Layer 3 pushforward constructors |
 | Theorem 7 | `Theorems/CanonicalZK.lean` | **Proved for modeled transcript** | Witness-only finite/probability theorem proved without the ambient bridge; conditional Layer 2 quotient surface plus deterministic Layer 3 pushforward constructors |
-| Theorem 8 | `Lemmas/Lagrange.lean` | **Partial** | Witness uniformity is present; full HVZK theorem is not proved |
+| Theorem 8 | `Lemmas/Lagrange.lean` | **Partial** | Witness-transcript finite/probability simulator correctness is proved; full selector-quotient/FRI transcript theorem remains partial |
 
 **Legend:**
 - **Proved**: Formalized and proved for the current stated model
@@ -238,14 +241,14 @@ The remaining admitted item is a genuine mathematical gap. The proved items abov
 | `Lemmas/Decoupling.lean` | Decoupling/mask and batch-polynomial layer; deterministic pushforward theorem for modeled FRI/batching transcript maps | Full transcript-level paper claim remains broader |
 | `Lemmas/AIR.lean` | Witness-side AIR lemma layer and adapter interfaces | Wrapper adapter from paper-shaped Layer 2 measures to legacy quotient interfaces |
 | `Lemmas/AIRSemantics.lean` | Protocol 3 semantic layer for the overall AIR constraint, quotient decomposition, and `Qbar` reconstruction | Paper environment must still supply the degree/coprime facts needed by the `Qbar` envelope certificate |
-| `Prob/AIRPaper.lean` | Paper-shaped AIR Layer 2 joint and quotient transcript measures as deterministic pushforwards from `Qbar` witness values; generalized Lemma 1 over `Qbar`; minpoly-product envelope and inverse-certificate constructors | Paper-specific degree bound and coprimality proof for the `Qbar` minpoly envelope |
+| `Prob/AIRPaper.lean` | Paper-shaped AIR Layer 2 joint and quotient transcript measures as deterministic pushforwards from `Qbar` witness values; generalized Lemma 1 over `Qbar`; minpoly-product envelope and inverse-certificate constructors; degree/coprime reduction from minpoly-degree-sum and `v_H`-nonvanishing obligations | Deriving those obligations from the concrete paper query environment |
 | `Lemmas/Canonical.lean` | Witness-side canonical lemma layer and typed interface | Full FRI distribution claim still partial |
-| `Prob/Canonical.lean` | Independent canonical quotient-randomizer law, joint witness+quotient randomizer law, `CanonicalQuotientMeasureInterface` implementation, and scaled witness-marginal theorem | Exact marginal compatibility for conservative-extension packaging requires normalization or a quotient-mass-one proof |
-| `Lemmas/Lagrange.lean` | Witness uniformity side of Lemma 5 / Theorem 8 | Full Lagrange HVZK theorem |
+| `Prob/Canonical.lean` | Independent canonical quotient-randomizer law, normalized quotient-randomizer law, joint witness+quotient randomizer laws, quotient interfaces, scaled and exact witness-marginal theorems | Separately randomized FRI laws if needed |
+| `Lemmas/Lagrange.lean` | Witness uniformity and simulator correctness side of Lemma 5 / Theorem 8; selector-randomized quotient evaluation measure | Selector-uniformity and full Lagrange HVZK theorem |
 | `Theorems/ToyZK.lean` | Theorem 4 on current modeled witness-evaluation transcript, bridge-free, with normalized probability equality; strengthened `Q_F ∪ Q_D` witness-query surface with mixed degree reduction | FRI transcript remains outside the toy witness-query surface |
 | `Theorems/AIRZK.lean` | Theorem 6 on current modeled witness-evaluation transcript, bridge-free, with normalized probability equality; conditional Layer 2 theorem; deterministic FRI-map pushforward theorem and full-transcript constructor | Protocol-faithful DEEP-ALI quotient measures; separately randomized FRI laws if needed |
 | `Prob/AIRQuotient.lean` | Auxiliary AIR quotient/joint randomizer pushforwards; projection identities back to witness-only maps | Superseded for paper AIR semantics by `Prob/AIRPaper.lean`; not a protocol-faithful interface instance |
-| `Theorems/CanonicalZK.lean` | Theorem 7 on current modeled witness-evaluation transcript, bridge-free, with normalized probability equality; conditional Layer 2 theorem; concrete canonical randomizer Layer 1+2 theorem; deterministic FRI-map pushforward theorem and full-transcript constructor | Exact conservative-extension marginal compatibility for the unnormalized concrete law; separately randomized FRI laws if needed |
+| `Theorems/CanonicalZK.lean` | Theorem 7 on current modeled witness-evaluation transcript, bridge-free, with normalized probability equality; conditional Layer 2 theorem; concrete canonical randomizer Layer 1+2 theorem; normalized exact-marginal Layer 2 implementation; deterministic FRI-map pushforward theorem and full-transcript constructor | Separately randomized FRI laws if needed |
 
 **Build Status**: Compiles successfully with warnings; no explicit proof `sorry`s remain in Lean sources
 
