@@ -23,7 +23,9 @@ including:
 3. **Uniformity interface**: the paper proves uniformity over the range of the
    base-field evaluation map. The full function type used by the current model
    is larger than that range, so range/full-space compatibility is exposed as an
-   explicit hypothesis rather than proved from cardinality alone.
+   explicit hypothesis rather than proved from cardinality alone. The corrected
+   range codomain `EvaluationRange Q h` is also defined here, with probability
+   measures and the constant-fiber theorem needed to replace that bridge.
 
 4. **Independence theorem**: The evaluation distribution is independent of the
    witness polynomial (all witnesses produce the same uniform distribution)
@@ -49,15 +51,22 @@ the trace domain, ensuring uniform evaluations.
 
 ## Key Definitions
 
-- `uniformMeasureOnPolynomials`: The uniform probability measure on polynomials
-  of degree < h over F_p
+- `uniformPolynomialMeasure`: Counting measure on polynomials of degree < h over F_p
+
+- `uniformPolynomialProbabilityMeasure`: Normalized counting measure on those
+  polynomials
 
 - `evaluationMeasure`: The pushforward measure for evaluations at points in Q̄
 
-- `EvaluationsUniform`: The predicate stating that evaluations are uniformly
-  distributed (for use in theorems)
+- `EvaluationRange`: The actual image of the bounded-degree base-field
+  evaluation map
 
-- `EvaluationsIndependent`: The predicate stating independence from witnesses
+- `evaluationRangeProbabilityMeasure_eq_uniform_of_constant_fibers`: The
+  range-valued probability uniformity theorem, conditional only on constant
+  fibers of the finite evaluation map
+
+- `EvaluationMeasureUniformBridge`: Temporary compatibility hypothesis used by
+  existing ambient-space theorem wrappers
 
 ## References
 

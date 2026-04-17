@@ -44,6 +44,12 @@ over the evaluation-map range. In the current ambient-space model, that
 range/full-space identification is represented by the explicit
 `EvaluationMeasureUniformBridge` hypothesis.
 
+`Prob.Uniform` now also defines the corrected range codomain
+`EvaluationRange Q h` and proves that normalized range-valued evaluation laws
+are uniform once the finite evaluation map is shown to have constant fibers.
+That is the intended replacement path for the bridge; the Lemma 1 theorem
+surface remains stable while the lower-level range proof is completed.
+
 For the randomized witness ŵ = w + v_H · r:
 - At q ∉ H: v_H(q) ≠ 0, so ŵ(q) = w(q) + v_H(q)·r(q) is uniform regardless of w(q)
 - At q ∈ H: v_H(q) = 0, so ŵ(q) = w(q) (deterministic)
@@ -55,6 +61,8 @@ Since the paper assumes Q ∩ H = ∅, all evaluations are uniform and witness-i
 1. Define the query set structure `QuerySet'` with bounds
 2. Prove the cardinality bound |Q̄| ≤ e·n_F + n_D ≤ h
 3. Apply the explicit uniformity bridge from `Prob.Uniform`
+   - future replacement: prove constant fibers for `restrictedEvaluationMapToRange`
+     and use the range-valued uniformity theorem
 4. Apply the independence theorem from `Prob.Uniform`
 
 -/
