@@ -631,6 +631,28 @@ lemma jointRandomizedWitnessEvaluationMeasure_witness_independent
           exact jointRandomizedWitnessEvaluationMeasure_eq_pi_uniform H w' Q h
             h_card h_eval_uniform h_disjoint
 
+/-- Joint witness-independence using the corrected range model and the exact
+    degree-reduction target, rather than the old ambient full-space uniformity
+    bridge. -/
+lemma jointRandomizedWitnessEvaluationMeasure_witness_independent_of_degreeReduction
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (w w' : Fin M → Polynomial (ZMod p))
+    (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q)]
+    [MeasurableSpace (EvaluationRange Q h)]
+    [DiscreteMeasurableSpace (EvaluationRange Q h)]
+    (h_reduce : Prob.EvaluationRangeDegreeReduction Q h)
+    (h_disjoint : ∀ q ∈ Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
+    jointRandomizedWitnessEvaluationMeasure H w Q h =
+      jointRandomizedWitnessEvaluationMeasure H w' Q h := by
+  apply jointRandomizedWitnessEvaluationMeasure_congr H w w' Q h
+  intro i
+  exact Prob.witness_independence_of_degreeReduction H (w i) (w' i) Q h h_reduce h_disjoint
+
 lemma jointRandomizedWitnessEvaluationProbabilityMeasure_eq_pi_uniform
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -752,6 +774,29 @@ lemma jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent
   congr 1
   exact jointRandomizedWitnessEvaluationMeasure_witness_independent
     H w w' Q h h_card h_eval_uniform h_disjoint
+
+/-- Normalized joint witness-independence using the corrected range model and
+    degree-reduction target. -/
+lemma jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_degreeReduction
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (w w' : Fin M → Polynomial (ZMod p))
+    (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q)]
+    [MeasurableSpace (EvaluationRange Q h)]
+    [DiscreteMeasurableSpace (EvaluationRange Q h)]
+    (h_reduce : Prob.EvaluationRangeDegreeReduction Q h)
+    (h_disjoint : ∀ q ∈ Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
+    jointRandomizedWitnessEvaluationProbabilityMeasure H w Q h =
+      jointRandomizedWitnessEvaluationProbabilityMeasure H w' Q h := by
+  rw [jointRandomizedWitnessEvaluationProbabilityMeasure,
+    jointRandomizedWitnessEvaluationProbabilityMeasure]
+  congr 1
+  exact jointRandomizedWitnessEvaluationMeasure_witness_independent_of_degreeReduction
+    H w w' Q h h_reduce h_disjoint
 
 lemma jointRandomizedWitnessEvaluationProbabilityMeasure_apply_singleton
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
