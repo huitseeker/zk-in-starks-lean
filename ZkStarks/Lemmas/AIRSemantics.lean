@@ -3732,6 +3732,76 @@ def airFRIQueryDomain
       x ≠ 0 ∧
       rootBase x ∉ recoveryCosetTraceBadBasesForRoot (p := p) Ksplit d H ζ)
 
+/-- Full paper-safe DEEP query domain.
+
+This combines the recovery-coset safety conditions needed for quotient
+reconstruction with the envelope safety conditions needed for the `Qbar`
+measure certificate. -/
+def airDeepFullQueryDomain
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (d : ℕ)
+    (H : Finset (ZMod p))
+    (D : Finset (ZMod p))
+    (g : ZMod p)
+    (ζ : Ksplit) :
+    Finset (AIRProtocolField p e) :=
+  airDeepQueryDomain (p := p) (e := e) Ksplit d H D ζ ∩
+    airDeepEnvelopeQueryDomain (p := p) (e := e) Ksplit H g d
+
+/-- Full paper-safe FRI query domain.
+
+This combines recovery-coset safety and envelope safety for in-domain quotient
+targets. -/
+def airFRIFullQueryDomain
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (d : ℕ)
+    (H : Finset (ZMod p))
+    (D : Finset (ZMod p))
+    (g : ZMod p)
+    (ζ : Ksplit)
+    (rootBase : ZMod p → Ksplit) :
+    Finset (ZMod p) :=
+  airFRIQueryDomain (p := p) Ksplit d H D ζ rootBase ∩
+    airFRIEnvelopeQueryDomain (p := p) (e := e) Ksplit H g d
+
+/-- Build finite envelope trace exclusions from query sets contained in the full
+paper-safe domains. -/
+def AIREnvelopeTraceExclusion.ofFullQueryDomains
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    {H : Finset (ZMod p)}
+    {D : Finset (ZMod p)}
+    {g : ZMod p}
+    {d_air : ℕ}
+    {ζ : Ksplit}
+    {rootBase : ZMod p → Ksplit}
+    {Q_F : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    (h_QF_subset :
+      Q_F ⊆ airDeepFullQueryDomain (p := p) (e := e) Ksplit d_air H D g ζ)
+    (h_QD_subset :
+      Q_D ⊆ airFRIFullQueryDomain (p := p) (e := e) Ksplit d_air H D g ζ rootBase) :
+    AIREnvelopeTraceExclusion (p := p) (e := e) Ksplit H g d_air Q_F Q_D :=
+  AIREnvelopeTraceExclusion.ofEnvelopeQueryDomains
+    (p := p) (e := e)
+    (by
+      intro z hz
+      exact (Finset.mem_inter.mp (h_QF_subset hz)).2)
+    (by
+      intro x hx
+      exact (Finset.mem_inter.mp (h_QD_subset hx)).2)
+
 /-- Executable rejection-sampling core over a candidate stream.
 
 The runtime randomness is represented by `candidates`: filter to the allowed finite domain,
@@ -3882,6 +3952,210 @@ lemma airFRIQueryRejectionSampler_card_le
       n_D := by
   exact rejectionSampleFinset_card_le
     (airFRIQueryDomain (p := p) Ksplit d H D ζ rootBase)
+    n_D candidates
+
+/-- Executable DEEP-query sampler from the full paper-safe domain. -/
+def airDeepFullQueryRejectionSampler
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (d : ℕ)
+    (H : Finset (ZMod p))
+    (D : Finset (ZMod p))
+    (g : ZMod p)
+    (ζ : Ksplit)
+    (n_F : ℕ)
+    (candidates : List (AIRProtocolField p e)) :
+    Finset (AIRProtocolField p e) :=
+  rejectionSampleFinset
+    (airDeepFullQueryDomain (p := p) (e := e) Ksplit d H D g ζ)
+    n_F
+    candidates
+
+lemma airDeepFullQueryRejectionSampler_subset_domain
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (d : ℕ)
+    (H : Finset (ZMod p))
+    (D : Finset (ZMod p))
+    (g : ZMod p)
+    (ζ : Ksplit)
+    (n_F : ℕ)
+    (candidates : List (AIRProtocolField p e)) :
+    airDeepFullQueryRejectionSampler (p := p) (e := e) Ksplit d H D g ζ n_F candidates ⊆
+      airDeepFullQueryDomain (p := p) (e := e) Ksplit d H D g ζ := by
+  exact rejectionSampleFinset_subset_allowed
+    (airDeepFullQueryDomain (p := p) (e := e) Ksplit d H D g ζ)
+    n_F candidates
+
+lemma airDeepFullQueryRejectionSampler_subset_recovery_domain
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (d : ℕ)
+    (H : Finset (ZMod p))
+    (D : Finset (ZMod p))
+    (g : ZMod p)
+    (ζ : Ksplit)
+    (n_F : ℕ)
+    (candidates : List (AIRProtocolField p e)) :
+    airDeepFullQueryRejectionSampler (p := p) (e := e) Ksplit d H D g ζ n_F candidates ⊆
+      airDeepQueryDomain (p := p) (e := e) Ksplit d H D ζ := by
+  intro z hz
+  exact (Finset.mem_inter.mp
+    (airDeepFullQueryRejectionSampler_subset_domain
+      (p := p) (e := e) Ksplit d H D g ζ n_F candidates hz)).1
+
+lemma airDeepFullQueryRejectionSampler_subset_envelope_domain
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (d : ℕ)
+    (H : Finset (ZMod p))
+    (D : Finset (ZMod p))
+    (g : ZMod p)
+    (ζ : Ksplit)
+    (n_F : ℕ)
+    (candidates : List (AIRProtocolField p e)) :
+    airDeepFullQueryRejectionSampler (p := p) (e := e) Ksplit d H D g ζ n_F candidates ⊆
+      airDeepEnvelopeQueryDomain (p := p) (e := e) Ksplit H g d := by
+  intro z hz
+  exact (Finset.mem_inter.mp
+    (airDeepFullQueryRejectionSampler_subset_domain
+      (p := p) (e := e) Ksplit d H D g ζ n_F candidates hz)).2
+
+lemma airDeepFullQueryRejectionSampler_card_le
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (d : ℕ)
+    (H : Finset (ZMod p))
+    (D : Finset (ZMod p))
+    (g : ZMod p)
+    (ζ : Ksplit)
+    (n_F : ℕ)
+    (candidates : List (AIRProtocolField p e)) :
+    (airDeepFullQueryRejectionSampler
+      (p := p) (e := e) Ksplit d H D g ζ n_F candidates).card ≤ n_F := by
+  exact rejectionSampleFinset_card_le
+    (airDeepFullQueryDomain (p := p) (e := e) Ksplit d H D g ζ)
+    n_F candidates
+
+/-- Executable FRI-query sampler from the full paper-safe domain. -/
+def airFRIFullQueryRejectionSampler
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (d : ℕ)
+    (H : Finset (ZMod p))
+    (D : Finset (ZMod p))
+    (g : ZMod p)
+    (ζ : Ksplit)
+    (rootBase : ZMod p → Ksplit)
+    (n_D : ℕ)
+    (candidates : List (ZMod p)) :
+    Finset (ZMod p) :=
+  rejectionSampleFinset
+    (airFRIFullQueryDomain (p := p) (e := e) Ksplit d H D g ζ rootBase)
+    n_D
+    candidates
+
+lemma airFRIFullQueryRejectionSampler_subset_domain
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (d : ℕ)
+    (H : Finset (ZMod p))
+    (D : Finset (ZMod p))
+    (g : ZMod p)
+    (ζ : Ksplit)
+    (rootBase : ZMod p → Ksplit)
+    (n_D : ℕ)
+    (candidates : List (ZMod p)) :
+    airFRIFullQueryRejectionSampler
+        (p := p) (e := e) Ksplit d H D g ζ rootBase n_D candidates ⊆
+      airFRIFullQueryDomain (p := p) (e := e) Ksplit d H D g ζ rootBase := by
+  exact rejectionSampleFinset_subset_allowed
+    (airFRIFullQueryDomain (p := p) (e := e) Ksplit d H D g ζ rootBase)
+    n_D candidates
+
+lemma airFRIFullQueryRejectionSampler_subset_recovery_domain
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (d : ℕ)
+    (H : Finset (ZMod p))
+    (D : Finset (ZMod p))
+    (g : ZMod p)
+    (ζ : Ksplit)
+    (rootBase : ZMod p → Ksplit)
+    (n_D : ℕ)
+    (candidates : List (ZMod p)) :
+    airFRIFullQueryRejectionSampler
+        (p := p) (e := e) Ksplit d H D g ζ rootBase n_D candidates ⊆
+      airFRIQueryDomain (p := p) Ksplit d H D ζ rootBase := by
+  intro x hx
+  exact (Finset.mem_inter.mp
+    (airFRIFullQueryRejectionSampler_subset_domain
+      (p := p) (e := e) Ksplit d H D g ζ rootBase n_D candidates hx)).1
+
+lemma airFRIFullQueryRejectionSampler_subset_envelope_domain
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (d : ℕ)
+    (H : Finset (ZMod p))
+    (D : Finset (ZMod p))
+    (g : ZMod p)
+    (ζ : Ksplit)
+    (rootBase : ZMod p → Ksplit)
+    (n_D : ℕ)
+    (candidates : List (ZMod p)) :
+    airFRIFullQueryRejectionSampler
+        (p := p) (e := e) Ksplit d H D g ζ rootBase n_D candidates ⊆
+      airFRIEnvelopeQueryDomain (p := p) (e := e) Ksplit H g d := by
+  intro x hx
+  exact (Finset.mem_inter.mp
+    (airFRIFullQueryRejectionSampler_subset_domain
+      (p := p) (e := e) Ksplit d H D g ζ rootBase n_D candidates hx)).2
+
+lemma airFRIFullQueryRejectionSampler_card_le
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (d : ℕ)
+    (H : Finset (ZMod p))
+    (D : Finset (ZMod p))
+    (g : ZMod p)
+    (ζ : Ksplit)
+    (rootBase : ZMod p → Ksplit)
+    (n_D : ℕ)
+    (candidates : List (ZMod p)) :
+    (airFRIFullQueryRejectionSampler
+      (p := p) (e := e) Ksplit d H D g ζ rootBase n_D candidates).card ≤ n_D := by
+  exact rejectionSampleFinset_card_le
+    (airFRIFullQueryDomain (p := p) (e := e) Ksplit d H D g ζ rootBase)
     n_D candidates
 
 lemma coset_avoids_trace_of_not_mem_recoveryCosetTraceBadBases
@@ -4085,6 +4359,48 @@ def AIRQuerySamplingConditions.ofPaperQueryDomains
     rw [h_rootBase_eq x]
     exact h_root_bad
 
+/-- Build the concrete sampling contract from the full paper-safe query domains.
+
+The full domains combine the existing recovery-coset restrictions with the
+envelope-safe restrictions required by the `Qbar` measure certificate. -/
+def AIRQuerySamplingConditions.ofPaperFullQueryDomains
+    {M C : ℕ}
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (air : AIRConstraintSystem p Ksplit M C)
+    (H : Finset (ZMod p))
+    (D : Finset (ZMod p))
+    (g : ZMod p)
+    (Q_F : Finset (AIRProtocolField p e))
+    (Q_D : Finset (ZMod p))
+    (n_F n_D : ℕ)
+    (roots : AIRSplittingRootChoices (p := p) Ksplit air Q_D)
+    (rootBase : ZMod p → Ksplit)
+    (h_nF : Q_F.card ≤ n_F)
+    (h_nD : Q_D.card ≤ n_D)
+    (h_degree_base_nonzero : (air.reducedDegree : ZMod p) ≠ 0)
+    (h_rootBase_eq : ∀ x : Q_D, roots.friRootBase x = rootBase x.1)
+    (h_QF_subset :
+      Q_F ⊆ airDeepFullQueryDomain
+        (p := p) (e := e) Ksplit air.reducedDegree H D g roots.ζ)
+    (h_QD_subset :
+      Q_D ⊆ airFRIFullQueryDomain
+        (p := p) (e := e) Ksplit air.reducedDegree H D g roots.ζ rootBase) :
+    AIRQuerySamplingConditions
+      (p := p) (e := e) Ksplit air H Q_F Q_D n_F n_D roots :=
+  AIRQuerySamplingConditions.ofPaperQueryDomains
+    (p := p) (e := e) (Ksplit := Ksplit) air H D Q_F Q_D n_F n_D roots rootBase
+    h_nF h_nD h_degree_base_nonzero h_rootBase_eq
+    (by
+      intro z hz
+      exact (Finset.mem_inter.mp (h_QF_subset hz)).1)
+    (by
+      intro x hx
+      exact (Finset.mem_inter.mp (h_QD_subset hx)).1)
+
 /-- Concrete rejection-sampler instantiation of `AIRQuerySamplingConditions`.
 
 Given candidate streams for DEEP and FRI queries, this filters them through the paper-style
@@ -4142,6 +4458,61 @@ def AIRQuerySamplingConditions.ofPaperRejectionSampler
       simpa [h_ζ] using
         airFRIQueryRejectionSampler_subset_domain
           (p := p) Ksplit air.reducedDegree H D ζ rootBase n_D friCandidates)
+
+/-- Concrete rejection-sampler instantiation from the full paper-safe domains. -/
+def AIRQuerySamplingConditions.ofPaperFullRejectionSampler
+    {M C : ℕ}
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (air : AIRConstraintSystem p Ksplit M C)
+    (H : Finset (ZMod p))
+    (D : Finset (ZMod p))
+    (g : ZMod p)
+    (n_F n_D : ℕ)
+    (ζ : Ksplit)
+    (rootBase : ZMod p → Ksplit)
+    (deepCandidates : List (AIRProtocolField p e))
+    (friCandidates : List (ZMod p))
+    (roots : AIRSplittingRootChoices (p := p) Ksplit air
+      (airFRIFullQueryRejectionSampler
+        (p := p) (e := e) Ksplit air.reducedDegree H D g ζ rootBase n_D friCandidates))
+    (h_ζ : roots.ζ = ζ)
+    (h_degree_base_nonzero : (air.reducedDegree : ZMod p) ≠ 0)
+    (h_rootBase_eq :
+      ∀ x : airFRIFullQueryRejectionSampler
+        (p := p) (e := e) Ksplit air.reducedDegree H D g ζ rootBase n_D friCandidates,
+        roots.friRootBase x = rootBase x.1) :
+    AIRQuerySamplingConditions
+      (p := p) (e := e) Ksplit air H
+      (airDeepFullQueryRejectionSampler
+        (p := p) (e := e) Ksplit air.reducedDegree H D g ζ n_F deepCandidates)
+      (airFRIFullQueryRejectionSampler
+        (p := p) (e := e) Ksplit air.reducedDegree H D g ζ rootBase n_D friCandidates)
+      n_F n_D roots :=
+  AIRQuerySamplingConditions.ofPaperFullQueryDomains
+    (p := p) (e := e) (Ksplit := Ksplit) air H D g
+    (airDeepFullQueryRejectionSampler
+      (p := p) (e := e) Ksplit air.reducedDegree H D g ζ n_F deepCandidates)
+    (airFRIFullQueryRejectionSampler
+      (p := p) (e := e) Ksplit air.reducedDegree H D g ζ rootBase n_D friCandidates)
+    n_F n_D roots rootBase
+    (airDeepFullQueryRejectionSampler_card_le
+      (p := p) (e := e) Ksplit air.reducedDegree H D g ζ n_F deepCandidates)
+    (airFRIFullQueryRejectionSampler_card_le
+      (p := p) (e := e) Ksplit air.reducedDegree H D g ζ rootBase n_D friCandidates)
+    h_degree_base_nonzero
+    h_rootBase_eq
+    (by
+      simpa [h_ζ] using
+        airDeepFullQueryRejectionSampler_subset_domain
+          (p := p) (e := e) Ksplit air.reducedDegree H D g ζ n_F deepCandidates)
+    (by
+      simpa [h_ζ] using
+        airFRIFullQueryRejectionSampler_subset_domain
+          (p := p) (e := e) Ksplit air.reducedDegree H D g ζ rootBase n_D friCandidates)
 
 -- ================================================================================
 -- Lane A: Splitting-Field Environment for Layer 2 Reconstruction

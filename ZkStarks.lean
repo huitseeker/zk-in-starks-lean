@@ -103,9 +103,10 @@ def formalizationStatus : String :=
   "  - Degree/coprime reduced to explicit minpoly-degree-sum or finite-dimensional cardinality/finrank plus Qbar trace-avoidance obligations: PRESENT\n" ++
   "  - Global Qbar trace avoidance reduced to factorwise envelope nonvanishing on the trace domain: PRESENT\n" ++
   "  - Factorwise envelope trace avoidance reduced to finite envelope-value disjointness from trace-domain values: PRESENT\n" ++
-  "  - Finite envelope-value disjointness derived from envelope-safe query-domain subset proofs: PRESENT\n" ++
-  "  - Wrapper-level paper-shaped Layer 2 simulator correctness from minpoly bounds, splitting-field environments, factorwise envelope trace avoidance, finite trace exclusions, or envelope-safe query domains: PRESENT\n" ++
-  "  - Remaining input: derive the final numeric masking budget and sampler membership in envelope-safe domains from the concrete paper query environment\n\n" ++
+  "  - Finite envelope-value disjointness derived from envelope-safe and full paper-safe query-domain subset proofs: PRESENT\n" ++
+  "  - Full paper-safe query domains combining quotient-recovery and envelope safety: PRESENT\n" ++
+  "  - Wrapper-level paper-shaped Layer 2 simulator correctness from minpoly bounds, splitting-field environments, factorwise envelope trace avoidance, finite trace exclusions, envelope-safe query domains, or full paper-safe query domains: PRESENT\n" ++
+  "  - Remaining input: derive the final numeric masking budget and sampler membership in full paper-safe domains from the concrete paper query environment\n\n" ++
   "Paper Lemma 4 (Canonical decomposition evaluation): PARTIAL\n" ++
   "  - Witness-side canonical layer: PARTIALLY PROVED\n" ++
   "  - Independent canonical quotient-randomizer law and interface implementation: PRESENT\n" ++
@@ -141,11 +142,11 @@ def formalizationStatus : String :=
   "- Present lower-layer quotient foundation: Prob.AIRQuotient defines honest auxiliary quotient/joint randomizer pushforwards and projection identities\n" ++
   "- Present semantic bridge from the paper: Lemmas.AIRSemantics defines the overall AIR constraint, quotient witness objects, and Layer 2 transcript map\n" ++
   "- Present paper-shaped AIR measure bridge: Prob.AIRPaper derives Layer 2 joint/quotient transcript measures by Qbar pushforward\n" ++
-  "- Present AIR Qbar certificate bridge: Prob.AIRPaper constructs minpoly envelopes and proves degree/coprime from explicit minpoly-degree-sum or finite-dimensional cardinality/finrank plus Qbar trace-avoidance obligations; Lemmas.AIRSemantics reduces global Qbar trace avoidance to factorwise envelope nonvanishing, finite envelope-value disjointness, and envelope-safe query-domain membership\n" ++
+  "- Present AIR Qbar certificate bridge: Prob.AIRPaper constructs minpoly envelopes and proves degree/coprime from explicit minpoly-degree-sum or finite-dimensional cardinality/finrank plus Qbar trace-avoidance obligations; Lemmas.AIRSemantics reduces global Qbar trace avoidance to factorwise envelope nonvanishing, finite envelope-value disjointness, envelope-safe query-domain membership, and full paper-safe query-domain membership\n" ++
   "- Present canonical quotient measure bridge: Prob.Canonical implements independent and normalized quotient-randomizer pushforward measures, quotient mass-one lemmas, concrete wrapper theorems, and exact normalized marginal compatibility\n" ++
   "- Present Lagrange witness bridge: Lemmas.Lagrange proves modeled witness simulator correctness, defines finite/probability selector-randomized quotient evaluation laws, and proves equality from a source-translation criterion\n" ++
   "- Present FRI/ZK bridge: Lemmas.Decoupling includes deterministic pushforward lemmas for modeled FRI transcript maps\n" ++
   "- Out of scope here: soundness bounds, Fiat-Shamir cryptanalysis, concrete deployment parameters, and VM-specific AIRs unless needed for the paper's ZK distribution theorems\n" ++
-  "- Missing: AIR derivation of the final numeric masking budget and sampler membership in envelope-safe domains from the concrete paper environment, Lagrange selector interpolation/bijection construction, and any separately randomized Layer 3 law beyond deterministic pushforwards"
+  "- Missing: AIR derivation of the final numeric masking budget and sampler membership in full paper-safe domains from the concrete paper environment, Lagrange selector interpolation/bijection construction, and any separately randomized Layer 3 law beyond deterministic pushforwards"
 
 end ZkStarks

@@ -912,6 +912,61 @@ def airQbarWitnessMeasureInterfaceOfSplittingFieldEnvelopeQueryDomains
     (AIREnvelopeTraceExclusion.ofEnvelopeQueryDomains
       (p := p) (e := e) h_QF_subset h_QD_subset)
 
+/-- Splitting-field constructor from full paper-safe query-domain membership.
+
+The full domains combine the quotient-recovery restrictions and the envelope
+restrictions. This constructor only consumes the envelope consequence, but using
+the full domains lets the same sampler feed both the semantic reconstruction
+environment and the `Qbar` measure certificate. -/
+def airQbarWitnessMeasureInterfaceOfSplittingFieldFullQueryDomains
+    {e : ℕ} [Fact (e > 0)]
+    {M C : ℕ}
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra.IsIntegral (ZMod p) Ksplit]
+    [FiniteDimensional (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
+    {air : AIRConstraintSystem p Ksplit M C}
+    {H : Finset (ZMod p)}
+    {D : Finset (ZMod p)}
+    {g : ZMod p}
+    {Q_F_base : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    {n_F n_D h : ℕ}
+    {h_d_pos : 0 < air.reducedDegree}
+    {ζ : Ksplit}
+    {rootBase : ZMod p → Ksplit}
+    (env : AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F_base Q_D
+      n_F n_D h_d_pos)
+    [MeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
+    [MeasurableSpace
+      ((AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar →
+        WitnessValueVector Ksplit M)]
+    (h_budget :
+      Module.finrank (ZMod p) Ksplit *
+          (2 * air.reducedDegree * (e * n_F + n_D) + n_D) ≤ h)
+    (h_QF_subset :
+      Q_F_base ⊆
+        airDeepFullQueryDomain
+          (p := p) (e := e) Ksplit air.reducedDegree H D g ζ)
+    (h_QD_subset :
+      Q_D ⊆
+        airFRIFullQueryDomain
+          (p := p) (e := e) Ksplit air.reducedDegree H D g ζ rootBase) :
+    AIRQbarWitnessMeasureInterface
+      (K := Ksplit) (air := air) (H := H) (g := g)
+      (Q_F := liftedProtocolQueries (p := p) (e := e) Ksplit Q_F_base)
+      (Q_D := Q_D)
+      (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env) :=
+  airQbarWitnessMeasureInterfaceOfSplittingFieldTraceExclusion
+    (p := p) (e := e) env h_budget
+    (AIREnvelopeTraceExclusion.ofFullQueryDomains
+      (p := p) (e := e) h_QF_subset h_QD_subset)
+
 /-- Paper-shaped full Layer 2 AIR transcript law.
 
 This is the concrete replacement for treating `μ_joint` as primitive: the joint

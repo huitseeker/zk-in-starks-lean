@@ -38,7 +38,8 @@ The IOP from Protocol 3 (DEEP-ALI) is perfect honest-verifier zero-knowledge.
 - The paper-shaped Layer 2 theorem requires the final `Qbar` masking-degree
   budget and trace-domain avoidance obligations. These are now exposed either as
   a global `Qbar` trace-avoidance hypothesis or as factorwise envelope
-  trace-avoidance hypotheses.
+  trace-avoidance hypotheses, finite exclusions, envelope-safe query-domain
+  membership, or full paper-safe query-domain membership.
 - Efficiency/complexity and soundness claims are not formalized here.
 -/
 
@@ -966,6 +967,73 @@ theorem air_paper_layer_two_joint_simulator_correct_of_splitting_field_envelope_
     challenges
     (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env)
     (airQbarWitnessMeasureInterfaceOfSplittingFieldEnvelopeQueryDomains
+      (p := p) (e := e) env h_budget h_QF_subset h_QD_subset)
+    w (fun _ => 0)
+
+/-- Paper-shaped AIR Layer 2 joint simulator correctness from full paper-safe
+query-domain membership.
+
+The full domains combine the recovery-coset restrictions used by semantic
+quotient reconstruction with the envelope-safe restrictions used by the `Qbar`
+measure certificate. This is the sampler-facing theorem: a single membership
+condition on each query set feeds both sides of the paper Layer 2 handoff. -/
+theorem air_paper_layer_two_joint_simulator_correct_of_splitting_field_full_query_domains
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra.IsIntegral (ZMod p) Ksplit]
+    [FiniteDimensional (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
+    {M C h n_F n_D : ℕ}
+    {air : AIRConstraintSystem p Ksplit M C}
+    {H : Finset (ZMod p)}
+    {D : Finset (ZMod p)}
+    {g : ZMod p}
+    {Q_F_base : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    {h_d_pos : 0 < air.reducedDegree}
+    {ζ : Ksplit}
+    {rootBase : ZMod p → Ksplit}
+    (env : AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F_base Q_D
+      n_F n_D h_d_pos)
+    (challenges : AIRChallenges Ksplit)
+    [MeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
+    [MeasurableSpace
+      ((AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar →
+        WitnessValueVector Ksplit M)]
+    (h_budget :
+      Module.finrank (ZMod p) Ksplit *
+          (2 * air.reducedDegree * (e * n_F + n_D) + n_D) ≤ h)
+    (h_QF_subset :
+      Q_F_base ⊆
+        airDeepFullQueryDomain (p := p) (e := e) Ksplit air.reducedDegree H D g ζ)
+    (h_QD_subset :
+      Q_D ⊆
+        airFRIFullQueryDomain
+          (p := p) (e := e) Ksplit air.reducedDegree H D g ζ rootBase)
+    (w : Fin M → Polynomial (ZMod p)) :
+    airPaperLayerTwoJointMeasure
+        (K := Ksplit) (air := air) (H := H) (g := g)
+        challenges
+        (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env)
+        (airQbarWitnessMeasureInterfaceOfSplittingFieldFullQueryDomains
+          (p := p) (e := e) env h_budget h_QF_subset h_QD_subset)
+        w =
+      airPaperLayerTwoJointMeasure
+        (K := Ksplit) (air := air) (H := H) (g := g)
+        challenges
+        (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env)
+        (airQbarWitnessMeasureInterfaceOfSplittingFieldFullQueryDomains
+          (p := p) (e := e) env h_budget h_QF_subset h_QD_subset)
+        (fun _ => 0) := by
+  exact airPaperLayerTwoJointMeasure_witness_independent
+    (K := Ksplit) (air := air) (H := H) (g := g)
+    challenges
+    (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env)
+    (airQbarWitnessMeasureInterfaceOfSplittingFieldFullQueryDomains
       (p := p) (e := e) env h_budget h_QF_subset h_QD_subset)
     w (fun _ => 0)
 
