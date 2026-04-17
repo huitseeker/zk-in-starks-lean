@@ -12,6 +12,7 @@ import ZkStarks.Lemmas.AIR
 import ZkStarks.Lemmas.AIRSemantics
 import ZkStarks.Prob.AIRPaper
 import ZkStarks.Prob.AIRQuotient
+import ZkStarks.Prob.Canonical
 import ZkStarks.Lemmas.Canonical
 import ZkStarks.Lemmas.Lagrange
 import ZkStarks.Theorems.ToyZK
@@ -97,10 +98,12 @@ def formalizationStatus : String :=
   "  - Witness-side quotient-components layer: PARTIALLY PROVED\n" ++
   "  - Protocol 3 semantic layer for the overall constraint and quotient transcript: PRESENT\n" ++
   "  - Paper-shaped Layer 2 measure pushforward from Qbar witness values: PRESENT\n" ++
-  "  - Remaining input: generalized Lemma 1 law over the splitting-field Qbar\n\n" ++
+  "  - Generalized Lemma 1 over Qbar: PRESENT from correction interpolation or envelope/inverse data\n" ++
+  "  - Remaining input: concrete envelope inverse for the paper splitting-field Qbar\n\n" ++
   "Paper Lemma 4 (Canonical decomposition evaluation): PARTIAL\n" ++
   "  - Witness-side canonical layer: PARTIALLY PROVED\n" ++
-  "  - Full paper quotient/FRI claim: NOT FULLY REPRESENTED\n\n" ++
+  "  - Independent canonical quotient-randomizer law and interface implementation: PRESENT\n" ++
+  "  - Full wrapper integration / FRI claim: NOT FULLY REPRESENTED\n\n" ++
   "Paper Lemma 5 (DEEP-ALI joint distribution): PARTIAL\n" ++
   "  - Witness-uniformity side: PROVED\n" ++
   "  - Selector randomization / full theorem path: PARTIAL\n\n" ++
@@ -124,6 +127,7 @@ def formalizationStatus : String :=
   "- Present lower-layer quotient foundation: Prob.AIRQuotient defines honest auxiliary quotient/joint randomizer pushforwards and projection identities\n" ++
   "- Present semantic bridge from the paper: Lemmas.AIRSemantics defines the overall AIR constraint, quotient witness objects, and Layer 2 transcript map\n" ++
   "- Present paper-shaped AIR measure bridge: Prob.AIRPaper derives Layer 2 joint/quotient transcript measures by Qbar pushforward\n" ++
+  "- Present canonical quotient measure bridge: Prob.Canonical implements independent quotient-randomizer pushforward measures and the canonical quotient interface\n" ++
   "- Present FRI/ZK bridge: Lemmas.Decoupling includes deterministic pushforward lemmas for modeled FRI transcript maps\n" ++
   "- Out of scope here: soundness bounds, Fiat-Shamir cryptanalysis, concrete deployment parameters, and VM-specific AIRs unless needed for the paper's ZK distribution theorems\n" ++
   "- Missing: protocol-faithful Layer 2 / Layer 3 transcript measures needed to close the full paper transcript semantics above the typed handoff surfaces"

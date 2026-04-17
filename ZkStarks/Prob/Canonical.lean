@@ -1,0 +1,205 @@
+import Mathlib.MeasureTheory.Measure.Prod
+import ZkStarks.Lemmas.Canonical
+
+noncomputable section
+open scoped BigOperators ENNReal
+open Polynomial MeasureTheory
+open ZkStarks.Prob
+
+namespace ZkStarks
+
+/-! # Paper-shaped Canonical quotient-randomizer measures
+
+The canonical decomposition path in the paper differs from the AIR/FFT path:
+the quotient-component transcript is masked by independent canonical quotient
+randomizers. This file provides that concrete randomizer-pushforward law and
+uses it to instantiate `CanonicalQuotientMeasureInterface`.
+
+The construction is intentionally measure-level only. It does not claim a
+soundness theorem or a production FRI implementation.
+-/
+
+variable {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+
+section CanonicalRandomizers
+
+/-- Bounded-degree canonical quotient component polynomial over the extension field. -/
+def CanonicalQuotientPolynomialSpace
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)] (H_card : ℕ) : Type :=
+  { poly : Polynomial (GaloisField p e) // poly.degree < H_card }
+
+/-- Independent canonical quotient randomizers, one for each modeled component. -/
+def CanonicalQuotientRandomizerSpace
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
+    (d_air H_card : ℕ) : Type :=
+  Fin (d_air - 1) → CanonicalQuotientPolynomialSpace p e H_card
+
+instance canonicalQuotientPolynomialSpaceMeasurableSpace
+    {H_card : ℕ} :
+    MeasurableSpace (CanonicalQuotientPolynomialSpace p e H_card) :=
+  ⊤
+
+instance canonicalQuotientPolynomialSpaceDiscrete
+    {H_card : ℕ} :
+    DiscreteMeasurableSpace (CanonicalQuotientPolynomialSpace p e H_card) where
+  forall_measurableSet _ := MeasurableSpace.measurableSet_top
+
+instance canonicalQuotientRandomizerSpaceMeasurableSpace
+    {d_air H_card : ℕ} :
+    MeasurableSpace (CanonicalQuotientRandomizerSpace p e d_air H_card) :=
+  ⊤
+
+instance canonicalQuotientRandomizerSpaceDiscrete
+    {d_air H_card : ℕ} :
+    DiscreteMeasurableSpace (CanonicalQuotientRandomizerSpace p e d_air H_card) where
+  forall_measurableSet _ := MeasurableSpace.measurableSet_top
+
+instance canonicalQuotientSpaceMeasurableSpace
+    {d_air : ℕ} {Q_D : Finset (ZMod p)} :
+    MeasurableSpace (CanonicalQuotientSpace p e d_air Q_D) :=
+  ⊤
+
+instance canonicalQuotientSpaceDiscrete
+    {d_air : ℕ} {Q_D : Finset (ZMod p)} :
+    DiscreteMeasurableSpace (CanonicalQuotientSpace p e d_air Q_D) where
+  forall_measurableSet _ := MeasurableSpace.measurableSet_top
+
+/-- Embed a base-field query into the canonical extension field. -/
+def canonicalEmbedBaseToExtension (z : ZMod p) : GaloisField p e :=
+  algebraMap (ZMod p) (GaloisField p e) z
+
+/-- Evaluate canonical quotient randomizer components at the paper's base-domain queries. -/
+def canonicalQuotientRandomizerEvaluationMap
+    {d_air H_card : ℕ} {Q_D : Finset (ZMod p)} :
+    CanonicalQuotientRandomizerSpace p e d_air H_card →
+      CanonicalQuotientSpace p e d_air Q_D :=
+  fun t i z =>
+    let t_i : Polynomial (GaloisField p e) := (t i).1
+    t_i.eval (canonicalEmbedBaseToExtension z.1)
+
+/-- Counting law on the independent canonical quotient randomizers. -/
+def canonicalQuotientRandomizerMeasure
+    {d_air H_card : ℕ} :
+    Measure (CanonicalQuotientRandomizerSpace p e d_air H_card) :=
+  Measure.count
+
+/-- Canonical quotient-evaluation law induced by the independent quotient randomizers. -/
+def canonicalQuotientRandomizerEvaluationMeasure
+    {d_air H_card : ℕ} {Q_D : Finset (ZMod p)}
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air Q_D)] :
+    Measure (CanonicalQuotientSpace p e d_air Q_D) :=
+  Measure.map
+    (canonicalQuotientRandomizerEvaluationMap
+      (p := p) (e := e) (d_air := d_air) (H_card := H_card) (Q_D := Q_D))
+    (canonicalQuotientRandomizerMeasure (p := p) (e := e)
+      (d_air := d_air) (H_card := H_card))
+
+/-- Pair witness evaluations with canonical quotient evaluations into the enriched
+canonical Layer 2 transcript type. -/
+def canonicalPairToJoint
+    {M d_air : ℕ} {Q_F : Finset (GaloisField p e)} {Q_D : Finset (ZMod p)} :
+    JointEvaluationSpace p e Q_F M × CanonicalQuotientSpace p e d_air Q_D →
+      JointCanonicalSpace p e M d_air Q_F Q_D :=
+  fun x =>
+    { witness_evals := x.1
+      quotient_evals := x.2 }
+
+/-- Concrete paper-shaped canonical joint measure: witness randomizers and
+canonical quotient randomizers are sampled independently, then paired into the
+Layer 2 transcript. -/
+def canonicalIndependentRandomizerJointMeasure
+    {H : Finset (ZMod p)} {hdeg M d_air n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (w : Fin M → Polynomial (ZMod p))
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)] :
+    Measure (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D) :=
+  Measure.map
+    (canonicalPairToJoint (p := p) (e := e)
+      (M := M) (d_air := d_air) (Q_F := qs.Q_F) (Q_D := qs.Q_D))
+    ((jointRandomizedWitnessEvaluationMeasure H w qs.Q_F hdeg).prod
+      (canonicalQuotientRandomizerEvaluationMeasure
+        (p := p) (e := e) (d_air := d_air) (H_card := H.card) (Q_D := qs.Q_D)))
+
+/-- The canonical quotient-randomizer law is independent of the witness because
+it does not use the witness. -/
+theorem canonicalQuotientRandomizerEvaluationMeasure_witness_independent
+    {H : Finset (ZMod p)} {M d_air n_F n_D hdeg : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (_w _w' : Fin M → Polynomial (ZMod p)) :
+    (canonicalQuotientRandomizerEvaluationMeasure
+        (p := p) (e := e) (d_air := d_air) (H_card := H.card) (Q_D := qs.Q_D)) =
+      canonicalQuotientRandomizerEvaluationMeasure
+        (p := p) (e := e) (d_air := d_air) (H_card := H.card) (Q_D := qs.Q_D) := by
+  rfl
+
+/-- The concrete canonical joint randomizer law is witness-independent by Lemma 1
+on the witness component and by independence of the quotient-randomizer source. -/
+theorem canonicalIndependentRandomizerJointMeasure_witness_independent
+    {H : Finset (ZMod p)} {hdeg M d_air n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    (w w' : Fin M → Polynomial (ZMod p))
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (EvaluationRange qs.Q_F hdeg)]
+    [DiscreteMeasurableSpace (EvaluationRange qs.Q_F hdeg)]
+    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)] :
+    canonicalIndependentRandomizerJointMeasure
+        (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (d_air := d_air)
+        qs w =
+      canonicalIndependentRandomizerJointMeasure
+        (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (d_air := d_air)
+        qs w' := by
+  have hw :
+      jointRandomizedWitnessEvaluationMeasure H w qs.Q_F hdeg =
+        jointRandomizedWitnessEvaluationMeasure H w' qs.Q_F hdeg :=
+    jointRandomizedWitnessEvaluationMeasure_witness_independent_of_card_mul_le
+      H w w' qs.Q_F hdeg (qF_card_mul_le_h qs h_bound) qs.h_Q_F_disjoint
+  rw [canonicalIndependentRandomizerJointMeasure,
+    canonicalIndependentRandomizerJointMeasure, hw]
+
+/-- Concrete canonical quotient-measure interface induced by the paper's
+independent quotient randomizers. -/
+def canonicalRandomizerQuotientMeasureInterface
+    {H : Finset (ZMod p)}
+    {hdeg M d_air n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (EvaluationRange qs.Q_F hdeg)]
+    [DiscreteMeasurableSpace (EvaluationRange qs.Q_F hdeg)]
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)] :
+    CanonicalQuotientMeasureInterface H hdeg M d_air n_F n_D qs h_bound where
+  μ_quotient := by
+    intro _inst w
+    exact canonicalQuotientRandomizerEvaluationMeasure
+      (p := p) (e := e) (d_air := d_air) (H_card := H.card) (Q_D := qs.Q_D)
+  h_quotient_witness_independent := by
+    intro _inst w w'
+    rfl
+  μ_joint := by
+    intro _inst w
+    exact canonicalIndependentRandomizerJointMeasure
+      (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (d_air := d_air)
+      qs w
+  h_joint_witness_independent := by
+    intro _inst w w'
+    exact canonicalIndependentRandomizerJointMeasure_witness_independent
+      (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (d_air := d_air)
+      qs h_bound w w'
+
+end CanonicalRandomizers
+
+end ZkStarks

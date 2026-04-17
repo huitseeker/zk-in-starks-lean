@@ -136,6 +136,74 @@ theorem qbarWitnessCorrectionInterpolable_of_pointwiseDegreeReduction
   rw [h_delta z]
   field_simp [h_nonzero z]
 
+/-- Remainder by a monic polynomial preserves evaluation at roots of that polynomial.
+
+This is the generic semantic-field version used by the paper-shaped `Qbar`
+correction argument. -/
+lemma qbar_eval₂_modByMonic_eq_of_eval₂_eq_zero
+    {P f : Polynomial (ZMod p)} {x : K}
+    (hP : P.Monic)
+    (hx : P.eval₂ (algebraMap (ZMod p) K) x = 0) :
+    (f %ₘ P).eval₂ (algebraMap (ZMod p) K) x =
+      f.eval₂ (algebraMap (ZMod p) K) x := by
+  have h := congrArg
+    (fun poly : Polynomial (ZMod p) =>
+      poly.eval₂ (algebraMap (ZMod p) K) x)
+    (Polynomial.modByMonic_add_div f hP)
+  change (f %ₘ P + P * (f /ₘ P)).eval₂
+      (algebraMap (ZMod p) K) x =
+    f.eval₂ (algebraMap (ZMod p) K) x at h
+  rw [Polynomial.eval₂_add, Polynomial.eval₂_mul, hx, zero_mul, add_zero] at h
+  exact h
+
+/-- Paper-shaped correction interpolation from a base-field envelope polynomial
+and a pointwise inverse to `v_H` on `Qbar`.
+
+This is the narrow algebraic core needed after constructing the paper's enlarged
+environment: if `P` vanishes on `Qbar`, has degree at most `h`, and an inverse
+polynomial `vH_inv` satisfies `v_H(z) * vH_inv(z) = 1` on `Qbar`, then every
+witness difference is absorbed by translating the degree-`< h` randomizer. -/
+theorem qbarWitnessCorrectionInterpolable_of_vanishing_inverse
+    {H : Finset (ZMod p)} {Qbar : Finset K} {h : ℕ}
+    {P vH_inv : Polynomial (ZMod p)}
+    (hP_monic : P.Monic)
+    (hP_degree : P.degree ≤ h)
+    (hP_vanish : ∀ z : Qbar, P.eval₂ (algebraMap (ZMod p) K) z.1 = 0)
+    (h_inv : ∀ z : Qbar,
+      (vanishingPoly H).eval₂ (algebraMap (ZMod p) K) z.1 *
+          vH_inv.eval₂ (algebraMap (ZMod p) K) z.1 = 1) :
+    QbarWitnessCorrectionInterpolable (p := p) H Qbar h := by
+  intro w w'
+  let correction := (w - w') * vH_inv
+  let deltaPoly := correction %ₘ P
+  have h_delta_degree : deltaPoly.degree < h :=
+    (Polynomial.degree_modByMonic_lt correction hP_monic).trans_le hP_degree
+  let delta : PolynomialsDegreeLt p h := ⟨deltaPoly, h_delta_degree⟩
+  refine ⟨delta, ?_⟩
+  intro z
+  have h_eval_delta :
+      delta.val.eval₂ (algebraMap (ZMod p) K) z.1 =
+        correction.eval₂ (algebraMap (ZMod p) K) z.1 := by
+    exact qbar_eval₂_modByMonic_eq_of_eval₂_eq_zero
+      (K := K) (P := P) (f := correction) hP_monic (hP_vanish z)
+  have hinv := h_inv z
+  simp [delta, deltaPoly, correction, h_eval_delta, Polynomial.eval₂_mul,
+    Polynomial.eval₂_sub] at hinv ⊢
+  calc
+    (vanishingPoly H).eval₂ (algebraMap (ZMod p) K) z.1 *
+        ((w.eval₂ (algebraMap (ZMod p) K) z.1 -
+            w'.eval₂ (algebraMap (ZMod p) K) z.1) *
+          vH_inv.eval₂ (algebraMap (ZMod p) K) z.1)
+        =
+          (w.eval₂ (algebraMap (ZMod p) K) z.1 -
+              w'.eval₂ (algebraMap (ZMod p) K) z.1) *
+            ((vanishingPoly H).eval₂ (algebraMap (ZMod p) K) z.1 *
+              vH_inv.eval₂ (algebraMap (ZMod p) K) z.1) := by ring
+    _ = (w.eval₂ (algebraMap (ZMod p) K) z.1 -
+          w'.eval₂ (algebraMap (ZMod p) K) z.1) * 1 := by rw [hinv]
+    _ = w.eval₂ (algebraMap (ZMod p) K) z.1 -
+          w'.eval₂ (algebraMap (ZMod p) K) z.1 := by ring
+
 /-- Randomized witness evaluations on an enlarged semantic query environment. -/
 def qbarRandomizedWitnessOracle
     {M h : ℕ}
@@ -295,6 +363,34 @@ def airQbarWitnessMeasureInterfaceOfPointwiseDegreeReduction
     data
     (qbarWitnessCorrectionInterpolable_of_pointwiseDegreeReduction
       (K := K) (H := H) (Qbar := data.Qbar) (h := h) h_reduce h_nonzero)
+
+/-- Instantiate the paper-shaped `Qbar` witness law from a base-field envelope
+polynomial and a pointwise inverse to `v_H` on `Qbar`.
+
+This is the preferred algebraic handoff for the paper's enlarged environment:
+the proof only needs an envelope that vanishes on `Qbar`, has degree within the
+randomizer budget, and makes `v_H` invertible on those points. -/
+def airQbarWitnessMeasureInterfaceOfVanishingInverse
+    {h : ℕ}
+    (data : AIRLayerTwoCosetReconstructionData (K := K) air H g Q_F Q_D)
+    [MeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
+    [MeasurableSpace (data.Qbar → WitnessValueVector K M)]
+    {P vH_inv : Polynomial (ZMod p)}
+    (hP_monic : P.Monic)
+    (hP_degree : P.degree ≤ h)
+    (hP_vanish : ∀ z : data.Qbar, P.eval₂ (algebraMap (ZMod p) K) z.1 = 0)
+    (h_inv : ∀ z : data.Qbar,
+      (vanishingPoly H).eval₂ (algebraMap (ZMod p) K) z.1 *
+          vH_inv.eval₂ (algebraMap (ZMod p) K) z.1 = 1) :
+    AIRQbarWitnessMeasureInterface (K := K) (air := air) (H := H)
+      (g := g) (Q_F := Q_F) (Q_D := Q_D) data :=
+  airQbarWitnessMeasureInterfaceOfCorrectionInterpolable
+    (K := K) (air := air) (H := H) (g := g) (Q_F := Q_F) (Q_D := Q_D)
+    data
+    (qbarWitnessCorrectionInterpolable_of_vanishing_inverse
+      (K := K) (H := H) (Qbar := data.Qbar) (h := h)
+      hP_monic hP_degree hP_vanish h_inv)
 
 /-- Paper-shaped full Layer 2 AIR transcript law.
 

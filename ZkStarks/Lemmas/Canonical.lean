@@ -74,12 +74,12 @@ structure CanonicalDecomposition where
 -- Fix the query sets Q_F and Q_D as in Lemma 3.
 -- Then the joint distribution is independent of witnesses.
 
--- FUTURE-TARGET INTERFACE: Canonical Quotient Evaluation Measure
+-- CANONICAL QUOTIENT EVALUATION MEASURE SURFACE
 --
 -- Canonical decomposition uses: q(X) = Σᵢ X^{(i-1)·|H|} · q_i(X^{|H|})
 -- Unlike AIR FFT decomposition, this works directly over F (no splitting field needed).
 --
--- What would need to exist to honestly model canonical quotient evaluations:
+-- What is needed to honestly model canonical quotient evaluations:
 --
 -- Unlike the AIR FFT decomposition, the paper's canonical decomposition adds
 -- independent quotient randomizers `t_i` for the first `d - 1` components and
@@ -100,21 +100,23 @@ structure CanonicalDecomposition where
 --    Represents: combined evaluations (ŵ_i(z)) for z ∈ Q_F and (q_j(z^{|H|})) for z ∈ Q_D
 --    Definition: product of witness and quotient evaluation spaces
 --
--- 3. MEASURE: Canonical quotient evaluation measure (MISSING)
---    `canonicalQuotientMeasure {d : ℕ} (Q_D : Finset (GaloisField p e)) : Measure (CanonicalQuotientSpace d Q_D)`
+-- 3. MEASURE: Canonical quotient evaluation measure
+--    Implemented by `Prob/Canonical.lean` as
+--    `canonicalQuotientRandomizerEvaluationMeasure`.
 --    Represents: distribution of canonical quotient evaluations at points in Q_D
 --    Construction: pushforward of the paper's canonical quotient randomizers `t_i`,
 --    followed by the deterministic final-component reconstruction.
 --
--- 4. MEASURE: Joint canonical measure (MISSING)
---    `jointCanonicalMeasure (w : Fin M → Polynomial (ZMod p)) : Measure (JointCanonicalSpace M d Q_F Q_D)`
+-- 4. MEASURE: Joint canonical measure
+--    Implemented by `Prob/Canonical.lean` as
+--    `canonicalIndependentRandomizerJointMeasure`.
 --    Represents: combined distribution of witness and canonical quotient evaluations
 --    Construction: should combine witness randomizers and quotient randomizers as in
 --    the paper, then push forward through the canonical transcript map.
 --
--- 5. THEOREM: Canonical quotient evaluations are witness-independent (MISSING)
---    `canonicalQuotientIndependent (w w' : Fin M → Polynomial (ZMod p)) :
---      canonicalQuotientMeasure Q_D = canonicalQuotientMeasure Q_D`
+-- 5. THEOREM: Canonical quotient evaluations are witness-independent
+--    Implemented in `Prob/Canonical.lean`, which also provides a concrete
+--    `CanonicalQuotientMeasureInterface` value.
 
 -- TYPED INTERFACE: Canonical Quotient Evaluation Layer (Implementation Target)
 --
@@ -159,9 +161,8 @@ noncomputable instance
   forall_measurableSet _ := MeasurableSpace.measurableSet_top
 
 /-- ADAPTER INTERFACE: Canonical Quotient Evaluation Measure (Non-Tautological Version)
-    This is NOT an implementation - it is a typed interface that a future measure
-    layer implementation must satisfy after constructing the paper's canonical
-    quotient-randomizer law.
+    This is the typed interface satisfied by the concrete paper-shaped
+    implementation in `Prob/Canonical.lean`.
 
     The fields specify exactly what properties a canonical quotient measure must have
     to honestly model the canonical decomposition quotient evaluations.
@@ -179,7 +180,7 @@ structure CanonicalQuotientMeasureInterface
     (n_F n_D : ℕ)
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg) where
-  /-- The witness-parameterized canonical quotient measure (MISSING IMPLEMENTATION).
+  /-- The witness-parameterized canonical quotient measure.
       Paper-shaped construction: pushforward of independent canonical quotient
       randomizers for the first `d - 1` components, with the final component
       determined by the quotient identity and randomized witness values.
@@ -201,7 +202,7 @@ structure CanonicalQuotientMeasureInterface
     ∀ [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)],
     ∀ (w w' : Fin M → Polynomial (ZMod p)),
     μ_quotient w = μ_quotient w'
-  /-- The witness-parameterized joint canonical measure (MISSING IMPLEMENTATION).
+  /-- The witness-parameterized joint canonical measure.
       This combines witness and canonical quotient evaluations honestly.
       NOTE: Not declared as an arbitrary product measure. The paper-shaped source is
       the product of witness randomizers and the explicit canonical quotient
@@ -251,7 +252,9 @@ def projectCanonicalToWitness {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     **Statement:** The marginal of `μ_joint w` projected onto witness component equals
     the witness-only transcript measure.
 
-    **Status:** Typed obligation. Future `Prob/` implementation must satisfy this. -/
+    **Status:** Typed obligation. `Prob/Canonical.lean` supplies the measure
+    interface; marginal compatibility may require the normalized variant of the
+    quotient-randomizer law if exact unscaled witness marginals are needed. -/
 structure CanonicalMarginalCompatibility
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -283,17 +286,16 @@ structure CanonicalMarginalCompatibility
 
 -- TYPED DEPENDENCY: Witness+Quotient ZK Surface (Layer 2 Connection)
 --
--- This structure makes the quotient-layer blocker explicit: it takes a
--- `CanonicalQuotientMeasureInterface` as a parameter and shows what would be
--- proved if canonical quotient measures were implemented.
+-- This structure takes a `CanonicalQuotientMeasureInterface` as a parameter and
+-- packages the Layer 1+2 theorem surface. `Prob/Canonical.lean` provides a
+-- concrete paper-shaped implementation of that interface.
 --
--- **Current status:** The structure depends on the interface but does not
--- provide an implementation. The interface parameter represents the exact
--- obligation a future `Prob/` layer must satisfy.
+-- **Current status:** The theorem surface remains parameterized by the
+-- interface; callers can instantiate it with `Prob/Canonical.lean`.
 --
 -- **Architecture:**
 -- - Layer 1 (proved): Witness evaluations via Lemma 1
--- - Layer 2 (interface defined, implementation missing): Canonical quotient evaluations
+-- - Layer 2 (implementation present in `Prob/Canonical.lean`): Canonical quotient evaluations
 -- - Layer 3 (out of scope): FRI/batching
 
 structure CanonicalWitnessQuotientZK
@@ -321,16 +323,14 @@ structure CanonicalWitnessQuotientZK
     [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
     ∀ (i : Fin M), EvaluationsUniform H (w i) qs.Q_F hdeg
   /-- Layer 2 (depends on interface): Canonical quotient evaluations are witness-independent.
-      This field uses the supplied `q_interface` to express that if canonical
-      quotient measures were implemented, they would be witness-independent.
-      **Missing implementation:** `q_interface.μ_quotient` is not yet defined. -/
+      This field uses the supplied `q_interface`; `Prob/Canonical.lean` provides
+      a concrete interface from independent quotient randomizers. -/
   h_quotient_independent :
     ∀ (w w' : Fin M → Polynomial (ZMod p)),
     q_interface.μ_quotient w = q_interface.μ_quotient w'
   /-- Layer 2 (depends on interface): The joint witness+quotient measure is witness-independent.
       This expresses that the full Layer 2 transcript (witness + canonical quotient evaluations)
-      reveals nothing about which witness was used.
-      **Missing implementation:** `q_interface.μ_joint` is not yet defined. -/
+      reveals nothing about which witness was used. -/
   h_joint_independent :
     ∀ (w w' : Fin M → Polynomial (ZMod p)),
     q_interface.μ_joint w = q_interface.μ_joint w'
@@ -343,11 +343,9 @@ structure CanonicalWitnessQuotientZK
     - Layer 2: Canonical quotient evaluations and joint measure are witness-independent
       (depends on the supplied interface)
 
-    **Current blocker:** No implementation of `CanonicalQuotientMeasureInterface` exists in the
-    measure layer. The `q_interface` parameter represents this missing implementation.
-
-    **Usage:** Once `μ_quotient` and `μ_joint` are implemented in `Prob/`, this theorem
-    can be instantiated to obtain full Layer 2 ZK guarantees.
+    **Usage:** Instantiate `q_interface` with the implementation from
+    `Prob/Canonical.lean` to obtain the paper-shaped canonical quotient-randomizer
+    Layer 2 guarantee.
 
     Note: This theorem does not use `sorry`, `axiom`, or fake proofs. It genuinely
     depends on the interface parameter to establish Layer 2 properties. -/
@@ -387,7 +385,8 @@ theorem canonical_witness_quotient_zk
 -- quotient and joint fields are not modeled - no measure exists for quotient
 -- evaluations, and the independence claim only applies to witness evaluations.
 --
--- TO UPGRADE: Use `CanonicalWitnessQuotientZK` with an implemented `CanonicalQuotientMeasureInterface`.
+-- TO UPGRADE: Replace this legacy witness-only summary with
+-- `CanonicalWitnessQuotientZK` instantiated from `Prob/Canonical.lean`.
 
 structure CanonicalJointDistributionIndependent
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
@@ -407,12 +406,10 @@ structure CanonicalJointDistributionIndependent
     [MeasurableSpace (EvaluationSpace qs.Q_F)]
     [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
     ∀ (i : Fin M), EvaluationsUniform H (w i) qs.Q_F hdeg
-  -- CANONICAL QUOTIENT COMPONENT: Not modeled (measure missing)
-  -- The canonical quotient q(X) = Σᵢ X^{(i-1)·|H|} · q_i(X^{|H|}) is determined by
-  -- constraint system applied to witnesses. Evaluations at Q_D should be
-  -- witness-independent, but:
-  -- - `canonicalQuotientMeasure` does not exist in the measure layer
-  -- - No theorem shows canonical quotient evaluations are uniform/independent
+  -- CANONICAL QUOTIENT COMPONENT: Modeled in `Prob/Canonical.lean`.
+  -- This legacy structure still records only the witness-side result; use
+  -- `CanonicalWitnessQuotientZK` with the concrete `Prob/Canonical.lean`
+  -- interface for the enriched witness+quotient statement.
   h_witness_independent :
     ∀ (_w : Fin M → Polynomial (ZMod p)),
     ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]

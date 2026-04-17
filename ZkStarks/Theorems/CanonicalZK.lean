@@ -129,14 +129,16 @@ Layer 2 - CANONICAL QUOTIENT EVALUATIONS (Interface Connected to Theorem Surface
 - Decomposition: q(X) = Σᵢ X^{(i-1)·|H|} · q_i(X^{|H|})
 - Type: `CanonicalQuotientSpace p e d_air Q_D` (defined in lemma layer)
 - Interface: `CanonicalQuotientMeasureInterface` (REPAIRED - witness-parameterized)
-  - Field `μ_quotient w`: witness-parameterized canonical quotient measure (MISSING IMPLEMENTATION)
+  - Field `μ_quotient w`: witness-parameterized canonical quotient measure
   - Field `h_quotient_witness_independent`: proves `μ_quotient w = μ_quotient w'`
+  - Concrete paper-shaped implementation: `canonicalRandomizerQuotientMeasureInterface`
+    in `ZkStarks/Prob/Canonical.lean`
 - **TYPED DEPENDENCY**: `canonical_witness_quotient_zk` theorem (ZkStarks/Lemmas/Canonical.lean lines 267-296)
   - Takes `CanonicalQuotientMeasureInterface` as explicit parameter
   - Proves full Layer 1+2 ZK when interface is supplied
   - Layer 1 (witness) proved from Lemma 1
-  - Layer 2 (quotient) depends on interface parameter
-- Status: INTERFACE CONNECTED TO THEOREM SURFACE, IMPLEMENTATION MISSING in measure layer
+  - Layer 2 (quotient) depends on interface parameter, now instantiable from `Prob/Canonical.lean`
+- Status: INTERFACE CONNECTED TO THEOREM SURFACE, MEASURE-LAYER IMPLEMENTATION PRESENT
 
 Layer 3 - FRI / BATCHING TRANSCRIPT (Deterministic Pushforward Modeled)
 - Component: Batched polynomial h(X), FRI commitments, query responses
