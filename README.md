@@ -32,16 +32,17 @@ represented as theorem hypotheses, interfaces, or protocol-side side conditions.
 - **Theorem 8 / Lagrange path:** witness-transcript simulator correctness and
   selector-randomized quotient laws are present. The full selector
   interpolation/bijection and joint theorem remain partial.
-- **FRI/batching:** deterministic transcript maps out of equal pre-FRI measures
-  preserve equality by pushforward. Separately randomized FRI transcript laws are
-  not part of the current paper-focused measure model.
+- **Lemma 2 / FRI batching:** the mask source law and mask+batch transcript
+  pushforward are defined, with a source-equivalence criterion for distribution
+  equality. Deterministic transcript maps out of equal pre-FRI measures preserve
+  equality by pushforward.
 
 ## Paper Coverage
 
 | Paper item | Lean location | Status |
 |---|---|---|
 | Lemma 1 | `ZkStarks/Lemmas/Evaluation.lean`, `ZkStarks/Prob/Uniform.lean` | Proved for witness evaluations via corrected range uniformity |
-| Lemma 2 | `ZkStarks/Lemmas/Decoupling.lean` | Deterministic pushforward theorem and mask/batch certificates present; broader certificate layer remains partial |
+| Lemma 2 | `ZkStarks/Lemmas/Decoupling.lean` | Mask source law, mask+batch pushforward, source-equivalence criterion, and deterministic transcript pushforward theorem present; explicit paper source translation remains |
 | Lemma 3 | `ZkStarks/Lemmas/AIR.lean`, `ZkStarks/Lemmas/AIRSemantics.lean`, `ZkStarks/Prob/AIRPaper.lean` | Paper-shaped AIR Layer 2 measure path present; concrete environment obligations remain |
 | Lemma 4 | `ZkStarks/Lemmas/Canonical.lean`, `ZkStarks/Prob/Canonical.lean` | Canonical quotient-randomizer measure path implemented for the modeled Layer 1+2 transcript |
 | Lemma 5 / Theorem 8 | `ZkStarks/Lemmas/Lagrange.lean` | Partial: witness and selector-law infrastructure present; full selector theorem remains |
@@ -55,10 +56,12 @@ represented as theorem hypotheses, interfaces, or protocol-side side conditions.
    assumptions for the AIR query environment: masking budget, trace-domain
    avoidance, and the final projection of the `Qbar` masking law to the existing
    witness-only transcript law.
-2. **Lagrange selector theorem.** Complete the selector interpolation/bijection
+2. **Lemma 2 source translation.** Construct the explicit mask-source
+   equivalence that absorbs changes in the batched witness part.
+3. **Lagrange selector theorem.** Complete the selector interpolation/bijection
    needed to turn the source-translation criterion into the full Theorem 8
    distribution statement.
-3. **Optional legacy cleanup.** Some old ambient full-space helper lemmas still
+4. **Optional legacy cleanup.** Some old ambient full-space helper lemmas still
    mention `EvaluationMeasureUniformBridge`; the main theorem path uses the
    corrected range-valued formulation instead.
 

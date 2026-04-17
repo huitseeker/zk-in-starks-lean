@@ -35,15 +35,18 @@ The batch polynomial is:
 
 Given the evaluation values ŵ_i(z), the values h(z) are determined at the
 query points. The certificate-style declarations below record the algebraic
-inputs used by the paper's argument. The measure-level API for modeled
-FRI/batching transcript maps is the deterministic pushforward theorem at the
-end of this file.
+inputs used by the paper's argument. The measure-level API now includes the
+mask-polynomial source law, the mask+batch transcript pushforward, and a
+source-equivalence criterion; deterministic FRI/batching transcript maps are
+then handled by the pushforward theorem at the end of this file.
 
 The intended paper argument is:
 1. The ŵ_i(X) are determined by their values and the witness polynomials
 2. R(X) is uniform and independent
 3. The batching randomness λ creates a random linear combination where
 the R(X) term "stirs" the distribution to be uniform
+4. The remaining paper-specific proof obligation is the explicit source
+translation equivalence absorbing changes in the batched witness part
 -/
 
 variable {p : ℕ} [Fact p.Prime] {e : ℕ} [he : Fact (e > 0)]
@@ -428,6 +431,239 @@ theorem fri_transcript_independent
 
 end DecouplingStatement
 
+section MaskBatchMeasures
+
+variable {H : Finset (ZMod p)}
+variable {hdeg : ℕ}
+variable {M : ℕ}
+variable {Q_D : Finset (ZMod p)}
+
+/-- Source space for the batch-FRI mask polynomial `R(X)`.
+
+In the paper's `batchFRI` protocol, `R` is sampled uniformly from
+`F_p[X]^{< |H| + h}`. -/
+abbrev MaskPolynomialSource (p : ℕ) [Fact p.Prime]
+    (H : Finset (ZMod p)) (hdeg : ℕ) : Type :=
+  PolynomialsDegreeLt p (H.card + hdeg)
+
+/-- Transcript fragment controlled by Lemma 2: mask evaluations on `Q_D`
+and the batched polynomial `h(X)`.
+
+This is the pre-FRI object whose distribution is meant to be independent of
+the witness polynomials after masking. Deterministic FRI transcript maps can
+then be applied to this object using the generic pushforward theorem below. -/
+structure MaskBatchTranscript
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
+    (Q_D : Finset (ZMod p)) where
+  /-- The mask values `R(z)` for `z ∈ Q_D`, embedded in the extension field. -/
+  mask_evals : Q_D → GaloisField p e
+  /-- The batched polynomial `h(X)`. -/
+  batch_poly : Polynomial (GaloisField p e)
+
+noncomputable instance maskBatchTranscriptMeasurableSpace
+    {Q_D : Finset (ZMod p)} :
+    MeasurableSpace (MaskBatchTranscript p e Q_D) :=
+  ⊤
+
+noncomputable instance maskBatchTranscriptDiscreteMeasurableSpace
+    {Q_D : Finset (ZMod p)} :
+    DiscreteMeasurableSpace (MaskBatchTranscript p e Q_D) where
+  forall_measurableSet _ := MeasurableSpace.measurableSet_top
+
+/-- Counting source law for the Lemma 2 mask polynomial. -/
+def maskPolynomialSourceMeasure
+    [MeasurableSpace (MaskPolynomialSource p H hdeg)]
+    [DiscreteMeasurableSpace (MaskPolynomialSource p H hdeg)] :
+    Measure (MaskPolynomialSource p H hdeg) :=
+  uniformPolynomialMeasure p (H.card + hdeg)
+
+/-- Normalized source law for the Lemma 2 mask polynomial. -/
+def maskPolynomialSourceProbabilityMeasure
+    [MeasurableSpace (MaskPolynomialSource p H hdeg)]
+    [DiscreteMeasurableSpace (MaskPolynomialSource p H hdeg)]
+    (h_mask_degree_pos : H.card + hdeg > 0) :
+    Measure (MaskPolynomialSource p H hdeg) :=
+  uniformPolynomialProbabilityMeasure p (H.card + hdeg) h_mask_degree_pos
+
+/-- Counting mask source measure is invariant under any source equivalence. -/
+lemma maskPolynomialSourceMeasure_map_equiv
+    [MeasurableSpace (MaskPolynomialSource p H hdeg)]
+    [DiscreteMeasurableSpace (MaskPolynomialSource p H hdeg)]
+    (T : MaskPolynomialSource p H hdeg ≃ MaskPolynomialSource p H hdeg) :
+    Measure.map T (maskPolynomialSourceMeasure (p := p) (H := H) (hdeg := hdeg)) =
+      maskPolynomialSourceMeasure (p := p) (H := H) (hdeg := hdeg) := by
+  rw [maskPolynomialSourceMeasure]
+  exact map_count_eq_of_equiv T
+
+/-- Normalized mask source measure is invariant under any source equivalence. -/
+lemma maskPolynomialSourceProbabilityMeasure_map_equiv
+    [MeasurableSpace (MaskPolynomialSource p H hdeg)]
+    [DiscreteMeasurableSpace (MaskPolynomialSource p H hdeg)]
+    (h_mask_degree_pos : H.card + hdeg > 0)
+    (T : MaskPolynomialSource p H hdeg ≃ MaskPolynomialSource p H hdeg) :
+    Measure.map T
+        (maskPolynomialSourceProbabilityMeasure
+          (p := p) (H := H) (hdeg := hdeg) h_mask_degree_pos) =
+      maskPolynomialSourceProbabilityMeasure
+        (p := p) (H := H) (hdeg := hdeg) h_mask_degree_pos := by
+  rw [maskPolynomialSourceProbabilityMeasure, uniformPolynomialProbabilityMeasure,
+    Measure.map_smul]
+  rw [map_count_eq_of_equiv T]
+
+/-- Deterministic map from a sampled mask polynomial to the Lemma 2 pre-FRI
+mask+batch transcript. -/
+def maskBatchTranscriptMap
+    (Q_D : Finset (ZMod p))
+    (lambda : GaloisField p e)
+    (w_hat : Fin M → Polynomial (ZMod p)) :
+    MaskPolynomialSource p H hdeg → MaskBatchTranscript p e Q_D :=
+  fun R =>
+    { mask_evals := fun z =>
+        algebraMap (ZMod p) (GaloisField p e) (R.val.eval z.1)
+      batch_poly := batchPolynomial p e M lambda w_hat R.val }
+
+/-- Counting pre-FRI mask+batch transcript law from Lemma 2. -/
+def maskBatchTranscriptMeasure
+    (Q_D : Finset (ZMod p))
+    (lambda : GaloisField p e)
+    (w_hat : Fin M → Polynomial (ZMod p))
+    [MeasurableSpace (MaskPolynomialSource p H hdeg)]
+    [DiscreteMeasurableSpace (MaskPolynomialSource p H hdeg)] :
+    Measure (MaskBatchTranscript p e Q_D) :=
+  Measure.map
+    (maskBatchTranscriptMap (p := p) (e := e) (H := H) (hdeg := hdeg)
+      (M := M) Q_D lambda w_hat)
+    (maskPolynomialSourceMeasure (p := p) (H := H) (hdeg := hdeg))
+
+/-- Normalized pre-FRI mask+batch transcript law from Lemma 2. -/
+def maskBatchTranscriptProbabilityMeasure
+    (Q_D : Finset (ZMod p))
+    (lambda : GaloisField p e)
+    (w_hat : Fin M → Polynomial (ZMod p))
+    [MeasurableSpace (MaskPolynomialSource p H hdeg)]
+    [DiscreteMeasurableSpace (MaskPolynomialSource p H hdeg)]
+    (h_mask_degree_pos : H.card + hdeg > 0) :
+    Measure (MaskBatchTranscript p e Q_D) :=
+  Measure.map
+    (maskBatchTranscriptMap (p := p) (e := e) (H := H) (hdeg := hdeg)
+      (M := M) Q_D lambda w_hat)
+    (maskPolynomialSourceProbabilityMeasure
+      (p := p) (H := H) (hdeg := hdeg) h_mask_degree_pos)
+
+/-- Measure-level Lemma 2 criterion, counting version.
+
+If changing the randomized witness polynomials can be absorbed by a bijection of
+the mask-polynomial source, then the pre-FRI mask+batch transcript law is
+unchanged. This isolates the paper-specific algebraic work: construct `T` and
+prove `hT` from the batch polynomial identity. -/
+theorem maskBatchTranscriptMeasure_eq_of_source_equiv
+    (Q_D : Finset (ZMod p))
+    (lambda : GaloisField p e)
+    (w_hat w_hat' : Fin M → Polynomial (ZMod p))
+    [MeasurableSpace (MaskPolynomialSource p H hdeg)]
+    [DiscreteMeasurableSpace (MaskPolynomialSource p H hdeg)]
+    (T : MaskPolynomialSource p H hdeg ≃ MaskPolynomialSource p H hdeg)
+    (hT : ∀ R,
+      maskBatchTranscriptMap (p := p) (e := e) (H := H) (hdeg := hdeg)
+          (M := M) Q_D lambda w_hat R =
+        maskBatchTranscriptMap (p := p) (e := e) (H := H) (hdeg := hdeg)
+          (M := M) Q_D lambda w_hat' (T R)) :
+    maskBatchTranscriptMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
+        (M := M) Q_D lambda w_hat =
+      maskBatchTranscriptMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
+        (M := M) Q_D lambda w_hat' := by
+  let f :=
+    maskBatchTranscriptMap (p := p) (e := e) (H := H) (hdeg := hdeg)
+      (M := M) Q_D lambda w_hat
+  let g :=
+    maskBatchTranscriptMap (p := p) (e := e) (H := H) (hdeg := hdeg)
+      (M := M) Q_D lambda w_hat'
+  have hf : f = fun R => g (T R) := by
+    funext R
+    exact hT R
+  calc
+    maskBatchTranscriptMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
+        (M := M) Q_D lambda w_hat
+        = Measure.map (fun R => g (T R))
+            (maskPolynomialSourceMeasure (p := p) (H := H) (hdeg := hdeg)) := by
+            rw [maskBatchTranscriptMeasure]
+            change Measure.map f
+                (maskPolynomialSourceMeasure (p := p) (H := H) (hdeg := hdeg)) =
+              Measure.map (fun R => g (T R))
+                (maskPolynomialSourceMeasure (p := p) (H := H) (hdeg := hdeg))
+            rw [hf]
+    _ = Measure.map (g ∘ T)
+          (maskPolynomialSourceMeasure (p := p) (H := H) (hdeg := hdeg)) := by
+          rfl
+    _ = Measure.map g
+          (Measure.map T
+            (maskPolynomialSourceMeasure (p := p) (H := H) (hdeg := hdeg))) := by
+          rw [Measure.map_map Measurable.of_discrete Measurable.of_discrete]
+    _ = maskBatchTranscriptMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
+          (M := M) Q_D lambda w_hat' := by
+          rw [maskPolynomialSourceMeasure_map_equiv (p := p) (H := H) (hdeg := hdeg) T]
+          rfl
+
+/-- Measure-level Lemma 2 criterion, normalized probability version. -/
+theorem maskBatchTranscriptProbabilityMeasure_eq_of_source_equiv
+    (Q_D : Finset (ZMod p))
+    (lambda : GaloisField p e)
+    (w_hat w_hat' : Fin M → Polynomial (ZMod p))
+    [MeasurableSpace (MaskPolynomialSource p H hdeg)]
+    [DiscreteMeasurableSpace (MaskPolynomialSource p H hdeg)]
+    (h_mask_degree_pos : H.card + hdeg > 0)
+    (T : MaskPolynomialSource p H hdeg ≃ MaskPolynomialSource p H hdeg)
+    (hT : ∀ R,
+      maskBatchTranscriptMap (p := p) (e := e) (H := H) (hdeg := hdeg)
+          (M := M) Q_D lambda w_hat R =
+        maskBatchTranscriptMap (p := p) (e := e) (H := H) (hdeg := hdeg)
+          (M := M) Q_D lambda w_hat' (T R)) :
+    maskBatchTranscriptProbabilityMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
+        (M := M) Q_D lambda w_hat h_mask_degree_pos =
+      maskBatchTranscriptProbabilityMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
+        (M := M) Q_D lambda w_hat' h_mask_degree_pos := by
+  let f :=
+    maskBatchTranscriptMap (p := p) (e := e) (H := H) (hdeg := hdeg)
+      (M := M) Q_D lambda w_hat
+  let g :=
+    maskBatchTranscriptMap (p := p) (e := e) (H := H) (hdeg := hdeg)
+      (M := M) Q_D lambda w_hat'
+  have hf : f = fun R => g (T R) := by
+    funext R
+    exact hT R
+  calc
+    maskBatchTranscriptProbabilityMeasure
+        (p := p) (e := e) (H := H) (hdeg := hdeg)
+        (M := M) Q_D lambda w_hat h_mask_degree_pos
+        = Measure.map (fun R => g (T R))
+            (maskPolynomialSourceProbabilityMeasure
+              (p := p) (H := H) (hdeg := hdeg) h_mask_degree_pos) := by
+            rw [maskBatchTranscriptProbabilityMeasure]
+            change Measure.map f
+                (maskPolynomialSourceProbabilityMeasure
+                  (p := p) (H := H) (hdeg := hdeg) h_mask_degree_pos) =
+              Measure.map (fun R => g (T R))
+                (maskPolynomialSourceProbabilityMeasure
+                  (p := p) (H := H) (hdeg := hdeg) h_mask_degree_pos)
+            rw [hf]
+    _ = Measure.map (g ∘ T)
+          (maskPolynomialSourceProbabilityMeasure
+            (p := p) (H := H) (hdeg := hdeg) h_mask_degree_pos) := by
+          rfl
+    _ = Measure.map g
+          (Measure.map T
+            (maskPolynomialSourceProbabilityMeasure
+              (p := p) (H := H) (hdeg := hdeg) h_mask_degree_pos)) := by
+          rw [Measure.map_map Measurable.of_discrete Measurable.of_discrete]
+    _ = maskBatchTranscriptProbabilityMeasure
+          (p := p) (e := e) (H := H) (hdeg := hdeg)
+          (M := M) Q_D lambda w_hat' h_mask_degree_pos := by
+          rw [maskPolynomialSourceProbabilityMeasure_map_equiv
+            (p := p) (H := H) (hdeg := hdeg) h_mask_degree_pos T]
+          rfl
+
+end MaskBatchMeasures
+
 section DeterministicTranscriptPushforward
 
 variable {PreTranscript Transcript : Type*}
@@ -480,5 +716,71 @@ theorem deterministic_simulator_correct_of_pretranscript_eq
   exact deterministicTranscriptMeasure_eq_of_eq transcriptMap hμ
 
 end DeterministicTranscriptPushforward
+
+section MaskBatchDeterministicPushforward
+
+variable {H : Finset (ZMod p)}
+variable {hdeg : ℕ}
+variable {M : ℕ}
+variable {Q_D : Finset (ZMod p)}
+variable {Transcript : Type*} [MeasurableSpace Transcript]
+
+/-- Lemma 2 connected to deterministic FRI/batching pushforward, counting version.
+
+Once the paper-specific mask-source translation proves equality of pre-FRI
+mask+batch laws, every deterministic transcript map out of that pre-FRI object
+has equal honest and simulator/output laws. -/
+theorem deterministicTranscriptMeasure_eq_of_maskBatch_source_equiv
+    (lambda : GaloisField p e)
+    (w_hat w_hat' : Fin M → Polynomial (ZMod p))
+    [MeasurableSpace (MaskPolynomialSource p H hdeg)]
+    [DiscreteMeasurableSpace (MaskPolynomialSource p H hdeg)]
+    (transcriptMap : MaskBatchTranscript p e Q_D → Transcript)
+    (T : MaskPolynomialSource p H hdeg ≃ MaskPolynomialSource p H hdeg)
+    (hT : ∀ R,
+      maskBatchTranscriptMap (p := p) (e := e) (H := H) (hdeg := hdeg)
+          (M := M) Q_D lambda w_hat R =
+        maskBatchTranscriptMap (p := p) (e := e) (H := H) (hdeg := hdeg)
+          (M := M) Q_D lambda w_hat' (T R)) :
+    deterministicHonestTranscriptMeasure transcriptMap
+        (maskBatchTranscriptMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
+          (M := M) Q_D lambda w_hat) =
+      deterministicSimulatorTranscriptMeasure transcriptMap
+        (maskBatchTranscriptMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
+          (M := M) Q_D lambda w_hat') := by
+  exact deterministic_simulator_correct_of_pretranscript_eq transcriptMap
+    (maskBatchTranscriptMeasure_eq_of_source_equiv
+      (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M)
+      Q_D lambda w_hat w_hat' T hT)
+
+/-- Lemma 2 connected to deterministic FRI/batching pushforward, normalized
+probability version. -/
+theorem deterministicTranscriptMeasure_eq_of_maskBatchProbability_source_equiv
+    (lambda : GaloisField p e)
+    (w_hat w_hat' : Fin M → Polynomial (ZMod p))
+    [MeasurableSpace (MaskPolynomialSource p H hdeg)]
+    [DiscreteMeasurableSpace (MaskPolynomialSource p H hdeg)]
+    (h_mask_degree_pos : H.card + hdeg > 0)
+    (transcriptMap : MaskBatchTranscript p e Q_D → Transcript)
+    (T : MaskPolynomialSource p H hdeg ≃ MaskPolynomialSource p H hdeg)
+    (hT : ∀ R,
+      maskBatchTranscriptMap (p := p) (e := e) (H := H) (hdeg := hdeg)
+          (M := M) Q_D lambda w_hat R =
+        maskBatchTranscriptMap (p := p) (e := e) (H := H) (hdeg := hdeg)
+          (M := M) Q_D lambda w_hat' (T R)) :
+    deterministicHonestTranscriptMeasure transcriptMap
+        (maskBatchTranscriptProbabilityMeasure
+          (p := p) (e := e) (H := H) (hdeg := hdeg)
+          (M := M) Q_D lambda w_hat h_mask_degree_pos) =
+      deterministicSimulatorTranscriptMeasure transcriptMap
+        (maskBatchTranscriptProbabilityMeasure
+          (p := p) (e := e) (H := H) (hdeg := hdeg)
+          (M := M) Q_D lambda w_hat' h_mask_degree_pos) := by
+  exact deterministic_simulator_correct_of_pretranscript_eq transcriptMap
+    (maskBatchTranscriptProbabilityMeasure_eq_of_source_equiv
+      (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M)
+      Q_D lambda w_hat w_hat' h_mask_degree_pos T hT)
+
+end MaskBatchDeterministicPushforward
 
 end ZkStarks
