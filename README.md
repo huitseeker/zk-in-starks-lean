@@ -32,6 +32,43 @@ The core idea is that a witness polynomial $f(X)$ encoding a computation trace c
 - $r(X)$ is a random polynomial
 - The randomization hides the witness while preserving the proof of correct computation
 
+## Three-Layer Model
+
+The paper's ZK proofs are organized in three layers, from innermost to outermost:
+
+| Layer | Component | What it contains | Status |
+|-------|-----------|------------------|--------|
+| **Layer 1** | Witness evaluations | Randomized witness polynomials ŵ_i(z) evaluated at out-of-domain points z ∈ Q_F | Proved via Lemma 1 |
+| **Layer 2** | Quotient evaluations | Quotient polynomial evaluations q_i(z) at in-domain points z ∈ Q_D (derived from AIR constraint system) | Conditional on quotient measure interface |
+| **Layer 3** | FRI/batching transcript | Batched polynomial h(X), FRI commitments, folded polynomials, query responses | Deterministic constructors provided |
+
+**Layer 1+2** together form the "pre-FRI transcript" — everything before FRI folding begins. Layer 3 is what gets sent to the verifier after batching and FRI.
+
+```mermaid
+flowchart TB
+    subgraph L1["Layer 1: Witness Q_F"]
+        W["ŵ_i(z) for z ∈ Q_F"]
+    end
+
+    subgraph L2["Layer 2: Quotient Q_D"]
+        Q["q_i(z) for z ∈ Q_D"]
+    end
+
+    subgraph L3["Layer 3: FRI/Batching"]
+        FRI["h(X) = Σ λ^i·ŵ_i + λ^{M+1}·R(X)"]
+        Commit["FRI commitments"]
+        Queries["FRI query responses"]
+    end
+
+    W -->|deterministic| FRI
+    Q -->|deterministic| FRI
+```
+
+**Theorem mapping:**
+- **Theorem 4** (Toy): Proves Layer 1; strengthened version includes Layer 1+2 for Q_F ∪ embedded Q_D
+- **Theorem 6** (AIR): Layer 1 proved; Layer 2 conditional; Layer 3 deterministic constructors provided
+- **Theorem 7** (Canonical): Same structure as Theorem 6
+
 ## Formalization Status
 
 ### What is Proved
