@@ -1222,6 +1222,58 @@ theorem air_paper_layer_two_zk_over_of_splitting_field_full_query_domains_exact_
     (airPaperLayerTwoImplementationOverOfSplittingFieldFullQueryDomainsExactBudget
       (p := p) (e := e) env challenges h_QF_subset h_QD_subset)
 
+/-- Sampler-facing exact-budget generic Layer 2 ZK theorem for
+Protocol 3 (IOP for AIR using DEEP-ALI).
+
+This packages the full paper-safe query-domain route: given a finite splitting
+setup, a root provider, cardinality bookkeeping for `n_F`/`n_D`, and sampled
+query sets contained in the full safe domains, the theorem assembles the
+sampling contract, recovery-coset avoidance, envelope trace avoidance, and
+paper-shaped Layer 2 implementation internally. -/
+theorem air_paper_layer_two_zk_over_of_splitting_setup_full_query_domains_provider_exact_budget
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra.IsIntegral (ZMod p) Ksplit]
+    [FiniteDimensional (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
+    {M C n_F n_D : ℕ}
+    {air : AIRConstraintSystem p Ksplit M C}
+    {H : Finset (ZMod p)}
+    {D : Finset (ZMod p)}
+    {g : ZMod p}
+    {Q_F_base : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    {h_d_pos : 0 < air.reducedDegree}
+    (splitting : AIRSplittingFieldSetup (p := p) (e := e) Ksplit
+      g air.reducedDegree Q_F_base Q_D n_F n_D)
+    (provider : AIRGlobalRootProvider (p := p) Ksplit air D)
+    (h_nF : Q_F_base.card ≤ n_F)
+    (h_nD : Q_D.card ≤ n_D)
+    (h_degree_base_nonzero : (air.reducedDegree : ZMod p) ≠ 0)
+    (challenges : AIRChallenges Ksplit)
+    (h_QF_subset :
+      Q_F_base ⊆
+        airDeepFullQueryDomain
+          (p := p) (e := e) Ksplit air.reducedDegree H D g provider.ζ)
+    (h_QD_subset :
+      Q_D ⊆
+        airFRIFullQueryDomain
+          (p := p) (e := e) Ksplit air.reducedDegree H D g provider.ζ
+          provider.rootBase) :
+    AIRPaperLayerTwoZKOver
+      (airPaperLayerTwoImplementationOverOfSplittingSetupFullQueryDomainsProviderExactBudget
+        (p := p) (e := e) (h_d_pos := h_d_pos)
+        splitting provider h_nF h_nD h_degree_base_nonzero challenges
+        h_QF_subset h_QD_subset) :=
+  air_paper_layer_two_zk_over
+    (airPaperLayerTwoImplementationOverOfSplittingSetupFullQueryDomainsProviderExactBudget
+      (p := p) (e := e) (h_d_pos := h_d_pos)
+      splitting provider h_nF h_nD h_degree_base_nonzero challenges
+      h_QF_subset h_QD_subset)
+
 /-! ## Conditional Projection Theorems: Enriched Model Recovers Witness-Only Model
 
 These theorems connect the enriched Layer 1+2 transcript model back to the existing

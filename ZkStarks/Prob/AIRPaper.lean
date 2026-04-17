@@ -1480,6 +1480,94 @@ def airPaperLayerTwoImplementationOverOfSplittingFieldFullQueryDomainsExactBudge
     (airQbarWitnessMeasureInterfaceOfSplittingFieldFullQueryDomainsExactBudget
       (p := p) (e := e) env h_QF_subset h_QD_subset)
 
+/-- Generic paper-shaped Layer 2 implementation from a splitting-field setup and
+full paper-safe query-domain membership.
+
+This is the sampler-facing constructor for Protocol 3 (IOP for AIR using DEEP-ALI):
+callers provide the paper envelope splitting setup, a root provider, and query
+sets contained in the full safe domains. The finite-dimensional
+masking budget, protocol-side zero conditions, recovery-coset avoidance, and
+envelope trace avoidance are assembled internally. -/
+noncomputable def airPaperLayerTwoImplementationOverOfSplittingSetupFullQueryDomainsProviderExactBudget
+    {e : ℕ} [Fact (e > 0)]
+    {M C : ℕ}
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra.IsIntegral (ZMod p) Ksplit]
+    [FiniteDimensional (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
+    {air : AIRConstraintSystem p Ksplit M C}
+    {H : Finset (ZMod p)}
+    {D : Finset (ZMod p)}
+    {g : ZMod p}
+    {Q_F_base : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    {n_F n_D : ℕ}
+    {h_d_pos : 0 < air.reducedDegree}
+    (splitting : AIRSplittingFieldSetup (p := p) (e := e) Ksplit
+      g air.reducedDegree Q_F_base Q_D n_F n_D)
+    (provider : AIRGlobalRootProvider (p := p) Ksplit air D)
+    (h_nF : Q_F_base.card ≤ n_F)
+    (h_nD : Q_D.card ≤ n_D)
+    (h_degree_base_nonzero : (air.reducedDegree : ZMod p) ≠ 0)
+    (challenges : AIRChallenges Ksplit)
+    (h_QF_subset :
+      Q_F_base ⊆
+        airDeepFullQueryDomain
+          (p := p) (e := e) Ksplit air.reducedDegree H D g provider.ζ)
+    (h_QD_subset :
+      Q_D ⊆
+        airFRIFullQueryDomain
+          (p := p) (e := e) Ksplit air.reducedDegree H D g provider.ζ
+          provider.rootBase) :
+    AIRLayerTwoImplementationOver Ksplit M air.reducedDegree
+      (liftedProtocolQueries (p := p) (e := e) Ksplit Q_F_base) Q_D := by
+  let h_QD_subset_D : Q_D ⊆ D := by
+    intro x hx
+    exact airFRIFullQueryDomain_subset_baseDomain
+      (p := p) (e := e) Ksplit air.reducedDegree H D g provider.ζ
+      provider.rootBase (h_QD_subset hx)
+  let roots := provider.toSplittingRootChoices (p := p) h_QD_subset_D
+  let sampling :
+      AIRQuerySamplingConditions
+        (p := p) (e := e) Ksplit air H Q_F_base Q_D n_F n_D roots :=
+    AIRQuerySamplingConditions.ofPaperFullQueryDomainsProvider
+      (p := p) (e := e) (Ksplit := Ksplit) air H D g Q_F_base Q_D
+      n_F n_D provider h_nF h_nD h_degree_base_nonzero h_QF_subset h_QD_subset
+  let env :
+      AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F_base Q_D
+        n_F n_D h_d_pos :=
+    AIRLayerTwoSplittingFieldEnvironment.ofComponents
+      (p := p) (e := e) (Ksplit := Ksplit) (air := air) (H := H)
+      (g := g) (Q_F := Q_F_base) (Q_D := Q_D) (n_F := n_F) (n_D := n_D)
+      (h_d_pos := h_d_pos)
+      splitting
+      (AIRQuerySamplingConditions.toProtocolSideConditions
+        (p := p) (e := e) sampling)
+      roots
+      (AIRQuerySamplingConditions.toRecoveryCosetAvoidance
+        (p := p) (e := e) sampling)
+  letI : MeasurableSpace
+      (Fin M →
+        PolynomialsDegreeLt p
+          (airLayerTwoMaskingBudget (p := p) (e := e) air n_F n_D)) :=
+    ⊤
+  letI : DiscreteMeasurableSpace
+      (Fin M →
+        PolynomialsDegreeLt p
+          (airLayerTwoMaskingBudget (p := p) (e := e) air n_F n_D)) :=
+    { forall_measurableSet := fun _ => MeasurableSpace.measurableSet_top }
+  letI : MeasurableSpace
+      ((AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar →
+        WitnessValueVector Ksplit M) :=
+    ⊤
+  exact
+    airPaperLayerTwoImplementationOverOfSplittingFieldFullQueryDomainsExactBudget
+      (p := p) (e := e) (env := env) challenges h_QF_subset h_QD_subset
+
 end AIRPaperLayerTwoMeasures
 
 section AIRPaperAdapterInterface
