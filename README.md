@@ -13,8 +13,10 @@ The objective of this repository is narrow: formalize the paper's perfect honest
 
 **IMPORTANT:** This formalization is still incomplete, but the repo is much stronger than a “mostly admitted” skeleton.
 The current state is:
-- Lemma 1 is proved for the modeled witness-evaluation setting conditional on the explicit `EvaluationMeasureUniformBridge`
-- Theorems 4, 6, and 7 are proved for the current modeled transcripts under that same bridge
+- Lemma 1 has a proved corrected-range probability layer, including constant-fiber uniformity and minpoly-product degree reduction under the paper-shaped bound `e * |Q_F| ≤ h`
+- Witness independence and simulator-correctness components for the modeled witness-evaluation transcripts can use this bridge-free range path
+- Ambient full-space uniformity statements still use the explicit `EvaluationMeasureUniformBridge`
+- Theorems 4, 6, and 7 are proved for the current modeled transcripts; their uniformity fields still depend on that ambient bridge
 - Theorems 6 and 7 still model only the witness-evaluation component, not the full quotient/FRI transcript from the paper
 - Theorem 8 remains partial
 - There are no explicit proof `sorry`s in the Lean sources; the remaining gap is represented as explicit theorem hypotheses/interfaces
@@ -42,14 +44,16 @@ The core idea is that a witness polynomial $f(X)$ encoding a computation trace c
   - Theorem 7 (`CanonicalZK`)
 - **Finite product-measure helper lemmas** used to prove transcript-measure equalities
 
-These results depend on `EvaluationMeasureUniformBridge` in `ZkStarks/Prob/Uniform.lean`.
-That bridge is necessary because the current `EvaluationSpace` is the ambient function
-space on the Galois closure, while the paper proves uniformity over the Frobenius-compatible
-evaluation-map range. `Prob/Uniform.lean` now also exposes the corrected range codomain
-`EvaluationRange Q h`, range-valued evaluation laws, and a probability theorem reducing
-range uniformity to the expected constant-fiber proof for the finite linear evaluation
-map. “Proved” here means “proved for the current modeled layer once that explicit bridge
-is supplied.”
+The ambient uniformity results depend on `EvaluationMeasureUniformBridge` in
+`ZkStarks/Prob/Uniform.lean`. That bridge is necessary because the current
+`EvaluationSpace` is the ambient function space on the Galois closure, while the
+paper proves uniformity over the Frobenius-compatible evaluation-map range.
+
+`Prob/Uniform.lean` now also exposes the corrected range codomain
+`EvaluationRange Q h`, proves range-valued normalized uniformity by constant
+fibers, and proves `EvaluationRangeDegreeReduction` from the concrete
+minpoly-product argument when `e * Q.card ≤ h`. The bridge remains only for
+statements that insist on uniformity over the full ambient function space.
 
 ### What is Still Missing or Partial
 - **Full paper transcript modeling**
@@ -60,27 +64,18 @@ is supplied.”
   - `Lemmas/Decoupling.lean` now contains the generic deterministic-pushforward step needed for modeled FRI/batching transcript maps
   - theorem-layer handoff surfaces for AIR and Canonical now exist, but the measure implementations are still missing
 - **Uniformity layer below the wrappers**
-  - prove the constant-fiber/rank-nullity theorem for `restrictedEvaluationMapToRange`
-  - then replace ambient-space bridge hypotheses with the range-valued uniformity theorem
+  - constant-fiber uniformity on `EvaluationRange Q h` is proved
+  - degree reduction for base-field polynomial evaluations is proved from the minpoly-product construction under `e * Q.card ≤ h`
+  - remaining work is to migrate or restate ambient full-space uniformity fields so they use the corrected range codomain instead of `EvaluationMeasureUniformBridge`
 - **Lagrange path**
   - Theorem 8 remains partial
 - **Some assumptions remain centralized in `Assumptions.lean`**
-
-### Explicit Non-Goals
-
-The following are deliberately out of scope for this repository unless they become direct dependencies of the paper's ZK distribution theorems:
-
-- FRI proximity soundness bounds
-- concrete `2^{-λ}` or `2^{-128}` parameter arithmetic
-- Fiat-Shamir / random-oracle cryptanalysis for Blake3, SHA3, or any other hash
-- Goldilocks production deployment parameters
-- VM-specific AIR instantiations such as Miden
 
 ### Paper-to-Lean Coverage Matrix
 
 | Paper Reference | File | Status | Notes |
 |-----------------|------|--------|-------|
-| Lemma 1 | `Lemmas/Evaluation.lean` | **Conditional on explicit Uniform bridge** | Witness-evaluation uniformity, independence, joint measure, normalized probability results |
+| Lemma 1 | `Lemmas/Evaluation.lean` | **Partly bridge-free** | Corrected-range uniformity and witness independence are proved under `e * |Q_F| ≤ h`; ambient full-space uniformity still uses `EvaluationMeasureUniformBridge` |
 | Lemma 2 | `Lemmas/Decoupling.lean` | **Partial** | Decoupling/mask layer exists, plus deterministic pushforward lemmas for modeled FRI transcript maps |
 | Lemma 3 | `Lemmas/AIR.lean` | **Partial** | Witness side repaired; full paper joint tuple still not represented |
 | Lemma 4 | `Lemmas/Canonical.lean` | **Partial** | Witness side repaired; full paper quotient/FRI statement still not represented |
@@ -183,7 +178,7 @@ The remaining admitted item is a genuine mathematical gap. The proved items abov
 | `Polynomials.lean` | Vanishing polynomial definition, degree bounds | — |
 | `ExtensionField.lean` | Galois closure cardinality bound | — |
 | `Assumptions.lean` | Singleton extensionality, product function-space equality | Some higher-level measure assumptions |
-| `Prob/Uniform.lean` | Witness-evaluation uniformity/independence layer, affine transport, explicit `EvaluationMeasureUniformBridge`, corrected `EvaluationRange` probability target | Prove constant fibers/rank-nullity for the range-valued evaluation map and retire the bridge |
+| `Prob/Uniform.lean` | Corrected `EvaluationRange` probability uniformity, constant-fiber theorem, minpoly-product degree reduction, affine transport, bridge-free witness independence under `e * |Q| ≤ h`, plus explicit `EvaluationMeasureUniformBridge` for ambient full-space uniformity | Retire or restate remaining ambient full-space theorem fields so they no longer need the bridge |
 | `Lemmas/Evaluation.lean` | Lemma 1 witness-evaluation theorem, joint and normalized product forms under `EvaluationMeasureUniformBridge` | Full paper transcript beyond witness evaluations |
 | `Lemmas/Decoupling.lean` | Decoupling/mask and batch-polynomial layer; deterministic pushforward theorem for modeled FRI/batching transcript maps | Full transcript-level paper claim remains broader |
 | `Lemmas/AIR.lean` | Witness-side AIR lemma layer | Full paper joint tuple still not modeled |

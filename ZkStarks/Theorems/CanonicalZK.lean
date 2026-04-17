@@ -292,8 +292,8 @@ theorem canonical_protocol_zk
     -- Use the joint measure witness independence lemma from the helper layer:
     -- the product measure over all witnesses is independent of the witness choice.
     symm
-    exact jointRandomizedWitnessEvaluationMeasure_witness_independent H w (fun _ => 0) qs.Q_F hdeg
-      (galoisClosure_card_le_h qs h_bound) h_eval_uniform qs.h_Q_F_disjoint
+    exact jointRandomizedWitnessEvaluationMeasure_witness_independent_of_card_mul_le
+      H w (fun _ => 0) qs.Q_F hdeg (qF_card_mul_le_h qs h_bound) qs.h_Q_F_disjoint
 
 /-! ## Conditional Strengthened Theorem: Layer 1+2 ZK (Quotient Interface Required)
 

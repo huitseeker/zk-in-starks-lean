@@ -156,6 +156,20 @@ lemma galoisClosure_card_le_h
   -- Step 4: Combine: |Q̄| ≤ e·|Q_F| ≤ e·n_F ≤ e·n_F + n_D ≤ h
   linarith [h_Qbar_card, h_e_Q_F_le_e_n_F, h_bound]
 
+/-- The concrete degree budget used by the range-model degree-reduction theorem:
+    `e * |Q_F| ≤ h`. This follows directly from the paper's
+    `e * n_F + n_D ≤ h` query budget and `|Q_F| ≤ n_F`. -/
+lemma qF_card_mul_le_h
+    {H : Finset (ZMod p)}
+    {h : ℕ}
+    {n_F n_D : ℕ}
+    (qs : QuerySet' p e H h n_F n_D)
+    (h_bound : e * n_F + n_D ≤ h) :
+    e * qs.Q_F.card ≤ h := by
+  have h_e_Q_F_le_e_n_F : e * qs.Q_F.card ≤ e * n_F := by
+    exact Nat.mul_le_mul_left e qs.h_Q_F_card
+  linarith [h_e_Q_F_le_e_n_F, h_bound]
+
 end CardinalityBound
 
 /-! ## Lemma 1: The Main Theorem
@@ -653,6 +667,27 @@ lemma jointRandomizedWitnessEvaluationMeasure_witness_independent_of_degreeReduc
   intro i
   exact Prob.witness_independence_of_degreeReduction H (w i) (w' i) Q h h_reduce h_disjoint
 
+/-- Joint witness-independence from the concrete paper-shaped degree budget
+    `e * |Q| ≤ h`, using the minpoly-product degree-reduction theorem in
+    `Prob.Uniform`. -/
+lemma jointRandomizedWitnessEvaluationMeasure_witness_independent_of_card_mul_le
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (w w' : Fin M → Polynomial (ZMod p))
+    (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q)]
+    [MeasurableSpace (EvaluationRange Q h)]
+    [DiscreteMeasurableSpace (EvaluationRange Q h)]
+    (h_card : e * Q.card ≤ h)
+    (h_disjoint : ∀ q ∈ Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
+    jointRandomizedWitnessEvaluationMeasure H w Q h =
+      jointRandomizedWitnessEvaluationMeasure H w' Q h := by
+  exact jointRandomizedWitnessEvaluationMeasure_witness_independent_of_degreeReduction
+    H w w' Q h (Prob.evaluationRangeDegreeReduction_of_card_mul_le Q h h_card) h_disjoint
+
 lemma jointRandomizedWitnessEvaluationProbabilityMeasure_eq_pi_uniform
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -797,6 +832,26 @@ lemma jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_
   congr 1
   exact jointRandomizedWitnessEvaluationMeasure_witness_independent_of_degreeReduction
     H w w' Q h h_reduce h_disjoint
+
+/-- Normalized joint witness-independence from the concrete paper-shaped degree
+    budget `e * |Q| ≤ h`. -/
+lemma jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_card_mul_le
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (w w' : Fin M → Polynomial (ZMod p))
+    (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q)]
+    [MeasurableSpace (EvaluationRange Q h)]
+    [DiscreteMeasurableSpace (EvaluationRange Q h)]
+    (h_card : e * Q.card ≤ h)
+    (h_disjoint : ∀ q ∈ Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
+    jointRandomizedWitnessEvaluationProbabilityMeasure H w Q h =
+      jointRandomizedWitnessEvaluationProbabilityMeasure H w' Q h := by
+  exact jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_degreeReduction
+    H w w' Q h (Prob.evaluationRangeDegreeReduction_of_card_mul_le Q h h_card) h_disjoint
 
 lemma jointRandomizedWitnessEvaluationProbabilityMeasure_apply_singleton
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]

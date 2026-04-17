@@ -489,6 +489,131 @@ def EvaluationRangeDegreeReduction
   ∀ f : Polynomial (ZMod p),
     ∃ r : PolynomialsDegreeLt p h, restrictedEvaluationMap Q h r = evaluationFun Q f
 
+/-- Reducing a polynomial modulo a monic polynomial that vanishes at `x`
+    preserves its value at `x`. -/
+lemma eval₂_modByMonic_eq_of_eval₂_eq_zero
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {P f : Polynomial (ZMod p)} {x : GaloisField p e}
+    (hP : P.Monic)
+    (hx : P.eval₂ (algebraMap (ZMod p) (GaloisField p e)) x = 0) :
+    (f %ₘ P).eval₂ (algebraMap (ZMod p) (GaloisField p e)) x =
+      f.eval₂ (algebraMap (ZMod p) (GaloisField p e)) x := by
+  have h := congrArg
+    (fun poly : Polynomial (ZMod p) =>
+      poly.eval₂ (algebraMap (ZMod p) (GaloisField p e)) x)
+    (Polynomial.modByMonic_add_div f hP)
+  change (f %ₘ P + P * (f /ₘ P)).eval₂
+      (algebraMap (ZMod p) (GaloisField p e)) x =
+    f.eval₂ (algebraMap (ZMod p) (GaloisField p e)) x at h
+  rw [Polynomial.eval₂_add, Polynomial.eval₂_mul, hx, zero_mul, add_zero] at h
+  exact h
+
+/-- Degree reduction from any monic base-field polynomial that vanishes on
+    the Galois-closed query set.
+
+    This is the reusable algebraic core: once such a `P` is available, ordinary
+    polynomial remainder gives the desired representative of degree `< h`. Below
+    we instantiate `P` as the product of the minimal polynomials of the original
+    query points, avoiding a separate coefficient-descent proof for the
+    extension-field vanishing polynomial of `Q̄`. -/
+theorem evaluationRangeDegreeReduction_of_base_vanishing
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (Q : Finset (GaloisField p e)) (h : ℕ)
+    {P : Polynomial (ZMod p)}
+    (hP_monic : P.Monic)
+    (hP_degree : P.degree ≤ h)
+    (hP_vanish :
+      ∀ q : galoisClosure Q,
+        P.eval₂ (algebraMap (ZMod p) (GaloisField p e)) q = 0) :
+    EvaluationRangeDegreeReduction Q h := by
+  intro f
+  let r : PolynomialsDegreeLt p h :=
+    ⟨f %ₘ P, (Polynomial.degree_modByMonic_lt f hP_monic).trans_le hP_degree⟩
+  refine ⟨r, ?_⟩
+  funext q
+  exact eval₂_modByMonic_eq_of_eval₂_eq_zero (P := P) (f := f)
+    hP_monic (hP_vanish q)
+
+/-- A base-field polynomial that vanishes on the Galois closure of `Q`.
+
+    Instead of descending the extension-field vanishing polynomial of `Q̄`, we
+    multiply the minimal polynomials of the original query points. This is a
+    more direct Lean formulation of the same paper idea: each minimal polynomial
+    has base-field coefficients and vanishes on the full Frobenius orbit of its
+    query point. -/
+def galoisClosureMinpolyProduct
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (Q : Finset (GaloisField p e)) : Polynomial (ZMod p) :=
+  Q.prod (fun q => minpoly (ZMod p) q)
+
+lemma minpoly_eval₂_frobenius_pow_eq_zero
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (x : GaloisField p e) (i : ℕ) :
+    (minpoly (ZMod p) x).eval₂ (algebraMap (ZMod p) (GaloisField p e))
+      (x ^ (p ^ i)) = 0 := by
+  rw [eval_frobenius_commute]
+  rw [← Polynomial.aeval_def, minpoly.aeval]
+  exact zero_pow (pow_ne_zero i (Fact.out : Nat.Prime p).ne_zero)
+
+lemma galoisClosureMinpolyProduct_monic
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (Q : Finset (GaloisField p e)) :
+    (galoisClosureMinpolyProduct Q).Monic := by
+  rw [galoisClosureMinpolyProduct]
+  exact Polynomial.monic_prod_of_monic Q (fun q => minpoly (ZMod p) q)
+    (fun q _ => minpoly.monic (Algebra.IsIntegral.isIntegral q))
+
+lemma galoisClosureMinpolyProduct_degree_le
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (Q : Finset (GaloisField p e)) :
+    (galoisClosureMinpolyProduct Q).degree ≤ e * Q.card := by
+  refine Polynomial.degree_le_of_natDegree_le ?_
+  rw [galoisClosureMinpolyProduct]
+  rw [Polynomial.natDegree_prod_of_monic]
+  · calc
+      ∑ x ∈ Q, (minpoly (ZMod p) x).natDegree
+          ≤ ∑ _x ∈ Q, e := by
+              refine Finset.sum_le_sum ?_
+              intro x _hx
+              calc
+                (minpoly (ZMod p) x).natDegree
+                    ≤ Module.finrank (ZMod p) (GaloisField p e) := minpoly.natDegree_le x
+                _ = e := GaloisField.finrank p (ne_of_gt (Fact.out : e > 0))
+      _ = e * Q.card := by
+          simp [mul_comm]
+  · intro x _hx
+    exact minpoly.monic (Algebra.IsIntegral.isIntegral x)
+
+lemma galoisClosureMinpolyProduct_eval₂_eq_zero
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (Q : Finset (GaloisField p e)) (q : galoisClosure Q) :
+    (galoisClosureMinpolyProduct Q).eval₂
+      (algebraMap (ZMod p) (GaloisField p e)) q = 0 := by
+  rcases q with ⟨q, hq⟩
+  simp only [galoisClosure, galoisOrbit, Finset.mem_biUnion, Finset.mem_image,
+    Finset.mem_range] at hq
+  rcases hq with ⟨x, hxQ, i, _hi, rfl⟩
+  rw [galoisClosureMinpolyProduct]
+  rw [Polynomial.eval₂_finset_prod]
+  exact Finset.prod_eq_zero hxQ (minpoly_eval₂_frobenius_pow_eq_zero x i)
+
+/-- The paper-shaped degree-reduction theorem for base-field evaluations.
+
+    If the randomizer degree bound dominates the total Frobenius-orbit budget
+    `e * |Q|`, every base-field polynomial has a degree-`< h` representative
+    with the same evaluations on the Galois closure. -/
+theorem evaluationRangeDegreeReduction_of_card_mul_le
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (Q : Finset (GaloisField p e)) (h : ℕ)
+    (h_card : e * Q.card ≤ h) :
+    EvaluationRangeDegreeReduction Q h := by
+  have h_card' : (e * Q.card : WithBot ℕ) ≤ (h : WithBot ℕ) := by
+    exact_mod_cast h_card
+  exact evaluationRangeDegreeReduction_of_base_vanishing Q h
+    (galoisClosureMinpolyProduct_monic Q)
+    ((galoisClosureMinpolyProduct_degree_le Q).trans h_card')
+    (galoisClosureMinpolyProduct_eval₂_eq_zero Q)
+
 instance {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     {Q : Finset (GaloisField p e)} {h : ℕ} : Fintype (EvaluationRange Q h) := by
   unfold EvaluationRange
@@ -1389,6 +1514,27 @@ theorem witness_independence_of_degreeReduction
               exact randomizedWitnessEvaluationMeasure_eq_smul_uniformRangeAmbient
                 H w2 Q h h_reduce h_nonzero
 
+/-- Count-measure witness independence from the paper-shaped degree budget
+    `e * |Q| ≤ h`. This is the concrete replacement for passing an abstract
+    `EvaluationRangeDegreeReduction` hypothesis. -/
+theorem witness_independence_of_card_mul_le
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (w1 w2 : Polynomial (ZMod p))
+    (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q)]
+    [MeasurableSpace (EvaluationRange Q h)]
+    [DiscreteMeasurableSpace (EvaluationRange Q h)]
+    (h_card : e * Q.card ≤ h)
+    (h_disjoint : ∀ q ∈ Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
+    randomizedWitnessEvaluationMeasure H w1 Q h =
+      randomizedWitnessEvaluationMeasure H w2 Q h := by
+  exact witness_independence_of_degreeReduction H w1 w2 Q h
+    (evaluationRangeDegreeReduction_of_card_mul_le Q h h_card) h_disjoint
+
 /-- Probability analogue: randomized witness evaluation is plain evaluation
     followed by the affine bijection. -/
 lemma randomizedWitnessEvaluationProbabilityMeasure_eq_map_evaluationProbabilityMeasure
@@ -1523,6 +1669,26 @@ theorem witness_independence_probability_of_degreeReduction
               symm
               exact randomizedWitnessEvaluationProbabilityMeasure_eq_uniformRangeAmbient
                 H w2 Q h h_reduce h_nonzero
+
+/-- Probability-level witness independence from the paper-shaped degree budget
+    `e * |Q| ≤ h`. -/
+theorem witness_independence_probability_of_card_mul_le
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (w1 w2 : Polynomial (ZMod p))
+    (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q)]
+    [MeasurableSpace (EvaluationRange Q h)]
+    [DiscreteMeasurableSpace (EvaluationRange Q h)]
+    (h_card : e * Q.card ≤ h)
+    (h_disjoint : ∀ q ∈ Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
+    randomizedWitnessEvaluationProbabilityMeasure H w1 Q h =
+      randomizedWitnessEvaluationProbabilityMeasure H w2 Q h := by
+  exact witness_independence_probability_of_degreeReduction H w1 w2 Q h
+    (evaluationRangeDegreeReduction_of_card_mul_le Q h h_card) h_disjoint
 
 /-- Downstream of `evaluationMeasure_eq_uniform`, the randomized witness measure is uniform
 once the affine change of variables is shown to be bijective on the evaluation space. -/
