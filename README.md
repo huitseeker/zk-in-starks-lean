@@ -129,6 +129,8 @@ Theorem 4/6/7 wrapper path.
     simulator correctness
   - Selector-randomized quotient evaluation measures are defined in finite and
     normalized probability form; the probability law has total mass one
+  - A measure-level source-translation criterion proves selector quotient law
+    equality once the paper-specific selector interpolation/bijection is supplied
   - The full selector-uniformity/joint-distribution theorem remains partial
 - **Some assumptions remain centralized in `Assumptions.lean`**
 
@@ -140,7 +142,7 @@ Theorem 4/6/7 wrapper path.
 | Lemma 2 | `Lemmas/Decoupling.lean` | **Partial** | Decoupling/mask layer exists, plus deterministic pushforward lemmas for modeled FRI transcript maps |
 | Lemma 3 | `Lemmas/AIR.lean` / `Prob/AIRPaper.lean` | **Partial** | Witness side repaired; paper-shaped Layer 2 measures are pushforwards from `Qbar`; minpoly-product envelope and inverse-certificate constructors are present; degree/coprime are proved from explicit minpoly-degree-sum or finite-dimensional cardinality/finrank plus `Qbar` trace-avoidance obligations |
 | Lemma 4 | `Lemmas/Canonical.lean` / `Prob/Canonical.lean` | **Partial** | Witness side repaired; independent canonical quotient-randomizer law, normalized quotient mass-one lemmas, normalized exact-marginal implementation, and wrapper-level concrete Layer 1+2 theorem are present |
-| Lemma 5 | `Lemmas/Lagrange.lean` | **Partial** | Witness-transcript simulator correctness is proved; selector-randomized quotient evaluation measures are defined in finite and normalized probability form; selector-uniformity/joint theorem remains partial |
+| Lemma 5 | `Lemmas/Lagrange.lean` | **Partial** | Witness-transcript simulator correctness is proved; selector-randomized quotient evaluation measures are defined in finite and normalized probability form; measure equality follows from a randomizer-source translation criterion; selector interpolation/joint theorem remains partial |
 | Theorem 4 | `Theorems/ToyZK.lean` | **Proved for modeled transcript** | Honest/simulator finite-measure and normalized probability-measure equality on `Q_F`; strengthened `Q_F ∪ Q_D` witness-query theorem proved from the paper degree bound |
 | Theorem 6 | `Theorems/AIRZK.lean` | **Proved for modeled transcript** | Witness-only finite/probability theorem proved without the ambient bridge; conditional Layer 2 quotient surface plus deterministic Layer 3 pushforward constructors |
 | Theorem 7 | `Theorems/CanonicalZK.lean` | **Proved for modeled transcript** | Witness-only finite/probability theorem proved without the ambient bridge; conditional Layer 2 quotient surface plus deterministic Layer 3 pushforward constructors |
@@ -247,7 +249,7 @@ The remaining admitted item is a genuine mathematical gap. The proved items abov
 | `Prob/AIRPaper.lean` | Paper-shaped AIR Layer 2 joint and quotient transcript measures as deterministic pushforwards from `Qbar` witness values; generalized Lemma 1 over `Qbar`; minpoly-product envelope and inverse-certificate constructors; degree/coprime reduction from explicit minpoly-degree-sum or finite-dimensional cardinality/finrank plus global `Qbar` trace avoidance | Deriving global `Qbar` trace avoidance and the final degree budget from a concrete paper query environment |
 | `Lemmas/Canonical.lean` | Witness-side canonical lemma layer and typed interface | Full FRI distribution claim still partial |
 | `Prob/Canonical.lean` | Independent canonical quotient-randomizer law, normalized quotient-randomizer law with total-mass-one lemmas, joint witness+quotient randomizer laws, quotient interfaces, scaled and exact witness-marginal theorems | Separately randomized FRI laws if needed |
-| `Lemmas/Lagrange.lean` | Witness uniformity and simulator correctness side of Lemma 5 / Theorem 8; finite and normalized selector-randomized quotient evaluation measures with probability mass one | Selector-uniformity and full Lagrange HVZK theorem |
+| `Lemmas/Lagrange.lean` | Witness uniformity and simulator correctness side of Lemma 5 / Theorem 8; finite and normalized selector-randomized quotient evaluation measures with probability mass one; source-translation criterion for selector quotient law equality | Selector interpolation/bijection construction and full Lagrange HVZK theorem |
 | `Theorems/ToyZK.lean` | Theorem 4 on current modeled witness-evaluation transcript, bridge-free, with normalized probability equality; strengthened `Q_F ∪ Q_D` witness-query surface with mixed degree reduction | FRI transcript remains outside the toy witness-query surface |
 | `Theorems/AIRZK.lean` | Theorem 6 on current modeled witness-evaluation transcript, bridge-free, with normalized probability equality; conditional Layer 2 theorem; deterministic FRI-map pushforward theorem and full-transcript constructor | Protocol-faithful DEEP-ALI quotient measures; separately randomized FRI laws if needed |
 | `Prob/AIRQuotient.lean` | Auxiliary AIR quotient/joint randomizer pushforwards; projection identities back to witness-only maps | Superseded for paper AIR semantics by `Prob/AIRPaper.lean`; not a protocol-faithful interface instance |

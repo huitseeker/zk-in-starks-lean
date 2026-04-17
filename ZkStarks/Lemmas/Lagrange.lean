@@ -303,6 +303,96 @@ lemma lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure_univ
       original_components vanishing_polys selector_constants
   exact measure_univ
 
+/-- The normalized selector-randomizer source law is invariant under any
+equivalence of the finite randomizer space. -/
+lemma lagrangeSelectorRandomizerProbabilityMeasure_map_equiv
+    {hdeg d : ℕ}
+    [MeasurableSpace (Fin d → PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (Fin d → PolynomialsDegreeLt p hdeg)]
+    (T : (Fin d → PolynomialsDegreeLt p hdeg) ≃
+      (Fin d → PolynomialsDegreeLt p hdeg)) :
+    Measure.map T
+        (lagrangeSelectorRandomizerProbabilityMeasure
+          (p := p) (hdeg := hdeg) (d := d)) =
+      lagrangeSelectorRandomizerProbabilityMeasure
+        (p := p) (hdeg := hdeg) (d := d) := by
+  rw [lagrangeSelectorRandomizerProbabilityMeasure, Measure.map_smul]
+  rw [map_count_eq_of_equiv T]
+
+/-- Measure-level selector-randomization criterion.
+
+If changing the original Lagrange quotient components can be absorbed by a
+bijection of the selector-randomizer source, then the normalized quotient
+evaluation transcript law is unchanged. The remaining paper-specific selector
+uniformity proof must construct such a source translation from the selector
+polynomial identities and the query/degree bounds. -/
+theorem lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure_eq_of_source_equiv
+    {hdeg d : ℕ}
+    {Q : Finset (GaloisField p e)}
+    (original_components original_components' :
+      Fin d → Polynomial (GaloisField p e))
+    (vanishing_polys : Fin d → Polynomial (ZMod p))
+    (selector_constants : Fin d → ZMod p)
+    [MeasurableSpace (Fin d → PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (Fin d → PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (LagrangeQuotientEvaluationSpace p e d Q)]
+    (T : (Fin d → PolynomialsDegreeLt p hdeg) ≃
+      (Fin d → PolynomialsDegreeLt p hdeg))
+    (hT : ∀ r,
+      lagrangeSelectorRandomizedQuotientEvaluationMap
+          (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+          original_components vanishing_polys selector_constants r =
+        lagrangeSelectorRandomizedQuotientEvaluationMap
+          (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+          original_components' vanishing_polys selector_constants (T r)) :
+    lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
+        (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+        original_components vanishing_polys selector_constants =
+      lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
+        (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+        original_components' vanishing_polys selector_constants := by
+  let f :=
+    lagrangeSelectorRandomizedQuotientEvaluationMap
+      (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+      original_components vanishing_polys selector_constants
+  let g :=
+    lagrangeSelectorRandomizedQuotientEvaluationMap
+      (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+      original_components' vanishing_polys selector_constants
+  have hf : f = fun r => g (T r) := by
+    funext r
+    exact hT r
+  calc
+    lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
+        (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+        original_components vanishing_polys selector_constants
+        = Measure.map (fun r => g (T r))
+            (lagrangeSelectorRandomizerProbabilityMeasure
+              (p := p) (hdeg := hdeg) (d := d)) := by
+            rw [lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure]
+            change Measure.map f
+                (lagrangeSelectorRandomizerProbabilityMeasure
+                  (p := p) (hdeg := hdeg) (d := d)) =
+              Measure.map (fun r => g (T r))
+                (lagrangeSelectorRandomizerProbabilityMeasure
+                  (p := p) (hdeg := hdeg) (d := d))
+            rw [hf]
+    _ = Measure.map (g ∘ T)
+          (lagrangeSelectorRandomizerProbabilityMeasure
+            (p := p) (hdeg := hdeg) (d := d)) := by
+          rfl
+    _ = Measure.map g
+          (Measure.map T
+            (lagrangeSelectorRandomizerProbabilityMeasure
+              (p := p) (hdeg := hdeg) (d := d))) := by
+          rw [Measure.map_map Measurable.of_discrete Measurable.of_discrete]
+    _ = lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
+          (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+          original_components' vanishing_polys selector_constants := by
+          rw [lagrangeSelectorRandomizerProbabilityMeasure_map_equiv
+            (p := p) T]
+          rfl
+
 end RandomizedLagrangeComponents
 
 section Lemma5

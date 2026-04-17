@@ -112,7 +112,8 @@ def formalizationStatus : String :=
   "  - Witness simulator finite/probability equality: PROVED\n" ++
   "  - Finite and normalized selector-randomized quotient evaluation measures: PRESENT\n" ++
   "  - Selector quotient probability mass-one theorem: PRESENT\n" ++
-  "  - Selector uniformity / full theorem path: PARTIAL\n\n" ++
+  "  - Selector quotient measure equality from source-translation criterion: PRESENT\n" ++
+  "  - Selector interpolation / full theorem path: PARTIAL\n\n" ++
   "Paper Theorem 4 (Protocol 1 / Toy is ZK): PROVED ON CURRENT MODELED TRANSCRIPT\n" ++
   "  - Honest/simulator measure equality: PROVED\n" ++
   "  - Paper-level extra transcript pieces (Q_D/FRI): NOT MODELED\n\n" ++
@@ -136,9 +137,9 @@ def formalizationStatus : String :=
   "- Present paper-shaped AIR measure bridge: Prob.AIRPaper derives Layer 2 joint/quotient transcript measures by Qbar pushforward\n" ++
   "- Present AIR Qbar certificate bridge: Prob.AIRPaper constructs minpoly envelopes and proves degree/coprime from explicit minpoly-degree-sum or finite-dimensional cardinality/finrank plus Qbar trace-avoidance obligations\n" ++
   "- Present canonical quotient measure bridge: Prob.Canonical implements independent and normalized quotient-randomizer pushforward measures, quotient mass-one lemmas, concrete wrapper theorems, and exact normalized marginal compatibility\n" ++
-  "- Present Lagrange witness bridge: Lemmas.Lagrange proves modeled witness simulator correctness and defines finite/probability selector-randomized quotient evaluation laws\n" ++
+  "- Present Lagrange witness bridge: Lemmas.Lagrange proves modeled witness simulator correctness, defines finite/probability selector-randomized quotient evaluation laws, and proves equality from a source-translation criterion\n" ++
   "- Present FRI/ZK bridge: Lemmas.Decoupling includes deterministic pushforward lemmas for modeled FRI transcript maps\n" ++
   "- Out of scope here: soundness bounds, Fiat-Shamir cryptanalysis, concrete deployment parameters, and VM-specific AIRs unless needed for the paper's ZK distribution theorems\n" ++
-  "- Missing: AIR derivation of global Qbar trace avoidance/final degree budget from the concrete paper environment, Lagrange selector-uniformity theorem, and any separately randomized Layer 3 law beyond deterministic pushforwards"
+  "- Missing: AIR derivation of global Qbar trace avoidance/final degree budget from the concrete paper environment, Lagrange selector interpolation/bijection construction, and any separately randomized Layer 3 law beyond deterministic pushforwards"
 
 end ZkStarks
