@@ -195,6 +195,46 @@ instance {p : ℕ} [Fact p.Prime] {h : ℕ} : Nonempty (PolynomialsDegreeLt p h)
   rw [Polynomial.degree_zero]
   exact WithBot.bot_lt_coe h
 
+/-- The zero bounded-degree polynomial. -/
+def PolynomialsDegreeLt.zero {p : ℕ} [Fact p.Prime] {h : ℕ} : PolynomialsDegreeLt p h :=
+  ⟨0, by
+    rw [Polynomial.degree_zero]
+    exact WithBot.bot_lt_coe h⟩
+
+/-- Addition of bounded-degree polynomials stays bounded. -/
+def PolynomialsDegreeLt.add {p : ℕ} [Fact p.Prime] {h : ℕ}
+    (r s : PolynomialsDegreeLt p h) : PolynomialsDegreeLt p h :=
+  ⟨r.val + s.val, by
+    exact (Polynomial.degree_add_le _ _).trans_lt (max_lt r.property s.property)⟩
+
+/-- Negation of a bounded-degree polynomial stays bounded. -/
+def PolynomialsDegreeLt.neg {p : ℕ} [Fact p.Prime] {h : ℕ}
+    (r : PolynomialsDegreeLt p h) : PolynomialsDegreeLt p h :=
+  ⟨-r.val, by
+    rw [Polynomial.degree_neg]
+    exact r.property⟩
+
+/-- Subtraction of bounded-degree polynomials stays bounded. -/
+def PolynomialsDegreeLt.sub {p : ℕ} [Fact p.Prime] {h : ℕ}
+    (r s : PolynomialsDegreeLt p h) : PolynomialsDegreeLt p h :=
+  ⟨r.val - s.val, by
+    exact (Polynomial.degree_sub_le _ _).trans_lt (max_lt r.property s.property)⟩
+
+@[simp] lemma PolynomialsDegreeLt.zero_val {p : ℕ} [Fact p.Prime] {h : ℕ} :
+    (PolynomialsDegreeLt.zero (p := p) (h := h)).val = 0 := rfl
+
+@[simp] lemma PolynomialsDegreeLt.add_val {p : ℕ} [Fact p.Prime] {h : ℕ}
+    (r s : PolynomialsDegreeLt p h) :
+    (PolynomialsDegreeLt.add r s).val = r.val + s.val := rfl
+
+@[simp] lemma PolynomialsDegreeLt.neg_val {p : ℕ} [Fact p.Prime] {h : ℕ}
+    (r : PolynomialsDegreeLt p h) :
+    (PolynomialsDegreeLt.neg r).val = -r.val := rfl
+
+@[simp] lemma PolynomialsDegreeLt.sub_val {p : ℕ} [Fact p.Prime] {h : ℕ}
+    (r s : PolynomialsDegreeLt p h) :
+    (PolynomialsDegreeLt.sub r s).val = r.val - s.val := rfl
+
 -- The cardinality of polynomials of degree < h is p^h.
 -- This follows from the vector space dimension.
 lemma card_polynomials_degree_lt (p : ℕ) [Fact p.Prime] (h : ℕ) :
@@ -463,6 +503,12 @@ def restrictedEvaluationMapToRange
     PolynomialsDegreeLt p h → EvaluationRange Q h :=
   fun r => ⟨restrictedEvaluationMap Q h r, ⟨r, rfl⟩⟩
 
+/-- The zero point in the corrected evaluation range. -/
+def zeroEvaluationRange
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (Q : Finset (GaloisField p e)) (h : ℕ) : EvaluationRange Q h :=
+  restrictedEvaluationMapToRange Q h (PolynomialsDegreeLt.zero (p := p) (h := h))
+
 /-- Inclusion of the honest evaluation range into the ambient function space. -/
 def EvaluationRange.inclusion
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
@@ -549,6 +595,88 @@ lemma evaluationMap_surjective_onto_range
   intro target
   rcases target with ⟨_, r, rfl⟩
   exact ⟨r, rfl⟩
+
+/-- Every fiber of the range-valued evaluation map is equivalent to the zero fiber.
+
+    This is the concrete rank-nullity step needed by the range-valued probability
+    theorem. The proof uses the additive structure of bounded-degree polynomials:
+    choose one preimage `a` of the target range point, send `r` in that fiber to
+    `r - a`, and invert by `s ↦ s + a`. -/
+def restrictedEvaluationMapToRangeFiberEquivZero
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (Q : Finset (GaloisField p e)) (h : ℕ)
+    (y : EvaluationRange Q h) :
+    { r : PolynomialsDegreeLt p h // restrictedEvaluationMapToRange Q h r = y } ≃
+      { r : PolynomialsDegreeLt p h //
+        restrictedEvaluationMapToRange Q h r = zeroEvaluationRange Q h } :=
+  let a : PolynomialsDegreeLt p h := Classical.choose y.property
+  have ha : restrictedEvaluationMap Q h a = y.1 := Classical.choose_spec y.property
+  { toFun := fun r =>
+      ⟨PolynomialsDegreeLt.sub r.1 a, by
+        apply Subtype.ext
+        funext q
+        have hr : restrictedEvaluationMap Q h r.1 = y.1 := by
+          exact congrArg Subtype.val r.2
+        calc
+          restrictedEvaluationMap Q h (PolynomialsDegreeLt.sub r.1 a) q
+              = restrictedEvaluationMap Q h r.1 q - restrictedEvaluationMap Q h a q := by
+                  simp [restrictedEvaluationMap, evaluationFun, PolynomialsDegreeLt.sub]
+          _ = y.1 q - y.1 q := by rw [congrFun hr q, congrFun ha q]
+          _ = restrictedEvaluationMap Q h (PolynomialsDegreeLt.zero (p := p) (h := h)) q := by
+                  simp [restrictedEvaluationMap, evaluationFun, PolynomialsDegreeLt.zero]⟩
+    invFun := fun r =>
+      ⟨PolynomialsDegreeLt.add r.1 a, by
+        apply Subtype.ext
+        funext q
+        have hr :
+            restrictedEvaluationMap Q h r.1 =
+              restrictedEvaluationMap Q h (PolynomialsDegreeLt.zero (p := p) (h := h)) := by
+          exact congrArg Subtype.val r.2
+        calc
+          restrictedEvaluationMap Q h (PolynomialsDegreeLt.add r.1 a) q
+              = restrictedEvaluationMap Q h r.1 q + restrictedEvaluationMap Q h a q := by
+                  simp [restrictedEvaluationMap, evaluationFun, PolynomialsDegreeLt.add]
+          _ = 0 + y.1 q := by
+                  rw [congrFun hr q, congrFun ha q]
+                  simp [restrictedEvaluationMap, evaluationFun, PolynomialsDegreeLt.zero]
+          _ = y.1 q := by simp⟩
+    left_inv := by
+      intro r
+      apply Subtype.ext
+      apply Subtype.ext
+      change (r.1.val - a.val) + a.val = r.1.val
+      abel
+    right_inv := by
+      intro r
+      apply Subtype.ext
+      apply Subtype.ext
+      change (r.1.val + a.val) - a.val = r.1.val
+      abel }
+
+/-- All fibers of the corrected range-valued evaluation map have the same
+    cardinality, namely the cardinality of the zero fiber. -/
+theorem restrictedEvaluationMapToRange_constant_fibers
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (Q : Finset (GaloisField p e)) (h : ℕ) :
+    ∀ y : EvaluationRange Q h,
+      Fintype.card { r : PolynomialsDegreeLt p h //
+        restrictedEvaluationMapToRange Q h r = y } =
+      Fintype.card { r : PolynomialsDegreeLt p h //
+        restrictedEvaluationMapToRange Q h r = zeroEvaluationRange Q h } := by
+  intro y
+  exact Fintype.card_congr (restrictedEvaluationMapToRangeFiberEquivZero Q h y)
+
+/-- The zero fiber is nonempty. -/
+lemma restrictedEvaluationMapToRange_zero_fiber_card_ne_zero
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (Q : Finset (GaloisField p e)) (h : ℕ) :
+    Fintype.card { r : PolynomialsDegreeLt p h //
+      restrictedEvaluationMapToRange Q h r = zeroEvaluationRange Q h } ≠ 0 := by
+  have h_nonempty :
+      Nonempty { r : PolynomialsDegreeLt p h //
+        restrictedEvaluationMapToRange Q h r = zeroEvaluationRange Q h } :=
+    ⟨⟨PolynomialsDegreeLt.zero (p := p) (h := h), rfl⟩⟩
+  exact Fintype.card_ne_zero
 
 /-- The evaluation map restricted to orbit representatives.
     This is the honest version with the correct codomain dimension for surjectivity. -/
@@ -654,6 +782,20 @@ def randomizedWitnessEvaluationMeasure
   -- Use the restriction of the evaluation function to the subtype
   Measure.map (fun r : PolynomialsDegreeLt p h => randomizedWitnessEvaluationFun H w Q r.val)
     (uniformPolynomialMeasure p h)
+
+/-- The normalized randomized witness evaluation law. -/
+def randomizedWitnessEvaluationProbabilityMeasure
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (w : Polynomial (ZMod p))
+    (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q)] :
+    Measure (EvaluationSpace Q) :=
+  Measure.map (fun r : PolynomialsDegreeLt p h => randomizedWitnessEvaluationFun H w Q r.val)
+    (((Fintype.card (PolynomialsDegreeLt p h) : ENNReal)⁻¹) • Measure.count)
 
 /-- The base-field vanishing polynomial vanishes in the extension field exactly on
 the embedded trace-domain points. -/
@@ -897,6 +1039,26 @@ theorem evaluationRangeProbabilityMeasure_eq_uniform_of_constant_fibers
   exact map_normalizedCount_eq_normalizedCount_of_constant_fibers
     (f := restrictedEvaluationMapToRange Q h) (k := k) hk h_fibers
 
+/-- Unconditional probability-level uniformity on the corrected evaluation range.
+
+    The constant-fiber proof above is the finite rank-nullity argument specialized
+    to the range-valued evaluation map: all fibers are translates of the zero
+    fiber. -/
+theorem evaluationRangeProbabilityMeasure_eq_uniform
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationRange Q h)]
+    [DiscreteMeasurableSpace (EvaluationRange Q h)] :
+    evaluationRangeProbabilityMeasure Q h =
+      uniformEvaluationRangeProbabilityMeasure Q h := by
+  let k := Fintype.card { r : PolynomialsDegreeLt p h //
+      restrictedEvaluationMapToRange Q h r = zeroEvaluationRange Q h }
+  apply evaluationRangeProbabilityMeasure_eq_uniform_of_constant_fibers Q h k
+  · exact restrictedEvaluationMapToRange_zero_fiber_card_ne_zero Q h
+  · exact restrictedEvaluationMapToRange_constant_fibers Q h
+
 /-- Uniform counting measure on the evaluation space is invariant under the affine change
 of variables from `evaluationAffineEquiv`. -/
 lemma map_uniformEvaluationMeasure_affine_eq
@@ -930,6 +1092,62 @@ lemma randomizedWitnessEvaluationMeasure_eq_map_evaluationMeasure
   rw [randomizedWitnessEvaluationMeasure, evaluationMeasure, Measure.map_map
     Measurable.of_discrete Measurable.of_discrete]
   rfl
+
+/-- Probability analogue: randomized witness evaluation is plain evaluation
+    followed by the affine bijection. -/
+lemma randomizedWitnessEvaluationProbabilityMeasure_eq_map_evaluationProbabilityMeasure
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (w : Polynomial (ZMod p))
+    (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q)]
+    (h_nonzero : ∀ q : galoisClosure Q,
+      (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q ≠ 0) :
+    randomizedWitnessEvaluationProbabilityMeasure H w Q h =
+      Measure.map (evaluationAffineEquiv H w Q h_nonzero) (evaluationProbabilityMeasure Q h) := by
+  rw [randomizedWitnessEvaluationProbabilityMeasure, evaluationProbabilityMeasure, Measure.map_map
+    Measurable.of_discrete Measurable.of_discrete]
+  rfl
+
+/-- The normalized randomized witness law is the pushforward of the corrected
+    range-valued randomizer law through the affine map into the ambient
+    evaluation space. -/
+lemma randomizedWitnessEvaluationProbabilityMeasure_eq_map_range
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (w : Polynomial (ZMod p))
+    (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q)]
+    [MeasurableSpace (EvaluationRange Q h)]
+    [DiscreteMeasurableSpace (EvaluationRange Q h)]
+    (h_nonzero : ∀ q : galoisClosure Q,
+      (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q ≠ 0) :
+    randomizedWitnessEvaluationProbabilityMeasure H w Q h =
+      Measure.map
+        (fun y : EvaluationRange Q h =>
+          evaluationAffineEquiv H w Q h_nonzero (EvaluationRange.inclusion Q h y))
+        (evaluationRangeProbabilityMeasure Q h) := by
+  calc
+    randomizedWitnessEvaluationProbabilityMeasure H w Q h
+        = Measure.map (evaluationAffineEquiv H w Q h_nonzero)
+            (evaluationProbabilityMeasure Q h) := by
+              exact randomizedWitnessEvaluationProbabilityMeasure_eq_map_evaluationProbabilityMeasure
+                H w Q h h_nonzero
+    _ = Measure.map (evaluationAffineEquiv H w Q h_nonzero)
+          (Measure.map (EvaluationRange.inclusion Q h) (evaluationRangeProbabilityMeasure Q h)) := by
+            rw [evaluationProbabilityMeasure_eq_map_evaluationRangeProbabilityMeasure Q h]
+    _ = Measure.map
+        (fun y : EvaluationRange Q h =>
+          evaluationAffineEquiv H w Q h_nonzero (EvaluationRange.inclusion Q h y))
+        (evaluationRangeProbabilityMeasure Q h) := by
+          rw [Measure.map_map Measurable.of_discrete Measurable.of_discrete]
+          rfl
 
 /-- Downstream of `evaluationMeasure_eq_uniform`, the randomized witness measure is uniform
 once the affine change of variables is shown to be bijective on the evaluation space. -/
