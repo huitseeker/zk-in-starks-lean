@@ -37,6 +37,34 @@ variable {p : ℕ} [Fact p.Prime] {e : ℕ} [he : Fact (e > 0)]
 
 section TranscriptSpace
 
+/-- The paper's witness-query set for the toy protocol: extension-field queries
+    together with embedded base-field `Q_D` queries. -/
+def toyWitnessQuerySet
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)} {hdeg n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D) : Finset (GaloisField p e) :=
+  qs.Q_F ∪ qs.Q_D.image (algebraMap (ZMod p) (GaloisField p e))
+
+/-- The full toy witness-query set avoids the trace domain when the original
+    `Q_F` and `Q_D` query sets do. -/
+lemma toyWitnessQuerySet_disjoint
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)} {hdeg n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D) :
+    ∀ q ∈ toyWitnessQuerySet qs,
+      q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)) := by
+  intro q hq h_trace
+  have h_trace_image : q ∈ H.image (algebraMap (ZMod p) (GaloisField p e)) := h_trace
+  simp only [toyWitnessQuerySet, Finset.mem_union, Finset.mem_image] at hq
+  simp only [Finset.mem_image] at h_trace
+  rcases hq with hqF | ⟨x, hxQD, hxq⟩
+  · exact qs.h_Q_F_disjoint q hqF h_trace_image
+  · rcases h_trace with ⟨y, hyH, hyq⟩
+    have hinj : Function.Injective (algebraMap (ZMod p) (GaloisField p e)) :=
+      RingHom.injective (algebraMap (ZMod p) (GaloisField p e))
+    have hxy : x = y := hinj (by rw [hxq, hyq])
+    exact qs.h_Q_D_disjoint x hxQD (by simpa [hxy] using hyH)
+
 /-- The transcript of a ZK-STARK protocol interaction.
 
     For the toy protocol, the transcript includes:
@@ -44,12 +72,41 @@ section TranscriptSpace
     - Witness evaluations ŵ_i(z) for all query points z ∈ Q_F ∪ Q_D
     - FRI proof transcript (commitments, query responses)
 
-    Note: Q_D is present in the paper's Lemma 1 and Theorem 4, but the current
-    formalization only captures Q_F (out-of-domain queries). -/
+    The baseline `ProtocolTranscript` below is the historical `Q_F`-only model.
+    `ToyFullWitnessTranscript` is the paper-shaped witness-query model including
+    embedded `Q_D`. -/
 def ProtocolTranscript (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
     (M : ℕ) (Q_F : Finset (GaloisField p e)) : Type :=
   -- Same as JointEvaluationSpace p e Q_F M
   JointEvaluationSpace p e Q_F M
+
+/-- Paper-shaped toy witness transcript, including both `Q_F` and embedded `Q_D`
+    witness evaluations. This still excludes quotient/FRI data, which are not part
+    of the toy witness-query component. -/
+def ToyFullWitnessTranscript
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)} {hdeg n_F n_D : ℕ}
+    (M : ℕ) (qs : QuerySet' p e H hdeg n_F n_D) : Type :=
+  JointEvaluationSpace p e (toyWitnessQuerySet qs) M
+
+instance ToyFullWitnessTranscript.measurableSpace
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)} {hdeg n_F n_D M : ℕ}
+    {qs : QuerySet' p e H hdeg n_F n_D}
+    [MeasurableSpace (EvaluationSpace (toyWitnessQuerySet qs))] :
+    MeasurableSpace (ToyFullWitnessTranscript M qs) := by
+  delta ToyFullWitnessTranscript
+  infer_instance
+
+instance ToyFullWitnessTranscript.discreteMeasurableSpace
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)} {hdeg n_F n_D M : ℕ}
+    {qs : QuerySet' p e H hdeg n_F n_D}
+    [MeasurableSpace (EvaluationSpace (toyWitnessQuerySet qs))]
+    [DiscreteMeasurableSpace (EvaluationSpace (toyWitnessQuerySet qs))] :
+    DiscreteMeasurableSpace (ToyFullWitnessTranscript M qs) := by
+  delta ToyFullWitnessTranscript
+  infer_instance
 
 /-- ProtocolTranscript is the same as JointEvaluationSpace, so it uses the same
     measurable space structure. -/
@@ -96,7 +153,8 @@ The finite measures are convenient for compatibility with the Layer 2 interfaces
 The corresponding normalized probability measures are
 `honestTranscriptProbabilityMeasure` and `simulatorTranscriptProbabilityMeasure`.
 
-Note: Q_D is present in the paper but not modeled in the current transcript type.
+The strengthened `full*Transcript*` measures below model the witness-query
+transcript with embedded `Q_D`.
 -/
 
 /-- The honest transcript measure for the toy protocol.
@@ -175,6 +233,78 @@ def simulatorTranscriptProbabilityMeasure
     Measure (ProtocolTranscript p e M qs.Q_F) :=
   jointRandomizedWitnessEvaluationProbabilityMeasure H (fun _ => 0) qs.Q_F hdeg
 
+/-! ## Paper Witness-Query Transcript Including Q_D
+
+The paper's toy theorem also queries witness evaluations at the in-domain set
+`Q_D`. Those base-field points are embedded into the extension field and added to
+the witness-query set here. The remaining algebraic input is the mixed
+degree-reduction fact for `Q_F ∪ Q_D`, which is sharper than the earlier
+`e * |Q| ≤ h` sufficient condition because base-field points do not contribute
+`e` conjugates.
+-/
+
+/-- Honest finite measure on the toy witness-query transcript including `Q_D`. -/
+def fullHonestTranscriptMeasure
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)}
+    {hdeg : ℕ}
+    {M : ℕ}
+    {n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (w : Fin M → Polynomial (ZMod p))
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace (toyWitnessQuerySet qs))]
+    [DiscreteMeasurableSpace (EvaluationSpace (toyWitnessQuerySet qs))] :
+    Measure (ToyFullWitnessTranscript M qs) :=
+  jointRandomizedWitnessEvaluationMeasure H w (toyWitnessQuerySet qs) hdeg
+
+/-- Simulator finite measure on the toy witness-query transcript including `Q_D`. -/
+def fullSimulatorTranscriptMeasure
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)}
+    {hdeg : ℕ}
+    {M : ℕ}
+    {n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace (toyWitnessQuerySet qs))]
+    [DiscreteMeasurableSpace (EvaluationSpace (toyWitnessQuerySet qs))] :
+    Measure (ToyFullWitnessTranscript M qs) :=
+  jointRandomizedWitnessEvaluationMeasure H (fun _ => 0) (toyWitnessQuerySet qs) hdeg
+
+/-- Honest normalized probability measure on the toy witness-query transcript including `Q_D`. -/
+def fullHonestTranscriptProbabilityMeasure
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)}
+    {hdeg : ℕ}
+    {M : ℕ}
+    {n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (w : Fin M → Polynomial (ZMod p))
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace (toyWitnessQuerySet qs))]
+    [DiscreteMeasurableSpace (EvaluationSpace (toyWitnessQuerySet qs))] :
+    Measure (ToyFullWitnessTranscript M qs) :=
+  jointRandomizedWitnessEvaluationProbabilityMeasure H w (toyWitnessQuerySet qs) hdeg
+
+/-- Simulator normalized probability measure on the toy witness-query transcript including `Q_D`. -/
+def fullSimulatorTranscriptProbabilityMeasure
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)}
+    {hdeg : ℕ}
+    {M : ℕ}
+    {n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace (toyWitnessQuerySet qs))]
+    [DiscreteMeasurableSpace (EvaluationSpace (toyWitnessQuerySet qs))] :
+    Measure (ToyFullWitnessTranscript M qs) :=
+  jointRandomizedWitnessEvaluationProbabilityMeasure H (fun _ => 0) (toyWitnessQuerySet qs) hdeg
+
 end TranscriptMeasures
 
 section ToyZKStatement
@@ -200,8 +330,8 @@ variable {M : ℕ}              -- Number of witness columns
       honest transcript probability measure (h_simulator_probability_correct)
 
     **Gap from paper:**
-    - Q_D (in-domain queries) is not represented in the transcript type
-    - The joint distribution over Q_F ∪ Q_D is not formalized
+    - `ToyProtocolZK` is the baseline `Q_F`-only theorem; use
+      `ToyFullWitnessProtocolZK` for the `Q_F ∪ Q_D` witness-query surface
     - FRI transcript component is not modeled
     -/
 structure ToyProtocolZK
@@ -260,6 +390,47 @@ structure ToyProtocolZK
     [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
     EvaluationsIndependent H qs.Q_F hdeg
 
+/-- Strengthened toy theorem surface for the paper's witness-query transcript.
+
+    Unlike `ToyProtocolZK`, this includes the embedded `Q_D` query points. The
+    explicit `h_reduce` hypothesis is the remaining mixed-query degree-reduction
+    obligation: for `Q_F ∪ Q_D`, the paper budget is `e * |Q_F| + |Q_D| ≤ h`,
+    not the stronger sufficient condition `e * |Q_F ∪ Q_D| ≤ h`. -/
+structure ToyFullWitnessProtocolZK
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (hdeg : ℕ)
+    (M : ℕ)
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D) where
+  /-- Mixed-query degree reduction for the full witness-query set. -/
+  h_degree_reduction : EvaluationRangeDegreeReduction (toyWitnessQuerySet qs) hdeg
+  /-- The full witness-query set avoids the trace domain. -/
+  h_disjoint :
+    ∀ q ∈ toyWitnessQuerySet qs,
+      q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))
+  /-- Finite-measure simulator correctness on `Q_F ∪ Q_D`. -/
+  h_full_simulator_correct :
+    ∀ (w : Fin M → Polynomial (ZMod p)),
+    ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace (toyWitnessQuerySet qs))]
+    [DiscreteMeasurableSpace (EvaluationSpace (toyWitnessQuerySet qs))]
+    [MeasurableSpace (EvaluationRange (toyWitnessQuerySet qs) hdeg)]
+    [DiscreteMeasurableSpace (EvaluationRange (toyWitnessQuerySet qs) hdeg)],
+    fullSimulatorTranscriptMeasure (M := M) qs = fullHonestTranscriptMeasure (M := M) qs w
+  /-- Probability-measure simulator correctness on `Q_F ∪ Q_D`. -/
+  h_full_simulator_probability_correct :
+    ∀ (w : Fin M → Polynomial (ZMod p)),
+    ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace (toyWitnessQuerySet qs))]
+    [DiscreteMeasurableSpace (EvaluationSpace (toyWitnessQuerySet qs))]
+    [MeasurableSpace (EvaluationRange (toyWitnessQuerySet qs) hdeg)]
+    [DiscreteMeasurableSpace (EvaluationRange (toyWitnessQuerySet qs) hdeg)],
+    fullSimulatorTranscriptProbabilityMeasure (M := M) qs =
+      fullHonestTranscriptProbabilityMeasure (M := M) qs w
+
 /-- Theorem 4 - The IOP from Protocol 1 is perfect honest-verifier ZK.
 
     This theorem constructs a ToyProtocolZK structure. All fields are now proved:
@@ -304,6 +475,35 @@ theorem toy_protocol_zk
     exact ⟨h_card, qs.h_Q_F_disjoint,
            fun w1 w2 => witness_independence_of_card_mul_le H w1 w2 (qs.Q_F) hdeg
              (qF_card_mul_le_h qs h_bound) qs.h_Q_F_disjoint⟩
+
+/-- Theorem 4 witness-query upgrade: simulator correctness for the toy transcript
+    containing both `Q_F` and embedded `Q_D` witness evaluations. -/
+theorem toy_full_witness_protocol_zk
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (hdeg : ℕ)
+    (M : ℕ)
+    (_w : Fin M → Polynomial (ZMod p))
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_reduce : EvaluationRangeDegreeReduction (toyWitnessQuerySet qs) hdeg)
+    (h_disjoint :
+      ∀ q ∈ toyWitnessQuerySet qs,
+        q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
+    ToyFullWitnessProtocolZK H hdeg M n_F n_D qs := by
+  refine
+    { h_degree_reduction := h_reduce
+      h_disjoint := h_disjoint
+      h_full_simulator_correct := ?_
+      h_full_simulator_probability_correct := ?_ }
+  · intro w _ _ _ _ _ _
+    symm
+    exact jointRandomizedWitnessEvaluationMeasure_witness_independent_of_degreeReduction
+      H w (fun _ => 0) (toyWitnessQuerySet qs) hdeg h_reduce h_disjoint
+  · intro w _ _ _ _ _ _
+    symm
+    exact jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_degreeReduction
+      H w (fun _ => 0) (toyWitnessQuerySet qs) hdeg h_reduce h_disjoint
 
 end ToyZKStatement
 

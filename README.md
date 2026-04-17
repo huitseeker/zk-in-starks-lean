@@ -17,6 +17,7 @@ The current state is:
 - Witness independence and simulator-correctness components for the modeled witness-evaluation transcripts use this bridge-free range path
 - Theorem-level witness uniformity is stated over the corrected evaluation range; legacy ambient full-space helper statements still use the explicit `EvaluationMeasureUniformBridge`
 - Theorems 4, 6, and 7 are proved for the current modeled witness-evaluation transcripts without requiring `EvaluationMeasureUniformBridge`
+- Theorem 4 also has a strengthened witness-query surface including embedded `Q_D`; it is conditional on the mixed `Q_F ∪ Q_D` degree-reduction obligation
 - Theorems 6 and 7 still model only the witness-evaluation component, not the full quotient/FRI transcript from the paper
 - Theorem 8 remains partial
 - There are no explicit proof `sorry`s in the Lean sources; the remaining gap is represented as explicit theorem hypotheses/interfaces
@@ -43,6 +44,9 @@ The core idea is that a witness polynomial $f(X)$ encoding a computation trace c
   - Theorem 6 (`AIRZK`)
   - Theorem 7 (`CanonicalZK`)
   - includes normalized probability-measure equalities for the modeled witness transcript
+- **Toy `Q_D` witness-query transcript surface**
+  - `toyWitnessQuerySet` models `Q_F ∪ algebraMap(Q_D)`
+  - `ToyFullWitnessProtocolZK` proves finite and normalized simulator correctness for that set from a mixed-query degree-reduction hypothesis
 - **Finite product-measure helper lemmas** used to prove transcript-measure equalities
 
 `Prob/Uniform.lean` exposes the corrected range codomain
@@ -55,7 +59,7 @@ Theorem 4/6/7 wrapper path.
 
 ### What is Still Missing or Partial
 - **Full paper transcript modeling**
-  - `Q_D` integration in the toy protocol
+  - proving the mixed `Q_F ∪ Q_D` degree-reduction obligation for the strengthened toy theorem directly from `e * n_F + n_D ≤ h`
   - concrete quotient-evaluation transcript measures for AIR and Canonical
   - concrete full-transcript / FRI-batching measures
   - AIR Protocol 3 semantics are encoded in `Lemmas/AIRSemantics.lean`
@@ -78,7 +82,7 @@ Theorem 4/6/7 wrapper path.
 | Lemma 3 | `Lemmas/AIR.lean` | **Partial** | Witness side repaired; full paper joint tuple still not represented |
 | Lemma 4 | `Lemmas/Canonical.lean` | **Partial** | Witness side repaired; full paper quotient/FRI statement still not represented |
 | Lemma 5 | `Lemmas/Lagrange.lean` | **Partial** | Witness-uniformity side present; selector-randomization/full claim still partial |
-| Theorem 4 | `Theorems/ToyZK.lean` | **Proved for modeled transcript** | Honest/simulator finite-measure and normalized probability-measure equality on the current witness-evaluation transcript |
+| Theorem 4 | `Theorems/ToyZK.lean` | **Proved for modeled transcript** | Honest/simulator finite-measure and normalized probability-measure equality on `Q_F`; strengthened `Q_F ∪ Q_D` witness-query theorem is conditional on mixed degree reduction |
 | Theorem 6 | `Theorems/AIRZK.lean` | **Proved for modeled transcript** | Witness-only finite/probability theorem proved without the ambient bridge; typed Layer 2 and Layer 3 handoff surfaces now exist for future quotient/FRI implementations |
 | Theorem 7 | `Theorems/CanonicalZK.lean` | **Proved for modeled transcript** | Witness-only finite/probability theorem proved without the ambient bridge; typed Layer 2 and Layer 3 handoff surfaces now exist for future quotient/FRI implementations |
 | Theorem 8 | `Lemmas/Lagrange.lean` | **Partial** | Witness uniformity is present; full HVZK theorem is not proved |
@@ -183,7 +187,7 @@ The remaining admitted item is a genuine mathematical gap. The proved items abov
 | `Lemmas/AIRSemantics.lean` | Protocol 3 semantic layer for the overall AIR constraint and quotient decomposition | Existence / witness-independence of quotient data and transcript measures |
 | `Lemmas/Canonical.lean` | Witness-side canonical lemma layer | Full paper quotient/FRI distribution claim still not modeled |
 | `Lemmas/Lagrange.lean` | Witness uniformity side of Lemma 5 / Theorem 8 | Full Lagrange HVZK theorem |
-| `Theorems/ToyZK.lean` | Theorem 4 on current modeled witness-evaluation transcript, bridge-free, with normalized probability equality | Paper transcript with `Q_D` / FRI still not modeled |
+| `Theorems/ToyZK.lean` | Theorem 4 on current modeled witness-evaluation transcript, bridge-free, with normalized probability equality; strengthened `Q_F ∪ Q_D` witness-query surface | Prove mixed-query degree reduction from the paper bound; FRI still not modeled |
 | `Theorems/AIRZK.lean` | Theorem 6 on current modeled witness-evaluation transcript, bridge-free, with normalized probability equality; conditional Layer 2 theorem; deterministic FRI-map pushforward theorem | Protocol-faithful DEEP-ALI quotient/FRI transcript measures |
 | `Prob/AIRQuotient.lean` | Honest auxiliary AIR quotient/joint randomizer pushforwards; projection identities back to witness-only maps | Concrete constraint-system-driven Layer 2 interface instance |
 | `Theorems/CanonicalZK.lean` | Theorem 7 on current modeled witness-evaluation transcript, bridge-free, with normalized probability equality; conditional Layer 2 theorem; deterministic FRI-map pushforward theorem | Concrete canonical quotient/FRI transcript measures |
