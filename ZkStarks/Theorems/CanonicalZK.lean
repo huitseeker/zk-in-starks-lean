@@ -1211,6 +1211,86 @@ def canonical_instantiate_layer_two
     h_layer_three_pending := ()
   }
 
+/-- Concrete canonical Layer 2 implementation using the normalized quotient-randomizer
+law from `Prob/Canonical.lean`.
+
+This is the conservative-extension-ready variant: the quotient side has total
+mass `1`, so the witness marginal of the joint Layer 1+2 law is exactly the
+existing witness-only law. -/
+def canonical_normalized_randomizer_layer_two_implementation
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)}
+    {hdeg : ℕ}
+    {M : ℕ}
+    {d_air : ℕ}
+    {n_F n_D : ℕ}
+    {qs : QuerySet' p e H hdeg n_F n_D}
+    {h_bound : e * n_F + n_D ≤ hdeg}
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (EvaluationRange qs.Q_F hdeg)]
+    [DiscreteMeasurableSpace (EvaluationRange qs.Q_F hdeg)]
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
+    [DiscreteMeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
+    [DiscreteMeasurableSpace
+      (JointEvaluationSpace p e qs.Q_F M × CanonicalQuotientSpace p e d_air qs.Q_D)]
+    [SFinite (canonicalQuotientRandomizerEvaluationProbabilityMeasure
+      (p := p) (e := e) (d_air := d_air) (H_card := H.card) (Q_D := qs.Q_D))] :
+    CanonicalLayerTwoImplementation H hdeg M d_air n_F n_D qs h_bound where
+  h_interface :=
+    canonicalNormalizedRandomizerQuotientMeasureInterface
+      (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (d_air := d_air)
+      qs h_bound
+  h_marginal_compat :=
+    canonicalNormalizedRandomizerMarginalCompatibility
+      (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (d_air := d_air)
+      qs h_bound
+
+/-- Instantiate all canonical Layer 1+2 theorem-layer results using the concrete
+normalized quotient-randomizer implementation. -/
+def canonical_instantiate_normalized_randomizer_layer_two
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)}
+    {hdeg : ℕ}
+    {M : ℕ}
+    {d_air : ℕ}
+    {n_F n_D : ℕ}
+    {qs : QuerySet' p e H hdeg n_F n_D}
+    {h_bound : e * n_F + n_D ≤ hdeg}
+    {_h_H_nonempty : H.Nonempty}
+    {_h_h_pos : hdeg > 0}
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (EvaluationRange qs.Q_F hdeg)]
+    [DiscreteMeasurableSpace (EvaluationRange qs.Q_F hdeg)]
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
+    [DiscreteMeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
+    [DiscreteMeasurableSpace
+      (JointEvaluationSpace p e qs.Q_F M × CanonicalQuotientSpace p e d_air qs.Q_D)]
+    [SFinite (canonicalQuotientRandomizerEvaluationProbabilityMeasure
+      (p := p) (e := e) (d_air := d_air) (H_card := H.card) (Q_D := qs.Q_D))]
+    (witness_only : CanonicalProtocolZK H hdeg M d_air n_F n_D qs h_bound) :
+    @CanonicalLayerTwoZKResults p _ e _ H hdeg M d_air n_F n_D qs h_bound
+      _h_H_nonempty _h_h_pos
+      _ _ _ _ _ _ witness_only
+      (canonical_normalized_randomizer_layer_two_implementation
+        (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (d_air := d_air)
+        (n_F := n_F) (n_D := n_D) (qs := qs) (h_bound := h_bound)) :=
+  canonical_instantiate_layer_two
+    (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (d_air := d_air)
+    (n_F := n_F) (n_D := n_D) (qs := qs) (h_bound := h_bound)
+    (witness_only := witness_only)
+    (layer_two_impl :=
+      canonical_normalized_randomizer_layer_two_implementation
+        (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (d_air := d_air)
+        (n_F := n_F) (n_D := n_D) (qs := qs) (h_bound := h_bound))
+
 /-- Interface for a full canonical transcript implementation
     extending the current Layer 1+2 model. -/
 structure CanonicalLayerThreeImplementation

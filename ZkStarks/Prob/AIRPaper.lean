@@ -227,6 +227,46 @@ lemma qbarMinpolyProduct_eval₂_eq_zero
   refine Finset.prod_eq_zero z.2 ?_
   rw [← Polynomial.aeval_def, minpoly.aeval]
 
+lemma qbarMinpolyProduct_natDegree_le_sum
+    (Qbar : Finset K) :
+    (qbarMinpolyProduct (p := p) Qbar).natDegree ≤
+      ∑ z ∈ Qbar, (minpoly (ZMod p) z).natDegree := by
+  simpa [qbarMinpolyProduct] using
+    Polynomial.natDegree_prod_le Qbar (fun z => minpoly (ZMod p) z)
+
+lemma qbarMinpolyProduct_degree_le_of_natDegree_sum_le
+    {Qbar : Finset K} {h : ℕ}
+    (h_sum : (∑ z ∈ Qbar, (minpoly (ZMod p) z).natDegree) ≤ h) :
+    (qbarMinpolyProduct (p := p) Qbar).degree ≤ h := by
+  exact Polynomial.degree_le_of_natDegree_le
+    ((qbarMinpolyProduct_natDegree_le_sum (p := p) Qbar).trans h_sum)
+
+lemma minpoly_isCoprime_vanishingPoly_of_eval₂_ne_zero
+    [Algebra.IsIntegral (ZMod p) K]
+    {H : Finset (ZMod p)} {z : K}
+    (h_nonzero :
+      (vanishingPoly H).eval₂ (algebraMap (ZMod p) K) z ≠ 0) :
+    IsCoprime (minpoly (ZMod p) z) (vanishingPoly H) := by
+  have h_not_dvd : ¬ minpoly (ZMod p) z ∣ vanishingPoly H := by
+    intro h_dvd
+    have h_zero := (minpoly.dvd_iff (A := ZMod p) (x := z)
+      (p := vanishingPoly H)).mp h_dvd
+    exact h_nonzero (by simpa [Polynomial.aeval_def] using h_zero)
+  exact (minpoly.irreducible (Algebra.IsIntegral.isIntegral z)).coprime_iff_not_dvd.mpr
+    h_not_dvd
+
+lemma qbarMinpolyProduct_isCoprime_vanishingPoly_of_eval₂_ne_zero
+    [Algebra.IsIntegral (ZMod p) K]
+    {H : Finset (ZMod p)} {Qbar : Finset K}
+    (h_nonzero : ∀ z : Qbar,
+      (vanishingPoly H).eval₂ (algebraMap (ZMod p) K) z.1 ≠ 0) :
+    IsCoprime (qbarMinpolyProduct (p := p) Qbar) (vanishingPoly H) := by
+  rw [qbarMinpolyProduct]
+  refine IsCoprime.prod_left ?_
+  intro z hz
+  exact minpoly_isCoprime_vanishingPoly_of_eval₂_ne_zero
+    (K := K) (H := H) (z := z) (h_nonzero ⟨z, hz⟩)
+
 /-- A complete algebraic certificate that the base-field randomizer mask can
 absorb witness differences on `Qbar`. -/
 structure QbarVanishingInverseCertificate
@@ -303,6 +343,22 @@ def qbarMinpolyProductVanishingInverseCertificate
     hP_degree
     (qbarMinpolyProduct_eval₂_eq_zero (p := p))
     h_coprime
+
+/-- Construct the minpoly-product certificate from the exact paper obligations:
+the sum of minimal-polynomial degrees fits in the masking budget, and `v_H`
+does not vanish on the enlarged environment. -/
+def qbarMinpolyProductVanishingInverseCertificateOfBounds
+    [Algebra.IsIntegral (ZMod p) K]
+    {H : Finset (ZMod p)} {Qbar : Finset K} {h : ℕ}
+    (h_sum : (∑ z ∈ Qbar, (minpoly (ZMod p) z).natDegree) ≤ h)
+    (h_nonzero : ∀ z : Qbar,
+      (vanishingPoly H).eval₂ (algebraMap (ZMod p) K) z.1 ≠ 0) :
+    QbarVanishingInverseCertificate (K := K) H Qbar h :=
+  qbarMinpolyProductVanishingInverseCertificate
+    (K := K) (H := H) (Qbar := Qbar) (h := h)
+    (qbarMinpolyProduct_degree_le_of_natDegree_sum_le (p := p) h_sum)
+    (qbarMinpolyProduct_isCoprime_vanishingPoly_of_eval₂_ne_zero
+      (K := K) (H := H) (Qbar := Qbar) h_nonzero)
 
 /-- A `Qbar` inverse certificate directly implies the correction-interpolation
 condition required by generalized Lemma 1. -/
