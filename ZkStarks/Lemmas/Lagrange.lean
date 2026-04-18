@@ -2084,6 +2084,43 @@ lemma lagrangeFullWitnessQuerySet_disjoint_from_trace_of_parts
       rcases Finset.mem_image.mp h_base with ⟨x, hx, rfl⟩
       exact h_Q_D_embedded_disjoint x hx
 
+/-- Embedded base-domain FRI queries avoid the extension-field trace image when
+the original base-field query set avoids `H`. -/
+lemma lagrangeBaseQueryPoint_disjoint_from_trace_image
+    (H : Finset (ZMod p))
+    (Q_D : Finset (ZMod p))
+    (h_Q_D_disjoint : ∀ x ∈ Q_D, x ∉ H) :
+    ∀ x ∈ Q_D,
+      lagrangeBaseQueryPoint (p := p) (e := e) x ∉
+        H.image (algebraMap (ZMod p) (GaloisField p e)) := by
+  intro x hx h_trace
+  rcases Finset.mem_image.mp h_trace with ⟨y, hyH, hyx⟩
+  have hinj : Function.Injective (algebraMap (ZMod p) (GaloisField p e)) :=
+    RingHom.injective (algebraMap (ZMod p) (GaloisField p e))
+  have hxy : x = y := hinj (by simpa [lagrangeBaseQueryPoint] using hyx.symm)
+  exact h_Q_D_disjoint x hx (by simpa [hxy] using hyH)
+
+/-- Trace-domain avoidance for the canonical full Lagrange witness query set,
+using only the existing `Q_F`/`Q_D` query-set avoidance plus the shifted-DEEP
+avoidance obligation. -/
+lemma lagrangeFullWitnessQuerySet_disjoint_from_trace_of_shifted
+    (H : Finset (ZMod p))
+    (g : GaloisField p e)
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p))
+    (h_Q_F_disjoint : ∀ q ∈ Q_F,
+      q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
+    (h_Q_D_disjoint : ∀ x ∈ Q_D, x ∉ H)
+    (h_shifted_disjoint : ∀ q ∈ Q_F,
+      g * q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
+    ∀ q ∈ lagrangeFullWitnessQuerySet (p := p) (e := e) g Q_F Q_D,
+      q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)) :=
+  lagrangeFullWitnessQuerySet_disjoint_from_trace_of_parts
+    (p := p) (e := e) H g Q_F Q_D
+    h_Q_F_disjoint h_shifted_disjoint
+    (lagrangeBaseQueryPoint_disjoint_from_trace_image
+      (p := p) (e := e) H Q_D h_Q_D_disjoint)
+
 lemma lagrange_mem_galoisClosure_of_mem
     {Q : Finset (GaloisField p e)}
     {x : GaloisField p e}
@@ -3296,6 +3333,58 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_trace_parts
     (lagrangeFullWitnessQuerySet_disjoint_from_trace_of_parts
       (p := p) (e := e) H g qs.Q_F qs.Q_D
       qs.h_Q_F_disjoint h_shifted_disjoint h_Q_D_embedded_disjoint)
+    final h_final identities
+
+/-- Theorem 8 full projected result from the paper-shaped Lagrange masking
+budget and shifted-DEEP trace avoidance.
+
+Compared to `lagrange_full_protocol_zk_of_query_count_budget_and_trace_parts`,
+this derives embedded `Q_D` trace avoidance automatically from the existing
+`QuerySet'` assumption `Q_D ∩ H = ∅`. -/
+theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (hdeg : ℕ)
+    (M d : ℕ)
+    (_w : Fin M → Polynomial (ZMod p))
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    (h_full_bound : e * (2 * n_F + n_D) ≤ hdeg)
+    (h_H_nonempty : H.Nonempty)
+    (h_h_pos : hdeg > 0)
+    (g : GaloisField p e)
+    (selectors : Fin d → Polynomial (GaloisField p e))
+    (components : RandomizedLagrangeComponents p e H hdeg d)
+    (h_shifted_disjoint : ∀ q ∈ qs.Q_F,
+      g * q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
+    (final : Fin d)
+    (h_final : ¬ final.val < d - 1)
+    (identities :
+      LagrangePaperSelectorIdentities
+        (p := p) (e := e) (d := d)
+        selectors components.vanishing_polys components.selector_constants) :
+    LagrangeFullProtocolZK
+      p e H hdeg M d n_F n_D qs h_bound g
+      (lagrangeFullWitnessQuerySet (p := p) (e := e) g qs.Q_F qs.Q_D)
+      (lagrangeFullQuotientQuerySet (p := p) (e := e) qs.Q_F qs.Q_D)
+      (lagrangeFullWitnessQueryEmbeddingOfQuerySet
+        (p := p) (e := e) g qs.Q_F qs.Q_D)
+      (lagrangeFullQuotientQueryEmbeddingOfQuerySet
+        (p := p) (e := e) qs.Q_F qs.Q_D)
+      selectors components
+      (lagrangeFullWitnessQuerySet_masking_budget_of_counts
+        (p := p) (e := e) g qs.Q_F qs.Q_D
+        qs.h_Q_F_card qs.h_Q_D_card h_full_bound)
+      (lagrangeFullWitnessQuerySet_disjoint_from_trace_of_shifted
+        (p := p) (e := e) H g qs.Q_F qs.Q_D
+        qs.h_Q_F_disjoint qs.h_Q_D_disjoint h_shifted_disjoint)
+      final h_final identities :=
+  lagrange_full_protocol_zk_of_query_count_budget_and_trace_parts
+    p e H hdeg M d _w n_F n_D qs h_bound h_full_bound
+    h_H_nonempty h_h_pos g selectors components h_shifted_disjoint
+    (lagrangeBaseQueryPoint_disjoint_from_trace_image
+      (p := p) (e := e) H qs.Q_D qs.h_Q_D_disjoint)
     final h_final identities
 
 end Theorem8
