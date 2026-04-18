@@ -638,6 +638,16 @@ def lagrangeSelectorWeightedCorrectionSum
       (algebraMap (ZMod p) (GaloisField p e))
   else 0
 
+/-- Lift one selector correction polynomial to the extension-field polynomial
+ring. -/
+def lagrangeLiftedCorrection
+    {d : ℕ}
+    (correction : Fin (d - 1) → Polynomial (ZMod p))
+    (j : Fin d)
+    (h_j : j.val < d - 1) : Polynomial (GaloisField p e) :=
+  (correction ⟨j.val, h_j⟩).map
+    (algebraMap (ZMod p) (GaloisField p e))
+
 /-- Decomposed Lagrange quotient polynomial `Σ_i L_i q_i`. -/
 def lagrangeSelectorDecompositionPolynomial
     {d : ℕ}
@@ -686,6 +696,158 @@ structure LagrangeSelectorCancellationCorrections
   /-- The selector used for the final branch is nonzero, so cancellation is valid. -/
   h_selector_ne_zero :
     ∀ (i : Fin d) (_h_i : ¬ i.val < d - 1), selectors i ≠ 0
+
+/-- Paper selector product identities for Lemma 5 / Theorem 8.
+
+For a final/absorbing component `i` and any randomized component `j < d - 1`,
+the selector construction
+`L_i = c_i · ∏_{k≠i} v_{H_k}` implies
+`L_j v_{H_j} = L_i v_{H_i} · c_i⁻¹ c_j`. This is the algebraic identity that
+turns preservation of `Σ_i L_i q_i` into the final-component absorption formula.
+-/
+structure LagrangePaperSelectorIdentities
+    {d : ℕ}
+    (selectors : Fin d → Polynomial (GaloisField p e))
+    (vanishing_polys : Fin d → Polynomial (ZMod p))
+    (selector_constants : Fin d → ZMod p) where
+  /-- Selector-product identity from the paper's Lagrange selector formula. -/
+  h_selector_product :
+    ∀ (final : Fin d) (_h_final : ¬ final.val < d - 1)
+      (j : Fin d) (_h_j : j.val < d - 1),
+      selectors j * lagrangeLiftedVanishing (p := p) (e := e) vanishing_polys j =
+        selectors final * lagrangeLiftedVanishing (p := p) (e := e) vanishing_polys final *
+          Polynomial.C
+            (algebraMap (ZMod p) (GaloisField p e)
+              ((selector_constants final)⁻¹ * selector_constants j))
+  /-- The final selector is nonzero, so selector-side equations can be canceled. -/
+  h_selector_ne_zero :
+    ∀ (final : Fin d) (_h_final : ¬ final.val < d - 1), selectors final ≠ 0
+
+/-- Final-component isolation after applying the first `d - 1` corrections to
+the decomposed quotient equality `Σ_i L_i q_i`.
+
+This is the finite-sum bookkeeping part of the paper argument: after the first
+components absorb their differences, preservation of the decomposed quotient
+forces the final component to absorb the negative selector-weighted sum. -/
+structure LagrangeSelectorFinalIsolation
+    {hdeg d : ℕ}
+    (selectors : Fin d → Polynomial (GaloisField p e))
+    (original_components original_components' :
+      Fin d → Polynomial (GaloisField p e))
+    (vanishing_polys : Fin d → Polynomial (ZMod p))
+    (correction : Fin (d - 1) → Polynomial (ZMod p)) where
+  /-- Base-field corrections have the required degree bound. -/
+  h_degree : ∀ i : Fin (d - 1), (correction i).degree < hdeg
+  /-- First-component polynomial absorption. -/
+  h_first_poly :
+    ∀ (i : Fin d) (h_i : i.val < d - 1),
+      original_components i =
+        original_components' i +
+          lagrangeLiftedVanishing (p := p) (e := e) vanishing_polys i *
+          lagrangeLiftedCorrection (p := p) (e := e) correction i h_i
+  /-- Final isolation before rewriting with selector product identities. -/
+  h_final_isolated :
+    ∀ (final : Fin d) (_h_final : ¬ final.val < d - 1),
+      selectors final * original_components final =
+        selectors final * original_components' final -
+          (∑ j : Fin d, if h_j : j.val < d - 1 then
+            selectors j *
+              lagrangeLiftedVanishing (p := p) (e := e) vanishing_polys j *
+              lagrangeLiftedCorrection (p := p) (e := e) correction j h_j
+          else 0)
+
+/-- Rewrite the isolated final correction with the paper's selector product
+identities. -/
+lemma lagrange_selector_isolated_sum_eq_weighted_sum
+    {d : ℕ}
+    {selectors : Fin d → Polynomial (GaloisField p e)}
+    {vanishing_polys : Fin d → Polynomial (ZMod p)}
+    {selector_constants : Fin d → ZMod p}
+    (identities :
+      LagrangePaperSelectorIdentities
+        (p := p) (e := e) (d := d)
+        selectors vanishing_polys selector_constants)
+    (correction : Fin (d - 1) → Polynomial (ZMod p))
+    (final : Fin d)
+    (h_final : ¬ final.val < d - 1) :
+    (∑ j : Fin d, if h_j : j.val < d - 1 then
+      selectors j *
+        lagrangeLiftedVanishing (p := p) (e := e) vanishing_polys j *
+        lagrangeLiftedCorrection (p := p) (e := e) correction j h_j
+    else 0) =
+      selectors final *
+        (lagrangeLiftedVanishing (p := p) (e := e) vanishing_polys final *
+          lagrangeSelectorWeightedCorrectionSum
+            (p := p) (e := e) selector_constants correction final) := by
+  rw [lagrangeSelectorWeightedCorrectionSum]
+  calc
+    (∑ j : Fin d, if h_j : j.val < d - 1 then
+      selectors j *
+        lagrangeLiftedVanishing (p := p) (e := e) vanishing_polys j *
+        lagrangeLiftedCorrection (p := p) (e := e) correction j h_j
+    else 0)
+        =
+      (∑ j : Fin d, if h_j : j.val < d - 1 then
+        (selectors final *
+          lagrangeLiftedVanishing (p := p) (e := e) vanishing_polys final *
+          Polynomial.C
+            (algebraMap (ZMod p) (GaloisField p e)
+              ((selector_constants final)⁻¹ * selector_constants j))) *
+          lagrangeLiftedCorrection (p := p) (e := e) correction j h_j
+      else 0) := by
+        apply Finset.sum_congr rfl
+        intro j _hj
+        by_cases h_j : j.val < d - 1
+        · rw [dif_pos h_j, dif_pos h_j]
+          rw [identities.h_selector_product final h_final j h_j]
+        · simp [h_j]
+    _ =
+      selectors final *
+        (lagrangeLiftedVanishing (p := p) (e := e) vanishing_polys final *
+          ∑ j : Fin d, if h_j : j.val < d - 1 then
+            Polynomial.C
+              (algebraMap (ZMod p) (GaloisField p e)
+                ((selector_constants final)⁻¹ * selector_constants j)) *
+            lagrangeLiftedCorrection (p := p) (e := e) correction j h_j
+          else 0) := by
+        simp [Finset.mul_sum, mul_assoc, mul_left_comm, mul_comm]
+
+/-- Final isolation plus the paper selector identities produce the cancellation
+certificate consumed by the existing polynomial-correction theorem. -/
+def LagrangeSelectorFinalIsolation.toCancellationCorrections
+    {hdeg d : ℕ}
+    {selectors : Fin d → Polynomial (GaloisField p e)}
+    {original_components original_components' :
+      Fin d → Polynomial (GaloisField p e)}
+    {vanishing_polys : Fin d → Polynomial (ZMod p)}
+    {selector_constants : Fin d → ZMod p}
+    {correction : Fin (d - 1) → Polynomial (ZMod p)}
+    (identities :
+      LagrangePaperSelectorIdentities
+        (p := p) (e := e) (d := d)
+        selectors vanishing_polys selector_constants)
+    (isolation :
+      LagrangeSelectorFinalIsolation
+        (p := p) (e := e) (hdeg := hdeg) (d := d)
+        selectors original_components original_components' vanishing_polys
+        correction) :
+    LagrangeSelectorCancellationCorrections
+      (p := p) (e := e) (hdeg := hdeg) (d := d)
+      selectors original_components original_components' vanishing_polys selector_constants where
+  correction := correction
+  h_degree := isolation.h_degree
+  h_first_poly := by
+    intro i h_i
+    simpa [lagrangeLiftedCorrection] using isolation.h_first_poly i h_i
+  h_final_after_selector := by
+    intro final h_final
+    have h_iso := isolation.h_final_isolated final h_final
+    have h_sum :=
+      lagrange_selector_isolated_sum_eq_weighted_sum
+        (p := p) (e := e) identities correction final h_final
+    rw [h_iso, h_sum]
+    ring
+  h_selector_ne_zero := identities.h_selector_ne_zero
 
 /-- Selector-side cancellation corrections produce the polynomial-correction
 package required by the measure theorem. -/
