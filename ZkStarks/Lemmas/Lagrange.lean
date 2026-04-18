@@ -855,6 +855,28 @@ lemma lagrangePaperSelectorFromVanishing_ne_zero
     exact Finset.prod_ne_zero_iff.mpr h_factor_ne_zero
   exact mul_ne_zero h_constant h_prod
 
+/-- Selector normalization at one point forces the paper normalization constant
+to be nonzero. This matches the paper use of constants `c_i`, chosen so that
+the product-form selector is normalized on its coset. -/
+lemma lagrangePaperSelectorConstant_ne_zero_of_normalized_at
+    {d : ℕ}
+    (vanishing_polys : Fin d → Polynomial (ZMod p))
+    (selector_constants : Fin d → ZMod p)
+    (i : Fin d)
+    (x : GaloisField p e)
+    (h_eval_one :
+      (lagrangePaperSelectorFromVanishing
+        (p := p) (e := e) vanishing_polys selector_constants i).eval x = 1) :
+    selector_constants i ≠ 0 := by
+  have _ := (inferInstance : Fact (e > 0))
+  intro h_zero
+  have h_eval_zero :
+      (lagrangePaperSelectorFromVanishing
+        (p := p) (e := e) vanishing_polys selector_constants i).eval x = 0 := by
+    simp [lagrangePaperSelectorFromVanishing, h_zero]
+  rw [h_eval_one] at h_eval_zero
+  exact one_ne_zero h_eval_zero
+
 /-- The product-form Lagrange selectors satisfy the selector product identities
 used by Lemma 5 / Theorem 8.
 
@@ -1036,6 +1058,40 @@ theorem lagrangePaperSelectorIdentities_of_components_coset_vanishing
   rw [h_vanishing]
   exact lagrangePaperSelectorIdentities_of_coset_vanishing
     (p := p) (e := e) cosets components.selector_constants h_constant_ne_zero
+
+/-- Paper selector identities from coset vanishing polynomials and selector
+normalization.
+
+This is the closest local form to the paper's choice of constants: `c_i` is
+chosen so that the product-form selector is normalized on its coset. For the
+absorbing component, the existence of a normalized point proves the required
+nonzero constant automatically. -/
+theorem lagrangePaperSelectorIdentities_of_components_coset_vanishing_normalized
+    {H : Finset (ZMod p)} {hdeg d : ℕ}
+    (components : RandomizedLagrangeComponents p e H hdeg d)
+    (cosets : Fin d → Finset (ZMod p))
+    (h_vanishing :
+      components.vanishing_polys = fun i => vanishingPolynomial p (cosets i))
+    (h_normalized :
+      ∀ (final : Fin d) (_h_final : ¬ final.val < d - 1),
+        ∃ x : GaloisField p e,
+          (lagrangePaperSelectorFromVanishing
+            (p := p) (e := e)
+            components.vanishing_polys components.selector_constants final).eval x = 1) :
+    LagrangePaperSelectorIdentities
+      (p := p) (e := e) (d := d)
+      (lagrangePaperSelectorFromVanishing
+        (p := p) (e := e)
+        components.vanishing_polys components.selector_constants)
+      components.vanishing_polys components.selector_constants :=
+  lagrangePaperSelectorIdentities_of_components_coset_vanishing
+    (p := p) (e := e) components cosets h_vanishing
+    (fun final h_final =>
+      let ⟨x, h_eval_one⟩ := h_normalized final h_final
+      lagrangePaperSelectorConstant_ne_zero_of_normalized_at
+        (p := p) (e := e)
+        components.vanishing_polys components.selector_constants final x
+        h_eval_one)
 
 /-- Bounded first-component selector corrections for Lemma 5 / Theorem 8.
 
