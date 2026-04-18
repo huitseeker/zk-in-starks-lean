@@ -572,6 +572,99 @@ structure LagrangeSelectorComponentAbsorption
               (algebraMap (ZMod p) (GaloisField p e)) z.1
           else 0)
 
+/-- Polynomial-level selector correction package for the Lagrange selector
+randomization.
+
+This is the algebraic construction target for Lemma 5 / Theorem 8. Instead of
+requiring queried transcript equalities directly, it asks for bounded
+base-field correction polynomials and polynomial identities over the extension
+field. Evaluating these identities yields `LagrangeSelectorComponentAbsorption`.
+-/
+structure LagrangeSelectorPolynomialCorrections
+    {hdeg d : ℕ}
+    (original_components original_components' :
+      Fin d → Polynomial (GaloisField p e))
+    (vanishing_polys : Fin d → Polynomial (ZMod p))
+    (selector_constants : Fin d → ZMod p) where
+  /-- Base-field correction polynomials for the first `d - 1` selector
+  randomizers. -/
+  correction : Fin (d - 1) → Polynomial (ZMod p)
+  /-- The corrections are valid selector randomizers of degree `< hdeg`. -/
+  h_degree : ∀ i : Fin (d - 1), (correction i).degree < hdeg
+  /-- Polynomial identity for first components:
+  `q_i = q'_i + v_{H_i} correction_i`. -/
+  h_first_poly :
+    ∀ (i : Fin d) (h_i : i.val < d - 1),
+      original_components i =
+        original_components' i +
+          (vanishing_polys i).map (algebraMap (ZMod p) (GaloisField p e)) *
+          (correction ⟨i.val, h_i⟩).map
+            (algebraMap (ZMod p) (GaloisField p e))
+  /-- Polynomial identity for the absorbing final component:
+  the last component changes by the negative selector-weighted sum of the same
+  corrections. -/
+  h_final_poly :
+    ∀ (i : Fin d) (_h_i : ¬ i.val < d - 1),
+      original_components i =
+        original_components' i -
+          (vanishing_polys i).map (algebraMap (ZMod p) (GaloisField p e)) *
+          (∑ j : Fin d, if h_j : j.val < d - 1 then
+            Polynomial.C
+              (algebraMap (ZMod p) (GaloisField p e)
+                ((selector_constants i)⁻¹ * selector_constants j)) *
+            (correction ⟨j.val, h_j⟩).map
+              (algebraMap (ZMod p) (GaloisField p e))
+          else 0)
+
+/-- Polynomial-level selector corrections evaluate to the component-absorption
+certificate consumed by the measure theorem. -/
+def LagrangeSelectorPolynomialCorrections.toComponentAbsorption
+    {hdeg d : ℕ}
+    {Q : Finset (GaloisField p e)}
+    {original_components original_components' :
+      Fin d → Polynomial (GaloisField p e)}
+    {vanishing_polys : Fin d → Polynomial (ZMod p)}
+    {selector_constants : Fin d → ZMod p}
+    (corrections :
+      LagrangeSelectorPolynomialCorrections
+        (p := p) (e := e) (hdeg := hdeg) (d := d)
+        original_components original_components' vanishing_polys selector_constants) :
+    LagrangeSelectorComponentAbsorption
+      (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+      original_components original_components' vanishing_polys selector_constants where
+  delta := fun i => ⟨corrections.correction i, corrections.h_degree i⟩
+  h_first := by
+    intro i h_i z
+    have h_poly := corrections.h_first_poly i h_i
+    have h_eval := congrArg (fun P : Polynomial (GaloisField p e) => P.eval z.1) h_poly
+    simpa [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_map] using h_eval
+  h_final := by
+    intro i h_i z
+    have h_poly := corrections.h_final_poly i h_i
+    have h_eval := congrArg (fun P : Polynomial (GaloisField p e) => P.eval z.1) h_poly
+    have h_eval' :
+        (original_components i).eval z.1 =
+          (original_components' i -
+            (vanishing_polys i).map (algebraMap (ZMod p) (GaloisField p e)) *
+            (∑ j : Fin d, if h_j : j.val < d - 1 then
+              Polynomial.C
+                (algebraMap (ZMod p) (GaloisField p e)
+                  ((selector_constants i)⁻¹ * selector_constants j)) *
+              (corrections.correction ⟨j.val, h_j⟩).map
+                (algebraMap (ZMod p) (GaloisField p e))
+            else 0)).eval z.1 := by
+      simpa using h_eval
+    rw [h_eval']
+    simp only [Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_finset_sum,
+      Polynomial.eval_map]
+    congr 1
+    congr 1
+    apply Finset.sum_congr rfl
+    intro j _hj
+    by_cases h_j : j.val < d - 1
+    · simp [h_j, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_map]
+    · simp [h_j]
+
 /-- The component-absorption criterion gives the concrete selector-source shift
 needed by the measure theorem. -/
 def LagrangeSelectorComponentAbsorption.toSourceShift
@@ -708,6 +801,33 @@ theorem lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure_eq_of_com
     (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
     original_components original_components' vanishing_polys selector_constants
     absorption.toSourceShift
+
+/-- Polynomial selector corrections imply equality of normalized Lagrange
+quotient evaluation laws. -/
+theorem lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure_eq_of_polynomial_corrections
+    {hdeg d : ℕ}
+    {Q : Finset (GaloisField p e)}
+    (original_components original_components' :
+      Fin d → Polynomial (GaloisField p e))
+    (vanishing_polys : Fin d → Polynomial (ZMod p))
+    (selector_constants : Fin d → ZMod p)
+    [MeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (LagrangeQuotientEvaluationSpace p e d Q)]
+    (corrections :
+      LagrangeSelectorPolynomialCorrections
+        (p := p) (e := e) (hdeg := hdeg) (d := d)
+        original_components original_components' vanishing_polys selector_constants) :
+    lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
+        (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+        original_components vanishing_polys selector_constants =
+      lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
+        (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+        original_components' vanishing_polys selector_constants :=
+  lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure_eq_of_component_absorption
+    (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+    original_components original_components' vanishing_polys selector_constants
+    corrections.toComponentAbsorption
 
 end RandomizedLagrangeComponents
 
@@ -895,6 +1015,130 @@ theorem lagrangeLayerTwoProbabilityMeasure_eq_of_component_absorption
     sim_components honest_components vanishing_polys selector_constants h_bound
     absorption.toSourceShift.toTranslation
 
+/-- Conditional Layer 1+2 simulator correctness from polynomial selector
+corrections.
+
+This is the theorem surface closest to the remaining paper algebra: construct
+bounded-degree base-field corrections satisfying the Lagrange polynomial
+identities, and the modeled Layer 1+2 distributions are equal. -/
+theorem lagrangeLayerTwoProbabilityMeasure_eq_of_polynomial_corrections
+    {H : Finset (ZMod p)} {hdeg M d n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (Q_quot : Finset (GaloisField p e))
+    (w : Fin M → Polynomial (ZMod p))
+    (sim_components honest_components :
+      Fin d → Polynomial (GaloisField p e))
+    (vanishing_polys : Fin d → Polynomial (ZMod p))
+    (selector_constants : Fin d → ZMod p)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (EvaluationRange qs.Q_F hdeg)]
+    [DiscreteMeasurableSpace (EvaluationRange qs.Q_F hdeg)]
+    [MeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (LagrangeQuotientEvaluationSpace p e d Q_quot)]
+    (corrections :
+      LagrangeSelectorPolynomialCorrections
+        (p := p) (e := e) (hdeg := hdeg) (d := d)
+        sim_components honest_components vanishing_polys selector_constants) :
+    lagrangeLayerTwoProbabilityMeasure
+        (p := p) (e := e) qs Q_quot (fun _ => 0)
+        sim_components vanishing_polys selector_constants =
+      lagrangeLayerTwoProbabilityMeasure
+        (p := p) (e := e) qs Q_quot w
+        honest_components vanishing_polys selector_constants :=
+  lagrangeLayerTwoProbabilityMeasure_eq_of_component_absorption
+    (p := p) (e := e) qs Q_quot w
+    sim_components honest_components vanishing_polys selector_constants h_bound
+    corrections.toComponentAbsorption
+
+/-! ### Full Lagrange Transcript Shape
+
+The product transcript above is the currently proved measure path. The paper's
+Lemma 5 / Theorem 8 transcript also contains shifted witness evaluations at
+DEEP queries and quotient values on both the DEEP and FRI query sets. The
+following types and pushforward theorem make that full shape explicit without
+asserting new uniformity facts: once a source law for the full transcript is
+proved witness-independent, deterministic pushforward immediately gives the
+full transcript distribution equality.
+-/
+
+/-- Full queried transcript shape for the Lagrange version of Lemma 5 /
+Theorem 8. -/
+structure LagrangeFullLayerTwoTranscript
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
+    (M d : ℕ)
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p)) where
+  /-- DEEP witness values `ŵ_i(z)` over the Galois closure of `Q_F`, matching
+  the Lemma 1 (Extension field evaluation) codomain used by the existing
+  witness layer. -/
+  deep_witness_values : JointEvaluationSpace p e Q_F M
+  /-- Shifted DEEP witness values `ŵ_i(g·z)` for `z ∈ Q_F`. -/
+  deep_shifted_witness_values : Fin M → Q_F → GaloisField p e
+  /-- DEEP quotient component values `q̂_j(z)` for `z ∈ Q_F`. -/
+  deep_quotient_values : Fin d → Q_F → GaloisField p e
+  /-- FRI/base-domain witness values at `Q_D`. -/
+  fri_witness_values : Fin M → Q_D → GaloisField p e
+  /-- FRI/base-domain quotient component values at `Q_D`. -/
+  fri_quotient_values : Fin d → Q_D → GaloisField p e
+
+noncomputable instance lagrangeFullLayerTwoTranscriptMeasurableSpace
+    {M d : ℕ}
+    {Q_F : Finset (GaloisField p e)}
+    {Q_D : Finset (ZMod p)} :
+    MeasurableSpace (LagrangeFullLayerTwoTranscript p e M d Q_F Q_D) :=
+  ⊤
+
+noncomputable instance lagrangeFullLayerTwoTranscriptDiscreteMeasurableSpace
+    {M d : ℕ}
+    {Q_F : Finset (GaloisField p e)}
+    {Q_D : Finset (ZMod p)} :
+    DiscreteMeasurableSpace (LagrangeFullLayerTwoTranscript p e M d Q_F Q_D) where
+  forall_measurableSet _ := MeasurableSpace.measurableSet_top
+
+/-- Project the full Lagrange transcript to the currently modeled DEEP witness
+and DEEP quotient component transcript. -/
+def projectLagrangeFullTranscriptToDeepLayerTwo
+    {M d : ℕ}
+    {Q_F : Finset (GaloisField p e)}
+    {Q_D : Finset (ZMod p)}
+    (t : LagrangeFullLayerTwoTranscript p e M d Q_F Q_D) :
+    LagrangeLayerTwoTranscript p e M d Q_F Q_F :=
+  (t.deep_witness_values, t.deep_quotient_values)
+
+/-- Deterministic pushforward preserves equality of source laws for the full
+Lagrange transcript. -/
+theorem lagrangeFullTranscriptMeasure_eq_of_source_eq
+    {Ω : Type*}
+    [MeasurableSpace Ω]
+    {M d : ℕ}
+    {Q_F : Finset (GaloisField p e)}
+    {Q_D : Finset (ZMod p)}
+    [MeasurableSpace (LagrangeFullLayerTwoTranscript p e M d Q_F Q_D)]
+    (transcriptMap : Ω → LagrangeFullLayerTwoTranscript p e M d Q_F Q_D)
+    {μ_sim μ_honest : Measure Ω}
+    (h_source : μ_sim = μ_honest) :
+    Measure.map transcriptMap μ_sim = Measure.map transcriptMap μ_honest := by
+  rw [h_source]
+
+/-- Projection from the full transcript recovers equality of the currently
+modeled DEEP Layer 1+2 transcript. -/
+theorem lagrangeDeepLayerTwoProjectionMeasure_eq_of_full_eq
+    {M d : ℕ}
+    {Q_F : Finset (GaloisField p e)}
+    {Q_D : Finset (ZMod p)}
+    [MeasurableSpace (LagrangeFullLayerTwoTranscript p e M d Q_F Q_D)]
+    [MeasurableSpace (LagrangeLayerTwoTranscript p e M d Q_F Q_F)]
+    {μ_sim μ_honest : Measure (LagrangeFullLayerTwoTranscript p e M d Q_F Q_D)}
+    (h_full : μ_sim = μ_honest) :
+    Measure.map projectLagrangeFullTranscriptToDeepLayerTwo μ_sim =
+      Measure.map projectLagrangeFullTranscriptToDeepLayerTwo μ_honest := by
+  rw [h_full]
+
 /-- Lemma 5 (Lagrange Decomposition Evaluation):
 
     Fix λ ∈ F and query sets Q_F, Q_D satisfying bounds.
@@ -990,14 +1234,17 @@ variable {n_F n_D : ℕ}         -- Query count bounds
     is claimed to be perfect honest-verifier zero-knowledge.
 
     **STATUS:** Proved for the modeled witness transcript. The quotient selector
-    randomization map, source-translation theorem, and component-absorption
-    theorem are defined above; constructing the bounded selector corrections
-    from the paper's Lagrange interpolation identities remains the quotient-layer
+    randomization map, source-translation theorem, component-absorption theorem,
+    polynomial-correction criterion, and full queried transcript shape are
+    defined above. Proving existence of the bounded selector corrections from
+    the paper's Lagrange interpolation identities remains the quotient-layer
     algebraic obligation.
 
     **Gaps:**
-    - Joint distribution over (ŵ_i(z), ŵ_i(g·z), q̂_j(z)) not fully represented
-    - λ (batching randomness) not incorporated
+    - Full queried transcript shape is represented, but its source law for
+      shifted DEEP witness values and base-domain FRI witness values is not yet
+      connected to Lemma 1 (Extension field evaluation)
+    - λ (batching randomness) not incorporated into the Lagrange wrapper
     - Selector polynomial randomization measure is modeled, and the measure
       equality theorem is proved once the component-absorption certificate is
       supplied -/
