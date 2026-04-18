@@ -1974,6 +1974,84 @@ def lagrangeFullQuotientQuerySet
     Finset (GaloisField p e) :=
   Q_F ∪ Q_D.image (fun x => lagrangeBaseQueryPoint (p := p) (e := e) x)
 
+/-- Cardinality bound for the canonical full witness query set of Lemma 5 /
+Theorem 8. This is the paper's `Q_F`, shifted `g·Q_F`, and base-domain `Q_D`
+counting budget, with no disjointness assumptions. -/
+lemma lagrangeFullWitnessQuerySet_card_le
+    (g : GaloisField p e)
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p)) :
+    (lagrangeFullWitnessQuerySet (p := p) (e := e) g Q_F Q_D).card ≤
+      2 * Q_F.card + Q_D.card := by
+  have h_outer :
+      (Q_F ∪ (Q_F.image (fun z => g * z) ∪
+        Q_D.image (fun x => lagrangeBaseQueryPoint (p := p) (e := e) x))).card ≤
+        Q_F.card +
+          (Q_F.image (fun z => g * z) ∪
+            Q_D.image (fun x => lagrangeBaseQueryPoint (p := p) (e := e) x)).card :=
+    Finset.card_union_le _ _
+  have h_tail :
+      (Q_F.image (fun z => g * z) ∪
+        Q_D.image (fun x => lagrangeBaseQueryPoint (p := p) (e := e) x)).card ≤
+        (Q_F.image (fun z => g * z)).card +
+          (Q_D.image (fun x => lagrangeBaseQueryPoint (p := p) (e := e) x)).card :=
+    Finset.card_union_le _ _
+  have h_shift :
+      (Q_F.image (fun z => g * z)).card ≤ Q_F.card :=
+    Finset.card_image_le
+  have h_base :
+      (Q_D.image (fun x => lagrangeBaseQueryPoint (p := p) (e := e) x)).card ≤
+        Q_D.card :=
+    Finset.card_image_le
+  simpa [lagrangeFullWitnessQuerySet, two_mul] using (by nlinarith)
+
+/-- Cardinality bound for the canonical full quotient query set of Lemma 5 /
+Theorem 8. -/
+lemma lagrangeFullQuotientQuerySet_card_le
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p)) :
+    (lagrangeFullQuotientQuerySet (p := p) (e := e) Q_F Q_D).card ≤
+      Q_F.card + Q_D.card := by
+  have h_union :
+      (Q_F ∪ Q_D.image (fun x => lagrangeBaseQueryPoint (p := p) (e := e) x)).card ≤
+        Q_F.card +
+          (Q_D.image (fun x => lagrangeBaseQueryPoint (p := p) (e := e) x)).card :=
+    Finset.card_union_le _ _
+  have h_base :
+      (Q_D.image (fun x => lagrangeBaseQueryPoint (p := p) (e := e) x)).card ≤
+        Q_D.card :=
+    Finset.card_image_le
+  simpa [lagrangeFullQuotientQuerySet] using (by nlinarith)
+
+/-- Query-count version of `lagrangeFullWitnessQuerySet_card_le`. -/
+lemma lagrangeFullWitnessQuerySet_card_le_counts
+    (g : GaloisField p e)
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p))
+    {n_F n_D : ℕ}
+    (h_Q_F_card : Q_F.card ≤ n_F)
+    (h_Q_D_card : Q_D.card ≤ n_D) :
+    (lagrangeFullWitnessQuerySet (p := p) (e := e) g Q_F Q_D).card ≤
+      2 * n_F + n_D := by
+  have h_set := lagrangeFullWitnessQuerySet_card_le
+    (p := p) (e := e) g Q_F Q_D
+  nlinarith
+
+/-- Paper-shaped masking-budget helper for the canonical full Lagrange witness
+query set. -/
+lemma lagrangeFullWitnessQuerySet_masking_budget_of_counts
+    (g : GaloisField p e)
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p))
+    {n_F n_D hdeg : ℕ}
+    (h_Q_F_card : Q_F.card ≤ n_F)
+    (h_Q_D_card : Q_D.card ≤ n_D)
+    (h_budget : e * (2 * n_F + n_D) ≤ hdeg) :
+    e * (lagrangeFullWitnessQuerySet (p := p) (e := e) g Q_F Q_D).card ≤ hdeg := by
+  have h_set := lagrangeFullWitnessQuerySet_card_le_counts
+    (p := p) (e := e) g Q_F Q_D h_Q_F_card h_Q_D_card
+  exact (Nat.mul_le_mul_left e h_set).trans h_budget
+
 lemma lagrange_mem_galoisClosure_of_mem
     {Q : Finset (GaloisField p e)}
     {x : GaloisField p e}
@@ -3076,6 +3154,57 @@ theorem lagrange_full_protocol_zk_of_query_sets
     (lagrangeFullQuotientQueryEmbeddingOfQuerySet
       (p := p) (e := e) qs.Q_F qs.Q_D)
     selectors components h_card h_disjoint final h_final identities
+
+/-- Theorem 8 full projected result from the paper-shaped Lagrange masking
+budget `e * (2*n_F + n_D) ≤ hdeg`.
+
+This is the most convenient query-set-instantiated entry point: the canonical
+full witness query set has cardinality at most `2*|Q_F| + |Q_D|`, so the
+query-count budget discharges the enlarged Lemma 1 (Extension field evaluation)
+masking budget. Trace-domain avoidance for the enlarged query set remains an
+explicit paper-side condition. -/
+theorem lagrange_full_protocol_zk_of_query_count_budget
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (hdeg : ℕ)
+    (M d : ℕ)
+    (_w : Fin M → Polynomial (ZMod p))
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    (h_full_bound : e * (2 * n_F + n_D) ≤ hdeg)
+    (h_H_nonempty : H.Nonempty)
+    (h_h_pos : hdeg > 0)
+    (g : GaloisField p e)
+    (selectors : Fin d → Polynomial (GaloisField p e))
+    (components : RandomizedLagrangeComponents p e H hdeg d)
+    (h_disjoint : ∀ q ∈ lagrangeFullWitnessQuerySet (p := p) (e := e) g qs.Q_F qs.Q_D,
+      q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
+    (final : Fin d)
+    (h_final : ¬ final.val < d - 1)
+    (identities :
+      LagrangePaperSelectorIdentities
+        (p := p) (e := e) (d := d)
+        selectors components.vanishing_polys components.selector_constants) :
+    LagrangeFullProtocolZK
+      p e H hdeg M d n_F n_D qs h_bound g
+      (lagrangeFullWitnessQuerySet (p := p) (e := e) g qs.Q_F qs.Q_D)
+      (lagrangeFullQuotientQuerySet (p := p) (e := e) qs.Q_F qs.Q_D)
+      (lagrangeFullWitnessQueryEmbeddingOfQuerySet
+        (p := p) (e := e) g qs.Q_F qs.Q_D)
+      (lagrangeFullQuotientQueryEmbeddingOfQuerySet
+        (p := p) (e := e) qs.Q_F qs.Q_D)
+      selectors components
+      (lagrangeFullWitnessQuerySet_masking_budget_of_counts
+        (p := p) (e := e) g qs.Q_F qs.Q_D
+        qs.h_Q_F_card qs.h_Q_D_card h_full_bound)
+      h_disjoint final h_final identities :=
+  lagrange_full_protocol_zk_of_query_sets p e H hdeg M d _w n_F n_D qs
+    h_bound h_H_nonempty h_h_pos g selectors components
+    (lagrangeFullWitnessQuerySet_masking_budget_of_counts
+      (p := p) (e := e) g qs.Q_F qs.Q_D
+      qs.h_Q_F_card qs.h_Q_D_card h_full_bound)
+    h_disjoint final h_final identities
 
 end Theorem8
 
