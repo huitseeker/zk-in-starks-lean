@@ -1186,6 +1186,84 @@ theorem lagrangePaperSelectorIdentities_of_components_coset_vanishing_normalized
         components.vanishing_polys components.selector_constants final x
         h_eval_one)
 
+/-- Paper-shaped Lagrange decomposition data for Lemma 5 / Theorem 8.
+
+This packages the algebraic objects that the paper chooses before applying the
+zero-knowledge randomization:
+- quotient components `q_i`;
+- cosets `H_i`;
+- selector constants `c_i`;
+- first `d - 1` selector randomizers `t_i`;
+- selector normalization;
+- the Lagrange decomposition identity `q = Σ_i L_i q_i`.
+
+The ZK theorem below uses the components, randomizers, cosets, constants, and
+normalization. The explicit quotient polynomial and decomposition equality are
+recorded here so the API remains tied to the paper's Lagrange decomposition
+rather than just to an arbitrary component family. -/
+structure LagrangePaperDecompositionData
+    (hdeg d : ℕ) where
+  /-- The quotient polynomial being decomposed. -/
+  quotient_polynomial : Polynomial (GaloisField p e)
+  /-- The paper's Lagrange quotient components `q_i`. -/
+  original_components : Fin d → Polynomial (GaloisField p e)
+  /-- Selector randomizers `t_i` for the first `d - 1` components. -/
+  randomizers : Fin (d - 1) → Polynomial (ZMod p)
+  /-- The cosets `H_i` used by the Lagrange decomposition. -/
+  cosets : Fin d → Finset (ZMod p)
+  /-- Selector normalization constants `c_i`. -/
+  selector_constants : Fin d → ZMod p
+  /-- Each randomizer has degree `< hdeg`, as required by the paper's masking budget. -/
+  h_randomizer_degree : ∀ i : Fin (d - 1), (randomizers i).degree < hdeg
+  /-- The absorbing selector is normalized at a point of its coset. This is the
+  paper condition used to derive nonzero selector constants. -/
+  h_selector_normalized :
+    ∀ (final : Fin d) (_h_final : ¬ final.val < d - 1),
+      ∃ x : GaloisField p e,
+        (lagrangePaperSelectorFromCosets
+          (p := p) (e := e) cosets selector_constants final).eval x = 1
+  /-- The Lagrange selector decomposition identity for the original quotient. -/
+  h_decomposition :
+    quotient_polynomial =
+      lagrangeSelectorDecompositionPolynomial
+        (lagrangePaperSelectorFromCosets
+          (p := p) (e := e) cosets selector_constants)
+        original_components
+
+/-- Selectors associated to paper-shaped Lagrange decomposition data. -/
+def LagrangePaperDecompositionData.selectors
+    {hdeg d : ℕ}
+    (data : LagrangePaperDecompositionData (p := p) (e := e) hdeg d) :
+    Fin d → Polynomial (GaloisField p e) :=
+  lagrangePaperSelectorFromCosets
+    (p := p) (e := e) data.cosets data.selector_constants
+
+/-- Randomized component package associated to paper-shaped Lagrange
+decomposition data. -/
+def LagrangePaperDecompositionData.toRandomizedComponents
+    {H : Finset (ZMod p)} {hdeg d : ℕ}
+    (data : LagrangePaperDecompositionData (p := p) (e := e) hdeg d) :
+    RandomizedLagrangeComponents p e H hdeg d :=
+  paperRandomizedLagrangeComponents
+    (p := p) (e := e) (H := H) (hdeg := hdeg)
+    data.original_components data.randomizers data.cosets
+    data.selector_constants data.h_randomizer_degree
+
+/-- Product-form selector identities associated to paper-shaped Lagrange
+decomposition data. -/
+theorem LagrangePaperDecompositionData.selectorIdentities
+    {H : Finset (ZMod p)} {hdeg d : ℕ}
+    (data : LagrangePaperDecompositionData (p := p) (e := e) hdeg d) :
+    LagrangePaperSelectorIdentities
+      (p := p) (e := e) (d := d)
+      data.selectors
+      (data.toRandomizedComponents (H := H)).vanishing_polys
+      (data.toRandomizedComponents (H := H)).selector_constants :=
+  lagrangePaperSelectorIdentities_of_components_coset_vanishing_normalized
+    (p := p) (e := e)
+    (data.toRandomizedComponents (H := H)) data.cosets rfl
+    data.h_selector_normalized
+
 /-- Bounded first-component selector corrections for Lemma 5 / Theorem 8.
 
 This is the paper's divisibility/interpolation obligation for the first
@@ -4010,6 +4088,56 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_for
         (p := p) (e := e)
         (fun i => vanishingPolynomial p (cosets i))
         selector_constants final x h_eval_one)
+    h_shifted_disjoint h_d_pos
+
+/-- Theorem 8 full projected result from packaged paper Lagrange decomposition
+data.
+
+This is the highest-level paper-facing wrapper in this module. It consumes a
+single `LagrangePaperDecompositionData` object containing the quotient
+decomposition, cosets, selector constants, selector normalization, and
+randomizers. The theorem then derives the randomized component package,
+selector identities, first-correction data, and full projected transcript
+distribution equality internally. -/
+theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_decomposition
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (hdeg : ℕ)
+    (M d : ℕ)
+    (_w : Fin M → Polynomial (ZMod p))
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    (h_full_bound : e * (2 * n_F + n_D) ≤ hdeg)
+    (h_H_nonempty : H.Nonempty)
+    (h_h_pos : hdeg > 0)
+    (g : GaloisField p e)
+    (data : LagrangePaperDecompositionData (p := p) (e := e) hdeg d)
+    (h_shifted_disjoint : ∀ q ∈ qs.Q_F,
+      g * q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
+    (h_d_pos : 0 < d) :
+    LagrangeFullProtocolZK
+      p e H hdeg M d n_F n_D qs h_bound g
+      (lagrangeFullWitnessQuerySet (p := p) (e := e) g qs.Q_F qs.Q_D)
+      (lagrangeFullQuotientQuerySet (p := p) (e := e) qs.Q_F qs.Q_D)
+      (lagrangeFullWitnessQueryEmbeddingOfQuerySet
+        (p := p) (e := e) g qs.Q_F qs.Q_D)
+      (lagrangeFullQuotientQueryEmbeddingOfQuerySet
+        (p := p) (e := e) qs.Q_F qs.Q_D)
+      data.selectors
+      (data.toRandomizedComponents (H := H))
+      (lagrangeFullWitnessQuerySet_masking_budget_of_counts
+        (p := p) (e := e) g qs.Q_F qs.Q_D
+        qs.h_Q_F_card qs.h_Q_D_card h_full_bound)
+      (lagrangeFullWitnessQuerySet_disjoint_from_trace_of_shifted
+        (p := p) (e := e) H g qs.Q_F qs.Q_D
+        qs.h_Q_F_disjoint qs.h_Q_D_disjoint h_shifted_disjoint)
+      h_d_pos
+      (data.selectorIdentities (H := H)) :=
+  lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_formula_normalized
+    p e H hdeg M d _w n_F n_D qs h_bound h_full_bound h_H_nonempty
+    h_h_pos g data.original_components data.randomizers data.cosets
+    data.selector_constants data.h_randomizer_degree data.h_selector_normalized
     h_shifted_disjoint h_d_pos
 
 end Theorem8
