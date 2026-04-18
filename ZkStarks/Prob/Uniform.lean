@@ -1675,13 +1675,33 @@ theorem witness_independence_probability_of_card_mul_le
   exact witness_independence_probability_of_degreeReduction H w1 w2 Q h
     (evaluationRangeDegreeReduction_of_card_mul_le Q h h_card) h_disjoint
 
+/-! ## Legacy Ambient-Space Helpers
+
+The lemmas below are preserved for backward compatibility with existing consumers.
+They operate on the full ambient `EvaluationSpace Q` rather than the corrected
+`EvaluationRange Q h` used by the main theorem path.
+
+New code should use the `EvaluationRange`-based theorems:
+- `witness_independence_of_degreeReduction`
+- `witness_independence_of_card_mul_le`
+- `witness_independence_probability_of_degreeReduction`
+
+These legacy helpers take explicit ambient equality hypotheses rather than using
+the corrected range formulation directly.
+-/
+
+namespace LegacyAmbient
+
 /-- Legacy ambient-space helper: downstream of a supplied ambient equality
 `evaluationMeasure Q h = uniformEvaluationMeasure Q`, the randomized witness
 measure is uniform once the affine change of variables is bijective on the
 ambient evaluation space.
 
 The main Lemma 1 (Extension field evaluation) path uses range-valued uniformity
-instead of this ambient full-space statement. -/
+instead of this ambient full-space statement.
+
+Deprecated: Use `randomizedWitnessEvaluationProbabilityMeasure_eq_uniformRangeAmbient`
+with the corrected `EvaluationRange` formulation. -/
 theorem randomizedEval_eq_uniform_of_nonzero
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -1754,6 +1774,8 @@ theorem witness_independence
   have h2 : randomizedWitnessEvaluationMeasure H w2 Q h = uniformEvaluationMeasure Q :=
     randomizedEval_eq_uniform H w2 Q h h_card h_eval_uniform h_disjoint
   rw [h1, h2]
+
+end LegacyAmbient
 
 end IndependenceTheorem
 

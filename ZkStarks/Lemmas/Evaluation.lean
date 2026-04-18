@@ -474,16 +474,16 @@ lemma jointRandomizedWitnessEvaluationMeasure_eq_pi_uniform
           intro i
           calc
             randomizedWitnessEvaluationMeasure H (w i) Q h = uniformEvaluationMeasure Q := by
-              exact randomizedEval_eq_uniform H (w i) Q h h_card h_eval_uniform h_disjoint
+              exact Prob.LegacyAmbient.randomizedEval_eq_uniform H (w i) Q h h_card h_eval_uniform h_disjoint
             _ = randomizedWitnessEvaluationMeasure H 0 Q h := by
               symm
-              exact randomizedEval_eq_uniform H 0 Q h h_card h_eval_uniform h_disjoint
+              exact Prob.LegacyAmbient.randomizedEval_eq_uniform H 0 Q h h_card h_eval_uniform h_disjoint
     _ = Measure.pi (fun _ : Fin M => uniformEvaluationMeasure Q) := by
           have hfactor :
               (fun i : Fin M => randomizedWitnessEvaluationMeasure H 0 Q h) =
                 (fun _ : Fin M => uniformEvaluationMeasure Q) := by
             funext i
-            exact randomizedEval_eq_uniform H 0 Q h h_card h_eval_uniform h_disjoint
+            exact Prob.LegacyAmbient.randomizedEval_eq_uniform H 0 Q h h_card h_eval_uniform h_disjoint
           rw [jointRandomizedWitnessEvaluationMeasure_eq_pi]
           simp [hfactor]
 
@@ -506,7 +506,7 @@ lemma jointRandomizedWitnessEvaluationMeasure_map_eval_eq_uniform
   have hfactor : ∀ j : Fin M,
       randomizedWitnessEvaluationMeasure H (w j) Q h = uniformEvaluationMeasure Q := by
     intro j
-    exact randomizedEval_eq_uniform H (w j) Q h h_card h_eval_uniform h_disjoint
+    exact Prob.LegacyAmbient.randomizedEval_eq_uniform H (w j) Q h h_card h_eval_uniform h_disjoint
   calc
     Measure.map (Function.eval i) (jointRandomizedWitnessEvaluationMeasure H w Q h)
       = ((∏ j ∈ Finset.univ.erase i,
@@ -930,6 +930,20 @@ lemma jointRandomizedWitnessEvaluationProbabilityMeasure_apply_singleton_uniform
           exact jointRandomizedWitnessEvaluationProbabilityMeasure_apply_singleton
             H w' Q h h_card h_eval_uniform h_disjoint h_card_eq y
 
+/-! ## Legacy Ambient-Space Joint Distribution Helpers
+
+The lemmas below are preserved for backward compatibility. They operate on the
+full ambient `EvaluationSpace` rather than the corrected `EvaluationRange` used
+by the main theorem path. New code should use `witness_independence_of_card_mul_le`
+and other `EvaluationRange`-based theorems from `Prob.Uniform`.
+
+These lemmas require explicit equality hypotheses like
+`evaluationMeasure qs.Q_F hdeg = uniformEvaluationMeasure qs.Q_F` rather than
+using the corrected range formulation directly.
+-/
+
+namespace LegacyAmbient
+
 /-- Legacy ambient-space form of Lemma 1 (Extension field evaluation) for joint distribution:
     the M-witness evaluation distribution is uniform over the current modeled
     `EvaluationSpace` product and independent of all witness polynomials, assuming
@@ -937,7 +951,10 @@ lemma jointRandomizedWitnessEvaluationProbabilityMeasure_apply_singleton_uniform
     `evaluationMeasure qs.Q_F hdeg = uniformEvaluationMeasure qs.Q_F`.
 
     **Note:** This is a structural statement; the full measure-theoretic proof
-    would require product measure infrastructure. -/
+    would require product measure infrastructure.
+
+    Deprecated: Use `witness_independence_of_card_mul_le` with the corrected
+    `EvaluationRange` formulation. -/
 theorem lemma1_joint_distribution
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -1126,6 +1143,8 @@ theorem lemma1_joint_distribution_probability_apply_singleton_uniform
   exact jointRandomizedWitnessEvaluationProbabilityMeasure_apply_singleton_uniform
     H w w' qs.Q_F hdeg (galoisClosure_card_le_h qs h_bound)
       h_eval_uniform qs.h_Q_F_disjoint h_card_eq x y
+
+end LegacyAmbient
 
 end JointDistribution
 
