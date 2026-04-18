@@ -31,12 +31,12 @@ represented as theorem hypotheses, interfaces, or protocol-side side conditions.
   and `AIRPaperQuerySetSetup`, which packages the paper-safe query-set
   assumptions. From those packages, `AIRSemantics.lean` derives the FRI
   root-base function and the `Qbar` query environment, while
-  `Theorems/AIRZK.lean` exposes a one-call package-level Layer 2 theorem
-  `air_paper_layer_two_zk_over_of_paper_setups_exact_budget`. Executable
-  rejection samplers remain as optional adapters below this paper-facing path.
-  The older `GaloisField p e`
-  theorem-wrapper quotient interface is now a compatibility adapter, not the
-  paper proof object.
+  `Theorems/AIRZK.lean` exposes the preferred one-call package-level Layer 2
+  theorem `air_paper_layer_two_zk_over_of_paper_setups_exact_budget`.
+  Lower-level splitting-setup, full-domain, and executable rejection-sampler
+  theorems remain documented adapters below this paper-facing path. The older
+  `GaloisField p e` theorem-wrapper quotient interface is a compatibility
+  adapter, not the paper proof object.
 - **Theorem 7 / canonical protocol:** witness transcript ZK is proved. The
   canonical quotient-randomizer law is implemented with normalized mass-one and
   exact marginal compatibility, giving a concrete Layer 1+2 wrapper theorem.
@@ -50,17 +50,16 @@ represented as theorem hypotheses, interfaces, or protocol-side side conditions.
   enlarged quotient query law to the DEEP, shifted-DEEP, and base-domain FRI
   fields of Lemma 5 / Theorem 8, using Lemma 1 (Extension field evaluation) for
   witness independence and selector randomization for quotient independence.
-  The public wrapper `lagrange_full_protocol_zk` packages this as a strengthened
-  Theorem 8 result under explicit paper-shaped query-environment assumptions,
-  and `lagrange_full_protocol_zk_of_query_sets` instantiates those environments
-  as `Q_F ∪ g·Q_F ∪ embedded(Q_D)` and `Q_F ∪ embedded(Q_D)`. The helper
-  `lagrange_full_protocol_zk_of_query_count_budget` derives the enlarged
-  masking budget from `e * (2*n_F + n_D) ≤ hdeg`, and
-  `lagrange_full_protocol_zk_of_query_count_budget_and_trace_parts` packages
-  trace-domain avoidance from separate `Q_F`, shifted `g·Q_F`, and embedded
-  `Q_D` obligations. The wrapper
-  `lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace` derives
-  the embedded `Q_D` obligation from `Q_D ∩ H = ∅`.
+  The preferred public wrapper is
+  `lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace`: it uses
+  the paper-shaped enlarged sets `Q_F ∪ g·Q_F ∪ embedded(Q_D)` and
+  `Q_F ∪ embedded(Q_D)`, derives the masking budget from
+  `e * (2*n_F + n_D) ≤ hdeg`, and derives the embedded `Q_D` trace-avoidance
+  obligation from `Q_D ∩ H = ∅`. The lower-level wrappers
+  `lagrange_full_protocol_zk`, `lagrange_full_protocol_zk_of_query_sets`,
+  `lagrange_full_protocol_zk_of_query_count_budget`, and
+  `lagrange_full_protocol_zk_of_query_count_budget_and_trace_parts` remain as
+  intermediate adapters for custom query environments.
 - **Lemma 2 (Decoupling Lemma) / Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]):**
   the paper-correct extension-field mask source law, mask+batch transcript
   pushforward, concrete DEEP quotient batching formula, explicit bounded-difference
@@ -74,25 +73,21 @@ represented as theorem hypotheses, interfaces, or protocol-side side conditions.
 | Lemma 2 (Decoupling Lemma) | `ZkStarks/Lemmas/Decoupling.lean` | Paper-correct extension-field mask law, concrete Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]) DEEP quotient batching formula, explicit bounded-vanishing-difference source translation, and deterministic transcript pushforward theorem present |
 | Lemma 3 (Quotient components) | `ZkStarks/Lemmas/AIR.lean`, `ZkStarks/Lemmas/AIRSemantics.lean`, `ZkStarks/Prob/AIRPaper.lean` | Primary paper-shaped AIR Layer 2 measure path and theorem package present over arbitrary finite-dimensional `Ksplit`; `AIRPaperFieldSetup` packages the paper's `K`, `v_D(X^d)` splitting, and primitive root `ζ`; `AIRPaperQuerySetSetup` packages the paper-safe query-set assumptions; together they derive FRI root bases and feed the `Qbar` query-environment constructor; rejection samplers are optional adapters; legacy `GaloisField p e` adapter available |
 | Lemma 4 | `ZkStarks/Lemmas/Canonical.lean`, `ZkStarks/Prob/Canonical.lean` | Canonical quotient-randomizer measure path implemented for the modeled Layer 1+2 transcript |
-| Lemma 5 / Theorem 8 | `ZkStarks/Lemmas/Lagrange.lean` | Partial: witness law, selector quotient law, source-translation criterion, component-absorption criterion, bounded first-correction extraction from the paper randomization formula, selector-decomposition preservation, polynomial-correction criterion, conditional Layer 1+2 transcript theorem, full queried transcript source pushforward law, projection to the modeled DEEP Layer 1+2 transcript, projected full DEEP+shifted-DEEP+FRI transcript equality, public `lagrange_full_protocol_zk` package, query-set-instantiated `lagrange_full_protocol_zk_of_query_sets`, query-count-budget `lagrange_full_protocol_zk_of_query_count_budget`, trace-parts `lagrange_full_protocol_zk_of_query_count_budget_and_trace_parts`, and shifted-trace-only `lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace` package present |
+| Lemma 5 / Theorem 8 | `ZkStarks/Lemmas/Lagrange.lean` | Partial: witness law, selector quotient law, source-translation criterion, component-absorption criterion, bounded first-correction extraction from the paper randomization formula, selector-decomposition preservation, polynomial-correction criterion, conditional Layer 1+2 transcript theorem, full queried transcript source pushforward law, projection to the modeled DEEP Layer 1+2 transcript, projected full DEEP+shifted-DEEP+FRI transcript equality, preferred paper-facing wrapper `lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace`, and lower-level adapter wrappers for custom query environments present |
 | Theorem 4 (The IOP from Protocol 1 (Toy IOP using FRI) is perfect honest-verifier zero-knowledge) | `ZkStarks/Theorems/ToyZK.lean` | Proved for the modeled transcript |
-| Theorem 6 (The IOP from Protocol 3 (IOP for AIR using DEEP-ALI) is perfect honest-verifier zero-knowledge) | `ZkStarks/Theorems/AIRZK.lean` | Proved for witness transcript; generic, sampler-facing, and paper-package Layer 2 theorem packages present |
+| Theorem 6 (The IOP from Protocol 3 (IOP for AIR using DEEP-ALI) is perfect honest-verifier zero-knowledge) | `ZkStarks/Theorems/AIRZK.lean` | Proved for witness transcript; preferred paper-package Layer 2 API present through `air_paper_layer_two_zk_over_of_paper_setups_exact_budget`; generic, full-domain, and sampler-facing routes retained as adapters |
 | Theorem 7 | `ZkStarks/Theorems/CanonicalZK.lean` | Proved for witness transcript and concrete modeled Layer 1+2 canonical law |
 
 ## Main Remaining Obligations
 
-1. **Protocol 3 (IOP for AIR using DEEP-ALI) theorem consolidation.**
-   The paper packages `AIRPaperFieldSetup` and `AIRPaperQuerySetSetup` now feed
-   a one-call theorem-wrapper API. The remaining consolidation work is to decide
-   whether older splitting-setup and sampler-facing wrappers should stay as
-   documented adapters or be made private behind the package-level theorem.
-2. **Theorem 8 / Lagrange final paper-facing wrapper.** The strengthened public
-   wrapper, paper-shaped query-set constructor, query-count masking-budget
-   helper, trace-parts package, and embedded `Q_D` derivation are present. The
-   remaining consolidation work is mostly naming/API cleanup: choose which
-   Theorem 8 wrapper is the preferred public entry point and whether older
-   intermediate wrappers should stay documented or be marked as compatibility
-   helpers.
+1. **Lemma 5 / Theorem 8 selector algebra completion.** The preferred
+   paper-facing wrapper is now explicit. The remaining mathematical work is to
+   discharge its selector-correction inputs directly from the paper's Lagrange
+   interpolation identities.
+2. **Protocol 3 (IOP for AIR using DEEP-ALI) proof inputs.** The preferred
+   package-level API is now explicit. Remaining work is mathematical, not API
+   selection: provide the concrete paper-side `AIRPaperFieldSetup` and
+   `AIRPaperQuerySetSetup` data for any desired instance.
 3. **Optional legacy cleanup.** Some old ambient full-space helper lemmas remain
    for compatibility and take direct ambient measure-equality hypotheses. The
    main theorem path uses the corrected range-valued formulation.

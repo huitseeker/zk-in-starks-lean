@@ -135,7 +135,10 @@ For the primary paper-shaped path,
 `air_paper_layer_two_zk_over_of_paper_setups_exact_budget` threads
 `AIRPaperFieldSetup` and `AIRPaperQuerySetSetup` through the theorem layer as a
 one-call Layer 2 surface for Theorem 6, the perfect honest-verifier
-zero-knowledge theorem for Protocol 3 (IOP for AIR using DEEP-ALI).
+zero-knowledge theorem for Protocol 3 (IOP for AIR using DEEP-ALI). The
+splitting-field, full-query-domain, rejection-sampler, and legacy
+`GaloisField p e` routes below are intentionally retained as adapters for
+custom instantiations; they are not competing public theorem statements.
 -/
 
 /-- The honest transcript measure for DEEP-ALI witness evaluations.
@@ -979,8 +982,9 @@ query-domain membership.
 
 The full domains combine the recovery-coset restrictions used by semantic
 quotient reconstruction with the envelope-safe restrictions used by the `Qbar`
-measure certificate. This is the sampler-facing theorem: a single membership
-condition on each query set feeds both sides of the paper Layer 2 handoff. -/
+measure certificate. This adapter exposes a single membership condition on each
+query set for custom sampler-facing integrations; the preferred package-level
+API is `air_paper_layer_two_zk_over_of_paper_setups_exact_budget`. -/
 theorem air_paper_layer_two_joint_simulator_correct_of_splitting_field_full_query_domains
     {Ksplit : Type*}
     [Field Ksplit]
@@ -1162,9 +1166,10 @@ theorem air_paper_layer_two_zk_over
 /-- Exact-budget, full-query-domain generic Layer 2 ZK theorem for
 Protocol 3 (IOP for AIR using DEEP-ALI).
 
-This is the theorem-level handoff closest to the paper: the semantic field is an
-arbitrary splitting field `Ksplit`, the query sets remain in that field via
-`liftedProtocolQueries`, and the only query-environment obligations are full
+This is a lower-level adapter below
+`air_paper_layer_two_zk_over_of_paper_setups_exact_budget`: the semantic field
+is an arbitrary splitting field `Ksplit`, the query sets remain in that field
+via `liftedProtocolQueries`, and the query-environment obligations are full
 paper-safe query-domain membership for `Q_F` and `Q_D`. -/
 theorem air_paper_layer_two_zk_over_of_splitting_field_full_query_domains_exact_budget
     {Ksplit : Type*}
@@ -1221,11 +1226,11 @@ theorem air_paper_layer_two_zk_over_of_splitting_field_full_query_domains_exact_
 /-- Sampler-facing exact-budget generic Layer 2 ZK theorem for
 Protocol 3 (IOP for AIR using DEEP-ALI).
 
-This packages the full paper-safe query-domain route: given a finite splitting
-setup, a root provider, cardinality bookkeeping for `n_F`/`n_D`, and sampled
-query sets contained in the full safe domains, the theorem assembles the
-sampling contract, recovery-coset avoidance, envelope trace avoidance, and
-paper-shaped Layer 2 implementation internally. -/
+This is an adapter below the paper-package API. Given a finite splitting setup,
+a root provider, cardinality bookkeeping for `n_F`/`n_D`, and sampled query
+sets contained in the full safe domains, the theorem assembles the sampling
+contract, recovery-coset avoidance, envelope trace avoidance, and paper-shaped
+Layer 2 implementation internally. -/
 theorem air_paper_layer_two_zk_over_of_splitting_setup_full_query_domains_provider_exact_budget
     {Ksplit : Type*}
     [Field Ksplit]
@@ -1309,7 +1314,7 @@ theorem air_paper_layer_two_zk_over_of_paper_setups_exact_budget
 /-- Executable-sampler exact-budget generic Layer 2 ZK theorem for
 Protocol 3 (IOP for AIR using DEEP-ALI).
 
-This is the same theorem package as
+This is an optional executable-sampler adapter. It is the same theorem package as
 `air_paper_layer_two_zk_over_of_splitting_setup_full_query_domains_provider_exact_budget`,
 specialized to query sets obtained by full-domain rejection sampling from
 candidate streams. -/

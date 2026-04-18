@@ -2958,9 +2958,10 @@ variable {n_F n_D : ℕ}         -- Query count bounds
 
     **PAPER REFERENCE:** Theorem 8 from "A note on adding zero-knowledge to STARK"
 
-    The IOP from Protocol deep_ali, with quotient decomposition
-    (e:zk:quotient:lagrange) instead of (e:quotient:decomposition),
-    is claimed to be perfect honest-verifier zero-knowledge.
+    The IOP from Protocol 3 (IOP for AIR using DEEP-ALI), with the Lagrange
+    quotient decomposition `(e:zk:quotient:lagrange)` instead of
+    `(e:quotient:decomposition)`, is claimed to be perfect honest-verifier
+    zero-knowledge.
 
     **STATUS:** Proved for the modeled witness transcript. Strengthened
     paper-facing wrappers below also prove the projected full queried transcript
@@ -2969,9 +2970,11 @@ variable {n_F n_D : ℕ}         -- Query count bounds
     uses Lemma 1 (Extension field evaluation) over the enlarged witness query
     set and selector randomization for the Lagrange quotient components.
 
-    **Remaining wrapper work:** λ (batching randomness) is not incorporated into
-    this witness-layer structure; the full projected wrappers are the preferred
-    Theorem 8 surface for the modeled Lemma 5 / Theorem 8 transcript. -/
+    **API note:** λ (batching randomness) is not incorporated into this
+    witness-layer structure. The preferred paper-facing Theorem 8 surface for
+    the modeled Lemma 5 / Theorem 8 transcript is
+    `lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace`; this
+    structure is the witness-layer component reused by that wrapper. -/
 structure LagrangeProtocolZK
     (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -3017,11 +3020,12 @@ structure LagrangeProtocolZK
 /-- Strengthened public Theorem 8 package for the modeled full queried
 Lagrange transcript.
 
-This is the paper-facing wrapper around the lemma-level projected theorem. It
-keeps the witness-layer `LagrangeProtocolZK` result and additionally exposes
-simulator correctness for the modeled DEEP, shifted-DEEP, and base-domain FRI
-query fields, assuming the paper-shaped enlarged witness and quotient query
-environments. -/
+This packages the lemma-level projected theorem. It keeps the witness-layer
+`LagrangeProtocolZK` result and additionally exposes simulator correctness for
+the modeled DEEP, shifted-DEEP, and base-domain FRI query fields. The preferred
+paper-facing constructor is
+`lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace`; the more
+generic constructors below remain adapters for custom query environments. -/
 structure LagrangeFullProtocolZK
     (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -3121,12 +3125,12 @@ theorem lagrange_protocol_zk
 
 /-- Theorem 8 full projected result for the Lagrange decomposition.
 
-This is the public wrapper for the modeled Lemma 5 / Theorem 8 transcript that
-contains DEEP witness values, shifted DEEP witness values, DEEP quotient
-component values, and base-domain FRI witness/quotient values. The theorem
-remains generic over the field and query-environment choices, matching the
-paper: it assumes enlarged witness and quotient query environments rather than
-constructing concrete samplers or concrete finite fields. -/
+This is the most generic adapter for the modeled Lemma 5 / Theorem 8 transcript
+that contains DEEP witness values, shifted DEEP witness values, DEEP quotient
+component values, and base-domain FRI witness/quotient values. It assumes
+enlarged witness and quotient query environments directly. The preferred
+paper-facing entry point is
+`lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace`. -/
 theorem lagrange_full_protocol_zk
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -3172,7 +3176,8 @@ theorem lagrange_full_protocol_zk
 /-- Theorem 8 full projected result with the canonical paper-shaped Lagrange
 query environments.
 
-This removes the manual embedding arguments from `lagrange_full_protocol_zk` by
+This intermediate adapter removes the manual embedding arguments from
+`lagrange_full_protocol_zk` by
 choosing the enlarged witness query set `Q_F ∪ g·Q_F ∪ embedded(Q_D)` and the
 enlarged quotient query set `Q_F ∪ embedded(Q_D)`. The remaining assumptions are
 exactly the paper-style masking budget and trace-domain avoidance for the
@@ -3223,11 +3228,11 @@ theorem lagrange_full_protocol_zk_of_query_sets
 /-- Theorem 8 full projected result from the paper-shaped Lagrange masking
 budget `e * (2*n_F + n_D) ≤ hdeg`.
 
-This is the most convenient query-set-instantiated entry point: the canonical
-full witness query set has cardinality at most `2*|Q_F| + |Q_D|`, so the
-query-count budget discharges the enlarged Lemma 1 (Extension field evaluation)
-masking budget. Trace-domain avoidance for the enlarged query set remains an
-explicit paper-side condition. -/
+This intermediate adapter adds the paper-shaped masking budget
+`e * (2*n_F + n_D) ≤ hdeg`: the canonical full witness query set has
+cardinality at most `2*|Q_F| + |Q_D|`, so the query-count budget discharges the
+enlarged Lemma 1 (Extension field evaluation) masking budget. Trace-domain
+avoidance for the enlarged query set remains an explicit paper-side condition. -/
 theorem lagrange_full_protocol_zk_of_query_count_budget
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -3279,9 +3284,9 @@ Lagrange full query set:
 - trace-domain avoidance from separate assumptions for `Q_F`, `g·Q_F`, and
   embedded `Q_D`.
 
-It is the most paper-shaped wrapper currently exposed for Lemma 5 / Theorem 8:
-the only remaining inputs are the selector identities and randomization package
-for the Lagrange quotient components. -/
+This is an intermediate adapter below the preferred public wrapper. It is useful
+when embedded `Q_D` trace avoidance is proved independently rather than derived
+from `Q_D ∩ H = ∅`. -/
 theorem lagrange_full_protocol_zk_of_query_count_budget_and_trace_parts
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -3336,7 +3341,12 @@ budget and shifted-DEEP trace avoidance.
 
 Compared to `lagrange_full_protocol_zk_of_query_count_budget_and_trace_parts`,
 this derives embedded `Q_D` trace avoidance automatically from the existing
-`QuerySet'` assumption `Q_D ∩ H = ∅`. -/
+`QuerySet'` assumption `Q_D ∩ H = ∅`.
+
+This is the preferred paper-facing Theorem 8 entry point currently exposed for
+Lemma 5 / Theorem 8: it uses the paper-shaped enlarged query sets, the paper
+masking budget `e * (2*n_F + n_D) ≤ hdeg`, and the minimal remaining
+trace-avoidance input for shifted DEEP queries. -/
 theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))
