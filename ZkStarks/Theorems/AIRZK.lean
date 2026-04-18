@@ -37,11 +37,13 @@ The IOP from Protocol 3 (IOP for AIR using DEEP-ALI) is perfect honest-verifier 
   equality by pushforward
 
 **Remaining paper inputs:**
-- The paper-shaped Layer 2 theorem requires the final `Qbar` masking-degree
-  budget and trace-domain avoidance obligations. These are now exposed either as
-  a global `Qbar` trace-avoidance hypothesis or as factorwise envelope
-  trace-avoidance hypotheses, finite exclusions, envelope-safe query-domain
-  membership, or full paper-safe query-domain membership.
+- The paper-shaped Layer 2 theorem uses the abstract field package
+  `AIRPaperFieldSetup`, corresponding to the paper's finite `K` with
+  `v_D(X^d)` split and a primitive `d`-th root `ζ`.
+- The remaining protocol-side inputs are query-set membership in the paper-safe
+  domains, equivalently the corresponding trace-avoidance and zero-avoidance
+  facts. Executable rejection samplers are optional adapters below this
+  paper-facing theorem path.
 - Efficiency/complexity and soundness claims are not formalized here.
 -/
 
@@ -137,9 +139,10 @@ Layer 3 - FRI / BATCHING TRANSCRIPT (Deterministic Pushforward Modeled)
   - `airDeterministicLayerThreeImplementation`
 
 **REMAINING BLOCKER:**
-For the primary paper-shaped path, supply the concrete `Qbar` degree budget and
-trace-domain avoidance. For legacy consumers, `ZkStarks/Lemmas/AIR.lean`
-still exposes `AIRQuotientMeasureInterface` as a compatibility handoff.
+For the primary paper-shaped path, supply the abstract `AIRPaperFieldSetup` and
+query-set paper-safe-domain facts. For legacy consumers,
+`ZkStarks/Lemmas/AIR.lean` still exposes `AIRQuotientMeasureInterface` as a
+compatibility handoff.
 -/
 
 /-- The honest transcript measure for DEEP-ALI witness evaluations.

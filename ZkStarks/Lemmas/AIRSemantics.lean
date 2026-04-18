@@ -3847,6 +3847,49 @@ structure AIRVDPowerSplittingFieldSetup
     (protocolVDPowerPolynomial (p := p) (e := e) d D).Splits
       (algebraMap (AIRProtocolField p e) Ksplit)
 
+/-- Paper field package for Lemma 3 (Quotient components).
+
+This is the paper-faithful abstraction for the finite extension field `K` used
+in Protocol 3 (IOP for AIR using DEEP-ALI): `v_D(X^d)` splits in `K`, the
+reduced degree is positive, and `K` contains the primitive `d`-th root `ζ`
+used for quotient-component FFT recovery. This deliberately packages the
+abstract field conditions from the paper rather than choosing concrete
+production parameters. -/
+structure AIRPaperFieldSetup
+    {M C : ℕ}
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
+    (air : AIRConstraintSystem p Ksplit M C)
+    (D : Finset (ZMod p)) where
+  /-- The paper's polynomial `v_D(X^d)` splits in the selected finite field `K`. -/
+  h_vD_power_splits :
+    (protocolVDPowerPolynomial (p := p) (e := e) air.reducedDegree D).Splits
+      (algebraMap (AIRProtocolField p e) Ksplit)
+  /-- The reduced degree `d` is positive. -/
+  h_degree_pos : 0 < air.reducedDegree
+  /-- Primitive `d`-th root used to form the quotient-recovery subgroup `U = {ζ^i}`. -/
+  ζ : Ksplit
+  /-- The chosen `ζ` is primitive of order `d`. -/
+  h_primitive : IsPrimitiveRoot ζ air.reducedDegree
+
+/-- Forget the paper field package down to the `v_D(X^d)` splitting setup. -/
+def AIRPaperFieldSetup.toVDPowerSplittingFieldSetup
+    {M C : ℕ}
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
+    {air : AIRConstraintSystem p Ksplit M C}
+    {D : Finset (ZMod p)}
+    (fieldSetup : AIRPaperFieldSetup (p := p) (e := e) Ksplit air D) :
+    AIRVDPowerSplittingFieldSetup
+      (p := p) (e := e) Ksplit air.reducedDegree D where
+  h_vD_power_splits := fieldSetup.h_vD_power_splits
+
 /-- The canonical Mathlib splitting field of `v_D(X^d)` satisfies the paper's
 splitting-field setup obligation for that polynomial. -/
 def protocolVDPowerMathlibSplittingFieldSetup
@@ -4044,6 +4087,26 @@ noncomputable def AIRGlobalRootProvider.ofVDPowerSplittingField
               rw [embedBasePoint]
               exact (IsScalarTower.algebraMap_apply (ZMod p)
                 (AIRProtocolField p e) Ksplit x).symm
+
+/-- The paper field package directly supplies the global root provider. -/
+noncomputable def AIRPaperFieldSetup.toGlobalRootProvider
+    {M C : ℕ}
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
+    {air : AIRConstraintSystem p Ksplit M C}
+    {D : Finset (ZMod p)}
+    (fieldSetup : AIRPaperFieldSetup (p := p) (e := e) Ksplit air D) :
+    AIRGlobalRootProvider (p := p) Ksplit air D :=
+  AIRGlobalRootProvider.ofVDPowerSplittingField
+    (p := p) (e := e)
+    (air := air) (D := D)
+    fieldSetup.toVDPowerSplittingFieldSetup
+    fieldSetup.h_degree_pos
+    fieldSetup.ζ
+    fieldSetup.h_primitive
 
 /-- Paper-style excluded preimage `\bar D = {z ∈ F : z^d ∈ D}` inside the protocol field. -/
 def airDthRootPreimageInProtocolField
@@ -5729,13 +5792,14 @@ def airPaperQueryEnvironmentOfComponents
 /-- Paper-shaped Layer 2 query environment from the paper's `v_D(X^d)` splitting field.
 
 This is the constructor closest to Lemma 3 (Quotient components): the input
-`vdPowerSetup` says that `v_D(X^d)` splits over the selected finite field `Ksplit`,
-the primitive root data chooses the quotient-recovery subgroup `U = {ζ^i}`, and
-the sampling contract supplies the protocol-side zero-avoidance/cardinality and
-trace-avoidance facts. The enlarged environment `Qbar` is then derived from the
-paper envelope polynomial built from `Q₁`, `Q₂`, and `Q₃` via
+`AIRPaperFieldSetup` packages exactly the paper's abstract field assumptions:
+`v_D(X^d)` splits over the selected finite field `Ksplit`, the reduced degree is
+positive, and the primitive root data chooses the quotient-recovery subgroup
+`U = {ζ^i}`. The sampling contract supplies protocol-side zero-avoidance,
+cardinality, and trace-avoidance facts. The enlarged environment `Qbar` is then
+derived from the paper envelope polynomial built from `Q₁`, `Q₂`, and `Q₃` via
 `protocolEnvelopeRootSetSetup`. -/
-noncomputable def airPaperQueryEnvironmentOfVDPowerSplittingField
+noncomputable def airPaperQueryEnvironmentOfPaperFieldSetup
     {M C : ℕ}
     {Ksplit : Type*}
     {FieldK : Field Ksplit}
@@ -5750,20 +5814,12 @@ noncomputable def airPaperQueryEnvironmentOfVDPowerSplittingField
     {Q_F : Finset (AIRProtocolField p e)}
     {Q_D : Finset (ZMod p)}
     {n_F n_D : ℕ}
-    {h_d_pos : 0 < air.reducedDegree}
-    (vdPowerSetup :
-      AIRVDPowerSplittingFieldSetup
-        (p := p) (e := e) Ksplit air.reducedDegree D)
-    (ζ : Ksplit)
-    (h_primitive : IsPrimitiveRoot ζ air.reducedDegree)
+    (fieldSetup : AIRPaperFieldSetup (p := p) (e := e) Ksplit air D)
     (h_QD_subset_D : Q_D ⊆ D)
     (sampling : AIRQuerySamplingConditions
       (p := p) (e := e) Ksplit air H Q_F Q_D n_F n_D
-      ((AIRGlobalRootProvider.ofVDPowerSplittingField
-        (p := p) (e := e)
-        (air := air) (D := D)
-        vdPowerSetup h_d_pos ζ h_primitive).toSplittingRootChoices
-          (p := p) h_QD_subset_D))
+      ((fieldSetup.toGlobalRootProvider (p := p) (e := e)).toSplittingRootChoices
+        (p := p) h_QD_subset_D))
     (w : Fin M → Polynomial (ZMod p))
     (challenges : AIRChallenges Ksplit)
     (qw : AIRQuotientWitness (K := Ksplit) air H g w challenges) :
@@ -5776,18 +5832,15 @@ noncomputable def airPaperQueryEnvironmentOfVDPowerSplittingField
     (Ksplit := Ksplit)
     (ScalarTower := ScalarTower)
     (air := air) (H := H) (g := g) (Q_F := Q_F) (Q_D := Q_D)
-    (n_F := n_F) (n_D := n_D) (h_d_pos := h_d_pos)
+    (n_F := n_F) (n_D := n_D) (h_d_pos := fieldSetup.h_degree_pos)
     (protocolEnvelopeRootSetSetup
       (p := p) (e := e) (Ksplit := Ksplit)
-      g air.reducedDegree Q_F Q_D n_F n_D h_d_pos
+      g air.reducedDegree Q_F Q_D n_F n_D fieldSetup.h_degree_pos
       sampling.h_nF sampling.h_nD)
     (AIRQuerySamplingConditions.toProtocolSideConditions
       (p := p) (e := e) sampling)
-    ((AIRGlobalRootProvider.ofVDPowerSplittingField
-      (p := p) (e := e)
-      (air := air) (D := D)
-      vdPowerSetup h_d_pos ζ h_primitive).toSplittingRootChoices
-        (p := p) h_QD_subset_D)
+    ((fieldSetup.toGlobalRootProvider (p := p) (e := e)).toSplittingRootChoices
+      (p := p) h_QD_subset_D)
     (AIRQuerySamplingConditions.toRecoveryCosetAvoidance
       (p := p) (e := e) sampling)
     w challenges qw
@@ -5796,9 +5849,9 @@ noncomputable def airPaperQueryEnvironmentOfVDPowerSplittingField
 
 This is the most concrete Protocol 3 (IOP for AIR using DEEP-ALI) constructor
 in this semantics file. It builds the global root provider from
-`vdPowerSetup`, filters the candidate streams through the full paper-safe
+`AIRPaperFieldSetup`, filters the candidate streams through the full paper-safe
 domains, derives the sampling contract, and then invokes
-`airPaperQueryEnvironmentOfVDPowerSplittingField`. -/
+`airPaperQueryEnvironmentOfPaperFieldSetup`. -/
 noncomputable def airPaperQueryEnvironmentOfVDPowerFullRejectionSampler
     {M C : ℕ}
     {Ksplit : Type*}
@@ -5812,12 +5865,7 @@ noncomputable def airPaperQueryEnvironmentOfVDPowerFullRejectionSampler
     {D : Finset (ZMod p)}
     {g : ZMod p}
     {n_F n_D : ℕ}
-    {h_d_pos : 0 < air.reducedDegree}
-    (vdPowerSetup :
-      AIRVDPowerSplittingFieldSetup
-        (p := p) (e := e) Ksplit air.reducedDegree D)
-    (ζ : Ksplit)
-    (h_primitive : IsPrimitiveRoot ζ air.reducedDegree)
+    (fieldSetup : AIRPaperFieldSetup (p := p) (e := e) Ksplit air D)
     (h_degree_base_nonzero : (air.reducedDegree : ZMod p) ≠ 0)
     (deepCandidates : List (AIRProtocolField p e))
     (friCandidates : List (ZMod p))
@@ -5830,18 +5878,14 @@ noncomputable def airPaperQueryEnvironmentOfVDPowerFullRejectionSampler
       (liftedProtocolQueries
         (p := p) (e := e) Ksplit
         (airDeepFullQueryRejectionSampler
-          (p := p) (e := e) Ksplit air.reducedDegree H D g ζ n_F deepCandidates))
+          (p := p) (e := e) Ksplit air.reducedDegree H D g
+          fieldSetup.ζ n_F deepCandidates))
       (airFRIFullQueryRejectionSampler
-        (p := p) (e := e) Ksplit air.reducedDegree H D g ζ
-        (AIRGlobalRootProvider.ofVDPowerSplittingField
-          (p := p) (e := e) (air := air) (D := D)
-          vdPowerSetup h_d_pos ζ h_primitive).rootBase
+        (p := p) (e := e) Ksplit air.reducedDegree H D g fieldSetup.ζ
+        (fieldSetup.toGlobalRootProvider (p := p) (e := e)).rootBase
         n_D friCandidates)
       e n_F n_D := by
-  let provider :=
-    AIRGlobalRootProvider.ofVDPowerSplittingField
-      (p := p) (e := e) (air := air) (D := D)
-      vdPowerSetup h_d_pos ζ h_primitive
+  let provider := fieldSetup.toGlobalRootProvider (p := p) (e := e)
   let Q_F :=
     airDeepFullQueryRejectionSampler
       (p := p) (e := e) Ksplit air.reducedDegree H D g provider.ζ n_F deepCandidates
@@ -5857,14 +5901,14 @@ noncomputable def airPaperQueryEnvironmentOfVDPowerFullRejectionSampler
         (p := p) (e := e) Ksplit air.reducedDegree H D g provider.ζ provider.rootBase
         n_D friCandidates hx)
   exact
-    airPaperQueryEnvironmentOfVDPowerSplittingField
+    airPaperQueryEnvironmentOfPaperFieldSetup
       (p := p) (e := e)
       (Ksplit := Ksplit)
       (ScalarTower := ScalarTower)
       (air := air) (H := H) (D := D) (g := g)
       (Q_F := Q_F) (Q_D := Q_D)
-      (n_F := n_F) (n_D := n_D) (h_d_pos := h_d_pos)
-      vdPowerSetup provider.ζ provider.h_primitive h_QD_subset_D
+      (n_F := n_F) (n_D := n_D)
+      fieldSetup h_QD_subset_D
       (AIRQuerySamplingConditions.ofPaperFullRejectionSamplerProvider
         (p := p) (e := e)
         (Ksplit := Ksplit)
