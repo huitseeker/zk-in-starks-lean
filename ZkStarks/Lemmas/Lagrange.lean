@@ -1956,6 +1956,93 @@ def lagrangeBaseQueryPoint
     (x : ZMod p) : GaloisField p e :=
   algebraMap (ZMod p) (GaloisField p e) x
 
+/-- Witness-only projection of the full queried transcript in Lemma 5 / Theorem
+8. It contains the witness fields that Lemma 1 (Extension field evaluation)
+controls once all queried witness points are included in one
+enlarged query environment. -/
+structure LagrangeFullWitnessTranscript
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
+    (M : ℕ)
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p)) where
+  /-- DEEP witness values over the Galois closure of `Q_F`. -/
+  deep_witness_values : JointEvaluationSpace p e Q_F M
+  /-- Shifted DEEP witness values `ŵ_i(g·z)` for `z ∈ Q_F`. -/
+  deep_shifted_witness_values : Fin M → Q_F → GaloisField p e
+  /-- FRI/base-domain witness values at `Q_D`. -/
+  fri_witness_values : Fin M → Q_D → GaloisField p e
+
+noncomputable instance lagrangeFullWitnessTranscriptMeasurableSpace
+    {M : ℕ}
+    {Q_F : Finset (GaloisField p e)}
+    {Q_D : Finset (ZMod p)} :
+    MeasurableSpace (LagrangeFullWitnessTranscript p e M Q_F Q_D) :=
+  ⊤
+
+noncomputable instance lagrangeFullWitnessTranscriptDiscreteMeasurableSpace
+    {M : ℕ}
+    {Q_F : Finset (GaloisField p e)}
+    {Q_D : Finset (ZMod p)} :
+    DiscreteMeasurableSpace (LagrangeFullWitnessTranscript p e M Q_F Q_D) where
+  forall_measurableSet _ := MeasurableSpace.measurableSet_top
+
+/-- Paper-faithful query-environment bridge for Lemma 5 / Theorem 8.
+
+The paper works over an enlarged set containing all witness points queried by
+the transcript: DEEP points, shifted DEEP points, and base-domain FRI points.
+This structure records only that inclusion data; it does not choose a concrete
+finite field or sampler beyond what the paper specifies abstractly. -/
+structure LagrangeFullWitnessQueryEmbedding
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
+    (g : GaloisField p e)
+    (Q_F Q_all : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p)) where
+  /-- The DEEP Galois closure embeds into the enlarged witness query closure. -/
+  deep_mem : ∀ z : Prob.galoisClosure Q_F, z.1 ∈ Prob.galoisClosure Q_all
+  /-- Shifted DEEP points are present in the enlarged witness query closure. -/
+  shifted_mem : ∀ z : Q_F, g * z.1 ∈ Prob.galoisClosure Q_all
+  /-- Base-domain FRI query points are present after embedding in the protocol field. -/
+  fri_mem : ∀ x : Q_D,
+    lagrangeBaseQueryPoint (p := p) (e := e) x.1 ∈ Prob.galoisClosure Q_all
+
+/-- Projection from one enlarged joint witness-evaluation vector to all witness
+fields of the full Lemma 5 / Theorem 8 transcript. -/
+def projectJointEvaluationToLagrangeFullWitness
+    {M : ℕ}
+    {g : GaloisField p e}
+    {Q_F Q_all : Finset (GaloisField p e)}
+    {Q_D : Finset (ZMod p)}
+    (embed : LagrangeFullWitnessQueryEmbedding p e g Q_F Q_all Q_D)
+    (x : JointEvaluationSpace p e Q_all M) :
+    LagrangeFullWitnessTranscript p e M Q_F Q_D where
+  deep_witness_values := fun i z => x i ⟨z.1, embed.deep_mem z⟩
+  deep_shifted_witness_values := fun i z => x i ⟨g * z.1, embed.shifted_mem z⟩
+  fri_witness_values := fun i z =>
+    x i ⟨lagrangeBaseQueryPoint (p := p) (e := e) z.1, embed.fri_mem z⟩
+
+/-- Witness polynomial evaluation map into the enlarged joint evaluation space.
+This is the source-side factor through which all witness fields of the full
+Lagrange transcript pass. -/
+def lagrangeFullWitnessPolynomialSourceMap
+    {M d : ℕ}
+    {Q_all : Finset (GaloisField p e)}
+    (source : LagrangeFullLayerTwoPolynomialSource p e M d) :
+    JointEvaluationSpace p e Q_all M :=
+  fun i z =>
+    (source.witness_polys i).eval₂
+      (algebraMap (ZMod p) (GaloisField p e)) z.1
+
+/-- Project the full Lemma 5 / Theorem 8 transcript to its witness-only fields. -/
+def projectLagrangeFullTranscriptToWitness
+    {M d : ℕ}
+    {Q_F : Finset (GaloisField p e)}
+    {Q_D : Finset (ZMod p)}
+    (t : LagrangeFullLayerTwoTranscript p e M d Q_F Q_D) :
+    LagrangeFullWitnessTranscript p e M Q_F Q_D where
+  deep_witness_values := t.deep_witness_values
+  deep_shifted_witness_values := t.deep_shifted_witness_values
+  fri_witness_values := t.fri_witness_values
+
 /-- Deterministic full queried transcript map for Lemma 5 / Theorem 8. -/
 def lagrangeFullLayerTwoTranscriptMap
     {M d : ℕ}
@@ -1979,6 +2066,79 @@ def lagrangeFullLayerTwoTranscriptMap
   fri_quotient_values := fun j x =>
     (source.quotient_components j).eval
       (lagrangeBaseQueryPoint (p := p) (e := e) x.1)
+
+/-- The full polynomial transcript's witness projection factors through one
+enlarged joint witness-evaluation map. This is the paper's Lemma 1 (Extension field evaluation)
+hook for shifted DEEP and base-domain FRI witness values. -/
+theorem project_lagrangeFullLayerTwoTranscriptMap_toWitness
+    {M d : ℕ}
+    {g : GaloisField p e}
+    {Q_F Q_all : Finset (GaloisField p e)}
+    {Q_D : Finset (ZMod p)}
+    (embed : LagrangeFullWitnessQueryEmbedding p e g Q_F Q_all Q_D)
+    (source : LagrangeFullLayerTwoPolynomialSource p e M d) :
+    projectLagrangeFullTranscriptToWitness
+        (p := p) (e := e) (M := M) (d := d)
+        (Q_F := Q_F) (Q_D := Q_D)
+        (lagrangeFullLayerTwoTranscriptMap
+          (p := p) (e := e) (M := M) (d := d)
+          (Q_F := Q_F) (Q_D := Q_D) g source) =
+      projectJointEvaluationToLagrangeFullWitness
+        (p := p) (e := e) (M := M) (Q_all := Q_all) embed
+        (lagrangeFullWitnessPolynomialSourceMap
+          (p := p) (e := e) (M := M) (d := d)
+          (Q_all := Q_all) source) :=
+  rfl
+
+/-- Deterministic pushforward preserves equality after projecting the enlarged
+joint witness law to the full witness fields of Lemma 5 / Theorem 8. -/
+theorem lagrangeFullWitnessProjectionMeasure_eq_of_joint_eq
+    {M : ℕ}
+    {g : GaloisField p e}
+    {Q_F Q_all : Finset (GaloisField p e)}
+    {Q_D : Finset (ZMod p)}
+    (embed : LagrangeFullWitnessQueryEmbedding p e g Q_F Q_all Q_D)
+    [MeasurableSpace (JointEvaluationSpace p e Q_all M)]
+    [MeasurableSpace (LagrangeFullWitnessTranscript p e M Q_F Q_D)]
+    {μ_sim μ_honest : Measure (JointEvaluationSpace p e Q_all M)}
+    (h_joint : μ_sim = μ_honest) :
+    Measure.map (projectJointEvaluationToLagrangeFullWitness
+        (p := p) (e := e) (M := M) embed) μ_sim =
+      Measure.map (projectJointEvaluationToLagrangeFullWitness
+        (p := p) (e := e) (M := M) embed) μ_honest := by
+  rw [h_joint]
+
+/-- Lemma 1 (Extension field evaluation) gives witness-independence for the
+full witness fields of Lemma 5 / Theorem 8 once those fields are projected from
+one enlarged query set satisfying the paper-shaped masking budget. -/
+theorem lagrangeFullWitnessProjectionProbabilityMeasure_witness_independent_of_card_mul_le
+    {H : Finset (ZMod p)}
+    {hdeg M : ℕ}
+    {g : GaloisField p e}
+    {Q_F Q_all : Finset (GaloisField p e)}
+    {Q_D : Finset (ZMod p)}
+    (embed : LagrangeFullWitnessQueryEmbedding p e g Q_F Q_all Q_D)
+    (w w' : Fin M → Polynomial (ZMod p))
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace Q_all)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q_all)]
+    [MeasurableSpace (EvaluationRange Q_all hdeg)]
+    [DiscreteMeasurableSpace (EvaluationRange Q_all hdeg)]
+    [MeasurableSpace (LagrangeFullWitnessTranscript p e M Q_F Q_D)]
+    (h_card : e * Q_all.card ≤ hdeg)
+    (h_disjoint : ∀ q ∈ Q_all,
+      q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
+    Measure.map (projectJointEvaluationToLagrangeFullWitness
+        (p := p) (e := e) (M := M) embed)
+        (jointRandomizedWitnessEvaluationProbabilityMeasure H w Q_all hdeg) =
+      Measure.map (projectJointEvaluationToLagrangeFullWitness
+        (p := p) (e := e) (M := M) embed)
+        (jointRandomizedWitnessEvaluationProbabilityMeasure H w' Q_all hdeg) := by
+  exact lagrangeFullWitnessProjectionMeasure_eq_of_joint_eq
+    (p := p) (e := e) (M := M) embed
+    (jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_card_mul_le
+      H w w' Q_all hdeg h_card h_disjoint)
 
 /-- Source-law pushforward for the full queried Lagrange transcript. -/
 def lagrangeFullLayerTwoTranscriptMeasure
