@@ -2962,20 +2962,16 @@ variable {n_F n_D : ℕ}         -- Query count bounds
     (e:zk:quotient:lagrange) instead of (e:quotient:decomposition),
     is claimed to be perfect honest-verifier zero-knowledge.
 
-    **STATUS:** Proved for the modeled witness transcript. The quotient selector
-    randomization map, source-translation theorem, component-absorption theorem,
-    polynomial-correction criterion, first-component correction extraction from
-    the paper randomization formula, selector-decomposition preservation, and
-    full queried transcript shape are defined above.
+    **STATUS:** Proved for the modeled witness transcript. Strengthened
+    paper-facing wrappers below also prove the projected full queried transcript
+    law for DEEP witness values, shifted DEEP witness values, DEEP quotient
+    component values, and base-domain FRI witness/quotient values. That path
+    uses Lemma 1 (Extension field evaluation) over the enlarged witness query
+    set and selector randomization for the Lagrange quotient components.
 
-    **Gaps:**
-    - Full queried transcript shape is represented, but its source law for
-      shifted DEEP witness values and base-domain FRI witness values is not yet
-      connected to Lemma 1 (Extension field evaluation)
-    - λ (batching randomness) not incorporated into the Lagrange wrapper
-    - Selector polynomial randomization measure is modeled, and the measure
-      equality theorem is proved from `RandomizedLagrangeComponents` plus the
-      selector product identities -/
+    **Remaining wrapper work:** λ (batching randomness) is not incorporated into
+    this witness-layer structure; the full projected wrappers are the preferred
+    Theorem 8 surface for the modeled Lemma 5 / Theorem 8 transcript. -/
 structure LagrangeProtocolZK
     (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
     (H : Finset (ZMod p))
