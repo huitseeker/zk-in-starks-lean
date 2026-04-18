@@ -2403,6 +2403,114 @@ theorem lagrangeFullLayerTwoProjectedProbabilityMeasure_eq_of_randomized_compone
         identities)
   rw [h_witness, h_quotient]
 
+/-- Simulator-side projected full transcript law for Lemma 5 / Theorem 8.
+
+This is the explicit probability measure in which the simulator uses zero
+witness polynomials and the randomized Lagrange quotient components from the
+paper. -/
+def lagrangeFullLayerTwoSimulatorProjectedProbabilityMeasure
+    {H : Finset (ZMod p)}
+    {hdeg M d : ℕ}
+    {g : GaloisField p e}
+    {Q_F Q_all Q_quot : Finset (GaloisField p e)}
+    {Q_D : Finset (ZMod p)}
+    (witnessEmbed : LagrangeFullWitnessQueryEmbedding p e g Q_F Q_all Q_D)
+    (quotientEmbed : LagrangeFullQuotientQueryEmbedding p e Q_F Q_quot Q_D)
+    (components : RandomizedLagrangeComponents p e H hdeg d)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace Q_all)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q_all)]
+    [MeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (LagrangeQuotientEvaluationSpace p e d Q_quot)]
+    [MeasurableSpace (LagrangeFullLayerTwoTranscript p e M d Q_F Q_D)] :
+    Measure (LagrangeFullLayerTwoTranscript p e M d Q_F Q_D) :=
+  Measure.map (assembleLagrangeFullLayerTwoTranscript
+      (p := p) (e := e) (M := M) (d := d)
+      witnessEmbed quotientEmbed)
+    (Measure.prod
+      (jointRandomizedWitnessEvaluationProbabilityMeasure H (fun _ => 0) Q_all hdeg)
+      (lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
+        (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q_quot)
+        components.randomized_components components.vanishing_polys
+        components.selector_constants))
+
+/-- Honest-side projected full transcript law for Lemma 5 / Theorem 8.
+
+This is the explicit probability measure in which the honest prover uses
+arbitrary witness polynomials and the original Lagrange quotient components. -/
+def lagrangeFullLayerTwoHonestProjectedProbabilityMeasure
+    {H : Finset (ZMod p)}
+    {hdeg M d : ℕ}
+    {g : GaloisField p e}
+    {Q_F Q_all Q_quot : Finset (GaloisField p e)}
+    {Q_D : Finset (ZMod p)}
+    (witnessEmbed : LagrangeFullWitnessQueryEmbedding p e g Q_F Q_all Q_D)
+    (quotientEmbed : LagrangeFullQuotientQueryEmbedding p e Q_F Q_quot Q_D)
+    (w : Fin M → Polynomial (ZMod p))
+    (components : RandomizedLagrangeComponents p e H hdeg d)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace Q_all)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q_all)]
+    [MeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (LagrangeQuotientEvaluationSpace p e d Q_quot)]
+    [MeasurableSpace (LagrangeFullLayerTwoTranscript p e M d Q_F Q_D)] :
+    Measure (LagrangeFullLayerTwoTranscript p e M d Q_F Q_D) :=
+  Measure.map (assembleLagrangeFullLayerTwoTranscript
+      (p := p) (e := e) (M := M) (d := d)
+      witnessEmbed quotientEmbed)
+    (Measure.prod
+      (jointRandomizedWitnessEvaluationProbabilityMeasure H w Q_all hdeg)
+      (lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
+        (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q_quot)
+        components.original_components components.vanishing_polys
+        components.selector_constants))
+
+/-- Named simulator-correctness theorem for the explicit projected full
+Lemma 5 / Theorem 8 transcript measures. -/
+theorem lagrangeFullLayerTwoProjectedProbabilityMeasure_simulator_correct
+    {H : Finset (ZMod p)}
+    {hdeg M d : ℕ}
+    {g : GaloisField p e}
+    {Q_F Q_all Q_quot : Finset (GaloisField p e)}
+    {Q_D : Finset (ZMod p)}
+    (witnessEmbed : LagrangeFullWitnessQueryEmbedding p e g Q_F Q_all Q_D)
+    (quotientEmbed : LagrangeFullQuotientQueryEmbedding p e Q_F Q_quot Q_D)
+    (w : Fin M → Polynomial (ZMod p))
+    (selectors : Fin d → Polynomial (GaloisField p e))
+    (components : RandomizedLagrangeComponents p e H hdeg d)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace Q_all)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q_all)]
+    [MeasurableSpace (EvaluationRange Q_all hdeg)]
+    [DiscreteMeasurableSpace (EvaluationRange Q_all hdeg)]
+    [MeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (LagrangeQuotientEvaluationSpace p e d Q_quot)]
+    [MeasurableSpace (LagrangeFullLayerTwoTranscript p e M d Q_F Q_D)]
+    (h_card : e * Q_all.card ≤ hdeg)
+    (h_disjoint : ∀ q ∈ Q_all,
+      q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
+    (final : Fin d)
+    (h_final : ¬ final.val < d - 1)
+    (identities :
+      LagrangePaperSelectorIdentities
+        (p := p) (e := e) (d := d)
+        selectors components.vanishing_polys components.selector_constants) :
+    lagrangeFullLayerTwoSimulatorProjectedProbabilityMeasure
+        (p := p) (e := e) (M := M)
+        witnessEmbed quotientEmbed components =
+      lagrangeFullLayerTwoHonestProjectedProbabilityMeasure
+        (p := p) (e := e) (M := M)
+        witnessEmbed quotientEmbed w components := by
+  exact lagrangeFullLayerTwoProjectedProbabilityMeasure_eq_of_randomized_components
+    (p := p) (e := e) witnessEmbed quotientEmbed w selectors components
+    h_card h_disjoint final h_final identities
+
 /-- Source-law pushforward for the full queried Lagrange transcript. -/
 def lagrangeFullLayerTwoTranscriptMeasure
     {M d : ℕ}
@@ -2680,6 +2788,62 @@ structure LagrangeProtocolZK
     lagrangeSimulatorWitnessProbabilityMeasure (M := M) qs =
       lagrangeHonestWitnessProbabilityMeasure (M := M) qs w
 
+/-- Strengthened public Theorem 8 package for the modeled full queried
+Lagrange transcript.
+
+This is the paper-facing wrapper around the lemma-level projected theorem. It
+keeps the witness-layer `LagrangeProtocolZK` result and additionally exposes
+simulator correctness for the modeled DEEP, shifted-DEEP, and base-domain FRI
+query fields, assuming the paper-shaped enlarged witness and quotient query
+environments. -/
+structure LagrangeFullProtocolZK
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (hdeg : ℕ)
+    (M d : ℕ)
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    (g : GaloisField p e)
+    (Q_all Q_quot : Finset (GaloisField p e))
+    (witnessEmbed :
+      LagrangeFullWitnessQueryEmbedding p e g qs.Q_F Q_all qs.Q_D)
+    (quotientEmbed :
+      LagrangeFullQuotientQueryEmbedding p e qs.Q_F Q_quot qs.Q_D)
+    (selectors : Fin d → Polynomial (GaloisField p e))
+    (components : RandomizedLagrangeComponents p e H hdeg d)
+    (h_card : e * Q_all.card ≤ hdeg)
+    (h_disjoint : ∀ q ∈ Q_all,
+      q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
+    (final : Fin d)
+    (h_final : ¬ final.val < d - 1)
+    (identities :
+      LagrangePaperSelectorIdentities
+        (p := p) (e := e) (d := d)
+        selectors components.vanishing_polys components.selector_constants) where
+  /-- The existing witness-layer Theorem 8 package. -/
+  h_witness_layer :
+    LagrangeProtocolZK p e H hdeg M d n_F n_D qs h_bound
+  /-- Simulator correctness for the modeled full queried Lagrange transcript. -/
+  h_full_projected_probability_correct :
+    ∀ (w : Fin M → Polynomial (ZMod p)),
+    ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace Q_all)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q_all)]
+    [MeasurableSpace (EvaluationRange Q_all hdeg)]
+    [DiscreteMeasurableSpace (EvaluationRange Q_all hdeg)]
+    [MeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (LagrangeQuotientEvaluationSpace p e d Q_quot)]
+    [MeasurableSpace (LagrangeFullLayerTwoTranscript p e M d qs.Q_F qs.Q_D)],
+    lagrangeFullLayerTwoSimulatorProjectedProbabilityMeasure
+        (p := p) (e := e) (M := M)
+        witnessEmbed quotientEmbed components =
+      lagrangeFullLayerTwoHonestProjectedProbabilityMeasure
+        (p := p) (e := e) (M := M)
+        witnessEmbed quotientEmbed w components
+
 /-- Theorem 8 witness-layer result for the Lagrange decomposition.
 
 This theorem follows from Lemma 5 in the same way that:
@@ -2728,6 +2892,56 @@ theorem lagrange_protocol_zk
     exact (jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_card_mul_le
       H w (fun _ => 0) qs.Q_F hdeg
       (qF_card_mul_le_h qs h_bound) qs.h_Q_F_disjoint).symm
+
+/-- Theorem 8 full projected result for the Lagrange decomposition.
+
+This is the public wrapper for the modeled Lemma 5 / Theorem 8 transcript that
+contains DEEP witness values, shifted DEEP witness values, DEEP quotient
+component values, and base-domain FRI witness/quotient values. The theorem
+remains generic over the field and query-environment choices, matching the
+paper: it assumes enlarged witness and quotient query environments rather than
+constructing concrete samplers or concrete finite fields. -/
+theorem lagrange_full_protocol_zk
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (hdeg : ℕ)
+    (M d : ℕ)
+    (_w : Fin M → Polynomial (ZMod p))
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    (h_H_nonempty : H.Nonempty)
+    (h_h_pos : hdeg > 0)
+    (g : GaloisField p e)
+    (Q_all Q_quot : Finset (GaloisField p e))
+    (witnessEmbed :
+      LagrangeFullWitnessQueryEmbedding p e g qs.Q_F Q_all qs.Q_D)
+    (quotientEmbed :
+      LagrangeFullQuotientQueryEmbedding p e qs.Q_F Q_quot qs.Q_D)
+    (selectors : Fin d → Polynomial (GaloisField p e))
+    (components : RandomizedLagrangeComponents p e H hdeg d)
+    (h_card : e * Q_all.card ≤ hdeg)
+    (h_disjoint : ∀ q ∈ Q_all,
+      q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
+    (final : Fin d)
+    (h_final : ¬ final.val < d - 1)
+    (identities :
+      LagrangePaperSelectorIdentities
+        (p := p) (e := e) (d := d)
+        selectors components.vanishing_polys components.selector_constants) :
+    LagrangeFullProtocolZK
+      p e H hdeg M d n_F n_D qs h_bound g Q_all Q_quot
+      witnessEmbed quotientEmbed selectors components h_card h_disjoint
+      final h_final identities where
+  h_witness_layer :=
+    lagrange_protocol_zk p e H hdeg M d _w n_F n_D qs
+      h_bound h_H_nonempty h_h_pos
+  h_full_projected_probability_correct := by
+    intro w _ms_poly _dms_poly _ms_eval _dms_eval _ms_range _dms_range
+      _ms_selector _dms_selector _ms_quot _ms_full
+    exact lagrangeFullLayerTwoProjectedProbabilityMeasure_simulator_correct
+      (p := p) (e := e) witnessEmbed quotientEmbed w selectors components
+      h_card h_disjoint final h_final identities
 
 end Theorem8
 
