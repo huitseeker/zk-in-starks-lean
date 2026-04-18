@@ -5175,6 +5175,137 @@ def AIRQuerySamplingConditions.ofPaperFullRejectionSamplerProvider
       (p := p) (e := e) Ksplit air.reducedDegree H D g provider.ζ provider.rootBase n_D
       friCandidates)
 
+/-- Paper query-set package for Lemma 3 (Quotient components).
+
+This is the paper-faithful abstraction for query selection in Protocol 3 (IOP for AIR using DEEP-ALI).
+It does not commit to an executable sampler. Instead it records that the
+abstract query sets have the requested cardinality bounds and lie in the
+paper-safe domains determined by the field package `AIRPaperFieldSetup`. The
+executable rejection samplers below are only one way to produce this package. -/
+structure AIRPaperQuerySetSetup
+    {M C : ℕ}
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
+    (air : AIRConstraintSystem p Ksplit M C)
+    (H : Finset (ZMod p))
+    (D : Finset (ZMod p))
+    (g : ZMod p)
+    (fieldSetup : AIRPaperFieldSetup (p := p) (e := e) Ksplit air D)
+    (Q_F : Finset (AIRProtocolField p e))
+    (Q_D : Finset (ZMod p))
+    (n_F n_D : ℕ) where
+  /-- DEEP query cardinality bound. -/
+  h_nF : Q_F.card ≤ n_F
+  /-- FRI query cardinality bound. -/
+  h_nD : Q_D.card ≤ n_D
+  /-- The reduced degree is nonzero in the base field; needed for inverse FFT. -/
+  h_degree_base_nonzero : (air.reducedDegree : ZMod p) ≠ 0
+  /-- FRI query targets are selected from the paper's base domain `D`. -/
+  h_QD_subset_D : Q_D ⊆ D
+  /-- DEEP queries lie in the full paper-safe domain. -/
+  h_QF_subset_safe :
+    Q_F ⊆ airDeepFullQueryDomain
+      (p := p) (e := e) Ksplit air.reducedDegree H D g fieldSetup.ζ
+  /-- FRI queries lie in the full paper-safe domain. -/
+  h_QD_subset_safe :
+    Q_D ⊆ airFRIFullQueryDomain
+      (p := p) (e := e) Ksplit air.reducedDegree H D g fieldSetup.ζ
+        (fieldSetup.toGlobalRootProvider (p := p) (e := e)).rootBase
+
+/-- The paper query-set package implies the existing sampling-condition
+interface used by the reconstruction machinery. -/
+def AIRPaperQuerySetSetup.toSamplingConditions
+    {M C : ℕ}
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
+    {air : AIRConstraintSystem p Ksplit M C}
+    {H : Finset (ZMod p)}
+    {D : Finset (ZMod p)}
+    {g : ZMod p}
+    {fieldSetup : AIRPaperFieldSetup (p := p) (e := e) Ksplit air D}
+    {Q_F : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    {n_F n_D : ℕ}
+    (querySetup :
+      AIRPaperQuerySetSetup
+        (p := p) (e := e) Ksplit air H D g fieldSetup Q_F Q_D n_F n_D) :
+    AIRQuerySamplingConditions
+      (p := p) (e := e) Ksplit air H Q_F Q_D n_F n_D
+      ((fieldSetup.toGlobalRootProvider (p := p) (e := e)).toSplittingRootChoices
+        (p := p) querySetup.h_QD_subset_D) :=
+  AIRQuerySamplingConditions.ofPaperFullQueryDomainsProvider
+    (p := p) (e := e)
+    (Ksplit := Ksplit)
+    air H D g Q_F Q_D n_F n_D
+    (fieldSetup.toGlobalRootProvider (p := p) (e := e))
+    querySetup.h_nF
+    querySetup.h_nD
+    querySetup.h_degree_base_nonzero
+    querySetup.h_QF_subset_safe
+    querySetup.h_QD_subset_safe
+
+/-- Rejection-sampler adapter for the paper query-set package.
+
+This is intentionally not the main theorem path. It shows that the executable
+samplers produce query sets satisfying `AIRPaperQuerySetSetup`; the paper-facing
+theorems consume the abstract package above. -/
+def AIRPaperQuerySetSetup.ofFullRejectionSampler
+    {M C : ℕ}
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
+    (air : AIRConstraintSystem p Ksplit M C)
+    (H : Finset (ZMod p))
+    (D : Finset (ZMod p))
+    (g : ZMod p)
+    (n_F n_D : ℕ)
+    (fieldSetup : AIRPaperFieldSetup (p := p) (e := e) Ksplit air D)
+    (h_degree_base_nonzero : (air.reducedDegree : ZMod p) ≠ 0)
+    (deepCandidates : List (AIRProtocolField p e))
+    (friCandidates : List (ZMod p)) :
+    AIRPaperQuerySetSetup
+      (p := p) (e := e) Ksplit air H D g fieldSetup
+      (airDeepFullQueryRejectionSampler
+        (p := p) (e := e) Ksplit air.reducedDegree H D g fieldSetup.ζ n_F deepCandidates)
+      (airFRIFullQueryRejectionSampler
+        (p := p) (e := e) Ksplit air.reducedDegree H D g fieldSetup.ζ
+          (fieldSetup.toGlobalRootProvider (p := p) (e := e)).rootBase n_D friCandidates)
+      n_F n_D where
+  h_nF :=
+    airDeepFullQueryRejectionSampler_card_le
+      (p := p) (e := e) Ksplit air.reducedDegree H D g fieldSetup.ζ n_F deepCandidates
+  h_nD :=
+    airFRIFullQueryRejectionSampler_card_le
+      (p := p) (e := e) Ksplit air.reducedDegree H D g fieldSetup.ζ
+      (fieldSetup.toGlobalRootProvider (p := p) (e := e)).rootBase n_D friCandidates
+  h_degree_base_nonzero := h_degree_base_nonzero
+  h_QD_subset_D := by
+    intro x hx
+    exact airFRIFullQueryDomain_subset_baseDomain
+      (p := p) (e := e) Ksplit air.reducedDegree H D g fieldSetup.ζ
+      (fieldSetup.toGlobalRootProvider (p := p) (e := e)).rootBase
+      (airFRIFullQueryRejectionSampler_subset_domain
+        (p := p) (e := e) Ksplit air.reducedDegree H D g fieldSetup.ζ
+        (fieldSetup.toGlobalRootProvider (p := p) (e := e)).rootBase n_D friCandidates hx)
+  h_QF_subset_safe :=
+    airDeepFullQueryRejectionSampler_subset_domain
+      (p := p) (e := e) Ksplit air.reducedDegree H D g fieldSetup.ζ n_F deepCandidates
+  h_QD_subset_safe :=
+    airFRIFullQueryRejectionSampler_subset_domain
+      (p := p) (e := e) Ksplit air.reducedDegree H D g fieldSetup.ζ
+      (fieldSetup.toGlobalRootProvider (p := p) (e := e)).rootBase n_D friCandidates
+
 -- ================================================================================
 -- Lane A: Splitting-Field Environment for Layer 2 Reconstruction
 -- ================================================================================
@@ -5843,6 +5974,49 @@ noncomputable def airPaperQueryEnvironmentOfPaperFieldSetup
       (p := p) h_QD_subset_D)
     (AIRQuerySamplingConditions.toRecoveryCosetAvoidance
       (p := p) (e := e) sampling)
+    w challenges qw
+
+/-- Paper-shaped Layer 2 query environment from the two paper packages.
+
+This is the preferred paper-facing entry point for Lemma 3 (Quotient components):
+`fieldSetup` packages the abstract finite field `K`, while `querySetup`
+packages the abstract query-set domain/cardinality conditions. No executable
+sampling choices appear in this theorem path. -/
+noncomputable def airPaperQueryEnvironmentOfPaperSetups
+    {M C : ℕ}
+    {Ksplit : Type*}
+    {FieldK : Field Ksplit}
+    {DecidableEqK : DecidableEq Ksplit}
+    {AlgZMod : Algebra (ZMod p) Ksplit}
+    {AlgBase : Algebra (AIRProtocolField p e) Ksplit}
+    {ScalarTower : IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit}
+    {air : AIRConstraintSystem p Ksplit M C}
+    {H : Finset (ZMod p)}
+    {D : Finset (ZMod p)}
+    {g : ZMod p}
+    {Q_F : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    {n_F n_D : ℕ}
+    (fieldSetup : AIRPaperFieldSetup (p := p) (e := e) Ksplit air D)
+    (querySetup :
+      AIRPaperQuerySetSetup
+        (p := p) (e := e) Ksplit air H D g fieldSetup Q_F Q_D n_F n_D)
+    (w : Fin M → Polynomial (ZMod p))
+    (challenges : AIRChallenges Ksplit)
+    (qw : AIRQuotientWitness (K := Ksplit) air H g w challenges) :
+    AIRPaperQueryEnvironment
+      (K := Ksplit)
+      air H g w challenges qw
+      (liftedProtocolQueries (p := p) (e := e) Ksplit Q_F) Q_D e n_F n_D :=
+  airPaperQueryEnvironmentOfPaperFieldSetup
+    (p := p) (e := e)
+    (Ksplit := Ksplit)
+    (ScalarTower := ScalarTower)
+    (air := air) (H := H) (D := D) (g := g)
+    (Q_F := Q_F) (Q_D := Q_D) (n_F := n_F) (n_D := n_D)
+    fieldSetup
+    querySetup.h_QD_subset_D
+    querySetup.toSamplingConditions
     w challenges qw
 
 /-- Full rejection-sampler entry point from the paper's `v_D(X^d)` splitting field.
