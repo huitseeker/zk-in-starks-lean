@@ -343,12 +343,8 @@ structure CanonicalWitnessQuotientZK
     - Layer 2: Canonical quotient evaluations and joint measure are witness-independent
       (depends on the supplied interface)
 
-    **Usage:** Instantiate `q_interface` with the implementation from
-    `Prob/Canonical.lean` to obtain the paper-shaped canonical quotient-randomizer
-    Layer 2 guarantee.
-
-    Note: This theorem does not use `sorry`, `axiom`, or fake proofs. It genuinely
-    depends on the interface parameter to establish Layer 2 properties. -/
+    **Usage:** Instantiate with the concrete canonical quotient-randomizer
+    implementation from `Prob/Canonical.lean` to obtain the full Layer 2 guarantee. -/
 theorem canonical_witness_quotient_zk
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))

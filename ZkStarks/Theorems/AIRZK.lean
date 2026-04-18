@@ -113,18 +113,11 @@ Layer 2 - QUOTIENT EVALUATIONS (Primary Paper-Shaped Pushforward + Legacy Interf
   - wrapper theorems below prove simulator correctness from generalized
     Lemma 1 (Extension field evaluation)
     once the final `Qbar` budget and trace-avoidance obligations are supplied
-- Legacy compatibility interface:
-  - Type: `QuotientEvaluationSpace p e d_air Q_D` (defined in lemma layer)
-- Interface: `AIRQuotientMeasureInterface` (REPAIRED - witness-parameterized)
-  - Field `μ_quotient w`: witness-parameterized quotient measure
-  - Field `h_quotient_witness_independent`: proves `μ_quotient w = μ_quotient w'`
-- **TYPED DEPENDENCY**: `air_witness_quotient_zk` theorem (ZkStarks/Lemmas/AIR.lean lines 307-336)
-  - Takes `AIRQuotientMeasureInterface` as explicit parameter
-  - Proves full Layer 1+2 ZK when interface is supplied
-  - Layer 1 (witness) proved from Lemma 1 (Extension field evaluation)
-  - Layer 2 (quotient) depends on interface parameter
-- Status: paper-shaped measure path present; generic interface remains for
-  downstream compatibility handoffs
+- Concrete implementations now exist via `AIRPaperFieldSetup` and
+  `AIRPaperQuerySetSetup` packages, which feed the one-call theorem
+  `air_paper_layer_two_zk_over_of_paper_setups_exact_budget`.
+- Legacy `AIRQuotientMeasureInterface` remains as a compatibility adapter for
+  downstream consumers with alternative quotient-measure implementations.
 
 Layer 3 - FRI / BATCHING TRANSCRIPT (Deterministic Pushforward Modeled)
 - Component: Batched polynomial h(X), FRI commitments, query responses
@@ -142,10 +135,7 @@ For the primary paper-shaped path,
 `air_paper_layer_two_zk_over_of_paper_setups_exact_budget` threads
 `AIRPaperFieldSetup` and `AIRPaperQuerySetSetup` through the theorem layer as a
 one-call Layer 2 surface for Theorem 6, the perfect honest-verifier
-zero-knowledge theorem for Protocol 3 (IOP for AIR using DEEP-ALI). Older
-splitting-setup and sampler-facing theorems remain as explicit adapter paths,
-and `ZkStarks/Lemmas/AIR.lean` still exposes `AIRQuotientMeasureInterface` as a
-compatibility handoff for legacy consumers.
+zero-knowledge theorem for Protocol 3 (IOP for AIR using DEEP-ALI).
 -/
 
 /-- The honest transcript measure for DEEP-ALI witness evaluations.

@@ -120,9 +120,8 @@ lake build
 ## Notes
 
 - `Assumptions.lean` contains centralized higher-level measure infrastructure.
-  The former `distributionEqualityOnFunctionSpace` assumption has been removed;
-  remaining gaps are represented as explicit theorem hypotheses or protocol-side
-  side-condition packages.
+  All results in this file are now proved; remaining gaps are represented as
+  explicit theorem hypotheses or protocol-side side-condition packages.
 - `Prob/AIRQuotient.lean` contains auxiliary quotient/joint randomizer
   pushforwards. The paper-faithful AIR semantics path is `Prob/AIRPaper.lean`.
 

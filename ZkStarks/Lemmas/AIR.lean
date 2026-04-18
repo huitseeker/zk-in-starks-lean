@@ -402,11 +402,9 @@ structure AIRWitnessQuotientZK
     **Current blocker:** No implementation of `AIRQuotientMeasureInterface` exists in the
     measure layer. The `q_interface` parameter represents this missing implementation.
 
-    **Usage:** Once `μ_quotient` and `μ_joint` are implemented in `Prob/`, this theorem
-    can be instantiated to obtain full Layer 2 ZK guarantees.
-
-    Note: This theorem does not use `sorry`, `axiom`, or fake proofs. It genuinely
-    depends on the interface parameter to establish Layer 2 properties. -/
+    **Usage:** This theorem can be instantiated with either the concrete paper
+    implementation via `AIRPaperFieldSetup`/`AIRPaperQuerySetSetup`, or with
+    alternative quotient-measure implementations via the legacy interface. -/
 theorem air_witness_quotient_zk
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))
