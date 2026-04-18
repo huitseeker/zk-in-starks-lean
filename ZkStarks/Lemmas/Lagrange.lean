@@ -86,6 +86,21 @@ def vanishingPolynomial
     (H : Finset (ZMod p)) : Polynomial (ZMod p) :=
   Finset.prod H (fun h => Polynomial.X - Polynomial.C h)
 
+/-- The coset vanishing polynomial used in Lemma 5 / Theorem 8 is monic. -/
+lemma vanishingPolynomial_monic
+    (H : Finset (ZMod p)) :
+    (vanishingPolynomial p H).Monic := by
+  rw [vanishingPolynomial]
+  exact Polynomial.monic_prod_of_monic H
+    (fun h => Polynomial.X - Polynomial.C h)
+    (fun h _ => Polynomial.monic_X_sub_C h)
+
+/-- The coset vanishing polynomial used in Lemma 5 / Theorem 8 is nonzero. -/
+lemma vanishingPolynomial_ne_zero
+    (H : Finset (ZMod p)) :
+    vanishingPolynomial p H ≠ 0 :=
+  (vanishingPolynomial_monic (p := p) H).ne_zero
+
 /-- Selector polynomial construction: L_{H_i}(X) = c_i · ∏_{j≠i} v_{H_j}(X)
     where v_{H_j} is the vanishing polynomial of coset H_j.
 
@@ -623,6 +638,17 @@ def lagrangeLiftedVanishing
     (i : Fin d) : Polynomial (GaloisField p e) :=
   (vanishing_polys i).map (algebraMap (ZMod p) (GaloisField p e))
 
+/-- Nonzero base-field vanishing polynomials remain nonzero after lifting to
+the Lagrange extension field. -/
+lemma lagrangeLiftedVanishing_ne_zero_of_ne_zero
+    {d : ℕ}
+    (vanishing_polys : Fin d → Polynomial (ZMod p))
+    (i : Fin d)
+    (h_ne : vanishing_polys i ≠ 0) :
+    lagrangeLiftedVanishing (p := p) (e := e) vanishing_polys i ≠ 0 := by
+  have _ := (inferInstance : Fact (e > 0))
+  exact Polynomial.map_ne_zero h_ne
+
 /-- The selector-weighted correction sum appearing in the final Lagrange
 component. -/
 def lagrangeSelectorWeightedCorrectionSum
@@ -956,6 +982,60 @@ theorem lagrangePaperSelectorIdentities_of_product_formula_factorwise
         (p := p) (e := e) vanishing_polys selector_constants final
         (h_constant_ne_zero final h_final)
         (h_factor_ne_zero final h_final))
+
+/-- Paper selector identities for actual Lagrange coset vanishing polynomials.
+
+For the paper-shaped choice `v_{H_i}(X) = ∏_{h ∈ H_i} (X - h)`, all factor
+nonzeroness obligations are automatic. The only remaining selector-side input
+is nonzeroness of the normalization constants for the absorbing component. -/
+theorem lagrangePaperSelectorIdentities_of_coset_vanishing
+    {d : ℕ}
+    (cosets : Fin d → Finset (ZMod p))
+    (selector_constants : Fin d → ZMod p)
+    (h_constant_ne_zero :
+      ∀ (final : Fin d) (_h_final : ¬ final.val < d - 1),
+        selector_constants final ≠ 0) :
+    LagrangePaperSelectorIdentities
+      (p := p) (e := e) (d := d)
+      (lagrangePaperSelectorFromVanishing
+        (p := p) (e := e)
+        (fun i => vanishingPolynomial p (cosets i))
+        selector_constants)
+      (fun i => vanishingPolynomial p (cosets i))
+      selector_constants :=
+  lagrangePaperSelectorIdentities_of_product_formula_factorwise
+    (p := p) (e := e)
+    (fun i => vanishingPolynomial p (cosets i))
+    selector_constants
+    h_constant_ne_zero
+    (fun _final _h_final j _hj =>
+      lagrangeLiftedVanishing_ne_zero_of_ne_zero
+        (p := p) (e := e)
+        (fun i => vanishingPolynomial p (cosets i))
+        j
+        (vanishingPolynomial_ne_zero (p := p) (cosets j)))
+
+/-- Paper selector identities for a `RandomizedLagrangeComponents` package whose
+vanishing polynomials are the actual coset vanishing polynomials from
+Lemma 5 / Theorem 8. -/
+theorem lagrangePaperSelectorIdentities_of_components_coset_vanishing
+    {H : Finset (ZMod p)} {hdeg d : ℕ}
+    (components : RandomizedLagrangeComponents p e H hdeg d)
+    (cosets : Fin d → Finset (ZMod p))
+    (h_vanishing :
+      components.vanishing_polys = fun i => vanishingPolynomial p (cosets i))
+    (h_constant_ne_zero :
+      ∀ (final : Fin d) (_h_final : ¬ final.val < d - 1),
+        components.selector_constants final ≠ 0) :
+    LagrangePaperSelectorIdentities
+      (p := p) (e := e) (d := d)
+      (lagrangePaperSelectorFromVanishing
+        (p := p) (e := e)
+        components.vanishing_polys components.selector_constants)
+      components.vanishing_polys components.selector_constants := by
+  rw [h_vanishing]
+  exact lagrangePaperSelectorIdentities_of_coset_vanishing
+    (p := p) (e := e) cosets components.selector_constants h_constant_ne_zero
 
 /-- Bounded first-component selector corrections for Lemma 5 / Theorem 8.
 
@@ -3569,6 +3649,72 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace
     (lagrangeBaseQueryPoint_disjoint_from_trace_image
       (p := p) (e := e) H qs.Q_D qs.h_Q_D_disjoint)
     h_d_pos identities
+
+/-- Theorem 8 full projected result with product-form Lagrange selectors from
+actual coset vanishing polynomials.
+
+This is the most paper-shaped public wrapper currently exposed for
+Lemma 5 / Theorem 8. Compared to
+`lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace`, callers no
+longer provide `LagrangePaperSelectorIdentities`; those identities are derived
+from the paper formula `L_i = c_i · ∏_{j≠i} v_{H_j}` once
+`components.vanishing_polys` are identified with the coset vanishing
+polynomials. The remaining selector-side input is nonzeroness of the
+normalization constants for the absorbing component. -/
+theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_cosets
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (hdeg : ℕ)
+    (M d : ℕ)
+    (_w : Fin M → Polynomial (ZMod p))
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    (h_full_bound : e * (2 * n_F + n_D) ≤ hdeg)
+    (h_H_nonempty : H.Nonempty)
+    (h_h_pos : hdeg > 0)
+    (g : GaloisField p e)
+    (cosets : Fin d → Finset (ZMod p))
+    (components : RandomizedLagrangeComponents p e H hdeg d)
+    (h_vanishing :
+      components.vanishing_polys = fun i => vanishingPolynomial p (cosets i))
+    (h_constant_ne_zero :
+      ∀ (final : Fin d) (_h_final : ¬ final.val < d - 1),
+        components.selector_constants final ≠ 0)
+    (h_shifted_disjoint : ∀ q ∈ qs.Q_F,
+      g * q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
+    (h_d_pos : 0 < d) :
+    LagrangeFullProtocolZK
+      p e H hdeg M d n_F n_D qs h_bound g
+      (lagrangeFullWitnessQuerySet (p := p) (e := e) g qs.Q_F qs.Q_D)
+      (lagrangeFullQuotientQuerySet (p := p) (e := e) qs.Q_F qs.Q_D)
+      (lagrangeFullWitnessQueryEmbeddingOfQuerySet
+        (p := p) (e := e) g qs.Q_F qs.Q_D)
+      (lagrangeFullQuotientQueryEmbeddingOfQuerySet
+        (p := p) (e := e) qs.Q_F qs.Q_D)
+      (lagrangePaperSelectorFromVanishing
+        (p := p) (e := e)
+        components.vanishing_polys components.selector_constants)
+      components
+      (lagrangeFullWitnessQuerySet_masking_budget_of_counts
+        (p := p) (e := e) g qs.Q_F qs.Q_D
+        qs.h_Q_F_card qs.h_Q_D_card h_full_bound)
+      (lagrangeFullWitnessQuerySet_disjoint_from_trace_of_shifted
+        (p := p) (e := e) H g qs.Q_F qs.Q_D
+        qs.h_Q_F_disjoint qs.h_Q_D_disjoint h_shifted_disjoint)
+      h_d_pos
+      (lagrangePaperSelectorIdentities_of_components_coset_vanishing
+        (p := p) (e := e) components cosets h_vanishing
+        h_constant_ne_zero) :=
+  lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace
+    p e H hdeg M d _w n_F n_D qs h_bound h_full_bound
+    h_H_nonempty h_h_pos g
+    (lagrangePaperSelectorFromVanishing
+      (p := p) (e := e)
+      components.vanishing_polys components.selector_constants)
+    components h_shifted_disjoint h_d_pos
+    (lagrangePaperSelectorIdentities_of_components_coset_vanishing
+      (p := p) (e := e) components cosets h_vanishing h_constant_ne_zero)
 
 end Theorem8
 
