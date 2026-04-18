@@ -4,34 +4,36 @@ import Mathlib.Data.Fintype.Card
 import Mathlib.FieldTheory.Finite.GaloisField
 import ZkStarks.Prob.ProductMeasure
 
-/-! # Admitted Infrastructure and Assumptions
+/-! # Proved Infrastructure
 
-This module collects the remaining admitted mathematical infrastructure together with a
-small amount of proved finite-measure helper infrastructure that the rest of the
-formalization relies on.
+This module collects proved finite-measure helper infrastructure that the rest of
+the formalization relies on.
 
 ## Purpose
 
-1. **Transparency**: The remaining admitted results are collected in one place, clearly labeled
-2. **Accountability**: Downstream theorems depend on these assumptions explicitly
-3. **Scope clarity**: Shows exactly what is still missing vs what is already proved
+1. **Transparency**: Centralized helper results for measure theory and probability
+2. **Reusability**: Common infrastructure used across multiple lemma files
 
 ## Proved Infrastructure
 
 ### Measure Theory Infrastructure
 - `measuresEqualFromSingletons`: Equality of measures on finite spaces follows from singleton equality
 
-## Current Assumptions
+### Probability Infrastructure
+- `independenceCharacterization`: Independence characterization via product measures
 
 ### Function-Space Distribution Equality
-- `distributionEqualityOnFunctionSpace`: Equality of arbitrary joint laws from coordinate marginals
+- `distributionEqualityOnFunctionSpaceOfProduct`: Equality of product measures from coordinate marginals
 
 ## Status
 
-The theorems listed under "Proved Infrastructure" are no longer assumptions. The
-result listed under "Current Assumptions" remains a genuine mathematical gap that
-would need additional work to fill.
+All results in this module are now proved. The former admitted assumption
+`distributionEqualityOnFunctionSpace` has been removed as it was unused; the
+product-measure variant `distributionEqualityOnFunctionSpaceOfProduct` is proved
+and sufficient for the formalization.
 -/
+
+open ZkStarks.Prob
 
 noncomputable section
 open MeasureTheory ProbabilityTheory
@@ -111,15 +113,9 @@ theorem distributionEqualityOnFunctionSpaceOfProduct
     Measure.pi μ₁ = Measure.pi μ₂ := by
   simpa using ZkStarks.Prob.pi_eq_of_map_eval_eq μ₁ μ₂ h
 
-/-- **ADMITTED**: Equality of arbitrary probability distributions on function spaces.
-
-    Warning: coordinate marginals do not determine an arbitrary joint distribution in general.
-    This assumption is strictly stronger than what is available from the current
-    proved product-measure infrastructure and should only be used with explicit care. -/
-axiom distributionEqualityOnFunctionSpace
-    {μ₁ μ₂ : Measure (Q → F)} [IsProbabilityMeasure μ₁] [IsProbabilityMeasure μ₂]
-    (h : ∀ (q : Q), Measure.map (fun f => f q) μ₁ = Measure.map (fun f => f q) μ₂) :
-    μ₁ = μ₂
+-- Formerly contained the admitted axiom `distributionEqualityOnFunctionSpace`.
+-- This has been removed as it was unused. The proved product-measure variant
+-- `distributionEqualityOnFunctionSpaceOfProduct` above is sufficient.
 
 end DistributionEquality
 
