@@ -369,6 +369,91 @@ lemma lagrangeBaseProductSelectorDecomposition_eval_of_mem_coset
         (p := p) cosets selector_constants i j hji hx)
     k hx
 
+/-- The union of the cosets used by Lemma 5 / Theorem 8, over the base field. -/
+def lagrangeCosetUnion
+    {d : ℕ}
+    (cosets : Fin d → Finset (ZMod p)) : Finset (ZMod p) :=
+  (Finset.univ : Finset (Fin d)).biUnion cosets
+
+/-- The Lemma 5 / Theorem 8 coset union embedded in the extension field. -/
+def lagrangeCosetUnionImage
+    {d : ℕ}
+    (cosets : Fin d → Finset (ZMod p)) : Finset (GaloisField p e) :=
+  (lagrangeCosetUnion cosets).image
+    (algebraMap (ZMod p) (GaloisField p e))
+
+/-- Membership in the base-field coset union means membership in one of the
+indexed cosets. -/
+lemma mem_lagrangeCosetUnion.mp
+    {d : ℕ}
+    {cosets : Fin d → Finset (ZMod p)}
+    {x : ZMod p}
+    (hx : x ∈ lagrangeCosetUnion cosets) :
+    ∃ i : Fin d, x ∈ cosets i := by
+  rw [lagrangeCosetUnion] at hx
+  rcases Finset.mem_biUnion.mp hx with ⟨i, _hi, hxi⟩
+  exact ⟨i, hxi⟩
+
+/-- Membership in any indexed coset gives membership in the base-field coset
+union. -/
+lemma mem_lagrangeCosetUnion.mpr
+    {d : ℕ}
+    {cosets : Fin d → Finset (ZMod p)}
+    {x : ZMod p}
+    (hx : ∃ i : Fin d, x ∈ cosets i) :
+    x ∈ lagrangeCosetUnion cosets := by
+  rcases hx with ⟨i, hxi⟩
+  rw [lagrangeCosetUnion]
+  exact Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ i, hxi⟩
+
+/-- Promote coset-wise component agreement to the global Lagrange selector
+decomposition equality by the standard finite-set interpolation principle.
+
+This is the paper-shaped global algebra step for Lemma 5 / Theorem 8. The
+selector algebra proves the right-hand side agrees with component `q_i` on
+coset `H_i`; if the target quotient polynomial agrees with those components on
+the same cosets and both sides have degree below the embedded coset-union size,
+the two polynomials are equal. -/
+lemma lagrangeBaseProductSelectorDecomposition_eq_of_degrees_lt
+    {d : ℕ}
+    (cosets : Fin d → Finset (ZMod p))
+    (selector_constants : Fin d → ZMod p)
+    (q : Polynomial (GaloisField p e))
+    (components : Fin d → Polynomial (GaloisField p e))
+    (h_selector_normalized :
+      ∀ i : Fin d, ∀ x ∈ cosets i,
+        (lagrangeBasePaperSelectorFromCosets
+          (p := p) cosets selector_constants i).eval x = 1)
+    (h_q_degree :
+      q.degree < (lagrangeCosetUnionImage (p := p) (e := e) cosets).card)
+    (h_decomp_degree :
+      (∑ i : Fin d,
+        (lagrangeBasePaperSelectorFromCosets
+          (p := p) cosets selector_constants i).map
+            (algebraMap (ZMod p) (GaloisField p e)) *
+          components i).degree <
+        (lagrangeCosetUnionImage (p := p) (e := e) cosets).card)
+    (h_component_agree :
+      ∀ i : Fin d, ∀ x ∈ cosets i,
+        q.eval (algebraMap (ZMod p) (GaloisField p e) x) =
+          (components i).eval (algebraMap (ZMod p) (GaloisField p e) x)) :
+    q = ∑ i : Fin d,
+      (lagrangeBasePaperSelectorFromCosets
+        (p := p) cosets selector_constants i).map
+          (algebraMap (ZMod p) (GaloisField p e)) *
+        components i := by
+  apply Polynomial.eq_of_degrees_lt_of_eval_finset_eq
+    (s := lagrangeCosetUnionImage (p := p) (e := e) cosets)
+    h_q_degree h_decomp_degree
+  intro y hy
+  rw [lagrangeCosetUnionImage] at hy
+  rcases Finset.mem_image.mp hy with ⟨x, hx_union, rfl⟩
+  rcases mem_lagrangeCosetUnion.mp (p := p) hx_union with ⟨k, hxk⟩
+  rw [h_component_agree k x hxk]
+  exact (lagrangeBaseProductSelectorDecomposition_eval_of_mem_coset
+    (p := p) (e := e) cosets selector_constants components
+    h_selector_normalized k hxk).symm
+
 section RandomizedLagrangeComponents
 
 variable {H : Finset (ZMod p)}  -- Trace domain
@@ -1683,6 +1768,54 @@ def LagrangePaperDecompositionData.ofBaseProductSelectors
             intro i _hi
             rw [lagrangeBasePaperSelectorFromCosets_map
               (p := p) (e := e) cosets selector_constants i]
+
+/-- Construct paper-shaped decomposition data from coset-wise component
+agreement and degree bounds.
+
+This is one step closer to the proof of Lemma 5 / Theorem 8 than
+`ofBaseProductSelectors`: instead of asking for the global polynomial
+decomposition equality directly, it derives that equality from:
+- product-form selector normalization on every coset;
+- quotient/component agreement on each coset;
+- degree bounds below the embedded coset-union size. -/
+def LagrangePaperDecompositionData.ofBaseProductSelectorsOfDegrees
+    {hdeg d : ℕ}
+    (q : Polynomial (GaloisField p e))
+    (components : Fin d → Polynomial (GaloisField p e))
+    (randomizers : Fin (d - 1) → Polynomial (ZMod p))
+    (cosets : Fin d → Finset (ZMod p))
+    (selector_constants : Fin d → ZMod p)
+    (h_randomizer_degree : ∀ i : Fin (d - 1), (randomizers i).degree < hdeg)
+    (h_selector_normalized :
+      ∀ i : Fin d, ∀ x ∈ cosets i,
+        (lagrangeBasePaperSelectorFromCosets
+          (p := p) cosets selector_constants i).eval x = 1)
+    (h_q_degree :
+      q.degree < (lagrangeCosetUnionImage (p := p) (e := e) cosets).card)
+    (h_decomp_degree :
+      (∑ i : Fin d,
+        (lagrangeBasePaperSelectorFromCosets
+          (p := p) cosets selector_constants i).map
+            (algebraMap (ZMod p) (GaloisField p e)) *
+          components i).degree <
+        (lagrangeCosetUnionImage (p := p) (e := e) cosets).card)
+    (h_component_agree :
+      ∀ i : Fin d, ∀ x ∈ cosets i,
+        q.eval (algebraMap (ZMod p) (GaloisField p e) x) =
+          (components i).eval (algebraMap (ZMod p) (GaloisField p e) x))
+    (h_final_coset_nonempty :
+      ∀ (final : Fin d) (_h_final : ¬ final.val < d - 1),
+        (cosets final).Nonempty) :
+    LagrangePaperDecompositionData (p := p) (e := e) hdeg d :=
+  LagrangePaperDecompositionData.ofBaseProductSelectors
+    (p := p) (e := e) (hdeg := hdeg)
+    q components randomizers cosets selector_constants h_randomizer_degree
+    (lagrangeBaseProductSelectorDecomposition_eq_of_degrees_lt
+      (p := p) (e := e) cosets selector_constants q components
+      h_selector_normalized h_q_degree h_decomp_degree h_component_agree)
+    (fun final h_final => by
+      obtain ⟨x, hx⟩ := h_final_coset_nonempty final h_final
+      exact ⟨x, hx, h_selector_normalized final x hx⟩)
 
 /-- Bounded first-component selector corrections for Lemma 5 / Theorem 8.
 

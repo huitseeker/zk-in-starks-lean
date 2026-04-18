@@ -66,7 +66,10 @@ represented as theorem hypotheses, interfaces, or protocol-side side conditions.
   `LagrangeDecomposition` record. Product-form selector vanishing on other
   cosets, pointwise component recovery on each coset, and nonzero inverse
   normalization at a chosen representative are proved as reusable algebra
-  lemmas. The lower-level wrapper
+  lemmas. The constructor
+  `LagrangePaperDecompositionData.ofBaseProductSelectorsOfDegrees` derives the
+  global decomposition equality from degree bounds and coset-wise component
+  agreement. The lower-level wrapper
   `lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_decomposition`
   consumes one `LagrangePaperDecompositionData` package, while
   `lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_formula_normalized`
@@ -95,7 +98,7 @@ represented as theorem hypotheses, interfaces, or protocol-side side conditions.
 | Lemma 2 (Decoupling Lemma) | `ZkStarks/Lemmas/Decoupling.lean` | Paper-correct extension-field mask law, concrete Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]) DEEP quotient batching formula, explicit bounded-vanishing-difference source translation, and deterministic transcript pushforward theorem present |
 | Lemma 3 (Quotient components) | `ZkStarks/Lemmas/AIR.lean`, `ZkStarks/Lemmas/AIRSemantics.lean`, `ZkStarks/Prob/AIRPaper.lean` | Primary paper-shaped AIR Layer 2 measure path and theorem package present over arbitrary finite-dimensional `Ksplit`; `AIRPaperFieldSetup` packages the paper's `K`, `v_D(X^d)` splitting, and primitive root `ζ`; `AIRPaperQuerySetSetup` packages the paper-safe query-set assumptions; together they derive FRI root bases and feed the `Qbar` query-environment constructor; rejection samplers are optional adapters; legacy `GaloisField p e` adapter available |
 | Lemma 4 | `ZkStarks/Lemmas/Canonical.lean`, `ZkStarks/Prob/Canonical.lean` | Canonical quotient-randomizer measure path implemented for the modeled Layer 1+2 transcript |
-| Lemma 5 / Theorem 8 | `ZkStarks/Lemmas/Lagrange.lean` | Partial: witness law, selector quotient law, source-translation criterion, component-absorption criterion, product-form selector identities from `L_i = c_i · ∏_{j≠i} v_{H_j}`, factorwise selector-nonzero reduction, product-selector vanishing on other cosets, pointwise component recovery on each coset, selector-normalization-to-nonzero bridge, inverse normalization constants at chosen representatives, direct paper-formula construction of randomized components, `LagrangePaperDecompositionData` package, direct construction from base-field product selectors, conversion from `LagrangeDecomposition`, bounded first-correction extraction from the paper randomization formula, selector-decomposition preservation, polynomial-correction criterion, conditional Layer 1+2 transcript theorem, full queried transcript source pushforward law, projection to the modeled DEEP Layer 1+2 transcript, projected full DEEP+shifted-DEEP+FRI transcript equality, preferred paper-facing wrapper `lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_base_lagrange_decomposition`, and lower-level adapter wrappers for custom query environments present |
+| Lemma 5 / Theorem 8 | `ZkStarks/Lemmas/Lagrange.lean` | Partial: witness law, selector quotient law, source-translation criterion, component-absorption criterion, product-form selector identities from `L_i = c_i · ∏_{j≠i} v_{H_j}`, factorwise selector-nonzero reduction, product-selector vanishing on other cosets, pointwise component recovery on each coset, finite-set degree criterion for the global decomposition equality, selector-normalization-to-nonzero bridge, inverse normalization constants at chosen representatives, direct paper-formula construction of randomized components, `LagrangePaperDecompositionData` package, direct construction from base-field product selectors and from degree-bounded component agreement, conversion from `LagrangeDecomposition`, bounded first-correction extraction from the paper randomization formula, selector-decomposition preservation, polynomial-correction criterion, conditional Layer 1+2 transcript theorem, full queried transcript source pushforward law, projection to the modeled DEEP Layer 1+2 transcript, projected full DEEP+shifted-DEEP+FRI transcript equality, preferred paper-facing wrapper `lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_base_lagrange_decomposition`, and lower-level adapter wrappers for custom query environments present |
 | Theorem 4 (The IOP from Protocol 1 (Toy IOP using FRI) is perfect honest-verifier zero-knowledge) | `ZkStarks/Theorems/ToyZK.lean` | Proved for the modeled transcript |
 | Theorem 6 (The IOP from Protocol 3 (IOP for AIR using DEEP-ALI) is perfect honest-verifier zero-knowledge) | `ZkStarks/Theorems/AIRZK.lean` | Proved for witness transcript; preferred paper-package Layer 2 API present through `air_paper_layer_two_zk_over_of_paper_setups_exact_budget`; generic, full-domain, and sampler-facing routes retained as adapters |
 | Theorem 7 | `ZkStarks/Theorems/CanonicalZK.lean` | Proved for witness transcript and concrete modeled Layer 1+2 canonical law |
@@ -107,12 +110,11 @@ represented as theorem hypotheses, interfaces, or protocol-side side conditions.
    derives product-form selector identities from coset vanishing polynomials.
    It also constructs randomized components directly from the paper formula and
    derives nonzero selector constants from selector normalization. The remaining
-   mathematical work is to prove the paper's Lagrange interpolation
-   decomposition identity for concrete cosets. Product-form selector vanishing
-   on other cosets, pointwise recovery on each coset, and inverse normalization
-   at chosen representatives are now automatic; callers still need the global
-   normalization-on-coset fact required by the paper and the decomposition
-   equality.
+   mathematical work is to supply the paper's concrete coset facts: global
+   normalization-on-coset, quotient/component agreement on the cosets, and the
+   degree bounds below the embedded coset-union size. Product-form selector
+   vanishing, pointwise recovery, inverse normalization at representatives, and
+   the finite-set promotion to a global decomposition equality are now proved.
 2. **Protocol 3 (IOP for AIR using DEEP-ALI) proof inputs.** The preferred
    package-level API is now explicit. Remaining work is mathematical, not API
    selection: provide the concrete paper-side `AIRPaperFieldSetup` and
