@@ -1926,6 +1926,104 @@ noncomputable instance lagrangeFullLayerTwoTranscriptDiscreteMeasurableSpace
     DiscreteMeasurableSpace (LagrangeFullLayerTwoTranscript p e M d Q_F Q_D) where
   forall_measurableSet _ := MeasurableSpace.measurableSet_top
 
+/-- Polynomial source for the full queried Lagrange transcript in Lemma 5 /
+Theorem 8.
+
+This stays at the paper's level of abstraction: a source sample consists of the
+already-randomized witness polynomials and Lagrange quotient component
+polynomials. The transcript map below deterministically evaluates these
+polynomials at the DEEP, shifted DEEP, and base-domain FRI query points. -/
+structure LagrangeFullLayerTwoPolynomialSource
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
+    (M d : ℕ) where
+  /-- Randomized witness polynomials `ŵ_i(X)` over the base field. -/
+  witness_polys : Fin M → Polynomial (ZMod p)
+  /-- Lagrange quotient component polynomials `q̂_j(X)` over the protocol field. -/
+  quotient_components : Fin d → Polynomial (GaloisField p e)
+
+noncomputable instance lagrangeFullLayerTwoPolynomialSourceMeasurableSpace
+    {M d : ℕ} :
+    MeasurableSpace (LagrangeFullLayerTwoPolynomialSource p e M d) :=
+  ⊤
+
+noncomputable instance lagrangeFullLayerTwoPolynomialSourceDiscreteMeasurableSpace
+    {M d : ℕ} :
+    DiscreteMeasurableSpace (LagrangeFullLayerTwoPolynomialSource p e M d) where
+  forall_measurableSet _ := MeasurableSpace.measurableSet_top
+
+/-- Embed a base-field FRI query point into the protocol extension field. -/
+def lagrangeBaseQueryPoint
+    (x : ZMod p) : GaloisField p e :=
+  algebraMap (ZMod p) (GaloisField p e) x
+
+/-- Deterministic full queried transcript map for Lemma 5 / Theorem 8. -/
+def lagrangeFullLayerTwoTranscriptMap
+    {M d : ℕ}
+    {Q_F : Finset (GaloisField p e)}
+    {Q_D : Finset (ZMod p)}
+    (g : GaloisField p e)
+    (source : LagrangeFullLayerTwoPolynomialSource p e M d) :
+    LagrangeFullLayerTwoTranscript p e M d Q_F Q_D where
+  deep_witness_values := fun i z =>
+    (source.witness_polys i).eval₂
+      (algebraMap (ZMod p) (GaloisField p e)) z.1
+  deep_shifted_witness_values := fun i z =>
+    (source.witness_polys i).eval₂
+      (algebraMap (ZMod p) (GaloisField p e)) (g * z.1)
+  deep_quotient_values := fun j z =>
+    (source.quotient_components j).eval z.1
+  fri_witness_values := fun i x =>
+    (source.witness_polys i).eval₂
+      (algebraMap (ZMod p) (GaloisField p e))
+      (lagrangeBaseQueryPoint (p := p) (e := e) x.1)
+  fri_quotient_values := fun j x =>
+    (source.quotient_components j).eval
+      (lagrangeBaseQueryPoint (p := p) (e := e) x.1)
+
+/-- Source-law pushforward for the full queried Lagrange transcript. -/
+def lagrangeFullLayerTwoTranscriptMeasure
+    {M d : ℕ}
+    {Q_F : Finset (GaloisField p e)}
+    {Q_D : Finset (ZMod p)}
+    (g : GaloisField p e)
+    [MeasurableSpace (LagrangeFullLayerTwoPolynomialSource p e M d)]
+    [MeasurableSpace (LagrangeFullLayerTwoTranscript p e M d Q_F Q_D)]
+    (μ_source : Measure (LagrangeFullLayerTwoPolynomialSource p e M d)) :
+    Measure (LagrangeFullLayerTwoTranscript p e M d Q_F Q_D) :=
+  Measure.map (lagrangeFullLayerTwoTranscriptMap (p := p) (e := e)
+    (M := M) (d := d) (Q_F := Q_F) (Q_D := Q_D) g) μ_source
+
+/-- Equality of polynomial source laws gives equality of full queried Lagrange
+transcript laws. -/
+theorem lagrangeFullLayerTwoTranscriptMeasure_eq_of_source_eq
+    {M d : ℕ}
+    {Q_F : Finset (GaloisField p e)}
+    {Q_D : Finset (ZMod p)}
+    (g : GaloisField p e)
+    [MeasurableSpace (LagrangeFullLayerTwoPolynomialSource p e M d)]
+    [MeasurableSpace (LagrangeFullLayerTwoTranscript p e M d Q_F Q_D)]
+    {μ_sim μ_honest : Measure (LagrangeFullLayerTwoPolynomialSource p e M d)}
+    (h_source : μ_sim = μ_honest) :
+    lagrangeFullLayerTwoTranscriptMeasure
+        (p := p) (e := e) (M := M) (d := d)
+        (Q_F := Q_F) (Q_D := Q_D) g μ_sim =
+      lagrangeFullLayerTwoTranscriptMeasure
+        (p := p) (e := e) (M := M) (d := d)
+        (Q_F := Q_F) (Q_D := Q_D) g μ_honest := by
+  rw [h_source]
+
+/-- Projection of the polynomial full-transcript map to the currently modeled
+DEEP Layer 1+2 transcript. -/
+def lagrangeDeepLayerTwoPolynomialTranscriptMap
+    {M d : ℕ}
+    {Q_F : Finset (GaloisField p e)}
+    (source : LagrangeFullLayerTwoPolynomialSource p e M d) :
+    LagrangeLayerTwoTranscript p e M d Q_F Q_F :=
+  (fun i z =>
+    (source.witness_polys i).eval₂
+      (algebraMap (ZMod p) (GaloisField p e)) z.1,
+   fun j z => (source.quotient_components j).eval z.1)
+
 /-- Project the full Lagrange transcript to the currently modeled DEEP witness
 and DEEP quotient component transcript. -/
 def projectLagrangeFullTranscriptToDeepLayerTwo
@@ -1935,6 +2033,50 @@ def projectLagrangeFullTranscriptToDeepLayerTwo
     (t : LagrangeFullLayerTwoTranscript p e M d Q_F Q_D) :
     LagrangeLayerTwoTranscript p e M d Q_F Q_F :=
   (t.deep_witness_values, t.deep_quotient_values)
+
+/-- The full queried transcript map projects to the existing DEEP Layer 1+2
+polynomial transcript map. -/
+theorem project_lagrangeFullLayerTwoTranscriptMap
+    {M d : ℕ}
+    {Q_F : Finset (GaloisField p e)}
+    {Q_D : Finset (ZMod p)}
+    (g : GaloisField p e)
+    (source : LagrangeFullLayerTwoPolynomialSource p e M d) :
+    projectLagrangeFullTranscriptToDeepLayerTwo
+        (p := p) (e := e) (M := M) (d := d)
+        (Q_F := Q_F) (Q_D := Q_D)
+        (lagrangeFullLayerTwoTranscriptMap
+          (p := p) (e := e) (M := M) (d := d)
+          (Q_F := Q_F) (Q_D := Q_D) g source) =
+      lagrangeDeepLayerTwoPolynomialTranscriptMap
+        (p := p) (e := e) (M := M) (d := d) (Q_F := Q_F) source :=
+  rfl
+
+/-- Projecting the full queried polynomial transcript law recovers the
+pushforward law of the currently modeled DEEP Layer 1+2 polynomial transcript
+map. -/
+theorem map_project_lagrangeFullLayerTwoTranscriptMeasure
+    {M d : ℕ}
+    {Q_F : Finset (GaloisField p e)}
+    {Q_D : Finset (ZMod p)}
+    (g : GaloisField p e)
+    [MeasurableSpace (LagrangeFullLayerTwoPolynomialSource p e M d)]
+    [DiscreteMeasurableSpace (LagrangeFullLayerTwoPolynomialSource p e M d)]
+    [MeasurableSpace (LagrangeFullLayerTwoTranscript p e M d Q_F Q_D)]
+    [DiscreteMeasurableSpace (LagrangeFullLayerTwoTranscript p e M d Q_F Q_D)]
+    [MeasurableSpace (LagrangeLayerTwoTranscript p e M d Q_F Q_F)]
+    (μ_source : Measure (LagrangeFullLayerTwoPolynomialSource p e M d)) :
+    Measure.map projectLagrangeFullTranscriptToDeepLayerTwo
+        (lagrangeFullLayerTwoTranscriptMeasure
+          (p := p) (e := e) (M := M) (d := d)
+          (Q_F := Q_F) (Q_D := Q_D) g μ_source) =
+      Measure.map
+        (lagrangeDeepLayerTwoPolynomialTranscriptMap
+          (p := p) (e := e) (M := M) (d := d) (Q_F := Q_F))
+        μ_source := by
+  rw [lagrangeFullLayerTwoTranscriptMeasure]
+  rw [Measure.map_map Measurable.of_discrete Measurable.of_discrete]
+  rfl
 
 /-- Deterministic pushforward preserves equality of source laws for the full
 Lagrange transcript. -/
