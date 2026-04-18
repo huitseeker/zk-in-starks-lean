@@ -616,6 +616,105 @@ structure LagrangeSelectorPolynomialCorrections
               (algebraMap (ZMod p) (GaloisField p e))
           else 0)
 
+/-- Lift a base-field vanishing polynomial to the Lagrange extension field. -/
+def lagrangeLiftedVanishing
+    {d : ℕ}
+    (vanishing_polys : Fin d → Polynomial (ZMod p))
+    (i : Fin d) : Polynomial (GaloisField p e) :=
+  (vanishing_polys i).map (algebraMap (ZMod p) (GaloisField p e))
+
+/-- The selector-weighted correction sum appearing in the final Lagrange
+component. -/
+def lagrangeSelectorWeightedCorrectionSum
+    {d : ℕ}
+    (selector_constants : Fin d → ZMod p)
+    (correction : Fin (d - 1) → Polynomial (ZMod p))
+    (i : Fin d) : Polynomial (GaloisField p e) :=
+  ∑ j : Fin d, if h_j : j.val < d - 1 then
+    Polynomial.C
+      (algebraMap (ZMod p) (GaloisField p e)
+        ((selector_constants i)⁻¹ * selector_constants j)) *
+    (correction ⟨j.val, h_j⟩).map
+      (algebraMap (ZMod p) (GaloisField p e))
+  else 0
+
+/-- Decomposed Lagrange quotient polynomial `Σ_i L_i q_i`. -/
+def lagrangeSelectorDecompositionPolynomial
+    {d : ℕ}
+    (selectors : Fin d → Polynomial (GaloisField p e))
+    (components : Fin d → Polynomial (GaloisField p e)) :
+    Polynomial (GaloisField p e) :=
+  ∑ i : Fin d, selectors i * components i
+
+/-- Selector-side cancellation certificate for the remaining Lagrange
+polynomial-correction construction.
+
+The paper's selector identities naturally prove final-component absorption
+after multiplying by the final selector polynomial. This structure records that
+selector-multiplied statement plus nonzeroness of the selector; the theorem
+below cancels the selector and produces the polynomial-correction package
+consumed by the measure layer. -/
+structure LagrangeSelectorCancellationCorrections
+    {hdeg d : ℕ}
+    (selectors : Fin d → Polynomial (GaloisField p e))
+    (original_components original_components' :
+      Fin d → Polynomial (GaloisField p e))
+    (vanishing_polys : Fin d → Polynomial (ZMod p))
+    (selector_constants : Fin d → ZMod p) where
+  /-- Base-field correction polynomials for the first `d - 1` selector
+  randomizers. -/
+  correction : Fin (d - 1) → Polynomial (ZMod p)
+  /-- The corrections have the required randomizer degree bound. -/
+  h_degree : ∀ i : Fin (d - 1), (correction i).degree < hdeg
+  /-- First-component polynomial absorption. -/
+  h_first_poly :
+    ∀ (i : Fin d) (h_i : i.val < d - 1),
+      original_components i =
+        original_components' i +
+          lagrangeLiftedVanishing (p := p) (e := e) vanishing_polys i *
+          (correction ⟨i.val, h_i⟩).map
+            (algebraMap (ZMod p) (GaloisField p e))
+  /-- The final-component absorption after multiplying by the relevant selector. -/
+  h_final_after_selector :
+    ∀ (i : Fin d) (_h_i : ¬ i.val < d - 1),
+      selectors i * original_components i =
+        selectors i *
+          (original_components' i -
+            lagrangeLiftedVanishing (p := p) (e := e) vanishing_polys i *
+            lagrangeSelectorWeightedCorrectionSum
+              (p := p) (e := e) selector_constants correction i)
+  /-- The selector used for the final branch is nonzero, so cancellation is valid. -/
+  h_selector_ne_zero :
+    ∀ (i : Fin d) (_h_i : ¬ i.val < d - 1), selectors i ≠ 0
+
+/-- Selector-side cancellation corrections produce the polynomial-correction
+package required by the measure theorem. -/
+def LagrangeSelectorCancellationCorrections.toPolynomialCorrections
+    {hdeg d : ℕ}
+    {selectors : Fin d → Polynomial (GaloisField p e)}
+    {original_components original_components' :
+      Fin d → Polynomial (GaloisField p e)}
+    {vanishing_polys : Fin d → Polynomial (ZMod p)}
+    {selector_constants : Fin d → ZMod p}
+    (corrections :
+      LagrangeSelectorCancellationCorrections
+        (p := p) (e := e) (hdeg := hdeg) (d := d)
+        selectors original_components original_components' vanishing_polys selector_constants) :
+    LagrangeSelectorPolynomialCorrections
+      (p := p) (e := e) (hdeg := hdeg) (d := d)
+      original_components original_components' vanishing_polys selector_constants where
+  correction := corrections.correction
+  h_degree := corrections.h_degree
+  h_first_poly := by
+    intro i h_i
+    simpa [lagrangeLiftedVanishing] using corrections.h_first_poly i h_i
+  h_final_poly := by
+    intro i h_i
+    have h_cancelled :=
+      mul_left_cancel₀ (corrections.h_selector_ne_zero i h_i)
+        (corrections.h_final_after_selector i h_i)
+    simpa [lagrangeLiftedVanishing, lagrangeSelectorWeightedCorrectionSum] using h_cancelled
+
 /-- Polynomial-level selector corrections evaluate to the component-absorption
 certificate consumed by the measure theorem. -/
 def LagrangeSelectorPolynomialCorrections.toComponentAbsorption
