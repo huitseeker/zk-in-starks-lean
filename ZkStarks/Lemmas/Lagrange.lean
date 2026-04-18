@@ -1956,6 +1956,44 @@ def lagrangeBaseQueryPoint
     (x : ZMod p) : GaloisField p e :=
   algebraMap (ZMod p) (GaloisField p e) x
 
+/-- The paper-shaped enlarged witness query set for Lemma 5 / Theorem 8:
+DEEP points, shifted DEEP points, and embedded base-domain FRI points. -/
+def lagrangeFullWitnessQuerySet
+    (g : GaloisField p e)
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p)) :
+    Finset (GaloisField p e) :=
+  Q_F ∪ Q_F.image (fun z => g * z) ∪
+    Q_D.image (fun x => lagrangeBaseQueryPoint (p := p) (e := e) x)
+
+/-- The paper-shaped enlarged quotient query set for Lemma 5 / Theorem 8:
+DEEP points and embedded base-domain FRI points. -/
+def lagrangeFullQuotientQuerySet
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p)) :
+    Finset (GaloisField p e) :=
+  Q_F ∪ Q_D.image (fun x => lagrangeBaseQueryPoint (p := p) (e := e) x)
+
+lemma lagrange_mem_galoisClosure_of_mem
+    {Q : Finset (GaloisField p e)}
+    {x : GaloisField p e}
+    (hx : x ∈ Q) :
+    x ∈ Prob.galoisClosure Q := by
+  simp only [Prob.galoisClosure, galoisOrbit, Finset.mem_biUnion, Finset.mem_image,
+    Finset.mem_range]
+  exact ⟨x, hx, 0, Fact.out, by simp⟩
+
+lemma lagrange_mem_galoisClosure_of_subset
+    {Q R : Finset (GaloisField p e)}
+    (hQR : ∀ x ∈ Q, x ∈ R)
+    {x : GaloisField p e}
+    (hx : x ∈ Prob.galoisClosure Q) :
+    x ∈ Prob.galoisClosure R := by
+  simp only [Prob.galoisClosure, galoisOrbit, Finset.mem_biUnion, Finset.mem_image,
+    Finset.mem_range] at hx ⊢
+  rcases hx with ⟨y, hyQ, i, hi, rfl⟩
+  exact ⟨y, hQR y hyQ, i, hi, rfl⟩
+
 /-- Witness-only projection of the full queried transcript in Lemma 5 / Theorem
 8. It contains the witness fields that Lemma 1 (Extension field evaluation)
 controls once all queried witness points are included in one
@@ -2004,6 +2042,36 @@ structure LagrangeFullWitnessQueryEmbedding
   /-- Base-domain FRI query points are present after embedding in the protocol field. -/
   fri_mem : ∀ x : Q_D,
     lagrangeBaseQueryPoint (p := p) (e := e) x.1 ∈ Prob.galoisClosure Q_all
+
+/-- Canonical paper-shaped witness query embedding for Lemma 5 / Theorem 8,
+using `Q_F ∪ g·Q_F ∪ embedded(Q_D)` as the enlarged query set. -/
+def lagrangeFullWitnessQueryEmbeddingOfQuerySet
+    (g : GaloisField p e)
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p)) :
+    LagrangeFullWitnessQueryEmbedding p e g Q_F
+      (lagrangeFullWitnessQuerySet (p := p) (e := e) g Q_F Q_D) Q_D where
+  deep_mem := by
+    intro z
+    exact lagrange_mem_galoisClosure_of_subset
+      (Q := Q_F)
+      (R := lagrangeFullWitnessQuerySet (p := p) (e := e) g Q_F Q_D)
+      (by
+        intro x hx
+        exact Finset.mem_union.mpr
+          (Or.inl (Finset.mem_union.mpr (Or.inl hx))))
+      z.property
+  shifted_mem := by
+    intro z
+    apply lagrange_mem_galoisClosure_of_mem
+    exact Finset.mem_union.mpr
+      (Or.inl (Finset.mem_union.mpr
+        (Or.inr (Finset.mem_image.mpr ⟨z.1, z.property, rfl⟩))))
+  fri_mem := by
+    intro x
+    apply lagrange_mem_galoisClosure_of_mem
+    exact Finset.mem_union.mpr
+      (Or.inr (Finset.mem_image.mpr ⟨x.1, x.property, rfl⟩))
 
 /-- Projection from one enlarged joint witness-evaluation vector to all witness
 fields of the full Lemma 5 / Theorem 8 transcript. -/
@@ -2083,6 +2151,21 @@ structure LagrangeFullQuotientQueryEmbedding
   /-- Base-domain FRI query points are included after embedding in the protocol field. -/
   fri_mem : ∀ x : Q_D,
     lagrangeBaseQueryPoint (p := p) (e := e) x.1 ∈ Q_quot
+
+/-- Canonical paper-shaped quotient query embedding for Lemma 5 / Theorem 8,
+using `Q_F ∪ embedded(Q_D)` as the quotient query set. -/
+def lagrangeFullQuotientQueryEmbeddingOfQuerySet
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p)) :
+    LagrangeFullQuotientQueryEmbedding p e Q_F
+      (lagrangeFullQuotientQuerySet (p := p) (e := e) Q_F Q_D) Q_D where
+  deep_mem := by
+    intro z
+    exact Finset.mem_union.mpr (Or.inl z.property)
+  fri_mem := by
+    intro x
+    exact Finset.mem_union.mpr
+      (Or.inr (Finset.mem_image.mpr ⟨x.1, x.property, rfl⟩))
 
 /-- Projection from one enlarged quotient-evaluation vector to all quotient
 fields of the full Lemma 5 / Theorem 8 transcript. -/
@@ -2942,6 +3025,57 @@ theorem lagrange_full_protocol_zk
     exact lagrangeFullLayerTwoProjectedProbabilityMeasure_simulator_correct
       (p := p) (e := e) witnessEmbed quotientEmbed w selectors components
       h_card h_disjoint final h_final identities
+
+/-- Theorem 8 full projected result with the canonical paper-shaped Lagrange
+query environments.
+
+This removes the manual embedding arguments from `lagrange_full_protocol_zk` by
+choosing the enlarged witness query set `Q_F ∪ g·Q_F ∪ embedded(Q_D)` and the
+enlarged quotient query set `Q_F ∪ embedded(Q_D)`. The remaining assumptions are
+exactly the paper-style masking budget and trace-domain avoidance for the
+enlarged witness query set. -/
+theorem lagrange_full_protocol_zk_of_query_sets
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (hdeg : ℕ)
+    (M d : ℕ)
+    (_w : Fin M → Polynomial (ZMod p))
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    (h_H_nonempty : H.Nonempty)
+    (h_h_pos : hdeg > 0)
+    (g : GaloisField p e)
+    (selectors : Fin d → Polynomial (GaloisField p e))
+    (components : RandomizedLagrangeComponents p e H hdeg d)
+    (h_card :
+      e * (lagrangeFullWitnessQuerySet (p := p) (e := e) g qs.Q_F qs.Q_D).card ≤ hdeg)
+    (h_disjoint : ∀ q ∈ lagrangeFullWitnessQuerySet (p := p) (e := e) g qs.Q_F qs.Q_D,
+      q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
+    (final : Fin d)
+    (h_final : ¬ final.val < d - 1)
+    (identities :
+      LagrangePaperSelectorIdentities
+        (p := p) (e := e) (d := d)
+        selectors components.vanishing_polys components.selector_constants) :
+    LagrangeFullProtocolZK
+      p e H hdeg M d n_F n_D qs h_bound g
+      (lagrangeFullWitnessQuerySet (p := p) (e := e) g qs.Q_F qs.Q_D)
+      (lagrangeFullQuotientQuerySet (p := p) (e := e) qs.Q_F qs.Q_D)
+      (lagrangeFullWitnessQueryEmbeddingOfQuerySet
+        (p := p) (e := e) g qs.Q_F qs.Q_D)
+      (lagrangeFullQuotientQueryEmbeddingOfQuerySet
+        (p := p) (e := e) qs.Q_F qs.Q_D)
+      selectors components h_card h_disjoint final h_final identities :=
+  lagrange_full_protocol_zk p e H hdeg M d _w n_F n_D qs
+    h_bound h_H_nonempty h_h_pos g
+    (lagrangeFullWitnessQuerySet (p := p) (e := e) g qs.Q_F qs.Q_D)
+    (lagrangeFullQuotientQuerySet (p := p) (e := e) qs.Q_F qs.Q_D)
+    (lagrangeFullWitnessQueryEmbeddingOfQuerySet
+      (p := p) (e := e) g qs.Q_F qs.Q_D)
+    (lagrangeFullQuotientQueryEmbeddingOfQuerySet
+      (p := p) (e := e) qs.Q_F qs.Q_D)
+    selectors components h_card h_disjoint final h_final identities
 
 end Theorem8
 
