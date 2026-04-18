@@ -22,10 +22,9 @@ including:
 
 3. **Uniformity interface**: the paper proves uniformity over the range of the
    base-field evaluation map. The full function type used by the current model
-   is larger than that range, so range/full-space compatibility is exposed as an
-   explicit hypothesis rather than proved from cardinality alone. The corrected
-   range codomain `EvaluationRange Q h` is also defined here, with probability
-   measures and the constant-fiber theorem needed to replace that bridge.
+   is larger than that range, so the main theorem path uses the corrected range
+   codomain `EvaluationRange Q h`, with probability measures and the
+   constant-fiber theorem needed for range-valued uniformity.
 
 4. **Independence theorem**: The evaluation distribution is independent of the
    witness polynomial (all witnesses produce the same uniform distribution)
@@ -65,8 +64,9 @@ the trace domain, ensuring uniform evaluations.
   range-valued probability uniformity theorem, conditional only on constant
   fibers of the finite evaluation map
 
-- Legacy ambient-space helper theorems remain for compatibility, but the main
-  theorem path uses `EvaluationRange` and range-valued probability measures.
+- The old ambient full-space helper theorems that took direct measure-equality
+  hypotheses have been removed; the theorem path uses `EvaluationRange` and
+  range-valued probability measures.
 
 ## References
 
@@ -808,45 +808,6 @@ def restrictedEvalMapOnReps
     (Q : Finset (GaloisField p e)) (h : ℕ) :
     PolynomialsDegreeLt p h → (OrbitRepSpace Q → GaloisField p e) :=
   fun r rep => r.val.eval₂ (algebraMap (ZMod p) (GaloisField p e)) rep.val
-
-/-- Ambient-space uniformity bridge.
-
-    This theorem deliberately takes the equality as an explicit hypothesis. The
-    former unconditional statement was false: base-field polynomial evaluations
-    are uniform over the evaluation-map range, not over the whole ambient function
-    space `galoisClosure Q → GaloisField p e`.
-
-    Future work should replace the ambient `EvaluationSpace` with a
-    Frobenius-compatible/range codomain and prove this bridge from the paper's
-    range argument. -/
-theorem evaluationMeasure_eq_uniform
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
-    [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)]
-    (_h_card : (galoisClosure Q).card ≤ h)
-    (h_eval_uniform : evaluationMeasure Q h = uniformEvaluationMeasure Q) :
-    evaluationMeasure Q h = uniformEvaluationMeasure Q := by
-  exact h_eval_uniform
-
-/-- Placeholder probability-level bridge hook.
-
-    The count-measure bridge above is the theorem used by the current
-    witness-independence layer. This trivial statement remains only as a stable
-    API hook for future normalized-measure refinements. -/
-theorem evaluationProbabilityMeasure_eq_uniform
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
-    [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)]
-    (_h_card : (galoisClosure Q).card ≤ h)
-    (_hh : h > 0) :
-    True := by
-  trivial
 
 end UniformityTheorem
 
@@ -1674,108 +1635,6 @@ theorem witness_independence_probability_of_card_mul_le
       randomizedWitnessEvaluationProbabilityMeasure H w2 Q h := by
   exact witness_independence_probability_of_degreeReduction H w1 w2 Q h
     (evaluationRangeDegreeReduction_of_card_mul_le Q h h_card) h_disjoint
-
-/-! ## Legacy Ambient-Space Helpers
-
-The lemmas below are preserved for backward compatibility with existing consumers.
-They operate on the full ambient `EvaluationSpace Q` rather than the corrected
-`EvaluationRange Q h` used by the main theorem path.
-
-New code should use the `EvaluationRange`-based theorems:
-- `witness_independence_of_degreeReduction`
-- `witness_independence_of_card_mul_le`
-- `witness_independence_probability_of_degreeReduction`
-
-These legacy helpers take explicit ambient equality hypotheses rather than using
-the corrected range formulation directly.
--/
-
-namespace LegacyAmbient
-
-/-- Legacy ambient-space helper: downstream of a supplied ambient equality
-`evaluationMeasure Q h = uniformEvaluationMeasure Q`, the randomized witness
-measure is uniform once the affine change of variables is bijective on the
-ambient evaluation space.
-
-The main Lemma 1 (Extension field evaluation) path uses range-valued uniformity
-instead of this ambient full-space statement.
-
-Deprecated: Use `randomizedWitnessEvaluationProbabilityMeasure_eq_uniformRangeAmbient`
-with the corrected `EvaluationRange` formulation. -/
-theorem randomizedEval_eq_uniform_of_nonzero
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (w : Polynomial (ZMod p))
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
-    [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)]
-    (h_card : (galoisClosure Q).card ≤ h)
-    (h_eval_uniform : evaluationMeasure Q h = uniformEvaluationMeasure Q)
-    (h_nonzero : ∀ q : galoisClosure Q,
-      (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q ≠ 0) :
-    randomizedWitnessEvaluationMeasure H w Q h = uniformEvaluationMeasure Q := by
-  calc
-    randomizedWitnessEvaluationMeasure H w Q h
-      = Measure.map (evaluationAffineEquiv H w Q h_nonzero) (evaluationMeasure Q h) := by
-          exact randomizedWitnessEvaluationMeasure_eq_map_evaluationMeasure H w Q h h_nonzero
-    _ = Measure.map (evaluationAffineEquiv H w Q h_nonzero) (uniformEvaluationMeasure Q) := by
-          rw [evaluationMeasure_eq_uniform Q h h_card h_eval_uniform]
-    _ = uniformEvaluationMeasure Q := by
-          exact map_uniformEvaluationMeasure_affine_eq H w Q h_nonzero
-
-/-- Legacy ambient-space independence theorem: for q ∉ H, the distribution of ŵ(q) is uniform
-    and independent of w(q).
-
-    Proof strategy: first show that randomized witness evaluation is plain evaluation
-    followed by a pointwise affine equivalence on `EvaluationSpace Q`. Then use
-    the supplied ambient equality `evaluationMeasure Q h = uniformEvaluationMeasure Q`
-    together with invariance of counting measure under equivalences to transport
-    uniformity through that affine change of variables.
-    -/
-theorem randomizedEval_eq_uniform
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (w : Polynomial (ZMod p))
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
-    [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)]
-    (h_card : (galoisClosure Q).card ≤ h)
-    (h_eval_uniform : evaluationMeasure Q h = uniformEvaluationMeasure Q)
-    (h_disjoint : ∀ q ∈ Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
-    randomizedWitnessEvaluationMeasure H w Q h = uniformEvaluationMeasure Q := by
-  apply randomizedEval_eq_uniform_of_nonzero H w Q h h_card h_eval_uniform
-  intro q
-  exact vanishingPoly_eval₂_ne_zero_of_not_mem_image H
-    (galoisClosure_disjoint_from_trace_image H Q h_disjoint q q.property)
-
-/-- Witness independence: Any two witnesses produce the same evaluation distribution.
-    This is the formal statement that the distribution does not depend on w. -/
-theorem witness_independence
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (w1 w2 : Polynomial (ZMod p))
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
-    [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)]
-    (h_card : (galoisClosure Q).card ≤ h)
-    (h_eval_uniform : evaluationMeasure Q h = uniformEvaluationMeasure Q)
-    (h_disjoint : ∀ q ∈ Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
-    randomizedWitnessEvaluationMeasure H w1 Q h =
-    randomizedWitnessEvaluationMeasure H w2 Q h := by
-  -- PROOF: Both equal uniformEvaluationMeasure by randomizedEval_eq_uniform
-  have h1 : randomizedWitnessEvaluationMeasure H w1 Q h = uniformEvaluationMeasure Q :=
-    randomizedEval_eq_uniform H w1 Q h h_card h_eval_uniform h_disjoint
-  have h2 : randomizedWitnessEvaluationMeasure H w2 Q h = uniformEvaluationMeasure Q :=
-    randomizedEval_eq_uniform H w2 Q h h_card h_eval_uniform h_disjoint
-  rw [h1, h2]
-
-end LegacyAmbient
 
 end IndependenceTheorem
 

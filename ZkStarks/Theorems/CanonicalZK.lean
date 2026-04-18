@@ -123,7 +123,7 @@ Layer 1 - WITNESS EVALUATIONS (Modeled and Proved)
 - Component: Witness evaluations ŵ_i(z) for z ∈ Q_F
 - Measure: `canonicalHonestWitnessMeasure` / `canonicalSimulatorWitnessMeasure`
 - Status: PROVED via Lemma 1 (Extension field evaluation) witness independence
-- Proof: `jointRandomizedWitnessEvaluationMeasure_witness_independent`
+- Proof: `jointRandomizedWitnessEvaluationMeasure_witness_independent_of_card_mul_le`
 
 Layer 2 - CANONICAL QUOTIENT EVALUATIONS (Interface Connected to Theorem Surfaces)
 - Component: Canonical quotient evaluations q_i(z^{|H|}) for z ∈ Q_D

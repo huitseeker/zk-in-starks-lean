@@ -88,9 +88,10 @@ represented as theorem hypotheses, interfaces, or protocol-side side conditions.
    package-level API is now explicit. Remaining work is mathematical, not API
    selection: provide the concrete paper-side `AIRPaperFieldSetup` and
    `AIRPaperQuerySetSetup` data for any desired instance.
-3. **Optional legacy cleanup.** Some old ambient full-space helper lemmas remain
-   for compatibility and take direct ambient measure-equality hypotheses. The
-   main theorem path uses the corrected range-valued formulation.
+3. **Optional documentation/API polish.** The old ambient full-space helper
+   lemmas that took direct measure-equality hypotheses have been removed. The
+   remaining cleanup is ordinary API polish around compatibility adapters and
+   theorem names.
 
 ## Project Layout
 

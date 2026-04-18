@@ -100,7 +100,7 @@ Layer 1 - WITNESS EVALUATIONS (Modeled and Proved)
 - Component: Witness evaluations ŵ_i(z) for z ∈ Q_F
 - Measure: `airHonestTranscriptMeasure` / `airSimulatorTranscriptMeasure`
 - Status: PROVED via Lemma 1 (Extension field evaluation) witness independence
-- Proof: `jointRandomizedWitnessEvaluationMeasure_witness_independent`
+- Proof: `jointRandomizedWitnessEvaluationMeasure_witness_independent_of_card_mul_le`
 
 Layer 2 - QUOTIENT EVALUATIONS (Primary Paper-Shaped Pushforward + Legacy Interface)
 - Component: Quotient polynomial evaluations q_i(z) for z ∈ Q_D

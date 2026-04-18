@@ -8,9 +8,11 @@ approach. These have been **completed and integrated** into the main
 
 - `evaluationAffineEquiv` - Pointwise affine change of variables (bijection)
 - `map_count_eq_of_equiv` - Counting measure invariance under equivalences
-- `map_uniformEvaluationMeasure_affine_eq` - Measure preservation for affine transform
+- `map_uniformEvaluationRangeProbabilityMeasure_affine_eq` - Measure preservation
+  for the corrected range-valued affine transform
 
-These results enable the proof of `randomizedEval_eq_uniform` in the main module.
+These results support the range-valued witness-independence theorems in the main
+module.
 -/
 
 namespace ZkStarks.Prob
