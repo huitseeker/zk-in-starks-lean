@@ -53,6 +53,8 @@ represented as theorem hypotheses, interfaces, or protocol-side side conditions.
   The Lagrange selector product identity
   `L_i = c_i · ∏_{j≠i} v_{H_j}` is now packaged directly, and the full wrapper
   chooses the paper's absorbing component `d - 1` internally from `0 < d`.
+  Selector nonzeroness is reduced to the paper-facing factorwise obligations:
+  nonzero normalization constants and nonzero vanishing-polynomial factors.
   The preferred public wrapper is
   `lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace`: it uses
   the paper-shaped enlarged sets `Q_F ∪ g·Q_F ∪ embedded(Q_D)` and
@@ -76,7 +78,7 @@ represented as theorem hypotheses, interfaces, or protocol-side side conditions.
 | Lemma 2 (Decoupling Lemma) | `ZkStarks/Lemmas/Decoupling.lean` | Paper-correct extension-field mask law, concrete Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]) DEEP quotient batching formula, explicit bounded-vanishing-difference source translation, and deterministic transcript pushforward theorem present |
 | Lemma 3 (Quotient components) | `ZkStarks/Lemmas/AIR.lean`, `ZkStarks/Lemmas/AIRSemantics.lean`, `ZkStarks/Prob/AIRPaper.lean` | Primary paper-shaped AIR Layer 2 measure path and theorem package present over arbitrary finite-dimensional `Ksplit`; `AIRPaperFieldSetup` packages the paper's `K`, `v_D(X^d)` splitting, and primitive root `ζ`; `AIRPaperQuerySetSetup` packages the paper-safe query-set assumptions; together they derive FRI root bases and feed the `Qbar` query-environment constructor; rejection samplers are optional adapters; legacy `GaloisField p e` adapter available |
 | Lemma 4 | `ZkStarks/Lemmas/Canonical.lean`, `ZkStarks/Prob/Canonical.lean` | Canonical quotient-randomizer measure path implemented for the modeled Layer 1+2 transcript |
-| Lemma 5 / Theorem 8 | `ZkStarks/Lemmas/Lagrange.lean` | Partial: witness law, selector quotient law, source-translation criterion, component-absorption criterion, product-form selector identities from `L_i = c_i · ∏_{j≠i} v_{H_j}`, bounded first-correction extraction from the paper randomization formula, selector-decomposition preservation, polynomial-correction criterion, conditional Layer 1+2 transcript theorem, full queried transcript source pushforward law, projection to the modeled DEEP Layer 1+2 transcript, projected full DEEP+shifted-DEEP+FRI transcript equality, preferred paper-facing wrapper `lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace`, and lower-level adapter wrappers for custom query environments present |
+| Lemma 5 / Theorem 8 | `ZkStarks/Lemmas/Lagrange.lean` | Partial: witness law, selector quotient law, source-translation criterion, component-absorption criterion, product-form selector identities from `L_i = c_i · ∏_{j≠i} v_{H_j}`, factorwise selector-nonzero reduction, bounded first-correction extraction from the paper randomization formula, selector-decomposition preservation, polynomial-correction criterion, conditional Layer 1+2 transcript theorem, full queried transcript source pushforward law, projection to the modeled DEEP Layer 1+2 transcript, projected full DEEP+shifted-DEEP+FRI transcript equality, preferred paper-facing wrapper `lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace`, and lower-level adapter wrappers for custom query environments present |
 | Theorem 4 (The IOP from Protocol 1 (Toy IOP using FRI) is perfect honest-verifier zero-knowledge) | `ZkStarks/Theorems/ToyZK.lean` | Proved for the modeled transcript |
 | Theorem 6 (The IOP from Protocol 3 (IOP for AIR using DEEP-ALI) is perfect honest-verifier zero-knowledge) | `ZkStarks/Theorems/AIRZK.lean` | Proved for witness transcript; preferred paper-package Layer 2 API present through `air_paper_layer_two_zk_over_of_paper_setups_exact_budget`; generic, full-domain, and sampler-facing routes retained as adapters |
 | Theorem 7 | `ZkStarks/Theorems/CanonicalZK.lean` | Proved for witness transcript and concrete modeled Layer 1+2 canonical law |
@@ -85,8 +87,9 @@ represented as theorem hypotheses, interfaces, or protocol-side side conditions.
 
 1. **Lemma 5 / Theorem 8 selector algebra completion.** The preferred
    paper-facing wrapper now fixes the paper's final component internally and
-   has a product-form constructor for selector identities. The remaining
-   mathematical work is to discharge selector nonzeroness and the
+   has a product-form constructor for selector identities. Selector
+   nonzeroness has been reduced to factorwise constants/vanishing factors. The
+   remaining mathematical work is to discharge those factorwise facts and the
    selector-correction inputs directly from the paper's Lagrange interpolation
    identities.
 2. **Protocol 3 (IOP for AIR using DEEP-ALI) proof inputs.** The preferred

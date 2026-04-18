@@ -803,6 +803,32 @@ def lagrangePaperSelectorFromVanishing
     ∏ j ∈ (Finset.univ : Finset (Fin d)).erase i,
       lagrangeLiftedVanishing (p := p) (e := e) vanishing_polys j
 
+/-- Nonzeroness of the paper product-form selector from nonzero normalization
+constant and nonzero factor polynomials. This isolates the remaining
+coset-normalization obligation for Lemma 5 / Theorem 8 from the product
+identity itself. -/
+lemma lagrangePaperSelectorFromVanishing_ne_zero
+    {d : ℕ}
+    (vanishing_polys : Fin d → Polynomial (ZMod p))
+    (selector_constants : Fin d → ZMod p)
+    (i : Fin d)
+    (h_constant_ne_zero : selector_constants i ≠ 0)
+    (h_factor_ne_zero :
+      ∀ j ∈ (Finset.univ : Finset (Fin d)).erase i,
+        lagrangeLiftedVanishing (p := p) (e := e) vanishing_polys j ≠ 0) :
+    lagrangePaperSelectorFromVanishing
+      (p := p) (e := e) vanishing_polys selector_constants i ≠ 0 := by
+  have _ := (inferInstance : Fact (e > 0))
+  have h_constant :
+      Polynomial.C
+          (algebraMap (ZMod p) (GaloisField p e) (selector_constants i)) ≠ 0 := by
+    simp [h_constant_ne_zero]
+  have h_prod :
+      (∏ j ∈ (Finset.univ : Finset (Fin d)).erase i,
+        lagrangeLiftedVanishing (p := p) (e := e) vanishing_polys j) ≠ 0 := by
+    exact Finset.prod_ne_zero_iff.mpr h_factor_ne_zero
+  exact mul_ne_zero h_constant h_prod
+
 /-- The product-form Lagrange selectors satisfy the selector product identities
 used by Lemma 5 / Theorem 8.
 
@@ -899,6 +925,37 @@ theorem lagrangePaperSelectorIdentities_of_product_formula
           rw [← h_right_prod]
           ring
   h_selector_ne_zero := h_selector_ne_zero
+
+/-- Product-form selector identities from factorwise paper obligations.
+
+This is the paper-facing constructor for Lemma 5 / Theorem 8: after choosing
+normalization constants `c_i`, it remains to prove those constants and the
+factor polynomials `v_{H_j}` appearing in the product formula are nonzero for
+the absorbing component. -/
+theorem lagrangePaperSelectorIdentities_of_product_formula_factorwise
+    {d : ℕ}
+    (vanishing_polys : Fin d → Polynomial (ZMod p))
+    (selector_constants : Fin d → ZMod p)
+    (h_constant_ne_zero :
+      ∀ (final : Fin d) (_h_final : ¬ final.val < d - 1),
+        selector_constants final ≠ 0)
+    (h_factor_ne_zero :
+      ∀ (final : Fin d) (_h_final : ¬ final.val < d - 1),
+        ∀ j ∈ (Finset.univ : Finset (Fin d)).erase final,
+          lagrangeLiftedVanishing (p := p) (e := e) vanishing_polys j ≠ 0) :
+    LagrangePaperSelectorIdentities
+      (p := p) (e := e) (d := d)
+      (lagrangePaperSelectorFromVanishing
+        (p := p) (e := e) vanishing_polys selector_constants)
+      vanishing_polys selector_constants :=
+  lagrangePaperSelectorIdentities_of_product_formula
+    (p := p) (e := e) vanishing_polys selector_constants
+    h_constant_ne_zero
+    (fun final h_final =>
+      lagrangePaperSelectorFromVanishing_ne_zero
+        (p := p) (e := e) vanishing_polys selector_constants final
+        (h_constant_ne_zero final h_final)
+        (h_factor_ne_zero final h_final))
 
 /-- Bounded first-component selector corrections for Lemma 5 / Theorem 8.
 
