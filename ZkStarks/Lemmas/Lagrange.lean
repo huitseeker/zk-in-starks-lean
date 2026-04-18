@@ -101,6 +101,14 @@ lemma vanishingPolynomial_ne_zero
     vanishingPolynomial p H ≠ 0 :=
   (vanishingPolynomial_monic (p := p) H).ne_zero
 
+/-- The coset vanishing polynomial vanishes at every point of its coset. -/
+lemma vanishingPolynomial_eval_eq_zero_of_mem
+    (H : Finset (ZMod p)) {x : ZMod p}
+    (hx : x ∈ H) :
+    (vanishingPolynomial p H).eval x = 0 := by
+  rw [vanishingPolynomial, Polynomial.eval_prod]
+  exact Finset.prod_eq_zero hx (by simp)
+
 /-- Selector polynomial construction: L_{H_i}(X) = c_i · ∏_{j≠i} v_{H_j}(X)
     where v_{H_j} is the vanishing polynomial of coset H_j.
 
@@ -124,6 +132,67 @@ def lagrangeBasePaperSelectorFromCosets
   Polynomial.C (selector_constants i) *
     ∏ j ∈ (Finset.univ : Finset (Fin d)).erase i,
       vanishingPolynomial p (cosets j)
+
+/-- Paper product-form selectors vanish on every other coset.
+
+This discharges the selector-vanishing part of `LagrangeDecomposition` directly
+from the formula `L_i = c_i · ∏_{j≠i} v_{H_j}`. -/
+lemma lagrangeBasePaperSelectorFromCosets_eval_eq_zero_of_mem_other
+    {d : ℕ}
+    (cosets : Fin d → Finset (ZMod p))
+    (selector_constants : Fin d → ZMod p)
+    (i j : Fin d)
+    (hji : j ≠ i)
+    {x : ZMod p}
+    (hx : x ∈ cosets j) :
+    (lagrangeBasePaperSelectorFromCosets
+      (p := p) cosets selector_constants i).eval x = 0 := by
+  have hj_mem : j ∈ (Finset.univ : Finset (Fin d)).erase i := by
+    simp [hji]
+  have h_factor :
+      (vanishingPolynomial p (cosets j)).eval x = 0 :=
+    vanishingPolynomial_eval_eq_zero_of_mem (p := p) (cosets j) hx
+  rw [lagrangeBasePaperSelectorFromCosets, Polynomial.eval_mul]
+  refine mul_eq_zero_of_right _ ?_
+  rw [Polynomial.eval_prod]
+  exact Finset.prod_eq_zero hj_mem h_factor
+
+/-- Build a Lagrange decomposition from the paper product-form selectors.
+
+The caller supplies the decomposition equality and selector normalization on
+each own coset. Selector vanishing on other cosets is proved here from the
+product formula, so the remaining obligations match the paper more closely:
+choose the constants `c_i`, prove normalization, and prove the decomposition
+identity. -/
+def LagrangeDecomposition.ofBaseProductSelectors
+    {H : Finset (ZMod p)} {d : ℕ}
+    {q : Polynomial (GaloisField p e)}
+    (cosets : Fin d → Finset (ZMod p))
+    (selector_constants : Fin d → ZMod p)
+    (components : Fin d → Polynomial (GaloisField p e))
+    (h_decomposition :
+      q = ∑ i : Fin d,
+        (lagrangeBasePaperSelectorFromCosets
+          (p := p) cosets selector_constants i).map
+            (algebraMap (ZMod p) (GaloisField p e)) *
+          components i)
+    (h_selector_normalized :
+      ∀ i : Fin d, ∀ x ∈ cosets i,
+        (lagrangeBasePaperSelectorFromCosets
+          (p := p) cosets selector_constants i).eval x = 1)
+    (h_cosets_disjoint : ∀ i j : Fin d, i ≠ j → Disjoint (cosets i) (cosets j)) :
+    LagrangeDecomposition p e H d q where
+  component_count := d
+  cosets := cosets
+  selectors := lagrangeBasePaperSelectorFromCosets (p := p) cosets selector_constants
+  components := components
+  h_decomposition := h_decomposition
+  h_selector_normalized := h_selector_normalized
+  h_selector_vanishing := by
+    intro i j hji x hx
+    exact lagrangeBasePaperSelectorFromCosets_eval_eq_zero_of_mem_other
+      (p := p) cosets selector_constants i j hji hx
+  h_cosets_disjoint := h_cosets_disjoint
 
 section RandomizedLagrangeComponents
 
@@ -1379,6 +1448,66 @@ def LagrangePaperDecompositionData.ofLagrangeDecompositionBaseSelectors
       exact lagrangeBasePaperSelectorFromCosets_map
         (p := p) (e := e) decomp.cosets selector_constants i)
     h_final_coset_nonempty
+
+/-- Construct paper-shaped decomposition data directly from the paper's
+base-field product-form selectors.
+
+This is the direct Lemma 5 / Theorem 8 entry point when the decomposition has
+already been proved in the form
+`q = Σ_i (c_i · ∏_{j≠i} v_{H_j}) q_i`. It lifts the base-field selector formula
+and base-field normalization witnesses to the extension-field selector data
+used by the measure-level theorem. -/
+def LagrangePaperDecompositionData.ofBaseProductSelectors
+    {hdeg d : ℕ}
+    (q : Polynomial (GaloisField p e))
+    (components : Fin d → Polynomial (GaloisField p e))
+    (randomizers : Fin (d - 1) → Polynomial (ZMod p))
+    (cosets : Fin d → Finset (ZMod p))
+    (selector_constants : Fin d → ZMod p)
+    (h_randomizer_degree : ∀ i : Fin (d - 1), (randomizers i).degree < hdeg)
+    (h_decomposition :
+      q = ∑ i : Fin d,
+        (lagrangeBasePaperSelectorFromCosets
+          (p := p) cosets selector_constants i).map
+            (algebraMap (ZMod p) (GaloisField p e)) *
+          components i)
+    (h_selector_normalized_base :
+      ∀ (final : Fin d) (_h_final : ¬ final.val < d - 1),
+        ∃ x : ZMod p, x ∈ cosets final ∧
+          (lagrangeBasePaperSelectorFromCosets
+            (p := p) cosets selector_constants final).eval x = 1) :
+    LagrangePaperDecompositionData (p := p) (e := e) hdeg d where
+  quotient_polynomial := q
+  original_components := components
+  randomizers := randomizers
+  cosets := cosets
+  selector_constants := selector_constants
+  h_randomizer_degree := h_randomizer_degree
+  h_selector_normalized := by
+    intro final h_final
+    obtain ⟨x, _hx, h_eval⟩ := h_selector_normalized_base final h_final
+    refine ⟨algebraMap (ZMod p) (GaloisField p e) x, ?_⟩
+    rw [← lagrangeBasePaperSelectorFromCosets_map
+      (p := p) (e := e) cosets selector_constants final]
+    simpa [Polynomial.eval_map] using
+      congrArg (algebraMap (ZMod p) (GaloisField p e)) h_eval
+  h_decomposition := by
+    calc
+      q = ∑ i : Fin d,
+            (lagrangeBasePaperSelectorFromCosets
+              (p := p) cosets selector_constants i).map
+                (algebraMap (ZMod p) (GaloisField p e)) *
+              components i := h_decomposition
+      _ =
+          lagrangeSelectorDecompositionPolynomial
+            (lagrangePaperSelectorFromCosets
+              (p := p) (e := e) cosets selector_constants)
+            components := by
+            unfold lagrangeSelectorDecompositionPolynomial
+            apply Finset.sum_congr rfl
+            intro i _hi
+            rw [lagrangeBasePaperSelectorFromCosets_map
+              (p := p) (e := e) cosets selector_constants i]
 
 /-- Bounded first-component selector corrections for Lemma 5 / Theorem 8.
 
