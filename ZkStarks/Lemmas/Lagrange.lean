@@ -2043,6 +2043,104 @@ def projectLagrangeFullTranscriptToWitness
   deep_shifted_witness_values := t.deep_shifted_witness_values
   fri_witness_values := t.fri_witness_values
 
+/-- Quotient-only projection of the full queried transcript in Lemma 5 /
+Theorem 8. -/
+structure LagrangeFullQuotientTranscript
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
+    (d : ℕ)
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p)) where
+  /-- DEEP quotient component values `q̂_j(z)` for `z ∈ Q_F`. -/
+  deep_quotient_values : Fin d → Q_F → GaloisField p e
+  /-- FRI/base-domain quotient component values at `Q_D`. -/
+  fri_quotient_values : Fin d → Q_D → GaloisField p e
+
+noncomputable instance lagrangeFullQuotientTranscriptMeasurableSpace
+    {d : ℕ}
+    {Q_F : Finset (GaloisField p e)}
+    {Q_D : Finset (ZMod p)} :
+    MeasurableSpace (LagrangeFullQuotientTranscript p e d Q_F Q_D) :=
+  ⊤
+
+noncomputable instance lagrangeFullQuotientTranscriptDiscreteMeasurableSpace
+    {d : ℕ}
+    {Q_F : Finset (GaloisField p e)}
+    {Q_D : Finset (ZMod p)} :
+    DiscreteMeasurableSpace (LagrangeFullQuotientTranscript p e d Q_F Q_D) where
+  forall_measurableSet _ := MeasurableSpace.measurableSet_top
+
+/-- Query-environment bridge for quotient fields in Lemma 5 / Theorem 8.
+
+Unlike witness values, quotient components are already polynomials over the
+protocol field, so the projection only needs the queried DEEP points and
+embedded base-domain FRI points to lie in a single quotient query set. -/
+structure LagrangeFullQuotientQueryEmbedding
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
+    (Q_F Q_quot : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p)) where
+  /-- DEEP quotient query points are included in the enlarged quotient query set. -/
+  deep_mem : ∀ z : Q_F, z.1 ∈ Q_quot
+  /-- Base-domain FRI query points are included after embedding in the protocol field. -/
+  fri_mem : ∀ x : Q_D,
+    lagrangeBaseQueryPoint (p := p) (e := e) x.1 ∈ Q_quot
+
+/-- Projection from one enlarged quotient-evaluation vector to all quotient
+fields of the full Lemma 5 / Theorem 8 transcript. -/
+def projectLagrangeQuotientEvaluationToFullQuotient
+    {d : ℕ}
+    {Q_F Q_quot : Finset (GaloisField p e)}
+    {Q_D : Finset (ZMod p)}
+    (embed : LagrangeFullQuotientQueryEmbedding p e Q_F Q_quot Q_D)
+    (x : LagrangeQuotientEvaluationSpace p e d Q_quot) :
+    LagrangeFullQuotientTranscript p e d Q_F Q_D where
+  deep_quotient_values := fun j z => x j ⟨z.1, embed.deep_mem z⟩
+  fri_quotient_values := fun j z =>
+    x j ⟨lagrangeBaseQueryPoint (p := p) (e := e) z.1, embed.fri_mem z⟩
+
+/-- Quotient polynomial evaluation map into the enlarged quotient query space. -/
+def lagrangeFullQuotientPolynomialSourceMap
+    {M d : ℕ}
+    {Q_quot : Finset (GaloisField p e)}
+    (source : LagrangeFullLayerTwoPolynomialSource p e M d) :
+    LagrangeQuotientEvaluationSpace p e d Q_quot :=
+  fun j z => (source.quotient_components j).eval z.1
+
+/-- Project the full Lemma 5 / Theorem 8 transcript to its quotient-only fields. -/
+def projectLagrangeFullTranscriptToQuotient
+    {M d : ℕ}
+    {Q_F : Finset (GaloisField p e)}
+    {Q_D : Finset (ZMod p)}
+    (t : LagrangeFullLayerTwoTranscript p e M d Q_F Q_D) :
+    LagrangeFullQuotientTranscript p e d Q_F Q_D where
+  deep_quotient_values := t.deep_quotient_values
+  fri_quotient_values := t.fri_quotient_values
+
+/-- Assemble the full queried Lemma 5 / Theorem 8 transcript from independent
+enlarged witness and quotient evaluation vectors. This is the deterministic
+map used after Lemma 1 (Extension field evaluation) handles witness values and
+selector randomization handles quotient components. -/
+def assembleLagrangeFullLayerTwoTranscript
+    {M d : ℕ}
+    {g : GaloisField p e}
+    {Q_F Q_all Q_quot : Finset (GaloisField p e)}
+    {Q_D : Finset (ZMod p)}
+    (witnessEmbed : LagrangeFullWitnessQueryEmbedding p e g Q_F Q_all Q_D)
+    (quotientEmbed : LagrangeFullQuotientQueryEmbedding p e Q_F Q_quot Q_D)
+    (x : JointEvaluationSpace p e Q_all M ×
+      LagrangeQuotientEvaluationSpace p e d Q_quot) :
+    LagrangeFullLayerTwoTranscript p e M d Q_F Q_D :=
+  let witness :=
+    projectJointEvaluationToLagrangeFullWitness
+      (p := p) (e := e) (M := M) witnessEmbed x.1
+  let quotient :=
+    projectLagrangeQuotientEvaluationToFullQuotient
+      (p := p) (e := e) (d := d) quotientEmbed x.2
+  { deep_witness_values := witness.deep_witness_values
+    deep_shifted_witness_values := witness.deep_shifted_witness_values
+    deep_quotient_values := quotient.deep_quotient_values
+    fri_witness_values := witness.fri_witness_values
+    fri_quotient_values := quotient.fri_quotient_values }
+
 /-- Deterministic full queried transcript map for Lemma 5 / Theorem 8. -/
 def lagrangeFullLayerTwoTranscriptMap
     {M d : ℕ}
@@ -2085,9 +2183,31 @@ theorem project_lagrangeFullLayerTwoTranscriptMap_toWitness
           (Q_F := Q_F) (Q_D := Q_D) g source) =
       projectJointEvaluationToLagrangeFullWitness
         (p := p) (e := e) (M := M) (Q_all := Q_all) embed
-        (lagrangeFullWitnessPolynomialSourceMap
+      (lagrangeFullWitnessPolynomialSourceMap
           (p := p) (e := e) (M := M) (d := d)
           (Q_all := Q_all) source) :=
+  rfl
+
+/-- The full polynomial transcript's quotient projection factors through one
+enlarged quotient-evaluation map covering both DEEP and FRI query points. -/
+theorem project_lagrangeFullLayerTwoTranscriptMap_toQuotient
+    {M d : ℕ}
+    {g : GaloisField p e}
+    {Q_F Q_quot : Finset (GaloisField p e)}
+    {Q_D : Finset (ZMod p)}
+    (embed : LagrangeFullQuotientQueryEmbedding p e Q_F Q_quot Q_D)
+    (source : LagrangeFullLayerTwoPolynomialSource p e M d) :
+    projectLagrangeFullTranscriptToQuotient
+        (p := p) (e := e) (M := M) (d := d)
+        (Q_F := Q_F) (Q_D := Q_D)
+        (lagrangeFullLayerTwoTranscriptMap
+          (p := p) (e := e) (M := M) (d := d)
+          (Q_F := Q_F) (Q_D := Q_D) g source) =
+      projectLagrangeQuotientEvaluationToFullQuotient
+        (p := p) (e := e) (d := d) (Q_quot := Q_quot) embed
+        (lagrangeFullQuotientPolynomialSourceMap
+          (p := p) (e := e) (M := M) (d := d)
+          (Q_quot := Q_quot) source) :=
   rfl
 
 /-- Deterministic pushforward preserves equality after projecting the enlarged
@@ -2139,6 +2259,149 @@ theorem lagrangeFullWitnessProjectionProbabilityMeasure_witness_independent_of_c
     (p := p) (e := e) (M := M) embed
     (jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_card_mul_le
       H w w' Q_all hdeg h_card h_disjoint)
+
+/-- Deterministic pushforward preserves equality after projecting the enlarged
+quotient law to the full quotient fields of Lemma 5 / Theorem 8. -/
+theorem lagrangeFullQuotientProjectionMeasure_eq_of_quotient_eq
+    {d : ℕ}
+    {Q_F Q_quot : Finset (GaloisField p e)}
+    {Q_D : Finset (ZMod p)}
+    (embed : LagrangeFullQuotientQueryEmbedding p e Q_F Q_quot Q_D)
+    [MeasurableSpace (LagrangeQuotientEvaluationSpace p e d Q_quot)]
+    [MeasurableSpace (LagrangeFullQuotientTranscript p e d Q_F Q_D)]
+    {μ_sim μ_honest : Measure (LagrangeQuotientEvaluationSpace p e d Q_quot)}
+    (h_quotient : μ_sim = μ_honest) :
+    Measure.map (projectLagrangeQuotientEvaluationToFullQuotient
+        (p := p) (e := e) (d := d) embed) μ_sim =
+      Measure.map (projectLagrangeQuotientEvaluationToFullQuotient
+        (p := p) (e := e) (d := d) embed) μ_honest := by
+  rw [h_quotient]
+
+/-- Selector-randomization equality for the full quotient fields of Lemma 5 /
+Theorem 8. This applies the existing quotient theorem to one enlarged quotient
+query set and then deterministically projects to the paper's DEEP+FRI quotient
+transcript shape. -/
+theorem lagrangeFullQuotientProjectionProbabilityMeasure_eq_of_randomized_components
+    {H : Finset (ZMod p)}
+    {hdeg d : ℕ}
+    {Q_F Q_quot : Finset (GaloisField p e)}
+    {Q_D : Finset (ZMod p)}
+    (embed : LagrangeFullQuotientQueryEmbedding p e Q_F Q_quot Q_D)
+    (selectors : Fin d → Polynomial (GaloisField p e))
+    (components : RandomizedLagrangeComponents p e H hdeg d)
+    [MeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (LagrangeQuotientEvaluationSpace p e d Q_quot)]
+    [MeasurableSpace (LagrangeFullQuotientTranscript p e d Q_F Q_D)]
+    (final : Fin d)
+    (h_final : ¬ final.val < d - 1)
+    (identities :
+      LagrangePaperSelectorIdentities
+        (p := p) (e := e) (d := d)
+        selectors components.vanishing_polys components.selector_constants) :
+    Measure.map (projectLagrangeQuotientEvaluationToFullQuotient
+        (p := p) (e := e) (d := d) embed)
+        (lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
+          (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q_quot)
+          components.randomized_components components.vanishing_polys
+          components.selector_constants) =
+      Measure.map (projectLagrangeQuotientEvaluationToFullQuotient
+        (p := p) (e := e) (d := d) embed)
+        (lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
+          (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q_quot)
+          components.original_components components.vanishing_polys
+          components.selector_constants) := by
+  exact lagrangeFullQuotientProjectionMeasure_eq_of_quotient_eq
+    (p := p) (e := e) (d := d) embed
+    (lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure_eq_of_polynomial_corrections
+      (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q_quot)
+      components.randomized_components components.original_components
+      components.vanishing_polys components.selector_constants
+      (components.toPolynomialCorrectionsOfDecomposition
+        (p := p) (e := e) (selectors := selectors)
+        (components.decomposition_preserved selectors identities final h_final)
+        identities))
+
+/-- Full projected Lemma 5 / Theorem 8 transcript equality for the modeled
+DEEP+shifted-DEEP+FRI query fields.
+
+The left side is the simulator law: zero witnesses with the randomized quotient
+component family. The right side is the honest law: arbitrary witnesses with the
+original quotient component family. The proof is exactly the paper split:
+Lemma 1 (Extension field evaluation) proves the witness product law equal, and
+selector-source translation proves the quotient product law equal; deterministic
+pushforward assembles the queried transcript. -/
+theorem lagrangeFullLayerTwoProjectedProbabilityMeasure_eq_of_randomized_components
+    {H : Finset (ZMod p)}
+    {hdeg M d : ℕ}
+    {g : GaloisField p e}
+    {Q_F Q_all Q_quot : Finset (GaloisField p e)}
+    {Q_D : Finset (ZMod p)}
+    (witnessEmbed : LagrangeFullWitnessQueryEmbedding p e g Q_F Q_all Q_D)
+    (quotientEmbed : LagrangeFullQuotientQueryEmbedding p e Q_F Q_quot Q_D)
+    (w : Fin M → Polynomial (ZMod p))
+    (selectors : Fin d → Polynomial (GaloisField p e))
+    (components : RandomizedLagrangeComponents p e H hdeg d)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace Q_all)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q_all)]
+    [MeasurableSpace (EvaluationRange Q_all hdeg)]
+    [DiscreteMeasurableSpace (EvaluationRange Q_all hdeg)]
+    [MeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (LagrangeQuotientEvaluationSpace p e d Q_quot)]
+    [MeasurableSpace (LagrangeFullLayerTwoTranscript p e M d Q_F Q_D)]
+    (h_card : e * Q_all.card ≤ hdeg)
+    (h_disjoint : ∀ q ∈ Q_all,
+      q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
+    (final : Fin d)
+    (h_final : ¬ final.val < d - 1)
+    (identities :
+      LagrangePaperSelectorIdentities
+        (p := p) (e := e) (d := d)
+        selectors components.vanishing_polys components.selector_constants) :
+    Measure.map (assembleLagrangeFullLayerTwoTranscript
+        (p := p) (e := e) (M := M) (d := d)
+        witnessEmbed quotientEmbed)
+        (Measure.prod
+          (jointRandomizedWitnessEvaluationProbabilityMeasure H (fun _ => 0) Q_all hdeg)
+          (lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
+            (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q_quot)
+            components.randomized_components components.vanishing_polys
+            components.selector_constants)) =
+      Measure.map (assembleLagrangeFullLayerTwoTranscript
+        (p := p) (e := e) (M := M) (d := d)
+        witnessEmbed quotientEmbed)
+        (Measure.prod
+          (jointRandomizedWitnessEvaluationProbabilityMeasure H w Q_all hdeg)
+          (lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
+            (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q_quot)
+            components.original_components components.vanishing_polys
+            components.selector_constants)) := by
+  have h_witness :
+      jointRandomizedWitnessEvaluationProbabilityMeasure H (fun _ => 0) Q_all hdeg =
+        jointRandomizedWitnessEvaluationProbabilityMeasure H w Q_all hdeg :=
+    jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_card_mul_le
+      H (fun _ => 0) w Q_all hdeg h_card h_disjoint
+  have h_quotient :
+      lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
+          (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q_quot)
+          components.randomized_components components.vanishing_polys
+          components.selector_constants =
+        lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
+          (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q_quot)
+          components.original_components components.vanishing_polys
+          components.selector_constants :=
+    lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure_eq_of_polynomial_corrections
+      (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q_quot)
+      components.randomized_components components.original_components
+      components.vanishing_polys components.selector_constants
+      (components.toPolynomialCorrectionsOfDecomposition
+        (p := p) (e := e) (selectors := selectors)
+        (components.decomposition_preserved selectors identities final h_final)
+        identities)
+  rw [h_witness, h_quotient]
 
 /-- Source-law pushforward for the full queried Lagrange transcript. -/
 def lagrangeFullLayerTwoTranscriptMeasure
