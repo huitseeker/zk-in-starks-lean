@@ -388,6 +388,49 @@ lemma LagrangePaperSelectorNormalizationData.selector_normalized
     normData.representative normData.h_rep_mem normData.h_constant
     normData.h_denominator_constant
 
+/-- Paper-level coset and selector package for Lemma 5 / Theorem 8.
+
+The paper assumes `\bar H = ⋃ᵢ Hᵢ` is a union of disjoint cosets of `H` and
+chooses constants `cᵢ` so that
+`L_{Hᵢ}(X) = cᵢ · ∏_{j≠i} v_{Hⱼ}(X)` is normalized on `Hᵢ`. It does not choose a
+more concrete coset family. This structure records exactly that paper-level
+selector input and deliberately does not require denominator constancy or a
+specific subgroup/coset representation. -/
+structure LagrangePaperCosetSelectorData
+    {d : ℕ}
+    (cosets : Fin d → Finset (ZMod p))
+    (selector_constants : Fin d → ZMod p) where
+  /-- The Lagrange cosets `Hᵢ` are pairwise disjoint. -/
+  h_cosets_disjoint : ∀ i j : Fin d, i ≠ j → Disjoint (cosets i) (cosets j)
+  /-- The paper product-form selector is normalized on its own coset. -/
+  h_selector_normalized :
+    ∀ i : Fin d, ∀ x ∈ cosets i,
+      (lagrangeBasePaperSelectorFromCosets
+        (p := p) cosets selector_constants i).eval x = 1
+  /-- The absorbing/final coset is nonempty, so normalization supplies the
+  nonzero selector constant used by the randomization algebra. -/
+  h_final_coset_nonempty :
+    ∀ (final : Fin d) (_h_final : ¬ final.val < d - 1),
+      (cosets final).Nonempty
+
+/-- Denominator-constancy normalization data is one sufficient way to build the
+paper-level selector package, but it is not required by the paper-facing API. -/
+def LagrangePaperCosetSelectorData.ofNormalizationData
+    {d : ℕ}
+    {cosets : Fin d → Finset (ZMod p)}
+    {selector_constants : Fin d → ZMod p}
+    (normData :
+      LagrangePaperSelectorNormalizationData
+        (p := p) cosets selector_constants)
+    (h_final_coset_nonempty :
+      ∀ (final : Fin d) (_h_final : ¬ final.val < d - 1),
+        (cosets final).Nonempty) :
+    LagrangePaperCosetSelectorData
+      (p := p) cosets selector_constants where
+  h_cosets_disjoint := normData.h_cosets_disjoint
+  h_selector_normalized := normData.selector_normalized
+  h_final_coset_nonempty := h_final_coset_nonempty
+
 /-- Build a Lagrange decomposition from the paper product-form selectors.
 
 The caller supplies the decomposition equality and selector normalization on
@@ -2040,6 +2083,41 @@ def LagrangePaperCosetDecompositionFacts.ofNormalizationData
   h_decomp_degree := h_decomp_degree
   h_component_agree := h_component_agree
   h_final_coset_nonempty := h_final_coset_nonempty
+
+/-- Build coset/decomposition facts from the paper-level coset selector package.
+
+This is the paper-faithful route: the normalized product-form selectors are
+assumed as in Lemma 5 / Theorem 8, without requiring any stronger concrete
+coset instantiation. -/
+def LagrangePaperCosetDecompositionFacts.ofCosetSelectorData
+    {d : ℕ}
+    (q : Polynomial (GaloisField p e))
+    (components : Fin d → Polynomial (GaloisField p e))
+    (cosets : Fin d → Finset (ZMod p))
+    (selector_constants : Fin d → ZMod p)
+    (selectorData :
+      LagrangePaperCosetSelectorData
+        (p := p) cosets selector_constants)
+    (h_q_degree :
+      q.degree < (lagrangeCosetUnionImage (p := p) (e := e) cosets).card)
+    (h_decomp_degree :
+      (∑ i : Fin d,
+        (lagrangeBasePaperSelectorFromCosets
+          (p := p) cosets selector_constants i).map
+            (algebraMap (ZMod p) (GaloisField p e)) *
+          components i).degree <
+        (lagrangeCosetUnionImage (p := p) (e := e) cosets).card)
+    (h_component_agree :
+      ∀ i : Fin d, ∀ x ∈ cosets i,
+        q.eval (algebraMap (ZMod p) (GaloisField p e) x) =
+          (components i).eval (algebraMap (ZMod p) (GaloisField p e) x)) :
+    LagrangePaperCosetDecompositionFacts
+      (p := p) (e := e) q components cosets selector_constants where
+  h_selector_normalized := selectorData.h_selector_normalized
+  h_q_degree := h_q_degree
+  h_decomp_degree := h_decomp_degree
+  h_component_agree := h_component_agree
+  h_final_coset_nonempty := selectorData.h_final_coset_nonempty
 
 /-- Bounded first-component selector corrections for Lemma 5 / Theorem 8.
 
@@ -4973,6 +5051,87 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_cos
     h_H_nonempty h_h_pos g
     (facts.toDecompositionData randomizers h_randomizer_degree)
     h_shifted_disjoint h_d_pos
+
+/-- Theorem 8 full projected result from the paper-level coset selector package.
+
+This wrapper matches the level of specificity in the paper's Lagrange
+subsection: callers provide disjoint cosets, normalized product-form selectors,
+coset-wise quotient/component agreement, and degree bounds. It does not require
+a concrete subgroup model for the cosets. -/
+theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_coset_selector_data
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (hdeg : ℕ)
+    (M d : ℕ)
+    (_w : Fin M → Polynomial (ZMod p))
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    (h_full_bound : e * (2 * n_F + n_D) ≤ hdeg)
+    (h_H_nonempty : H.Nonempty)
+    (h_h_pos : hdeg > 0)
+    (g : GaloisField p e)
+    (q : Polynomial (GaloisField p e))
+    (components : Fin d → Polynomial (GaloisField p e))
+    (randomizers : Fin (d - 1) → Polynomial (ZMod p))
+    (cosets : Fin d → Finset (ZMod p))
+    (selector_constants : Fin d → ZMod p)
+    (selectorData :
+      LagrangePaperCosetSelectorData
+        (p := p) cosets selector_constants)
+    (h_q_degree :
+      q.degree < (lagrangeCosetUnionImage (p := p) (e := e) cosets).card)
+    (h_decomp_degree :
+      (∑ i : Fin d,
+        (lagrangeBasePaperSelectorFromCosets
+          (p := p) cosets selector_constants i).map
+            (algebraMap (ZMod p) (GaloisField p e)) *
+          components i).degree <
+        (lagrangeCosetUnionImage (p := p) (e := e) cosets).card)
+    (h_component_agree :
+      ∀ i : Fin d, ∀ x ∈ cosets i,
+        q.eval (algebraMap (ZMod p) (GaloisField p e) x) =
+          (components i).eval (algebraMap (ZMod p) (GaloisField p e) x))
+    (h_randomizer_degree : ∀ i : Fin (d - 1), (randomizers i).degree < hdeg)
+    (h_shifted_disjoint : ∀ q ∈ qs.Q_F,
+      g * q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
+    (h_d_pos : 0 < d) :
+    LagrangeFullProtocolZK
+      p e H hdeg M d n_F n_D qs h_bound g
+      (lagrangeFullWitnessQuerySet (p := p) (e := e) g qs.Q_F qs.Q_D)
+      (lagrangeFullQuotientQuerySet (p := p) (e := e) qs.Q_F qs.Q_D)
+      (lagrangeFullWitnessQueryEmbeddingOfQuerySet
+        (p := p) (e := e) g qs.Q_F qs.Q_D)
+      (lagrangeFullQuotientQueryEmbeddingOfQuerySet
+        (p := p) (e := e) qs.Q_F qs.Q_D)
+      ((LagrangePaperCosetDecompositionFacts.ofCosetSelectorData
+        (p := p) (e := e) q components cosets selector_constants
+        selectorData h_q_degree h_decomp_degree h_component_agree).toDecompositionData
+          randomizers h_randomizer_degree).selectors
+      (((LagrangePaperCosetDecompositionFacts.ofCosetSelectorData
+        (p := p) (e := e) q components cosets selector_constants
+        selectorData h_q_degree h_decomp_degree h_component_agree).toDecompositionData
+          randomizers h_randomizer_degree).toRandomizedComponents
+            (H := H))
+      (lagrangeFullWitnessQuerySet_masking_budget_of_counts
+        (p := p) (e := e) g qs.Q_F qs.Q_D
+        qs.h_Q_F_card qs.h_Q_D_card h_full_bound)
+      (lagrangeFullWitnessQuerySet_disjoint_from_trace_of_shifted
+        (p := p) (e := e) H g qs.Q_F qs.Q_D
+        qs.h_Q_F_disjoint qs.h_Q_D_disjoint h_shifted_disjoint)
+      h_d_pos
+      (((LagrangePaperCosetDecompositionFacts.ofCosetSelectorData
+        (p := p) (e := e) q components cosets selector_constants
+        selectorData h_q_degree h_decomp_degree h_component_agree).toDecompositionData
+          randomizers h_randomizer_degree).selectorIdentities
+            (H := H)) :=
+  lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_coset_facts
+    p e H hdeg M d _w n_F n_D qs h_bound h_full_bound h_H_nonempty
+    h_h_pos g q components randomizers cosets selector_constants
+    (LagrangePaperCosetDecompositionFacts.ofCosetSelectorData
+      (p := p) (e := e) q components cosets selector_constants
+      selectorData h_q_degree h_decomp_degree h_component_agree)
+    h_randomizer_degree h_shifted_disjoint h_d_pos
 
 /-- Theorem 8 full projected result from an existing Lagrange decomposition
 record.
