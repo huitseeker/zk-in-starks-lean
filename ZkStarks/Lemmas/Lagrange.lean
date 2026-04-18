@@ -167,6 +167,87 @@ structure RandomizedLagrangeComponents
   /-- Degree bound for randomizers: deg(t_i) < hdeg -/
   h_randomizer_degree : ∀ i : Fin (d - 1), (randomizers i).degree < hdeg
 
+/-- The randomized Lagrange component formula from Lemma 5 / Theorem 8.
+
+This is Equation `e:zk:quotients:lagrange` as a function:
+- for `i < d - 1`, `q̂_i = q_i + v_{H_i} · t_i`;
+- for the absorbing final component, `q̂_i = q_i - v_{H_i} · Σ_j c_i⁻¹ c_j t_j`.
+
+The definition is intentionally generic in the vanishing polynomials and
+normalization constants; paper-shaped wrappers below specialize
+`vanishing_polys` to actual coset vanishing polynomials. -/
+def lagrangeRandomizedComponentFormula
+    {d : ℕ}
+    (original_components : Fin d → Polynomial (GaloisField p e))
+    (randomizers : Fin (d - 1) → Polynomial (ZMod p))
+    (vanishing_polys : Fin d → Polynomial (ZMod p))
+    (selector_constants : Fin d → ZMod p)
+    (i : Fin d) : Polynomial (GaloisField p e) :=
+  if h_i : i.val < d - 1 then
+    original_components i +
+      (vanishing_polys i).map (algebraMap (ZMod p) (GaloisField p e)) *
+        (randomizers ⟨i.val, h_i⟩).map
+          (algebraMap (ZMod p) (GaloisField p e))
+  else
+    original_components i -
+      (vanishing_polys i).map (algebraMap (ZMod p) (GaloisField p e)) *
+        (∑ j : Fin d, if h_j : j.val < d - 1 then
+          ((selector_constants i)⁻¹ * selector_constants j) •
+            ((randomizers ⟨j.val, h_j⟩).map
+              (algebraMap (ZMod p) (GaloisField p e)))
+        else 0)
+
+/-- Build `RandomizedLagrangeComponents` from the paper randomization formula.
+
+This removes a manual packaging obligation from Theorem 8 callers: they supply
+the original components, first `d - 1` randomizers, vanishing polynomials,
+normalization constants, and randomizer degree bounds; the randomized component
+family and both formula proofs are generated definitionally. -/
+def randomizedLagrangeComponentsOfFormula
+    {H : Finset (ZMod p)} {hdeg d : ℕ}
+    (original_components : Fin d → Polynomial (GaloisField p e))
+    (randomizers : Fin (d - 1) → Polynomial (ZMod p))
+    (vanishing_polys : Fin d → Polynomial (ZMod p))
+    (selector_constants : Fin d → ZMod p)
+    (h_randomizer_degree : ∀ i : Fin (d - 1), (randomizers i).degree < hdeg) :
+    RandomizedLagrangeComponents p e H hdeg d where
+  original_components := original_components
+  randomizers := randomizers
+  randomized_components :=
+    lagrangeRandomizedComponentFormula
+      (p := p) (e := e)
+      original_components randomizers vanishing_polys selector_constants
+  vanishing_polys := vanishing_polys
+  selector_constants := selector_constants
+  h_randomization_first := by
+    intro i h_i
+    simp [lagrangeRandomizedComponentFormula, h_i]
+  h_randomization_last := by
+    intro last_idx h_last
+    have h_not_first : ¬ last_idx.val < d - 1 := by
+      omega
+    simp [lagrangeRandomizedComponentFormula, h_not_first]
+  h_randomizer_degree := h_randomizer_degree
+
+/-- Paper-shaped `RandomizedLagrangeComponents` built from actual coset
+vanishing polynomials.
+
+This specializes `randomizedLagrangeComponentsOfFormula` to
+`v_{H_i}(X) = ∏_{h ∈ H_i} (X - h)`, matching Lemma 5 / Theorem 8. -/
+def paperRandomizedLagrangeComponents
+    {H : Finset (ZMod p)} {hdeg d : ℕ}
+    (original_components : Fin d → Polynomial (GaloisField p e))
+    (randomizers : Fin (d - 1) → Polynomial (ZMod p))
+    (cosets : Fin d → Finset (ZMod p))
+    (selector_constants : Fin d → ZMod p)
+    (h_randomizer_degree : ∀ i : Fin (d - 1), (randomizers i).degree < hdeg) :
+    RandomizedLagrangeComponents p e H hdeg d :=
+  randomizedLagrangeComponentsOfFormula
+    (p := p) (e := e) (H := H) (hdeg := hdeg)
+    original_components randomizers
+    (fun i => vanishingPolynomial p (cosets i))
+    selector_constants h_randomizer_degree
+
 /-- Evaluation-space type for randomized Lagrange quotient components on a query set. -/
 def LagrangeQuotientEvaluationSpace
     (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
@@ -828,6 +909,18 @@ def lagrangePaperSelectorFromVanishing
       (algebraMap (ZMod p) (GaloisField p e) (selector_constants i)) *
     ∏ j ∈ (Finset.univ : Finset (Fin d)).erase i,
       lagrangeLiftedVanishing (p := p) (e := e) vanishing_polys j
+
+/-- Product-form Lagrange selectors from actual coset vanishing polynomials:
+`L_i = c_i · ∏_{j≠i} v_{H_j}`. -/
+def lagrangePaperSelectorFromCosets
+    {d : ℕ}
+    (cosets : Fin d → Finset (ZMod p))
+    (selector_constants : Fin d → ZMod p) :
+    Fin d → Polynomial (GaloisField p e) :=
+  lagrangePaperSelectorFromVanishing
+    (p := p) (e := e)
+    (fun i => vanishingPolynomial p (cosets i))
+    selector_constants
 
 /-- Nonzeroness of the paper product-form selector from nonzero normalization
 constant and nonzero factor polynomials. This isolates the remaining
@@ -3771,6 +3864,153 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_cos
     components h_shifted_disjoint h_d_pos
     (lagrangePaperSelectorIdentities_of_components_coset_vanishing
       (p := p) (e := e) components cosets h_vanishing h_constant_ne_zero)
+
+/-- Theorem 8 full projected result from the paper randomization formula.
+
+This is the current most paper-shaped wrapper for Lemma 5 / Theorem 8. It does
+not ask callers to construct `RandomizedLagrangeComponents`; instead it builds
+the randomized quotient components from the paper formula
+`q̂_i = q_i + v_{H_i} t_i` for the first `d - 1` components and the absorbing
+final-component formula. Selector identities are derived from the product-form
+coset selectors. -/
+theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_formula
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (hdeg : ℕ)
+    (M d : ℕ)
+    (_w : Fin M → Polynomial (ZMod p))
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    (h_full_bound : e * (2 * n_F + n_D) ≤ hdeg)
+    (h_H_nonempty : H.Nonempty)
+    (h_h_pos : hdeg > 0)
+    (g : GaloisField p e)
+    (original_components : Fin d → Polynomial (GaloisField p e))
+    (randomizers : Fin (d - 1) → Polynomial (ZMod p))
+    (cosets : Fin d → Finset (ZMod p))
+    (selector_constants : Fin d → ZMod p)
+    (h_randomizer_degree : ∀ i : Fin (d - 1), (randomizers i).degree < hdeg)
+    (h_constant_ne_zero :
+      ∀ (final : Fin d) (_h_final : ¬ final.val < d - 1),
+        selector_constants final ≠ 0)
+    (h_shifted_disjoint : ∀ q ∈ qs.Q_F,
+      g * q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
+    (h_d_pos : 0 < d) :
+    LagrangeFullProtocolZK
+      p e H hdeg M d n_F n_D qs h_bound g
+      (lagrangeFullWitnessQuerySet (p := p) (e := e) g qs.Q_F qs.Q_D)
+      (lagrangeFullQuotientQuerySet (p := p) (e := e) qs.Q_F qs.Q_D)
+      (lagrangeFullWitnessQueryEmbeddingOfQuerySet
+        (p := p) (e := e) g qs.Q_F qs.Q_D)
+      (lagrangeFullQuotientQueryEmbeddingOfQuerySet
+        (p := p) (e := e) qs.Q_F qs.Q_D)
+      (lagrangePaperSelectorFromCosets
+        (p := p) (e := e) cosets selector_constants)
+      (paperRandomizedLagrangeComponents
+        (p := p) (e := e) (H := H) (hdeg := hdeg)
+        original_components randomizers cosets selector_constants
+        h_randomizer_degree)
+      (lagrangeFullWitnessQuerySet_masking_budget_of_counts
+        (p := p) (e := e) g qs.Q_F qs.Q_D
+        qs.h_Q_F_card qs.h_Q_D_card h_full_bound)
+      (lagrangeFullWitnessQuerySet_disjoint_from_trace_of_shifted
+        (p := p) (e := e) H g qs.Q_F qs.Q_D
+        qs.h_Q_F_disjoint qs.h_Q_D_disjoint h_shifted_disjoint)
+      h_d_pos
+      (lagrangePaperSelectorIdentities_of_components_coset_vanishing
+        (p := p) (e := e)
+        (paperRandomizedLagrangeComponents
+          (p := p) (e := e) (H := H) (hdeg := hdeg)
+          original_components randomizers cosets selector_constants
+          h_randomizer_degree)
+        cosets rfl h_constant_ne_zero) :=
+  lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_cosets
+    p e H hdeg M d _w n_F n_D qs h_bound h_full_bound h_H_nonempty
+    h_h_pos g cosets
+    (paperRandomizedLagrangeComponents
+      (p := p) (e := e) (H := H) (hdeg := hdeg)
+      original_components randomizers cosets selector_constants
+      h_randomizer_degree)
+    rfl h_constant_ne_zero h_shifted_disjoint h_d_pos
+
+/-- Theorem 8 full projected result from the paper randomization formula and
+selector normalization.
+
+This variant replaces explicit nonzero normalization constants by the more
+paper-native condition that each absorbing selector is normalized at some point
+of its coset. The nonzero-constant obligation is derived internally. -/
+theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_formula_normalized
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (hdeg : ℕ)
+    (M d : ℕ)
+    (_w : Fin M → Polynomial (ZMod p))
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    (h_full_bound : e * (2 * n_F + n_D) ≤ hdeg)
+    (h_H_nonempty : H.Nonempty)
+    (h_h_pos : hdeg > 0)
+    (g : GaloisField p e)
+    (original_components : Fin d → Polynomial (GaloisField p e))
+    (randomizers : Fin (d - 1) → Polynomial (ZMod p))
+    (cosets : Fin d → Finset (ZMod p))
+    (selector_constants : Fin d → ZMod p)
+    (h_randomizer_degree : ∀ i : Fin (d - 1), (randomizers i).degree < hdeg)
+    (h_selector_normalized :
+      ∀ (final : Fin d) (_h_final : ¬ final.val < d - 1),
+        ∃ x : GaloisField p e,
+          (lagrangePaperSelectorFromCosets
+            (p := p) (e := e) cosets selector_constants final).eval x = 1)
+    (h_shifted_disjoint : ∀ q ∈ qs.Q_F,
+      g * q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
+    (h_d_pos : 0 < d) :
+    LagrangeFullProtocolZK
+      p e H hdeg M d n_F n_D qs h_bound g
+      (lagrangeFullWitnessQuerySet (p := p) (e := e) g qs.Q_F qs.Q_D)
+      (lagrangeFullQuotientQuerySet (p := p) (e := e) qs.Q_F qs.Q_D)
+      (lagrangeFullWitnessQueryEmbeddingOfQuerySet
+        (p := p) (e := e) g qs.Q_F qs.Q_D)
+      (lagrangeFullQuotientQueryEmbeddingOfQuerySet
+        (p := p) (e := e) qs.Q_F qs.Q_D)
+      (lagrangePaperSelectorFromCosets
+        (p := p) (e := e) cosets selector_constants)
+      (paperRandomizedLagrangeComponents
+        (p := p) (e := e) (H := H) (hdeg := hdeg)
+        original_components randomizers cosets selector_constants
+        h_randomizer_degree)
+      (lagrangeFullWitnessQuerySet_masking_budget_of_counts
+        (p := p) (e := e) g qs.Q_F qs.Q_D
+        qs.h_Q_F_card qs.h_Q_D_card h_full_bound)
+      (lagrangeFullWitnessQuerySet_disjoint_from_trace_of_shifted
+        (p := p) (e := e) H g qs.Q_F qs.Q_D
+        qs.h_Q_F_disjoint qs.h_Q_D_disjoint h_shifted_disjoint)
+      h_d_pos
+      (lagrangePaperSelectorIdentities_of_components_coset_vanishing
+        (p := p) (e := e)
+        (paperRandomizedLagrangeComponents
+          (p := p) (e := e) (H := H) (hdeg := hdeg)
+          original_components randomizers cosets selector_constants
+          h_randomizer_degree)
+        cosets rfl
+        (fun final h_final =>
+          let ⟨x, h_eval_one⟩ := h_selector_normalized final h_final
+          lagrangePaperSelectorConstant_ne_zero_of_normalized_at
+            (p := p) (e := e)
+            (fun i => vanishingPolynomial p (cosets i))
+            selector_constants final x h_eval_one)) :=
+  lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_formula
+    p e H hdeg M d _w n_F n_D qs h_bound h_full_bound h_H_nonempty
+    h_h_pos g original_components randomizers cosets selector_constants
+    h_randomizer_degree
+    (fun final h_final =>
+      let ⟨x, h_eval_one⟩ := h_selector_normalized final h_final
+      lagrangePaperSelectorConstant_ne_zero_of_normalized_at
+        (p := p) (e := e)
+        (fun i => vanishingPolynomial p (cosets i))
+        selector_constants final x h_eval_one)
+    h_shifted_disjoint h_d_pos
 
 end Theorem8
 
