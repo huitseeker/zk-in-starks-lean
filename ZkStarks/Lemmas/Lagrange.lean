@@ -320,6 +320,44 @@ lemma lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure_univ
       original_components vanishing_polys selector_constants
   exact measure_univ
 
+/-- Translation equivalence on bounded-degree polynomials.
+
+This is the local algebraic primitive needed for the selector-randomization
+part of Lemma 5 / Theorem 8: once a component difference is represented by a
+bounded-degree correction polynomial, the selector randomizer source can be
+translated by that correction without changing the normalized uniform source
+law. -/
+def polynomialsDegreeLtTranslation
+    {hdeg : ℕ}
+    (delta : PolynomialsDegreeLt p hdeg) :
+    PolynomialsDegreeLt p hdeg ≃ PolynomialsDegreeLt p hdeg where
+  toFun r := PolynomialsDegreeLt.add r delta
+  invFun r := PolynomialsDegreeLt.sub r delta
+  left_inv r := by
+    apply Subtype.ext
+    simp [PolynomialsDegreeLt.add, PolynomialsDegreeLt.sub]
+  right_inv r := by
+    apply Subtype.ext
+    simp [PolynomialsDegreeLt.add, PolynomialsDegreeLt.sub]
+
+/-- Pointwise translation equivalence on the paper's `d - 1`
+selector-randomizer source. -/
+def lagrangeSelectorRandomizerSourceTranslation
+    {hdeg d : ℕ}
+    (delta : Fin (d - 1) → PolynomialsDegreeLt p hdeg) :
+    (Fin (d - 1) → PolynomialsDegreeLt p hdeg) ≃
+      (Fin (d - 1) → PolynomialsDegreeLt p hdeg) where
+  toFun r := fun i => PolynomialsDegreeLt.add (r i) (delta i)
+  invFun r := fun i => PolynomialsDegreeLt.sub (r i) (delta i)
+  left_inv r := by
+    funext i
+    apply Subtype.ext
+    simp [PolynomialsDegreeLt.add, PolynomialsDegreeLt.sub]
+  right_inv r := by
+    funext i
+    apply Subtype.ext
+    simp [PolynomialsDegreeLt.add, PolynomialsDegreeLt.sub]
+
 /-- The normalized selector-randomizer source law is invariant under any
 equivalence of the finite randomizer space. -/
 lemma lagrangeSelectorRandomizerProbabilityMeasure_map_equiv
@@ -436,6 +474,51 @@ structure LagrangeSelectorSourceTranslation
         (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
         original_components' vanishing_polys selector_constants (T r)
 
+/-- Concrete selector-source shift package.
+
+This is one step closer to the paper proof than an arbitrary source
+equivalence: the equivalence is fixed to be translation by bounded-degree
+selector corrections. The remaining selector interpolation/bijection obligation
+is to construct `delta` from the difference between two quotient-component
+families and prove `h_commute`. -/
+structure LagrangeSelectorSourceShift
+    {hdeg d : ℕ}
+    {Q : Finset (GaloisField p e)}
+    (original_components original_components' :
+      Fin d → Polynomial (GaloisField p e))
+    (vanishing_polys : Fin d → Polynomial (ZMod p))
+    (selector_constants : Fin d → ZMod p) where
+  /-- Bounded-degree corrections for the `d - 1` selector randomizers. -/
+  delta : Fin (d - 1) → PolynomialsDegreeLt p hdeg
+  /-- Translation by `delta` absorbs the component-family change at transcript level. -/
+  h_commute : ∀ r,
+    lagrangeSelectorRandomizedQuotientEvaluationMap
+        (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+        original_components vanishing_polys selector_constants r =
+      lagrangeSelectorRandomizedQuotientEvaluationMap
+        (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+        original_components' vanishing_polys selector_constants
+        (lagrangeSelectorRandomizerSourceTranslation (p := p) delta r)
+
+/-- A concrete selector-source shift gives the abstract source-translation
+package consumed by the existing measure theorem. -/
+def LagrangeSelectorSourceShift.toTranslation
+    {hdeg d : ℕ}
+    {Q : Finset (GaloisField p e)}
+    {original_components original_components' :
+      Fin d → Polynomial (GaloisField p e)}
+    {vanishing_polys : Fin d → Polynomial (ZMod p)}
+    {selector_constants : Fin d → ZMod p}
+    (shift :
+      LagrangeSelectorSourceShift
+        (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+        original_components original_components' vanishing_polys selector_constants) :
+    LagrangeSelectorSourceTranslation
+      (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+      original_components original_components' vanishing_polys selector_constants where
+  T := lagrangeSelectorRandomizerSourceTranslation (p := p) shift.delta
+  h_commute := shift.h_commute
+
 /-- Selector source translation implies equality of normalized Lagrange quotient
 evaluation laws. -/
 theorem lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure_eq_of_translation
@@ -463,6 +546,33 @@ theorem lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure_eq_of_tra
       (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
       original_components original_components' vanishing_polys selector_constants
       translation.T translation.h_commute
+
+/-- Selector source shifts imply equality of normalized Lagrange quotient
+evaluation laws. -/
+theorem lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure_eq_of_shift
+    {hdeg d : ℕ}
+    {Q : Finset (GaloisField p e)}
+    (original_components original_components' :
+      Fin d → Polynomial (GaloisField p e))
+    (vanishing_polys : Fin d → Polynomial (ZMod p))
+    (selector_constants : Fin d → ZMod p)
+    [MeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (LagrangeQuotientEvaluationSpace p e d Q)]
+    (shift :
+      LagrangeSelectorSourceShift
+        (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+        original_components original_components' vanishing_polys selector_constants) :
+    lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
+        (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+        original_components vanishing_polys selector_constants =
+      lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
+        (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+        original_components' vanishing_polys selector_constants :=
+  lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure_eq_of_translation
+    (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+    original_components original_components' vanishing_polys selector_constants
+    shift.toTranslation
 
 end RandomizedLagrangeComponents
 

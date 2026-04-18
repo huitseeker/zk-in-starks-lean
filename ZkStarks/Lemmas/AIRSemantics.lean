@@ -2385,12 +2385,17 @@ structure AIRProtocolFieldRootEnvironment
         2 * d_air * (e * Q_F.card + Q_D.card) + Q_D.card
       exact protocolEnvelopeRoots_card_bound (p := p) (e := e) g h_d_pos Q_F Q_D
 
-/-- Future-target interface for the actual splitting-field step in the paper proof.
+/-- Paper splitting-field setup for Lemma 3 (Quotient components).
 
-This is the next real blocker after the base-field environment:
-- choose an extension field `K/F` in which `v_D(X^d)` fully splits
-- build `\bar Q` as the root set of the envelope polynomial in `K`
-- connect `\bar Q` back to the paper's Layer 2 transcript determination argument -/
+This structure corresponds to the paper's finite extension field `K` together
+with the enlarged environment `Qbar`. In the paper, `K` is obtained by making
+`v_D(X^d)` split, then `Qbar` is the root set of the envelope polynomial built
+from `Q₁`, `Q₂`, and `Q₃`. The structure records exactly the facts consumed by
+the formal Layer 2 reconstruction and measure arguments:
+- the base query environment,
+- the finite root set `Qbar`,
+- the fact that `Qbar` is the envelope root set in `Ksplit`,
+- the paper cardinality bound for `Qbar`. -/
 structure AIRSplittingFieldSetup
     (Ksplit : Type*)
     [Field Ksplit]
@@ -2403,8 +2408,7 @@ structure AIRSplittingFieldSetup
     (n_F n_D : ℕ) where
   baseEnv : AIRBaseQueryEnvironment (p := p) (e := e) g d_air Q_F Q_D
   Qbar : Finset Ksplit
-  /-- `Qbar` should be the root set of the envelope polynomial after base change to `Ksplit`.
-      We keep this as a typed target rather than a fake construction. -/
+  /-- `Qbar` is the root set of the envelope polynomial after base change to `Ksplit`. -/
   h_Qbar_roots_envelope :
     ∀ x : Ksplit,
       x ∈ Qbar ↔
@@ -2529,6 +2533,83 @@ def protocolEnvelopeSplittingFieldSetup
     calc
       (P.map (algebraMap (AIRProtocolField p e) P.SplittingField)).roots.toFinset.card
           ≤ (P.map (algebraMap (AIRProtocolField p e) P.SplittingField)).natDegree := h_roots_degree
+      _ = P.natDegree := by simp
+      _ ≤ 2 * d_air * (e * Q_F.card + Q_D.card) + Q_D.card := h_degree_bound
+      _ ≤ 2 * d_air * (e * n_F + n_D) + n_D := by
+          exact add_le_add (Nat.mul_le_mul_left _ h_inner) h_nD
+
+/-- Envelope-root setup over an arbitrary candidate paper field `Ksplit`.
+
+This is the formal bridge used to align with the paper's construction: once a
+candidate finite field `Ksplit` is supplied, for example the paper's splitting
+field of `v_D(X^d)`, we take `Qbar` to be the roots in `Ksplit` of the
+base-changed envelope polynomial. The cardinality bound follows from the degree
+of the envelope polynomial and does not require using the envelope polynomial's
+own Mathlib `SplittingField`. -/
+def protocolEnvelopeRootSetSetup
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (g : ZMod p)
+    (d_air : ℕ)
+    (Q_F : Finset (AIRProtocolField p e))
+    (Q_D : Finset (ZMod p))
+    (n_F n_D : ℕ)
+    (h_d_pos : 0 < d_air)
+    (h_nF : Q_F.card ≤ n_F)
+    (h_nD : Q_D.card ≤ n_D) :
+    AIRSplittingFieldSetup (p := p) (e := e) Ksplit
+      g d_air Q_F Q_D n_F n_D where
+  baseEnv :=
+    { Q1 := airQ1 (p := p) (e := e) g Q_F
+      Q2 := airQ2 g d_air Q_D
+      Q3 := airQ3 Q_D
+      h_Q1_card := by
+        simpa using airQ1_card_bound (p := p) (e := e) g Q_F
+      h_Q2_card := by
+        simpa using airQ2_card_bound g d_air Q_D
+      h_Q3_card := by
+        rfl }
+  Qbar := by
+    classical
+    exact (((protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).map
+      (algebraMap (AIRProtocolField p e) Ksplit)).roots.toFinset)
+  h_Qbar_roots_envelope := by
+    classical
+    intro x
+    let P := protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D
+    have hP_ne : P ≠ 0 := by
+      simpa [P] using
+        protocolEnvelopePolynomial_ne_zero (p := p) (e := e) g h_d_pos Q_F Q_D
+    have hmap_ne : P.map (algebraMap (AIRProtocolField p e) Ksplit) ≠ 0 := by
+      exact Polynomial.map_ne_zero hP_ne
+    change x ∈ (P.map (algebraMap (AIRProtocolField p e) Ksplit)).roots.toFinset ↔
+      (P.map (algebraMap (AIRProtocolField p e) Ksplit)).eval x = 0
+    rw [Multiset.mem_toFinset, Polynomial.mem_roots hmap_ne]
+    exact IsRoot.def
+  h_Qbar_card := by
+    classical
+    let P := protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D
+    have hP_ne : P ≠ 0 := by
+      simpa [P] using
+        protocolEnvelopePolynomial_ne_zero (p := p) (e := e) g h_d_pos Q_F Q_D
+    have hmap_ne : P.map (algebraMap (AIRProtocolField p e) Ksplit) ≠ 0 := by
+      exact Polynomial.map_ne_zero hP_ne
+    have h_roots_degree :
+        (P.map (algebraMap (AIRProtocolField p e) Ksplit)).roots.toFinset.card ≤
+          (P.map (algebraMap (AIRProtocolField p e) Ksplit)).natDegree := by
+      exact poly_roots_card_bound _ hmap_ne
+    have h_degree_bound :
+        P.natDegree ≤ 2 * d_air * (e * Q_F.card + Q_D.card) + Q_D.card := by
+      simpa [P] using
+        protocolEnvelopePolynomial_natDegree_bound (p := p) (e := e) g h_d_pos Q_F Q_D
+    have h_inner :
+        e * Q_F.card + Q_D.card ≤ e * n_F + n_D := by
+      exact add_le_add (Nat.mul_le_mul_left _ h_nF) h_nD
+    calc
+      (P.map (algebraMap (AIRProtocolField p e) Ksplit)).roots.toFinset.card
+          ≤ (P.map (algebraMap (AIRProtocolField p e) Ksplit)).natDegree := h_roots_degree
       _ = P.natDegree := by simp
       _ ≤ 2 * d_air * (e * Q_F.card + Q_D.card) + Q_D.card := h_degree_bound
       _ ≤ 2 * d_air * (e * n_F + n_D) + n_D := by
@@ -3467,11 +3548,11 @@ structure AIRSplittingRootChoices
 
 /-- Global root provider for a paper-level sampling domain.
 
-The paper fixes a primitive `d`-th root and chooses one `d`-th root for each
-base-field FRI target before sampling subsets. This structure models that
-choice directly. Subset-specific `AIRSplittingRootChoices` are then obtained by
-restriction, avoiding equality hypotheses between executable samplers and
-noncomputable `Classical.choose` roots. -/
+This corresponds to the paper's choice of the primitive `d`-th root subgroup
+`U` and one `d`-th root for each base-field FRI target. Subset-specific
+`AIRSplittingRootChoices` are then obtained by restriction, avoiding equality
+hypotheses between executable samplers and noncomputable `Classical.choose`
+roots. -/
 structure AIRGlobalRootProvider
     {M C : ℕ}
     (Ksplit : Type*)
@@ -3736,6 +3817,47 @@ def embeddedFRITargetSet
     (D : Finset (ZMod p)) :
     Finset (AIRProtocolField p e) :=
   D.image (embedBasePoint (K := AIRProtocolField p e))
+
+/-- The paper's polynomial `v_D(X^d)` over the protocol field.
+
+In Lemma 3 (Quotient components), the analysis chooses an extension field `K`
+over which this polynomial splits. Such a field contains the `d`-th roots needed
+for FRI targets, and, together with a primitive `d`-th root, supports the
+cosets used by the quotient-component FFT reconstruction. -/
+def protocolVDPowerPolynomial
+    (d : ℕ)
+    (D : Finset (ZMod p)) :
+    Polynomial (AIRProtocolField p e) :=
+  (vanishingPoly (embeddedFRITargetSet (p := p) (e := e) D)).comp (Polynomial.X ^ d)
+
+/-- Typed record for the paper's finite extension where `v_D(X^d)` splits.
+
+This corresponds to the paper's construction of `K`: first make `v_D(X^d)`
+split, then choose roots of unity and root bases in that field. The current
+Layer 2 theorem path consumes `AIRSplittingFieldSetup` plus `AIRGlobalRootProvider`;
+`protocolEnvelopeRootSetSetup` turns any such candidate `Ksplit` into the
+envelope-root `Qbar` setup used downstream. -/
+structure AIRVDPowerSplittingFieldSetup
+    (Ksplit : Type*)
+    [Field Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    (d : ℕ)
+    (D : Finset (ZMod p)) where
+  h_vD_power_splits :
+    (protocolVDPowerPolynomial (p := p) (e := e) d D).Splits
+      (algebraMap (AIRProtocolField p e) Ksplit)
+
+/-- The canonical Mathlib splitting field of `v_D(X^d)` satisfies the paper's
+splitting-field setup obligation for that polynomial. -/
+def protocolVDPowerMathlibSplittingFieldSetup
+    (d : ℕ)
+    (D : Finset (ZMod p)) :
+    AIRVDPowerSplittingFieldSetup
+      (p := p) (e := e)
+      (protocolVDPowerPolynomial (p := p) (e := e) d D).SplittingField d D where
+  h_vD_power_splits := by
+    exact Polynomial.SplittingField.splits
+      (protocolVDPowerPolynomial (p := p) (e := e) d D)
 
 /-- Paper-style excluded preimage `\bar D = {z ∈ F : z^d ∈ D}` inside the protocol field. -/
 def airDthRootPreimageInProtocolField

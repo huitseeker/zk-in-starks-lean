@@ -65,8 +65,8 @@ the trace domain, ensuring uniform evaluations.
   range-valued probability uniformity theorem, conditional only on constant
   fibers of the finite evaluation map
 
-- `EvaluationMeasureUniformBridge`: Temporary compatibility hypothesis used by
-  existing ambient-space theorem wrappers
+- Legacy ambient-space helper theorems remain for compatibility, but the main
+  theorem path uses `EvaluationRange` and range-valued probability measures.
 
 ## References
 
@@ -417,23 +417,6 @@ def uniformEvaluationProbabilityMeasure
   let inv_card : ENNReal := (card : ENNReal)⁻¹
   inv_card • Measure.count
 
-/-- Polymorphic bridge from the paper's evaluation-range uniformity to the
-    current ambient `EvaluationSpace` model.
-
-    This is intentionally a hypothesis surface. The ambient model uses all
-    functions `galoisClosure Q → GaloisField p e`, while base-field polynomial
-    evaluations only occupy the Frobenius-compatible range. The paper proves
-    uniformity over that range; an implementation that keeps the ambient type
-    must supply this bridge for whatever measurable-space instances are in scope. -/
-def EvaluationMeasureUniformBridge
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (Q : Finset (GaloisField p e)) (h : ℕ) : Prop :=
-  ∀ [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
-    [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)],
-    evaluationMeasure Q h = uniformEvaluationMeasure Q
-
 end EvaluationMeasure
 
 section UniformityTheorem
@@ -441,9 +424,11 @@ section UniformityTheorem
 /-! ## The Uniformity Theorem
 
 The main theorem interface: the paper's uniformity statement is a range statement.
-The current `EvaluationSpace Q` is still the ambient full function type
-`Q̄ → F`, so the bridge from the paper's range statement to this ambient
-full-space measure is kept as an explicit hypothesis.
+The current legacy `EvaluationSpace Q` is the ambient full function type
+`Q̄ → F`, so old ambient helper theorems below keep their required equality
+`evaluationMeasure Q h = uniformEvaluationMeasure Q` as an explicit hypothesis.
+The primary theorem path avoids this ambient equality and uses `EvaluationRange`
+instead.
 
 This follows from the linear algebra argument:
 1. The evaluation map E: F_p[X]^{< h} → F^{|Q̄|} is linear
@@ -1319,10 +1304,10 @@ lemma map_normalizedCount_eq_normalizedCount_of_constant_fibers
 /-- Probability-level uniformity on the corrected evaluation range, assuming the
     expected finite-linear-map fiber condition.
 
-    This is the natural replacement target for the ambient
-    `EvaluationMeasureUniformBridge`: prove constant fibers for
-    `restrictedEvaluationMapToRange Q h`, then this theorem turns the normalized
-    pushforward into the uniform probability measure on the actual image. -/
+    This is the natural replacement target for old ambient full-space
+    uniformity: prove constant fibers for `restrictedEvaluationMapToRange Q h`,
+    then this theorem turns the normalized pushforward into the uniform
+    probability measure on the actual image. -/
 theorem evaluationRangeProbabilityMeasure_eq_uniform_of_constant_fibers
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (Q : Finset (GaloisField p e)) (h : ℕ)
@@ -1690,8 +1675,13 @@ theorem witness_independence_probability_of_card_mul_le
   exact witness_independence_probability_of_degreeReduction H w1 w2 Q h
     (evaluationRangeDegreeReduction_of_card_mul_le Q h h_card) h_disjoint
 
-/-- Downstream of `evaluationMeasure_eq_uniform`, the randomized witness measure is uniform
-once the affine change of variables is shown to be bijective on the evaluation space. -/
+/-- Legacy ambient-space helper: downstream of a supplied ambient equality
+`evaluationMeasure Q h = uniformEvaluationMeasure Q`, the randomized witness
+measure is uniform once the affine change of variables is bijective on the
+ambient evaluation space.
+
+The main Lemma 1 (Extension field evaluation) path uses range-valued uniformity
+instead of this ambient full-space statement. -/
 theorem randomizedEval_eq_uniform_of_nonzero
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -1715,13 +1705,14 @@ theorem randomizedEval_eq_uniform_of_nonzero
     _ = uniformEvaluationMeasure Q := by
           exact map_uniformEvaluationMeasure_affine_eq H w Q h_nonzero
 
-/-- Independence theorem: For q ∉ H, the distribution of ŵ(q) is uniform
+/-- Legacy ambient-space independence theorem: for q ∉ H, the distribution of ŵ(q) is uniform
     and independent of w(q).
 
     Proof strategy: first show that randomized witness evaluation is plain evaluation
     followed by a pointwise affine equivalence on `EvaluationSpace Q`. Then use
-    `evaluationMeasure_eq_uniform` together with invariance of counting measure under
-    equivalences to transport uniformity through that affine change of variables.
+    the supplied ambient equality `evaluationMeasure Q h = uniformEvaluationMeasure Q`
+    together with invariance of counting measure under equivalences to transport
+    uniformity through that affine change of variables.
     -/
 theorem randomizedEval_eq_uniform
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]

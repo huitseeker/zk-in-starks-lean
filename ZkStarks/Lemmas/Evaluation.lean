@@ -930,9 +930,11 @@ lemma jointRandomizedWitnessEvaluationProbabilityMeasure_apply_singleton_uniform
           exact jointRandomizedWitnessEvaluationProbabilityMeasure_apply_singleton
             H w' Q h h_card h_eval_uniform h_disjoint h_card_eq y
 
-/-- Legacy ambient-space form of Lemma 1 (Extension field evaluation) for joint distribution: the M-witness evaluation distribution
-    is uniform over the current modeled `EvaluationSpace` product and independent
-    of all witness polynomials, assuming `EvaluationMeasureUniformBridge`.
+/-- Legacy ambient-space form of Lemma 1 (Extension field evaluation) for joint distribution:
+    the M-witness evaluation distribution is uniform over the current modeled
+    `EvaluationSpace` product and independent of all witness polynomials, assuming
+    the direct ambient equality
+    `evaluationMeasure qs.Q_F hdeg = uniformEvaluationMeasure qs.Q_F`.
 
     **Note:** This is a structural statement; the full measure-theoretic proof
     would require product measure infrastructure. -/
