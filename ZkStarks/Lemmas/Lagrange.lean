@@ -109,6 +109,18 @@ lemma vanishingPolynomial_eval_eq_zero_of_mem
   rw [vanishingPolynomial, Polynomial.eval_prod]
   exact Finset.prod_eq_zero hx (by simp)
 
+/-- The coset vanishing polynomial is nonzero away from its coset. -/
+lemma vanishingPolynomial_eval_ne_zero_of_not_mem
+    (H : Finset (ZMod p)) {x : ZMod p}
+    (hx : x ∉ H) :
+    (vanishingPolynomial p H).eval x ≠ 0 := by
+  rw [vanishingPolynomial, Polynomial.eval_prod]
+  exact Finset.prod_ne_zero_iff.mpr (fun y hy => by
+    have hxy : x ≠ y := by
+      intro hxy
+      exact hx (by simpa [hxy] using hy)
+    simpa using sub_ne_zero.mpr hxy)
+
 /-- Selector polynomial construction: L_{H_i}(X) = c_i · ∏_{j≠i} v_{H_j}(X)
     where v_{H_j} is the vanishing polynomial of coset H_j.
 
@@ -157,6 +169,95 @@ lemma lagrangeBasePaperSelectorFromCosets_eval_eq_zero_of_mem_other
   rw [Polynomial.eval_prod]
   exact Finset.prod_eq_zero hj_mem h_factor
 
+/-- For disjoint cosets, a product-form selector with nonzero constant is
+nonzero at every point of its own coset. -/
+lemma lagrangeBasePaperSelectorFromCosets_eval_ne_zero_of_mem_self
+    {d : ℕ}
+    (cosets : Fin d → Finset (ZMod p))
+    (selector_constants : Fin d → ZMod p)
+    (h_cosets_disjoint : ∀ i j : Fin d, i ≠ j → Disjoint (cosets i) (cosets j))
+    (i : Fin d)
+    (h_constant_ne_zero : selector_constants i ≠ 0)
+    {x : ZMod p}
+    (hx : x ∈ cosets i) :
+    (lagrangeBasePaperSelectorFromCosets
+      (p := p) cosets selector_constants i).eval x ≠ 0 := by
+  rw [lagrangeBasePaperSelectorFromCosets, Polynomial.eval_mul,
+    Polynomial.eval_C, Polynomial.eval_prod]
+  refine mul_ne_zero h_constant_ne_zero ?_
+  exact Finset.prod_ne_zero_iff.mpr (fun j hj => by
+    have hji : j ≠ i := (Finset.mem_erase.mp hj).1
+    have hx_not_mem : x ∉ cosets j := by
+      intro hxj
+      exact (Finset.disjoint_left.mp
+        (h_cosets_disjoint i j hji.symm)) hx hxj
+    exact vanishingPolynomial_eval_ne_zero_of_not_mem
+      (p := p) (cosets j) hx_not_mem)
+
+/-- The paper's normalization denominator for the selector of coset `H_i` at a
+chosen representative `x ∈ H_i`. -/
+def lagrangeBaseSelectorNormalizationDenominator
+    {d : ℕ}
+    (cosets : Fin d → Finset (ZMod p))
+    (i : Fin d)
+    (x : ZMod p) : ZMod p :=
+  ∏ j ∈ (Finset.univ : Finset (Fin d)).erase i,
+    (vanishingPolynomial p (cosets j)).eval x
+
+/-- The paper normalization constant `c_i`, chosen as the inverse of the
+product of the other coset vanishing polynomials at a representative of
+`H_i`. -/
+def lagrangeBaseSelectorNormalizationConstantAt
+    {d : ℕ}
+    (cosets : Fin d → Finset (ZMod p))
+    (i : Fin d)
+    (x : ZMod p) : ZMod p :=
+  (lagrangeBaseSelectorNormalizationDenominator (p := p) cosets i x)⁻¹
+
+/-- The normalization denominator is nonzero at an own-coset point when the
+cosets are pairwise disjoint. -/
+lemma lagrangeBaseSelectorNormalizationDenominator_ne_zero_of_mem
+    {d : ℕ}
+    (cosets : Fin d → Finset (ZMod p))
+    (h_cosets_disjoint : ∀ i j : Fin d, i ≠ j → Disjoint (cosets i) (cosets j))
+    (i : Fin d)
+    {x : ZMod p}
+    (hx : x ∈ cosets i) :
+    lagrangeBaseSelectorNormalizationDenominator (p := p) cosets i x ≠ 0 := by
+  rw [lagrangeBaseSelectorNormalizationDenominator]
+  exact Finset.prod_ne_zero_iff.mpr (fun j hj => by
+    have hji : j ≠ i := (Finset.mem_erase.mp hj).1
+    have hx_not_mem : x ∉ cosets j := by
+      intro hxj
+      exact (Finset.disjoint_left.mp
+        (h_cosets_disjoint i j hji.symm)) hx hxj
+    exact vanishingPolynomial_eval_ne_zero_of_not_mem
+      (p := p) (cosets j) hx_not_mem)
+
+/-- Choosing `c_i` as the inverse normalization denominator makes the paper
+product-form selector evaluate to `1` at the chosen representative. -/
+lemma lagrangeBasePaperSelectorFromCosets_eval_eq_one_at_normalization_point
+    {d : ℕ}
+    (cosets : Fin d → Finset (ZMod p))
+    (h_cosets_disjoint : ∀ i j : Fin d, i ≠ j → Disjoint (cosets i) (cosets j))
+    (i : Fin d)
+    {x : ZMod p}
+    (hx : x ∈ cosets i) :
+    (lagrangeBasePaperSelectorFromCosets
+      (p := p) cosets
+      (fun j =>
+        if _h : j = i then
+          lagrangeBaseSelectorNormalizationConstantAt (p := p) cosets i x
+        else 0)
+      i).eval x = 1 := by
+  rw [lagrangeBasePaperSelectorFromCosets, Polynomial.eval_mul,
+    Polynomial.eval_C, Polynomial.eval_prod]
+  simp only [lagrangeBaseSelectorNormalizationConstantAt,
+    lagrangeBaseSelectorNormalizationDenominator]
+  exact inv_mul_cancel₀
+    (lagrangeBaseSelectorNormalizationDenominator_ne_zero_of_mem
+      (p := p) cosets h_cosets_disjoint i hx)
+
 /-- Build a Lagrange decomposition from the paper product-form selectors.
 
 The caller supplies the decomposition equality and selector normalization on
@@ -193,6 +294,80 @@ def LagrangeDecomposition.ofBaseProductSelectors
     exact lagrangeBasePaperSelectorFromCosets_eval_eq_zero_of_mem_other
       (p := p) cosets selector_constants i j hji hx
   h_cosets_disjoint := h_cosets_disjoint
+
+/-- A selector decomposition evaluates to the selected component on its own
+coset.
+
+This is the pointwise interpolation fact behind Lemma 5 / Theorem 8: if
+`L_i = 1` on `H_i` and `L_i = 0` on every other `H_j`, then
+`Σ_i L_i q_i` evaluates to `q_k` on `H_k`. -/
+lemma lagrangeBaseSelectorDecomposition_eval_of_mem_coset
+    {d : ℕ}
+    (cosets : Fin d → Finset (ZMod p))
+    (selectors : Fin d → Polynomial (ZMod p))
+    (components : Fin d → Polynomial (GaloisField p e))
+    (h_selector_normalized :
+      ∀ i : Fin d, ∀ x ∈ cosets i, (selectors i).eval x = 1)
+    (h_selector_vanishing :
+      ∀ i j : Fin d, j ≠ i → ∀ x ∈ cosets j, (selectors i).eval x = 0)
+    (k : Fin d) {x : ZMod p}
+    (hx : x ∈ cosets k) :
+    (∑ i : Fin d,
+      (selectors i).map (algebraMap (ZMod p) (GaloisField p e)) *
+        components i).eval (algebraMap (ZMod p) (GaloisField p e) x) =
+      (components k).eval (algebraMap (ZMod p) (GaloisField p e) x) := by
+  rw [Polynomial.eval_finset_sum]
+  calc
+    (∑ i : Fin d,
+        ((selectors i).map (algebraMap (ZMod p) (GaloisField p e)) *
+          components i).eval (algebraMap (ZMod p) (GaloisField p e) x))
+        =
+      ∑ i : Fin d,
+        if h : i = k then
+          (components k).eval (algebraMap (ZMod p) (GaloisField p e) x)
+        else 0 := by
+        apply Finset.sum_congr rfl
+        intro i _hi
+        rw [Polynomial.eval_mul]
+        by_cases h : i = k
+        · subst k
+          simp [Polynomial.eval_map, h_selector_normalized i x hx]
+        · have hki : k ≠ i := fun hki => h hki.symm
+          have h_vanish := h_selector_vanishing i k hki x hx
+          simp [Polynomial.eval_map, h, h_vanish]
+    _ = (components k).eval (algebraMap (ZMod p) (GaloisField p e) x) := by
+        simp
+
+/-- Product-form Lagrange selectors recover the selected component pointwise on
+each coset once their own-coset normalization is supplied.
+
+The other-coset vanishing hypothesis is discharged by
+`lagrangeBasePaperSelectorFromCosets_eval_eq_zero_of_mem_other`. -/
+lemma lagrangeBaseProductSelectorDecomposition_eval_of_mem_coset
+    {d : ℕ}
+    (cosets : Fin d → Finset (ZMod p))
+    (selector_constants : Fin d → ZMod p)
+    (components : Fin d → Polynomial (GaloisField p e))
+    (h_selector_normalized :
+      ∀ i : Fin d, ∀ x ∈ cosets i,
+        (lagrangeBasePaperSelectorFromCosets
+          (p := p) cosets selector_constants i).eval x = 1)
+    (k : Fin d) {x : ZMod p}
+    (hx : x ∈ cosets k) :
+    (∑ i : Fin d,
+      (lagrangeBasePaperSelectorFromCosets
+        (p := p) cosets selector_constants i).map
+          (algebraMap (ZMod p) (GaloisField p e)) *
+        components i).eval (algebraMap (ZMod p) (GaloisField p e) x) =
+      (components k).eval (algebraMap (ZMod p) (GaloisField p e) x) :=
+  lagrangeBaseSelectorDecomposition_eval_of_mem_coset
+    (p := p) (e := e) cosets
+    (lagrangeBasePaperSelectorFromCosets (p := p) cosets selector_constants)
+    components h_selector_normalized
+    (fun i j hji _x hx =>
+      lagrangeBasePaperSelectorFromCosets_eval_eq_zero_of_mem_other
+        (p := p) cosets selector_constants i j hji hx)
+    k hx
 
 section RandomizedLagrangeComponents
 
