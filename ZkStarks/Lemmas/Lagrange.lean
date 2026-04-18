@@ -648,6 +648,20 @@ def lagrangeLiftedCorrection
   (correction ⟨j.val, h_j⟩).map
     (algebraMap (ZMod p) (GaloisField p e))
 
+/-- The paper's absorbing Lagrange component: the final component indexed by
+`d - 1`, available whenever there is at least one component. -/
+def lagrangeFinalIndex
+    (d : ℕ) (h_d_pos : 0 < d) : Fin d :=
+  ⟨d - 1, Nat.sub_lt h_d_pos Nat.one_pos⟩
+
+/-- The paper's absorbing component is not one of the first `d - 1`
+randomized components. -/
+lemma lagrangeFinalIndex_not_lt_pred
+    {d : ℕ} (h_d_pos : 0 < d) :
+    ¬ (lagrangeFinalIndex d h_d_pos).val < d - 1 := by
+  dsimp [lagrangeFinalIndex]
+  exact Nat.lt_irrefl (d - 1)
+
 /-- In `Fin d`, every index that is not `< d - 1` is the unique final
 component. This is the finite-index fact behind the paper's split into the
 first `d - 1` selector randomizers and the absorbing final component. -/
@@ -775,6 +789,116 @@ structure LagrangePaperSelectorIdentities
   /-- The final selector is nonzero, so selector-side equations can be canceled. -/
   h_selector_ne_zero :
     ∀ (final : Fin d) (_h_final : ¬ final.val < d - 1), selectors final ≠ 0
+
+/-- The paper product formula for Lagrange selectors:
+`L_i = c_i · ∏_{j≠i} v_{H_j}`. This is the algebraic selector shape used by
+Lemma 5 / Theorem 8 before evaluating normalization conditions on cosets. -/
+def lagrangePaperSelectorFromVanishing
+    {d : ℕ}
+    (vanishing_polys : Fin d → Polynomial (ZMod p))
+    (selector_constants : Fin d → ZMod p)
+    (i : Fin d) : Polynomial (GaloisField p e) :=
+  Polynomial.C
+      (algebraMap (ZMod p) (GaloisField p e) (selector_constants i)) *
+    ∏ j ∈ (Finset.univ : Finset (Fin d)).erase i,
+      lagrangeLiftedVanishing (p := p) (e := e) vanishing_polys j
+
+/-- The product-form Lagrange selectors satisfy the selector product identities
+used by Lemma 5 / Theorem 8.
+
+The nonzero-selector condition is kept as a separate input because it depends
+on the chosen cosets and normalization constants. The main product identity is
+pure finite-product algebra from the paper formula
+`L_i = c_i · ∏_{j≠i} v_{H_j}`. -/
+theorem lagrangePaperSelectorIdentities_of_product_formula
+    {d : ℕ}
+    (vanishing_polys : Fin d → Polynomial (ZMod p))
+    (selector_constants : Fin d → ZMod p)
+    (h_constant_ne_zero :
+      ∀ (final : Fin d) (_h_final : ¬ final.val < d - 1),
+        selector_constants final ≠ 0)
+    (h_selector_ne_zero :
+      ∀ (final : Fin d) (_h_final : ¬ final.val < d - 1),
+        lagrangePaperSelectorFromVanishing
+          (p := p) (e := e) vanishing_polys selector_constants final ≠ 0) :
+    LagrangePaperSelectorIdentities
+      (p := p) (e := e) (d := d)
+      (lagrangePaperSelectorFromVanishing
+        (p := p) (e := e) vanishing_polys selector_constants)
+      vanishing_polys selector_constants where
+  h_selector_product := by
+    intro final h_final j h_j
+    have _ := (inferInstance : Fact (e > 0))
+    let V : Fin d → Polynomial (GaloisField p e) :=
+      fun i => lagrangeLiftedVanishing (p := p) (e := e) vanishing_polys i
+    have h_left_prod :
+        (∏ x ∈ (Finset.univ : Finset (Fin d)).erase j, V x) * V j =
+          ∏ x : Fin d, V x := by
+      exact Finset.prod_erase_mul (Finset.univ : Finset (Fin d)) V
+        (Finset.mem_univ j)
+    have h_right_prod :
+        (∏ x ∈ (Finset.univ : Finset (Fin d)).erase final, V x) * V final =
+          ∏ x : Fin d, V x := by
+      exact Finset.prod_erase_mul (Finset.univ : Finset (Fin d)) V
+        (Finset.mem_univ final)
+    have h_const :
+        Polynomial.C
+            (algebraMap (ZMod p) (GaloisField p e) (selector_constants final)) *
+          Polynomial.C
+            (algebraMap (ZMod p) (GaloisField p e)
+              ((selector_constants final)⁻¹ * selector_constants j)) =
+        Polynomial.C
+          (algebraMap (ZMod p) (GaloisField p e) (selector_constants j)) := by
+      rw [← Polynomial.C_mul, ← map_mul]
+      have h_base :
+          selector_constants final *
+              ((selector_constants final)⁻¹ * selector_constants j) =
+            selector_constants j := by
+        rw [← mul_assoc, mul_inv_cancel₀ (h_constant_ne_zero final h_final), one_mul]
+      simp [h_base]
+    simp only [lagrangePaperSelectorFromVanishing]
+    change
+      (Polynomial.C
+            (algebraMap (ZMod p) (GaloisField p e) (selector_constants j)) *
+          (∏ x ∈ (Finset.univ : Finset (Fin d)).erase j, V x)) *
+          V j =
+        (Polynomial.C
+            (algebraMap (ZMod p) (GaloisField p e) (selector_constants final)) *
+          (∏ x ∈ (Finset.univ : Finset (Fin d)).erase final, V x)) *
+          V final *
+          Polynomial.C
+            (algebraMap (ZMod p) (GaloisField p e)
+              ((selector_constants final)⁻¹ * selector_constants j))
+    calc
+      (Polynomial.C
+            (algebraMap (ZMod p) (GaloisField p e) (selector_constants j)) *
+          (∏ x ∈ (Finset.univ : Finset (Fin d)).erase j, V x)) *
+          V j
+          =
+        Polynomial.C
+            (algebraMap (ZMod p) (GaloisField p e) (selector_constants j)) *
+          (∏ x : Fin d, V x) := by
+          rw [mul_assoc, h_left_prod]
+      _ =
+        (Polynomial.C
+            (algebraMap (ZMod p) (GaloisField p e) (selector_constants final)) *
+          (∏ x : Fin d, V x)) *
+          Polynomial.C
+            (algebraMap (ZMod p) (GaloisField p e)
+              ((selector_constants final)⁻¹ * selector_constants j)) := by
+          rw [← h_const]
+          ring
+      _ =
+        (Polynomial.C
+            (algebraMap (ZMod p) (GaloisField p e) (selector_constants final)) *
+          (∏ x ∈ (Finset.univ : Finset (Fin d)).erase final, V x)) *
+          V final *
+              Polynomial.C
+                (algebraMap (ZMod p) (GaloisField p e)
+                  ((selector_constants final)⁻¹ * selector_constants j)) := by
+          rw [← h_right_prod]
+          ring
+  h_selector_ne_zero := h_selector_ne_zero
 
 /-- Bounded first-component selector corrections for Lemma 5 / Theorem 8.
 
@@ -3045,8 +3169,7 @@ structure LagrangeFullProtocolZK
     (h_card : e * Q_all.card ≤ hdeg)
     (h_disjoint : ∀ q ∈ Q_all,
       q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
-    (final : Fin d)
-    (h_final : ¬ final.val < d - 1)
+    (h_d_pos : 0 < d)
     (identities :
       LagrangePaperSelectorIdentities
         (p := p) (e := e) (d := d)
@@ -3153,8 +3276,7 @@ theorem lagrange_full_protocol_zk
     (h_card : e * Q_all.card ≤ hdeg)
     (h_disjoint : ∀ q ∈ Q_all,
       q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
-    (final : Fin d)
-    (h_final : ¬ final.val < d - 1)
+    (h_d_pos : 0 < d)
     (identities :
       LagrangePaperSelectorIdentities
         (p := p) (e := e) (d := d)
@@ -3162,7 +3284,7 @@ theorem lagrange_full_protocol_zk
     LagrangeFullProtocolZK
       p e H hdeg M d n_F n_D qs h_bound g Q_all Q_quot
       witnessEmbed quotientEmbed selectors components h_card h_disjoint
-      final h_final identities where
+      h_d_pos identities where
   h_witness_layer :=
     lagrange_protocol_zk p e H hdeg M d _w n_F n_D qs
       h_bound h_H_nonempty h_h_pos
@@ -3171,7 +3293,9 @@ theorem lagrange_full_protocol_zk
       _ms_selector _dms_selector _ms_quot _ms_full
     exact lagrangeFullLayerTwoProjectedProbabilityMeasure_simulator_correct
       (p := p) (e := e) witnessEmbed quotientEmbed w selectors components
-      h_card h_disjoint final h_final identities
+      h_card h_disjoint
+      (lagrangeFinalIndex d h_d_pos) (lagrangeFinalIndex_not_lt_pred h_d_pos)
+      identities
 
 /-- Theorem 8 full projected result with the canonical paper-shaped Lagrange
 query environments.
@@ -3200,8 +3324,7 @@ theorem lagrange_full_protocol_zk_of_query_sets
       e * (lagrangeFullWitnessQuerySet (p := p) (e := e) g qs.Q_F qs.Q_D).card ≤ hdeg)
     (h_disjoint : ∀ q ∈ lagrangeFullWitnessQuerySet (p := p) (e := e) g qs.Q_F qs.Q_D,
       q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
-    (final : Fin d)
-    (h_final : ¬ final.val < d - 1)
+    (h_d_pos : 0 < d)
     (identities :
       LagrangePaperSelectorIdentities
         (p := p) (e := e) (d := d)
@@ -3214,7 +3337,7 @@ theorem lagrange_full_protocol_zk_of_query_sets
         (p := p) (e := e) g qs.Q_F qs.Q_D)
       (lagrangeFullQuotientQueryEmbeddingOfQuerySet
         (p := p) (e := e) qs.Q_F qs.Q_D)
-      selectors components h_card h_disjoint final h_final identities :=
+      selectors components h_card h_disjoint h_d_pos identities :=
   lagrange_full_protocol_zk p e H hdeg M d _w n_F n_D qs
     h_bound h_H_nonempty h_h_pos g
     (lagrangeFullWitnessQuerySet (p := p) (e := e) g qs.Q_F qs.Q_D)
@@ -3223,7 +3346,7 @@ theorem lagrange_full_protocol_zk_of_query_sets
       (p := p) (e := e) g qs.Q_F qs.Q_D)
     (lagrangeFullQuotientQueryEmbeddingOfQuerySet
       (p := p) (e := e) qs.Q_F qs.Q_D)
-    selectors components h_card h_disjoint final h_final identities
+    selectors components h_card h_disjoint h_d_pos identities
 
 /-- Theorem 8 full projected result from the paper-shaped Lagrange masking
 budget `e * (2*n_F + n_D) ≤ hdeg`.
@@ -3250,8 +3373,7 @@ theorem lagrange_full_protocol_zk_of_query_count_budget
     (components : RandomizedLagrangeComponents p e H hdeg d)
     (h_disjoint : ∀ q ∈ lagrangeFullWitnessQuerySet (p := p) (e := e) g qs.Q_F qs.Q_D,
       q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
-    (final : Fin d)
-    (h_final : ¬ final.val < d - 1)
+    (h_d_pos : 0 < d)
     (identities :
       LagrangePaperSelectorIdentities
         (p := p) (e := e) (d := d)
@@ -3268,13 +3390,13 @@ theorem lagrange_full_protocol_zk_of_query_count_budget
       (lagrangeFullWitnessQuerySet_masking_budget_of_counts
         (p := p) (e := e) g qs.Q_F qs.Q_D
         qs.h_Q_F_card qs.h_Q_D_card h_full_bound)
-      h_disjoint final h_final identities :=
+      h_disjoint h_d_pos identities :=
   lagrange_full_protocol_zk_of_query_sets p e H hdeg M d _w n_F n_D qs
     h_bound h_H_nonempty h_h_pos g selectors components
     (lagrangeFullWitnessQuerySet_masking_budget_of_counts
       (p := p) (e := e) g qs.Q_F qs.Q_D
       qs.h_Q_F_card qs.h_Q_D_card h_full_bound)
-    h_disjoint final h_final identities
+    h_disjoint h_d_pos identities
 
 /-- Theorem 8 full projected result from separated paper-side query assumptions.
 
@@ -3307,8 +3429,7 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_trace_parts
     (h_Q_D_embedded_disjoint : ∀ x ∈ qs.Q_D,
       lagrangeBaseQueryPoint (p := p) (e := e) x ∉
         H.image (algebraMap (ZMod p) (GaloisField p e)))
-    (final : Fin d)
-    (h_final : ¬ final.val < d - 1)
+    (h_d_pos : 0 < d)
     (identities :
       LagrangePaperSelectorIdentities
         (p := p) (e := e) (d := d)
@@ -3328,13 +3449,13 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_trace_parts
       (lagrangeFullWitnessQuerySet_disjoint_from_trace_of_parts
         (p := p) (e := e) H g qs.Q_F qs.Q_D
         qs.h_Q_F_disjoint h_shifted_disjoint h_Q_D_embedded_disjoint)
-      final h_final identities :=
+      h_d_pos identities :=
   lagrange_full_protocol_zk_of_query_count_budget p e H hdeg M d _w n_F n_D qs
     h_bound h_full_bound h_H_nonempty h_h_pos g selectors components
     (lagrangeFullWitnessQuerySet_disjoint_from_trace_of_parts
       (p := p) (e := e) H g qs.Q_F qs.Q_D
       qs.h_Q_F_disjoint h_shifted_disjoint h_Q_D_embedded_disjoint)
-    final h_final identities
+    h_d_pos identities
 
 /-- Theorem 8 full projected result from the paper-shaped Lagrange masking
 budget and shifted-DEEP trace avoidance.
@@ -3364,8 +3485,7 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace
     (components : RandomizedLagrangeComponents p e H hdeg d)
     (h_shifted_disjoint : ∀ q ∈ qs.Q_F,
       g * q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
-    (final : Fin d)
-    (h_final : ¬ final.val < d - 1)
+    (h_d_pos : 0 < d)
     (identities :
       LagrangePaperSelectorIdentities
         (p := p) (e := e) (d := d)
@@ -3385,13 +3505,13 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace
       (lagrangeFullWitnessQuerySet_disjoint_from_trace_of_shifted
         (p := p) (e := e) H g qs.Q_F qs.Q_D
         qs.h_Q_F_disjoint qs.h_Q_D_disjoint h_shifted_disjoint)
-      final h_final identities :=
+      h_d_pos identities :=
   lagrange_full_protocol_zk_of_query_count_budget_and_trace_parts
     p e H hdeg M d _w n_F n_D qs h_bound h_full_bound
     h_H_nonempty h_h_pos g selectors components h_shifted_disjoint
     (lagrangeBaseQueryPoint_disjoint_from_trace_image
       (p := p) (e := e) H qs.Q_D qs.h_Q_D_disjoint)
-    final h_final identities
+    h_d_pos identities
 
 end Theorem8
 
