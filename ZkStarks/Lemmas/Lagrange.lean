@@ -800,6 +800,49 @@ structure LagrangeSelectorFirstCorrections
         lagrangeLiftedVanishing (p := p) (e := e) vanishing_polys i *
           lagrangeLiftedCorrection (p := p) (e := e) correction i h_i
 
+/-- The paper's randomized Lagrange components supply the bounded first
+corrections used by Lemma 5 / Theorem 8.
+
+For the first `d - 1` quotient components, the correction is exactly the
+selector randomizer `t_i` from Equation `e:zk:quotients:lagrange`. -/
+def RandomizedLagrangeComponents.toFirstCorrections
+    {H : Finset (ZMod p)} {hdeg d : ℕ}
+    (components : RandomizedLagrangeComponents p e H hdeg d) :
+    LagrangeSelectorFirstCorrections
+      (p := p) (e := e) (hdeg := hdeg) (d := d)
+      components.randomized_components components.original_components
+      components.vanishing_polys where
+  correction := components.randomizers
+  h_degree := components.h_randomizer_degree
+  h_first_difference := by
+    intro i h_i
+    rw [components.h_randomization_first i h_i]
+    simp [lagrangeLiftedVanishing, lagrangeLiftedCorrection]
+
+/-- Final-component randomization from Equation `e:zk:quotients:lagrange`,
+rewritten using the common weighted-correction notation. -/
+lemma RandomizedLagrangeComponents.h_final_poly_weighted
+    {H : Finset (ZMod p)} {hdeg d : ℕ}
+    (components : RandomizedLagrangeComponents p e H hdeg d)
+    (final : Fin d)
+    (h_final : ¬ final.val < d - 1) :
+    components.randomized_components final =
+      components.original_components final -
+        lagrangeLiftedVanishing (p := p) (e := e) components.vanishing_polys final *
+          lagrangeSelectorWeightedCorrectionSum
+            (p := p) (e := e) components.selector_constants
+            components.randomizers final := by
+  have h_final_eq : final.val = d - 1 := by
+    cases d with
+    | zero =>
+        exact Fin.elim0 final
+    | succ d =>
+        simp at h_final
+        omega
+  have h_last := components.h_randomization_last final h_final_eq
+  simpa [lagrangeLiftedVanishing, lagrangeSelectorWeightedCorrectionSum,
+    Polynomial.smul_eq_C_mul, Algebra.smul_def, mul_assoc] using h_last
+
 /-- First-component divisibility data gives the first-component polynomial
 absorption equations used by the selector-cancellation path. -/
 lemma LagrangeSelectorFirstCorrections.h_first_poly
@@ -1016,6 +1059,81 @@ lemma lagrange_selector_isolated_sum_eq_weighted_sum
           else 0) := by
         simp [Finset.mul_sum, mul_assoc, mul_left_comm, mul_comm]
 
+/-- The paper's randomized Lagrange quotient components preserve the selector
+decomposition polynomial.
+
+This proves the algebra behind Equation `e:zk:quotients:lagrange`: the first
+`d - 1` components receive independent `v_{H_i} · t_i` shifts, and the final
+component absorbs the negative selector-weighted sum, so `Σ_i L_i q_i` is
+unchanged. The statement is parameterized by the final component rather than by
+a concrete protocol choice. -/
+theorem RandomizedLagrangeComponents.decomposition_preserved
+    {H : Finset (ZMod p)} {hdeg d : ℕ}
+    (components : RandomizedLagrangeComponents p e H hdeg d)
+    (selectors : Fin d → Polynomial (GaloisField p e))
+    (identities :
+      LagrangePaperSelectorIdentities
+        (p := p) (e := e) (d := d)
+        selectors components.vanishing_polys components.selector_constants)
+    (final : Fin d)
+    (h_final : ¬ final.val < d - 1) :
+    lagrangeSelectorDecompositionPolynomial selectors components.randomized_components =
+      lagrangeSelectorDecompositionPolynomial selectors components.original_components := by
+  let firstRandomizedSum :=
+    ∑ i : Fin d, if _h_i : i.val < d - 1 then
+      selectors i * components.randomized_components i
+    else 0
+  let firstOriginalSum :=
+    ∑ i : Fin d, if _h_i : i.val < d - 1 then
+      selectors i * components.original_components i
+    else 0
+  let correctionSum :=
+    ∑ i : Fin d, if h_i : i.val < d - 1 then
+      selectors i *
+        lagrangeLiftedVanishing (p := p) (e := e) components.vanishing_polys i *
+        lagrangeLiftedCorrection (p := p) (e := e) components.randomizers i h_i
+    else 0
+  have h_randomized_split :
+      (∑ i : Fin d, selectors i * components.randomized_components i) =
+        selectors final * components.randomized_components final + firstRandomizedSum := by
+    simpa [firstRandomizedSum] using
+      sum_fin_eq_final_add_guarded
+        (fun i : Fin d => selectors i * components.randomized_components i)
+        final h_final
+  have h_original_split :
+      (∑ i : Fin d, selectors i * components.original_components i) =
+        selectors final * components.original_components final + firstOriginalSum := by
+    simpa [firstOriginalSum] using
+      sum_fin_eq_final_add_guarded
+        (fun i : Fin d => selectors i * components.original_components i)
+        final h_final
+  have h_first_sum :
+      firstRandomizedSum = firstOriginalSum + correctionSum := by
+    simp only [firstRandomizedSum, firstOriginalSum, correctionSum]
+    rw [← sum_ite_add_dependent]
+    apply Finset.sum_congr rfl
+    intro i _hi
+    by_cases h_i : i.val < d - 1
+    · simp [h_i, components.h_randomization_first i h_i,
+        lagrangeLiftedVanishing, lagrangeLiftedCorrection]
+      ring_nf
+    · simp [h_i]
+  have h_final_poly := components.h_final_poly_weighted final h_final
+  have h_correction_sum :=
+    lagrange_selector_isolated_sum_eq_weighted_sum
+      (p := p) (e := e) identities components.randomizers final h_final
+  have h_correction_sum' :
+      correctionSum =
+        selectors final *
+          (lagrangeLiftedVanishing (p := p) (e := e) components.vanishing_polys final *
+            lagrangeSelectorWeightedCorrectionSum
+              (p := p) (e := e) components.selector_constants
+              components.randomizers final) := by
+    simpa [correctionSum] using h_correction_sum
+  unfold lagrangeSelectorDecompositionPolynomial
+  rw [h_randomized_split, h_original_split, h_first_sum, h_final_poly, h_correction_sum']
+  ring
+
 /-- Final isolation plus the paper selector identities produce the cancellation
 certificate consumed by the existing polynomial-correction theorem. -/
 def LagrangeSelectorFinalIsolation.toCancellationCorrections
@@ -1142,6 +1260,30 @@ def LagrangeSelectorFirstCorrections.toPolynomialCorrectionsOfDecomposition
   (first.toFinalIsolationOfDecomposition
     (p := p) (e := e) (selectors := selectors)
     h_decomposition).toCancellationCorrections identities |>.toPolynomialCorrections
+
+/-- The paper's randomized Lagrange component package gives the polynomial
+correction certificate once the selector decomposition polynomial is preserved.
+
+The only inputs are the paper randomization formula, preservation of
+`Σ_i L_i q_i`, and the selector product identities. -/
+def RandomizedLagrangeComponents.toPolynomialCorrectionsOfDecomposition
+    {H : Finset (ZMod p)} {hdeg d : ℕ}
+    {selectors : Fin d → Polynomial (GaloisField p e)}
+    (components : RandomizedLagrangeComponents p e H hdeg d)
+    (h_decomposition :
+      lagrangeSelectorDecompositionPolynomial selectors components.randomized_components =
+        lagrangeSelectorDecompositionPolynomial selectors components.original_components)
+    (identities :
+      LagrangePaperSelectorIdentities
+        (p := p) (e := e) (d := d)
+        selectors components.vanishing_polys components.selector_constants) :
+    LagrangeSelectorPolynomialCorrections
+      (p := p) (e := e) (hdeg := hdeg) (d := d)
+      components.randomized_components components.original_components
+      components.vanishing_polys components.selector_constants :=
+  components.toFirstCorrections.toPolynomialCorrectionsOfDecomposition
+    (p := p) (e := e) (selectors := selectors)
+    h_decomposition identities
 
 /-- Polynomial-level selector corrections evaluate to the component-absorption
 certificate consumed by the measure theorem. -/
@@ -1691,6 +1833,54 @@ theorem lagrangeLayerTwoProbabilityMeasure_eq_of_decomposition
       (p := p) (e := e) (selectors := selectors)
       h_decomposition identities)
 
+/-- Conditional Layer 1+2 simulator correctness directly from the paper's
+randomized Lagrange quotient-component package.
+
+This is the preferred Lemma 5 / Theorem 8 quotient theorem surface after the
+selector algebra refactor: the first corrections are extracted from
+`RandomizedLagrangeComponents`, final isolation is derived from selector
+decomposition preservation, and the measure equality follows by source
+translation. -/
+theorem lagrangeLayerTwoProbabilityMeasure_eq_of_randomized_components
+    {H : Finset (ZMod p)} {hdeg M d n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (Q_quot : Finset (GaloisField p e))
+    (w : Fin M → Polynomial (ZMod p))
+    (selectors : Fin d → Polynomial (GaloisField p e))
+    (components : RandomizedLagrangeComponents p e H hdeg d)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (EvaluationRange qs.Q_F hdeg)]
+    [DiscreteMeasurableSpace (EvaluationRange qs.Q_F hdeg)]
+    [MeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (LagrangeQuotientEvaluationSpace p e d Q_quot)]
+    (final : Fin d)
+    (h_final : ¬ final.val < d - 1)
+    (identities :
+      LagrangePaperSelectorIdentities
+        (p := p) (e := e) (d := d)
+        selectors components.vanishing_polys components.selector_constants) :
+    lagrangeLayerTwoProbabilityMeasure
+        (p := p) (e := e) qs Q_quot (fun _ => 0)
+        components.randomized_components components.vanishing_polys
+        components.selector_constants =
+      lagrangeLayerTwoProbabilityMeasure
+        (p := p) (e := e) qs Q_quot w
+        components.original_components components.vanishing_polys
+        components.selector_constants :=
+  lagrangeLayerTwoProbabilityMeasure_eq_of_polynomial_corrections
+    (p := p) (e := e) qs Q_quot w
+    components.randomized_components components.original_components
+    components.vanishing_polys components.selector_constants h_bound
+    (components.toPolynomialCorrectionsOfDecomposition
+      (p := p) (e := e) (selectors := selectors)
+      (components.decomposition_preserved selectors identities final h_final)
+      identities)
+
 /-! ### Full Lagrange Transcript Shape
 
 The product transcript above is the currently proved measure path. The paper's
@@ -1871,11 +2061,9 @@ variable {n_F n_D : ℕ}         -- Query count bounds
 
     **STATUS:** Proved for the modeled witness transcript. The quotient selector
     randomization map, source-translation theorem, component-absorption theorem,
-    polynomial-correction criterion, final-isolation derivation from
-    selector-decomposition equality, and full queried transcript shape are
-    defined above. Constructing the bounded first-component corrections from the
-    paper's Lagrange interpolation identities remains the quotient-layer
-    algebraic obligation.
+    polynomial-correction criterion, first-component correction extraction from
+    the paper randomization formula, selector-decomposition preservation, and
+    full queried transcript shape are defined above.
 
     **Gaps:**
     - Full queried transcript shape is represented, but its source law for
@@ -1883,8 +2071,8 @@ variable {n_F n_D : ℕ}         -- Query count bounds
       connected to Lemma 1 (Extension field evaluation)
     - λ (batching randomness) not incorporated into the Lagrange wrapper
     - Selector polynomial randomization measure is modeled, and the measure
-      equality theorem is proved once the first-component interpolation
-      certificate is supplied -/
+      equality theorem is proved from `RandomizedLagrangeComponents` plus the
+      selector product identities -/
 structure LagrangeProtocolZK
     (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
     (H : Finset (ZMod p))
