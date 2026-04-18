@@ -1311,6 +1311,95 @@ theorem air_paper_layer_two_zk_over_of_paper_setups_exact_budget
     (airPaperLayerTwoImplementationOverOfPaperSetupsExactBudget
       fieldSetup querySetup challenges)
 
+/-- One-bundle paper inputs for Theorem 6 (The IOP from Protocol 3 (IOP for AIR
+using DEEP-ALI) is perfect honest-verifier zero-knowledge), at the modeled
+Layer 2 level.
+
+This is a convenience package over the already paper-faithful
+`AIRPaperFieldSetup` and `AIRPaperQuerySetSetup` surfaces. It does not add
+mathematical assumptions; it just gives protocol instantiations a single object
+to pass to the theorem layer. -/
+structure AIRPaperProtocol3ProofInputs
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
+    {M C n_F n_D : ℕ}
+    (air : AIRConstraintSystem p Ksplit M C)
+    (H : Finset (ZMod p))
+    (D : Finset (ZMod p))
+    (g : ZMod p)
+    (Q_F_base : Finset (AIRProtocolField p e))
+    (Q_D : Finset (ZMod p)) where
+  /-- The paper's finite field package: `v_D(X^d)` splits and `ζ` is primitive. -/
+  fieldSetup : AIRPaperFieldSetup (p := p) (e := e) Ksplit air D
+  /-- The paper-safe query-set/cardinality package. -/
+  querySetup :
+    AIRPaperQuerySetSetup
+      (p := p) (e := e) Ksplit air H D g fieldSetup Q_F_base Q_D n_F n_D
+  /-- Verifier challenges for Protocol 3 (IOP for AIR using DEEP-ALI). -/
+  challenges : AIRChallenges Ksplit
+
+/-- The concrete Layer 2 implementation induced by bundled Protocol 3 proof
+inputs. -/
+def AIRPaperProtocol3ProofInputs.implementation
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra.IsIntegral (ZMod p) Ksplit]
+    [FiniteDimensional (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
+    {M C n_F n_D : ℕ}
+    {air : AIRConstraintSystem p Ksplit M C}
+    {H : Finset (ZMod p)}
+    {D : Finset (ZMod p)}
+    {g : ZMod p}
+    {Q_F_base : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    (inputs :
+      AIRPaperProtocol3ProofInputs
+        (p := p) (e := e) (n_F := n_F) (n_D := n_D)
+        air H D g Q_F_base Q_D) :
+    AIRLayerTwoImplementationOver
+      (p := p) Ksplit M air.reducedDegree
+      (liftedProtocolQueries (p := p) (e := e) Ksplit Q_F_base) Q_D :=
+  airPaperLayerTwoImplementationOverOfPaperSetupsExactBudget
+    inputs.fieldSetup inputs.querySetup inputs.challenges
+
+/-- One-call paper-input theorem for the modeled Layer 2 part of Theorem 6
+(The IOP from Protocol 3 (IOP for AIR using DEEP-ALI) is perfect
+honest-verifier zero-knowledge). -/
+theorem air_paper_layer_two_zk_over_of_protocol3_inputs_exact_budget
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra.IsIntegral (ZMod p) Ksplit]
+    [FiniteDimensional (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
+    {M C n_F n_D : ℕ}
+    {air : AIRConstraintSystem p Ksplit M C}
+    {H : Finset (ZMod p)}
+    {D : Finset (ZMod p)}
+    {g : ZMod p}
+    {Q_F_base : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    (inputs :
+      AIRPaperProtocol3ProofInputs
+        (p := p) (e := e) (n_F := n_F) (n_D := n_D)
+        air H D g Q_F_base Q_D) :
+    AIRPaperLayerTwoZKOver
+      (AIRPaperProtocol3ProofInputs.implementation
+        (p := p) (e := e) inputs) :=
+  air_paper_layer_two_zk_over
+    (AIRPaperProtocol3ProofInputs.implementation
+      (p := p) (e := e) inputs)
+
 /-- Executable-sampler exact-budget generic Layer 2 ZK theorem for
 Protocol 3 (IOP for AIR using DEEP-ALI).
 
