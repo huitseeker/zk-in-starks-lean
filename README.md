@@ -69,10 +69,15 @@ represented as theorem hypotheses, interfaces, or protocol-side side conditions.
   lemmas. The constructor
   `LagrangePaperDecompositionData.ofBaseProductSelectorsOfDegrees` derives the
   global decomposition equality from degree bounds and coset-wise component
-  agreement. `LagrangePaperCosetSelectorData` and
-  `LagrangePaperCosetDecompositionFacts` provide the paper-facing route from
-  disjoint cosets, normalized selectors, coset-wise component agreement, and
-  degree bounds to
+  agreement. `LagrangePaperQuotientDecompositionFacts` is now the closest
+  paper-facing route: it consumes disjoint cosets, normalized selectors, the
+  decomposition identity `q = Σ_i L_i q_i`, and the quotient degree bound, then
+  derives coset-wise component agreement and the right-hand degree bound before
+  applying
+  `lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_quotient_decomposition_facts`.
+  `LagrangePaperCosetSelectorData` and `LagrangePaperCosetDecompositionFacts`
+  remain available for lower-level routes from coset-wise agreement and degree
+  bounds to
   `lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_coset_selector_data`.
   `LagrangePaperCosetSelectorData` and
   `LagrangePaperCosetDecompositionFacts` do not require a more concrete coset
@@ -107,7 +112,7 @@ represented as theorem hypotheses, interfaces, or protocol-side side conditions.
 | Lemma 2 (Decoupling Lemma) | `ZkStarks/Lemmas/Decoupling.lean` | Paper-correct extension-field mask law, concrete Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]) DEEP quotient batching formula, explicit bounded-vanishing-difference source translation, and deterministic transcript pushforward theorem present |
 | Lemma 3 (Quotient components) | `ZkStarks/Lemmas/AIR.lean`, `ZkStarks/Lemmas/AIRSemantics.lean`, `ZkStarks/Prob/AIRPaper.lean` | Primary paper-shaped AIR Layer 2 measure path and theorem package present over arbitrary finite-dimensional `Ksplit`; `AIRPaperFieldSetup` packages the paper's `K`, `v_D(X^d)` splitting, and primitive root `ζ`; `AIRPaperQuerySetSetup` packages the paper-safe query-set assumptions; together they derive FRI root bases and feed the `Qbar` query-environment constructor; rejection samplers are optional adapters; legacy `GaloisField p e` adapter available |
 | Lemma 4 | `ZkStarks/Lemmas/Canonical.lean`, `ZkStarks/Prob/Canonical.lean` | Canonical quotient-randomizer measure path implemented for the modeled Layer 1+2 transcript |
-| Lemma 5 / Theorem 8 | `ZkStarks/Lemmas/Lagrange.lean` | Partial: witness law, selector quotient law, source-translation criterion, component-absorption criterion, product-form selector identities from `L_i = c_i · ∏_{j≠i} v_{H_j}`, factorwise selector-nonzero reduction, product-selector vanishing on other cosets, pointwise component recovery on each coset, finite-set degree criterion for the global decomposition equality, selector-normalization-to-nonzero bridge, inverse normalization constants at chosen representatives, direct paper-formula construction of randomized components, `LagrangePaperCosetSelectorData`, optional `LagrangePaperSelectorNormalizationData`, `LagrangePaperCosetDecompositionFacts`, `LagrangePaperDecompositionData`, direct construction from base-field product selectors and from degree-bounded component agreement, conversion from `LagrangeDecomposition`, bounded first-correction extraction from the paper randomization formula, selector-decomposition preservation, polynomial-correction criterion, conditional Layer 1+2 transcript theorem, full queried transcript source pushforward law, projection to the modeled DEEP Layer 1+2 transcript, projected full DEEP+shifted-DEEP+FRI transcript equality, preferred paper-facing wrappers including `lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_coset_selector_data`, and lower-level adapter wrappers for custom query environments present |
+| Lemma 5 / Theorem 8 | `ZkStarks/Lemmas/Lagrange.lean` | Partial: witness law, selector quotient law, source-translation criterion, component-absorption criterion, product-form selector identities from `L_i = c_i · ∏_{j≠i} v_{H_j}`, factorwise selector-nonzero reduction, product-selector vanishing on other cosets, pointwise component recovery on each coset, finite-set degree criterion for the global decomposition equality, selector-normalization-to-nonzero bridge, inverse normalization constants at chosen representatives, direct paper-formula construction of randomized components, `LagrangePaperCosetSelectorData`, optional `LagrangePaperSelectorNormalizationData`, `LagrangePaperCosetDecompositionFacts`, `LagrangePaperQuotientDecompositionFacts`, `LagrangePaperDecompositionData`, direct construction from base-field product selectors and from degree-bounded component agreement, conversion from `LagrangeDecomposition`, bounded first-correction extraction from the paper randomization formula, selector-decomposition preservation, polynomial-correction criterion, conditional Layer 1+2 transcript theorem, full queried transcript source pushforward law, projection to the modeled DEEP Layer 1+2 transcript, projected full DEEP+shifted-DEEP+FRI transcript equality, preferred paper-facing wrappers including `lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_quotient_decomposition_facts`, and lower-level adapter wrappers for custom query environments present |
 | Theorem 4 (The IOP from Protocol 1 (Toy IOP using FRI) is perfect honest-verifier zero-knowledge) | `ZkStarks/Theorems/ToyZK.lean` | Proved for the modeled transcript |
 | Theorem 6 (The IOP from Protocol 3 (IOP for AIR using DEEP-ALI) is perfect honest-verifier zero-knowledge) | `ZkStarks/Theorems/AIRZK.lean` | Proved for witness transcript; preferred paper-package Layer 2 API present through `AIRPaperProtocol3ProofInputs` and `air_paper_layer_two_zk_over_of_protocol3_inputs_exact_budget`; generic, full-domain, and sampler-facing routes retained as adapters |
 | Theorem 7 | `ZkStarks/Theorems/CanonicalZK.lean` | Proved for witness transcript and concrete modeled Layer 1+2 canonical law |
@@ -120,14 +125,15 @@ represented as theorem hypotheses, interfaces, or protocol-side side conditions.
    It also constructs randomized components directly from the paper formula and
    derives nonzero selector constants from selector normalization. The remaining
    mathematical work is to supply the paper-level
-   `LagrangePaperCosetSelectorData` and `LagrangePaperCosetDecompositionFacts`:
-   disjoint cosets, normalized product-form selectors, quotient/component
-   agreement on the cosets, nonempty final coset, and the degree bounds below
+   `LagrangePaperQuotientDecompositionFacts`: disjoint cosets, normalized
+   product-form selectors, the paper decomposition identity
+   `q = Σ_i L_i q_i`, nonempty final coset, and the quotient degree bound below
    the embedded coset-union size. The paper does not instantiate a more
    concrete coset family; denominator constancy is available only as an optional
    sufficient route. Product-form selector vanishing, pointwise recovery,
-   inverse normalization at representatives, and the finite-set promotion to a
-   global decomposition equality are now proved.
+   coset-wise component agreement, the right-hand degree bound, inverse
+   normalization at representatives, and the finite-set promotion to a global
+   decomposition equality are now derived from the paper-level package.
 2. **Protocol 3 (IOP for AIR using DEEP-ALI) proof inputs.** The preferred
    package-level API is now explicit via `AIRPaperProtocol3ProofInputs` and
    `air_paper_layer_two_zk_over_of_protocol3_inputs_exact_budget`. Remaining

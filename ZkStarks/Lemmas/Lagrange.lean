@@ -2119,6 +2119,103 @@ def LagrangePaperCosetDecompositionFacts.ofCosetSelectorData
   h_component_agree := h_component_agree
   h_final_coset_nonempty := selectorData.h_final_coset_nonempty
 
+/-- Paper-level quotient decomposition package for Lemma 5 / Theorem 8.
+
+This is closer to the paper statement than `LagrangePaperCosetDecompositionFacts`:
+the paper defines the Lagrange decomposition by the identity
+`q = Σᵢ L_{Hᵢ} · qᵢ`. From that identity and selector normalization, the
+coset-wise component agreement and the degree bound for the right-hand side are
+derived below. -/
+structure LagrangePaperQuotientDecompositionFacts
+    {d : ℕ}
+    (q : Polynomial (GaloisField p e))
+    (components : Fin d → Polynomial (GaloisField p e))
+    (cosets : Fin d → Finset (ZMod p))
+    (selector_constants : Fin d → ZMod p) where
+  /-- The paper-level coset/selector assumptions. -/
+  selectorData :
+    LagrangePaperCosetSelectorData
+      (p := p) cosets selector_constants
+  /-- The paper's Lagrange decomposition identity
+  `q = Σᵢ (cᵢ · ∏_{j≠i} v_{Hⱼ}) · qᵢ`. -/
+  h_decomposition :
+    q = ∑ i : Fin d,
+      (lagrangeBasePaperSelectorFromCosets
+        (p := p) cosets selector_constants i).map
+          (algebraMap (ZMod p) (GaloisField p e)) *
+        components i
+  /-- The quotient polynomial has degree below the embedded coset-union size,
+  so equality on that finite environment determines it. -/
+  h_q_degree :
+    q.degree < (lagrangeCosetUnionImage (p := p) (e := e) cosets).card
+
+/-- The paper decomposition identity implies each component agrees with `q` on
+its own coset. -/
+lemma LagrangePaperQuotientDecompositionFacts.component_agree
+    {d : ℕ}
+    {q : Polynomial (GaloisField p e)}
+    {components : Fin d → Polynomial (GaloisField p e)}
+    {cosets : Fin d → Finset (ZMod p)}
+    {selector_constants : Fin d → ZMod p}
+    (facts :
+      LagrangePaperQuotientDecompositionFacts
+        (p := p) (e := e) q components cosets selector_constants) :
+    ∀ i : Fin d, ∀ x ∈ cosets i,
+      q.eval (algebraMap (ZMod p) (GaloisField p e) x) =
+        (components i).eval (algebraMap (ZMod p) (GaloisField p e) x) := by
+  intro i x hx
+  calc
+    q.eval (algebraMap (ZMod p) (GaloisField p e) x) =
+        (∑ k : Fin d,
+          (lagrangeBasePaperSelectorFromCosets
+            (p := p) cosets selector_constants k).map
+              (algebraMap (ZMod p) (GaloisField p e)) *
+            components k).eval
+          (algebraMap (ZMod p) (GaloisField p e) x) := by
+          rw [facts.h_decomposition]
+    _ = (components i).eval (algebraMap (ZMod p) (GaloisField p e) x) :=
+          lagrangeBaseProductSelectorDecomposition_eval_of_mem_coset
+            (p := p) (e := e) cosets selector_constants components
+            facts.selectorData.h_selector_normalized i hx
+
+/-- Convert the paper decomposition identity package into the lower-level
+coset/decomposition facts used by the theorem wrappers. -/
+def LagrangePaperQuotientDecompositionFacts.toCosetDecompositionFacts
+    {d : ℕ}
+    {q : Polynomial (GaloisField p e)}
+    {components : Fin d → Polynomial (GaloisField p e)}
+    {cosets : Fin d → Finset (ZMod p)}
+    {selector_constants : Fin d → ZMod p}
+    (facts :
+      LagrangePaperQuotientDecompositionFacts
+        (p := p) (e := e) q components cosets selector_constants) :
+    LagrangePaperCosetDecompositionFacts
+      (p := p) (e := e) q components cosets selector_constants where
+  h_selector_normalized := facts.selectorData.h_selector_normalized
+  h_q_degree := facts.h_q_degree
+  h_decomp_degree := by
+    rw [← facts.h_decomposition]
+    exact facts.h_q_degree
+  h_component_agree := facts.component_agree
+  h_final_coset_nonempty := facts.selectorData.h_final_coset_nonempty
+
+/-- Build paper-shaped decomposition data directly from the paper quotient
+decomposition package. -/
+def LagrangePaperQuotientDecompositionFacts.toDecompositionData
+    {hdeg d : ℕ}
+    {q : Polynomial (GaloisField p e)}
+    {components : Fin d → Polynomial (GaloisField p e)}
+    {cosets : Fin d → Finset (ZMod p)}
+    {selector_constants : Fin d → ZMod p}
+    (facts :
+      LagrangePaperQuotientDecompositionFacts
+        (p := p) (e := e) q components cosets selector_constants)
+    (randomizers : Fin (d - 1) → Polynomial (ZMod p))
+    (h_randomizer_degree : ∀ i : Fin (d - 1), (randomizers i).degree < hdeg) :
+    LagrangePaperDecompositionData (p := p) (e := e) hdeg d :=
+  facts.toCosetDecompositionFacts.toDecompositionData
+    randomizers h_randomizer_degree
+
 /-- Bounded first-component selector corrections for Lemma 5 / Theorem 8.
 
 This is the paper's divisibility/interpolation obligation for the first
@@ -5132,6 +5229,65 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_cos
       (p := p) (e := e) q components cosets selector_constants
       selectorData h_q_degree h_decomp_degree h_component_agree)
     h_randomizer_degree h_shifted_disjoint h_d_pos
+
+/-- Theorem 8 full projected result from the paper quotient decomposition
+identity.
+
+This is the most paper-facing Lagrange theorem surface in this module: callers
+provide the normalized product-form selector data, the identity
+`q = Σᵢ L_{Hᵢ} · qᵢ`, and the quotient degree bound. Coset-wise
+component agreement and the degree bound for the right-hand side are derived
+from those inputs. -/
+theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_quotient_decomposition_facts
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (hdeg : ℕ)
+    (M d : ℕ)
+    (_w : Fin M → Polynomial (ZMod p))
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    (h_full_bound : e * (2 * n_F + n_D) ≤ hdeg)
+    (h_H_nonempty : H.Nonempty)
+    (h_h_pos : hdeg > 0)
+    (g : GaloisField p e)
+    (q : Polynomial (GaloisField p e))
+    (components : Fin d → Polynomial (GaloisField p e))
+    (randomizers : Fin (d - 1) → Polynomial (ZMod p))
+    (cosets : Fin d → Finset (ZMod p))
+    (selector_constants : Fin d → ZMod p)
+    (facts :
+      LagrangePaperQuotientDecompositionFacts
+        (p := p) (e := e) q components cosets selector_constants)
+    (h_randomizer_degree : ∀ i : Fin (d - 1), (randomizers i).degree < hdeg)
+    (h_shifted_disjoint : ∀ q ∈ qs.Q_F,
+      g * q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
+    (h_d_pos : 0 < d) :
+    LagrangeFullProtocolZK
+      p e H hdeg M d n_F n_D qs h_bound g
+      (lagrangeFullWitnessQuerySet (p := p) (e := e) g qs.Q_F qs.Q_D)
+      (lagrangeFullQuotientQuerySet (p := p) (e := e) qs.Q_F qs.Q_D)
+      (lagrangeFullWitnessQueryEmbeddingOfQuerySet
+        (p := p) (e := e) g qs.Q_F qs.Q_D)
+      (lagrangeFullQuotientQueryEmbeddingOfQuerySet
+        (p := p) (e := e) qs.Q_F qs.Q_D)
+      (facts.toDecompositionData randomizers h_randomizer_degree).selectors
+      ((facts.toDecompositionData randomizers h_randomizer_degree).toRandomizedComponents
+        (H := H))
+      (lagrangeFullWitnessQuerySet_masking_budget_of_counts
+        (p := p) (e := e) g qs.Q_F qs.Q_D
+        qs.h_Q_F_card qs.h_Q_D_card h_full_bound)
+      (lagrangeFullWitnessQuerySet_disjoint_from_trace_of_shifted
+        (p := p) (e := e) H g qs.Q_F qs.Q_D
+        qs.h_Q_F_disjoint qs.h_Q_D_disjoint h_shifted_disjoint)
+      h_d_pos
+      ((facts.toDecompositionData randomizers h_randomizer_degree).selectorIdentities
+        (H := H)) :=
+  lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_decomposition
+    p e H hdeg M d _w n_F n_D qs h_bound h_full_bound
+    h_H_nonempty h_h_pos g
+    (facts.toDecompositionData randomizers h_randomizer_degree)
+    h_shifted_disjoint h_d_pos
 
 /-- Theorem 8 full projected result from an existing Lagrange decomposition
 record.
