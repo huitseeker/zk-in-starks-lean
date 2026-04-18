@@ -30,12 +30,13 @@ represented as theorem hypotheses, interfaces, or protocol-side side conditions.
   abstract finite field `K`, splitting of `v_D(X^d)`, and primitive root `ζ`,
   and `AIRPaperQuerySetSetup`, which packages the paper-safe query-set
   assumptions. From those packages, `AIRSemantics.lean` derives the FRI
-  root-base function and the `Qbar` query environment. Executable rejection
-  samplers remain as optional adapters below this paper-facing path. The older
-  `GaloisField p e`
+  root-base function and the `Qbar` query environment, while
+  `Theorems/AIRZK.lean` exposes a one-call package-level Layer 2 theorem
+  `air_paper_layer_two_zk_over_of_paper_setups_exact_budget`. Executable
+  rejection samplers remain as optional adapters below this paper-facing path.
+  The older `GaloisField p e`
   theorem-wrapper quotient interface is now a compatibility adapter, not the
-  paper proof object. The remaining AIR work is to connect this package-level
-  path to the wrapper theorem statements where useful.
+  paper proof object.
 - **Theorem 7 / canonical protocol:** witness transcript ZK is proved. The
   canonical quotient-randomizer law is implemented with normalized mass-one and
   exact marginal compatibility, giving a concrete Layer 1+2 wrapper theorem.
@@ -58,20 +59,16 @@ represented as theorem hypotheses, interfaces, or protocol-side side conditions.
 | Lemma 4 | `ZkStarks/Lemmas/Canonical.lean`, `ZkStarks/Prob/Canonical.lean` | Canonical quotient-randomizer measure path implemented for the modeled Layer 1+2 transcript |
 | Lemma 5 / Theorem 8 | `ZkStarks/Lemmas/Lagrange.lean` | Partial: witness law, selector quotient law, source-translation criterion, and conditional Layer 1+2 transcript theorem present; selector interpolation/bijection remains |
 | Theorem 4 (The IOP from Protocol 1 (Toy IOP using FRI) is perfect honest-verifier zero-knowledge) | `ZkStarks/Theorems/ToyZK.lean` | Proved for the modeled transcript |
-| Theorem 6 (The IOP from Protocol 3 (IOP for AIR using DEEP-ALI) is perfect honest-verifier zero-knowledge) | `ZkStarks/Theorems/AIRZK.lean` | Proved for witness transcript; generic and sampler-facing paper-shaped Layer 2 theorem packages present |
+| Theorem 6 (The IOP from Protocol 3 (IOP for AIR using DEEP-ALI) is perfect honest-verifier zero-knowledge) | `ZkStarks/Theorems/AIRZK.lean` | Proved for witness transcript; generic, sampler-facing, and paper-package Layer 2 theorem packages present |
 | Theorem 7 | `ZkStarks/Theorems/CanonicalZK.lean` | Proved for witness transcript and concrete modeled Layer 1+2 canonical law |
 
 ## Main Remaining Obligations
 
-1. **Protocol 3 (IOP for AIR using DEEP-ALI) query-environment instantiation.**
-   Work from the paper packages `AIRPaperFieldSetup` and
-   `AIRPaperQuerySetSetup`, not from concrete production parameters. The theorem
-   layer now derives FRI root bases, sampled query-set cardinality, exact
-   masking budget, protocol side conditions, recovery-coset avoidance, envelope
-   trace avoidance, and the `Qbar` measure law from those packages. What remains
-   is wrapper-level integration of this package-level constructor into the
-   highest-level Theorem 6 (The IOP from Protocol 3 (IOP for AIR using DEEP-ALI)
-   is perfect honest-verifier zero-knowledge) API.
+1. **Protocol 3 (IOP for AIR using DEEP-ALI) theorem consolidation.**
+   The paper packages `AIRPaperFieldSetup` and `AIRPaperQuerySetSetup` now feed
+   a one-call theorem-wrapper API. The remaining consolidation work is to decide
+   whether older splitting-setup and sampler-facing wrappers should stay as
+   documented adapters or be made private behind the package-level theorem.
 2. **Lagrange selector theorem.** Construct the selector interpolation/bijection
    needed to instantiate the Layer 1+2 source-translation criterion.
 3. **Optional legacy cleanup.** Some old ambient full-space helper lemmas remain

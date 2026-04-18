@@ -1568,6 +1568,52 @@ noncomputable def airPaperLayerTwoImplementationOverOfSplittingSetupFullQueryDom
     airPaperLayerTwoImplementationOverOfSplittingFieldFullQueryDomainsExactBudget
       (p := p) (e := e) (env := env) challenges h_QF_subset h_QD_subset
 
+/-- Paper-package exact-budget generic Layer 2 implementation for
+Protocol 3 (IOP for AIR using DEEP-ALI).
+
+This is the paper-facing constructor: `AIRPaperFieldSetup` records the abstract
+finite field `K` and root data used in Lemma 3 (Quotient components), while
+`AIRPaperQuerySetSetup` records the paper-safe query-set assumptions. Executable
+samplers are optional adapters into this package, not part of this theorem path. -/
+noncomputable def airPaperLayerTwoImplementationOverOfPaperSetupsExactBudget
+    {e : ℕ} [Fact (e > 0)]
+    {M C : ℕ}
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra.IsIntegral (ZMod p) Ksplit]
+    [FiniteDimensional (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
+    {air : AIRConstraintSystem p Ksplit M C}
+    {H : Finset (ZMod p)}
+    {D : Finset (ZMod p)}
+    {g : ZMod p}
+    {Q_F_base : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    {n_F n_D : ℕ}
+    (fieldSetup : AIRPaperFieldSetup (p := p) (e := e) Ksplit air D)
+    (querySetup :
+      AIRPaperQuerySetSetup
+        (p := p) (e := e) Ksplit air H D g fieldSetup Q_F_base Q_D n_F n_D)
+    (challenges : AIRChallenges Ksplit) :
+    AIRLayerTwoImplementationOver Ksplit M air.reducedDegree
+      (liftedProtocolQueries (p := p) (e := e) Ksplit Q_F_base) Q_D :=
+  airPaperLayerTwoImplementationOverOfSplittingSetupFullQueryDomainsProviderExactBudget
+    (p := p) (e := e) (h_d_pos := fieldSetup.h_degree_pos)
+    (protocolEnvelopeRootSetSetup
+      (p := p) (e := e) (Ksplit := Ksplit)
+      g air.reducedDegree Q_F_base Q_D n_F n_D
+      fieldSetup.h_degree_pos querySetup.h_nF querySetup.h_nD)
+    (fieldSetup.toGlobalRootProvider (p := p) (e := e))
+    querySetup.h_nF
+    querySetup.h_nD
+    querySetup.h_degree_base_nonzero
+    challenges
+    querySetup.h_QF_subset_safe
+    querySetup.h_QD_subset_safe
+
 /-- Executable-sampler variant of
 `airPaperLayerTwoImplementationOverOfSplittingSetupFullQueryDomainsProviderExactBudget`.
 

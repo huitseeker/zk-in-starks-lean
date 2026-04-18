@@ -137,13 +137,15 @@ Layer 3 - FRI / BATCHING TRANSCRIPT (Deterministic Pushforward Modeled)
   - `airDeterministicFRIProofInterface`
   - `airDeterministicLayerThreeImplementation`
 
-**REMAINING BLOCKER:**
-For the primary paper-shaped path, thread `AIRPaperFieldSetup` and
-`AIRPaperQuerySetSetup` through the wrapper theorem APIs where a one-call
-Theorem 6 (The IOP from Protocol 3 (IOP for AIR using DEEP-ALI) is perfect
-honest-verifier zero-knowledge) surface is desired. For legacy consumers,
-`ZkStarks/Lemmas/AIR.lean` still exposes `AIRQuotientMeasureInterface` as a
-compatibility handoff.
+**CURRENT WRAPPER STATUS:**
+For the primary paper-shaped path,
+`air_paper_layer_two_zk_over_of_paper_setups_exact_budget` threads
+`AIRPaperFieldSetup` and `AIRPaperQuerySetSetup` through the theorem layer as a
+one-call Layer 2 surface for Theorem 6, the perfect honest-verifier
+zero-knowledge theorem for Protocol 3 (IOP for AIR using DEEP-ALI). Older
+splitting-setup and sampler-facing theorems remain as explicit adapter paths,
+and `ZkStarks/Lemmas/AIR.lean` still exposes `AIRQuotientMeasureInterface` as a
+compatibility handoff for legacy consumers.
 -/
 
 /-- The honest transcript measure for DEEP-ALI witness evaluations.
@@ -1277,6 +1279,42 @@ theorem air_paper_layer_two_zk_over_of_splitting_setup_full_query_domains_provid
       (p := p) (e := e) (h_d_pos := h_d_pos)
       splitting provider h_nF h_nD h_degree_base_nonzero challenges
       h_QF_subset h_QD_subset)
+
+/-- Paper-package exact-budget generic Layer 2 ZK theorem for
+Protocol 3 (IOP for AIR using DEEP-ALI).
+
+This is the preferred theorem-level handoff for Lemma 3 (Quotient components):
+the field and query assumptions are supplied through the paper-facing packages
+`AIRPaperFieldSetup` and `AIRPaperQuerySetSetup`. Rejection sampling remains an
+optional way to build the query package, but it is no longer part of the primary
+statement. -/
+theorem air_paper_layer_two_zk_over_of_paper_setups_exact_budget
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra.IsIntegral (ZMod p) Ksplit]
+    [FiniteDimensional (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
+    {M C n_F n_D : ℕ}
+    {air : AIRConstraintSystem p Ksplit M C}
+    {H : Finset (ZMod p)}
+    {D : Finset (ZMod p)}
+    {g : ZMod p}
+    {Q_F_base : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    (fieldSetup : AIRPaperFieldSetup (p := p) (e := e) Ksplit air D)
+    (querySetup :
+      AIRPaperQuerySetSetup
+        (p := p) (e := e) Ksplit air H D g fieldSetup Q_F_base Q_D n_F n_D)
+    (challenges : AIRChallenges Ksplit) :
+    AIRPaperLayerTwoZKOver
+      (airPaperLayerTwoImplementationOverOfPaperSetupsExactBudget
+        fieldSetup querySetup challenges) :=
+  air_paper_layer_two_zk_over
+    (airPaperLayerTwoImplementationOverOfPaperSetupsExactBudget
+      fieldSetup querySetup challenges)
 
 /-- Executable-sampler exact-budget generic Layer 2 ZK theorem for
 Protocol 3 (IOP for AIR using DEEP-ALI).
