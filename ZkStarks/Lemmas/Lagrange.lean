@@ -500,6 +500,109 @@ structure LagrangeSelectorSourceShift
         original_components' vanishing_polys selector_constants
         (lagrangeSelectorRandomizerSourceTranslation (p := p) delta r)
 
+/-- Split a finite sum over an `if`-guarded dependent pair of summands.
+
+This small algebra helper is used to compare the final Lagrange component after
+translating each of the first `d - 1` selector randomizers. -/
+lemma sum_ite_add_dependent
+    {ι α : Type*}
+    [Fintype ι]
+    [AddCommMonoid α]
+    (P : ι → Prop)
+    [DecidablePred P]
+    (a b : ∀ i, P i → α) :
+    (∑ i : ι, if h : P i then a i h + b i h else 0) =
+      (∑ i : ι, if h : P i then a i h else 0) +
+        (∑ i : ι, if h : P i then b i h else 0) := by
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro i _hi
+  by_cases h : P i
+  · simp [h]
+  · simp [h]
+
+/-- Algebraic component-absorption criterion for the Lagrange selector
+randomization.
+
+This is the paper-shaped condition behind the source translation. For the first
+`d - 1` quotient components, the change from `original_components'` to
+`original_components` is absorbed by adding `delta_i` to the corresponding
+selector randomizer. For the final component, the change is the selector-weighted
+negative sum of the same corrections, matching
+`e:zk:quotient:lagrange`.
+
+The hypotheses are stated at the transcript-evaluation level because Theorem 8
+only needs equality of queried transcript laws. A later interpolation theorem
+can construct these `delta_i` from polynomial identities and the paper's degree
+bound. -/
+structure LagrangeSelectorComponentAbsorption
+    {hdeg d : ℕ}
+    {Q : Finset (GaloisField p e)}
+    (original_components original_components' :
+      Fin d → Polynomial (GaloisField p e))
+    (vanishing_polys : Fin d → Polynomial (ZMod p))
+    (selector_constants : Fin d → ZMod p) where
+  /-- Bounded-degree selector-randomizer corrections for the first `d - 1`
+  components. -/
+  delta : Fin (d - 1) → PolynomialsDegreeLt p hdeg
+  /-- First-component absorption:
+  `q_i = q'_i + v_{H_i} delta_i` at every queried quotient point. -/
+  h_first :
+    ∀ (i : Fin d) (h_i : i.val < d - 1) (z : Q),
+      (original_components i).eval z.1 =
+        (original_components' i).eval z.1 +
+          (vanishing_polys i).eval₂
+            (algebraMap (ZMod p) (GaloisField p e)) z.1 *
+          (delta ⟨i.val, h_i⟩).val.eval₂
+            (algebraMap (ZMod p) (GaloisField p e)) z.1
+  /-- Final-component absorption:
+  the final component changes by the negative selector-weighted sum of the same
+  corrections. The `¬ i.val < d - 1` branch is exactly the final branch used by
+  `lagrangeSelectorRandomizedQuotientEvaluationMap`. -/
+  h_final :
+    ∀ (i : Fin d) (_h_i : ¬ i.val < d - 1) (z : Q),
+      (original_components i).eval z.1 =
+        (original_components' i).eval z.1 -
+          (vanishing_polys i).eval₂
+            (algebraMap (ZMod p) (GaloisField p e)) z.1 *
+          (∑ j : Fin d, if h_j : j.val < d - 1 then
+            algebraMap (ZMod p) (GaloisField p e)
+              ((selector_constants i)⁻¹ * selector_constants j) *
+            (delta ⟨j.val, h_j⟩).val.eval₂
+              (algebraMap (ZMod p) (GaloisField p e)) z.1
+          else 0)
+
+/-- The component-absorption criterion gives the concrete selector-source shift
+needed by the measure theorem. -/
+def LagrangeSelectorComponentAbsorption.toSourceShift
+    {hdeg d : ℕ}
+    {Q : Finset (GaloisField p e)}
+    {original_components original_components' :
+      Fin d → Polynomial (GaloisField p e)}
+    {vanishing_polys : Fin d → Polynomial (ZMod p)}
+    {selector_constants : Fin d → ZMod p}
+    (absorption :
+      LagrangeSelectorComponentAbsorption
+        (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+        original_components original_components' vanishing_polys selector_constants) :
+    LagrangeSelectorSourceShift
+      (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+      original_components original_components' vanishing_polys selector_constants where
+  delta := absorption.delta
+  h_commute := by
+    intro r
+    funext i z
+    unfold lagrangeSelectorRandomizedQuotientEvaluationMap
+    by_cases h_i : i.val < d - 1
+    · simp [h_i, lagrangeSelectorRandomizerSourceTranslation,
+        PolynomialsDegreeLt.add, Polynomial.eval₂_add, absorption.h_first i h_i z]
+      ring_nf
+    · simp [h_i, lagrangeSelectorRandomizerSourceTranslation,
+        PolynomialsDegreeLt.add, Polynomial.eval₂_add, absorption.h_final i h_i z,
+        mul_add]
+      rw [sum_ite_add_dependent]
+      ring_nf
+
 /-- A concrete selector-source shift gives the abstract source-translation
 package consumed by the existing measure theorem. -/
 def LagrangeSelectorSourceShift.toTranslation
@@ -573,6 +676,38 @@ theorem lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure_eq_of_shi
     (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
     original_components original_components' vanishing_polys selector_constants
     shift.toTranslation
+
+/-- Component absorption implies equality of normalized Lagrange quotient
+evaluation laws.
+
+This is the direct measure-level theorem corresponding to the selector
+randomization step in Lemma 5 / Theorem 8: once the component-family change is
+absorbed by bounded-degree selector corrections, translation invariance of the
+uniform source gives identical quotient transcript distributions. -/
+theorem lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure_eq_of_component_absorption
+    {hdeg d : ℕ}
+    {Q : Finset (GaloisField p e)}
+    (original_components original_components' :
+      Fin d → Polynomial (GaloisField p e))
+    (vanishing_polys : Fin d → Polynomial (ZMod p))
+    (selector_constants : Fin d → ZMod p)
+    [MeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (LagrangeQuotientEvaluationSpace p e d Q)]
+    (absorption :
+      LagrangeSelectorComponentAbsorption
+        (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+        original_components original_components' vanishing_polys selector_constants) :
+    lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
+        (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+        original_components vanishing_polys selector_constants =
+      lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
+        (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+        original_components' vanishing_polys selector_constants :=
+  lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure_eq_of_shift
+    (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+    original_components original_components' vanishing_polys selector_constants
+    absorption.toSourceShift
 
 end RandomizedLagrangeComponents
 
@@ -719,6 +854,47 @@ theorem lagrangeLayerTwoProbabilityMeasure_eq_of_selector_translation
   rw [lagrangeLayerTwoProbabilityMeasure, h_witness, h_quotient]
   rfl
 
+/-- Conditional Layer 1+2 simulator correctness from the paper-shaped component
+absorption criterion.
+
+This is the preferred theorem surface for the current Lagrange path: the
+witness side is discharged by Lemma 1 (Extension field evaluation), and the
+quotient side only asks for the explicit selector-correction equations from
+Lemma 5 / Theorem 8. -/
+theorem lagrangeLayerTwoProbabilityMeasure_eq_of_component_absorption
+    {H : Finset (ZMod p)} {hdeg M d n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (Q_quot : Finset (GaloisField p e))
+    (w : Fin M → Polynomial (ZMod p))
+    (sim_components honest_components :
+      Fin d → Polynomial (GaloisField p e))
+    (vanishing_polys : Fin d → Polynomial (ZMod p))
+    (selector_constants : Fin d → ZMod p)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (EvaluationRange qs.Q_F hdeg)]
+    [DiscreteMeasurableSpace (EvaluationRange qs.Q_F hdeg)]
+    [MeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (Fin (d - 1) → PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (LagrangeQuotientEvaluationSpace p e d Q_quot)]
+    (absorption :
+      LagrangeSelectorComponentAbsorption
+        (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q_quot)
+        sim_components honest_components vanishing_polys selector_constants) :
+    lagrangeLayerTwoProbabilityMeasure
+        (p := p) (e := e) qs Q_quot (fun _ => 0)
+        sim_components vanishing_polys selector_constants =
+      lagrangeLayerTwoProbabilityMeasure
+        (p := p) (e := e) qs Q_quot w
+        honest_components vanishing_polys selector_constants :=
+  lagrangeLayerTwoProbabilityMeasure_eq_of_selector_translation
+    (p := p) (e := e) qs Q_quot w
+    sim_components honest_components vanishing_polys selector_constants h_bound
+    absorption.toSourceShift.toTranslation
+
 /-- Lemma 5 (Lagrange Decomposition Evaluation):
 
     Fix λ ∈ F and query sets Q_F, Q_D satisfying bounds.
@@ -814,14 +990,17 @@ variable {n_F n_D : ℕ}         -- Query count bounds
     is claimed to be perfect honest-verifier zero-knowledge.
 
     **STATUS:** Proved for the modeled witness transcript. The quotient selector
-    randomization map is defined above, but its full joint distribution theorem
-    remains a separate quotient-layer obligation.
+    randomization map, source-translation theorem, and component-absorption
+    theorem are defined above; constructing the bounded selector corrections
+    from the paper's Lagrange interpolation identities remains the quotient-layer
+    algebraic obligation.
 
     **Gaps:**
     - Joint distribution over (ŵ_i(z), ŵ_i(g·z), q̂_j(z)) not fully represented
     - λ (batching randomness) not incorporated
-    - Selector polynomial randomization measure is modeled, but its uniformity
-      theorem is not yet proved -/
+    - Selector polynomial randomization measure is modeled, and the measure
+      equality theorem is proved once the component-absorption certificate is
+      supplied -/
 structure LagrangeProtocolZK
     (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
     (H : Finset (ZMod p))

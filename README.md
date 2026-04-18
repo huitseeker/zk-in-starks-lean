@@ -41,9 +41,10 @@ represented as theorem hypotheses, interfaces, or protocol-side side conditions.
   canonical quotient-randomizer law is implemented with normalized mass-one and
   exact marginal compatibility, giving a concrete Layer 1+2 wrapper theorem.
 - **Theorem 8 / Lagrange path:** witness-transcript simulator correctness,
-  selector-randomized quotient laws, and a modeled Layer 1+2 product transcript
-  theorem are present. The full selector interpolation/bijection remains the
-  paper-specific algebraic obligation.
+  selector-randomized quotient laws, source-translation/component-absorption
+  criteria, and a modeled Layer 1+2 product transcript theorem are present.
+  The remaining paper-specific algebraic obligation is to construct the
+  bounded selector corrections from the Lagrange interpolation identities.
 - **Lemma 2 (Decoupling Lemma) / Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]):**
   the paper-correct extension-field mask source law, mask+batch transcript
   pushforward, concrete DEEP quotient batching formula, explicit bounded-difference
@@ -57,7 +58,7 @@ represented as theorem hypotheses, interfaces, or protocol-side side conditions.
 | Lemma 2 (Decoupling Lemma) | `ZkStarks/Lemmas/Decoupling.lean` | Paper-correct extension-field mask law, concrete Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]) DEEP quotient batching formula, explicit bounded-vanishing-difference source translation, and deterministic transcript pushforward theorem present |
 | Lemma 3 (Quotient components) | `ZkStarks/Lemmas/AIR.lean`, `ZkStarks/Lemmas/AIRSemantics.lean`, `ZkStarks/Prob/AIRPaper.lean` | Primary paper-shaped AIR Layer 2 measure path and theorem package present over arbitrary finite-dimensional `Ksplit`; `AIRPaperFieldSetup` packages the paper's `K`, `v_D(X^d)` splitting, and primitive root `ζ`; `AIRPaperQuerySetSetup` packages the paper-safe query-set assumptions; together they derive FRI root bases and feed the `Qbar` query-environment constructor; rejection samplers are optional adapters; legacy `GaloisField p e` adapter available |
 | Lemma 4 | `ZkStarks/Lemmas/Canonical.lean`, `ZkStarks/Prob/Canonical.lean` | Canonical quotient-randomizer measure path implemented for the modeled Layer 1+2 transcript |
-| Lemma 5 / Theorem 8 | `ZkStarks/Lemmas/Lagrange.lean` | Partial: witness law, selector quotient law, source-translation criterion, and conditional Layer 1+2 transcript theorem present; selector interpolation/bijection remains |
+| Lemma 5 / Theorem 8 | `ZkStarks/Lemmas/Lagrange.lean` | Partial: witness law, selector quotient law, source-translation criterion, component-absorption criterion, and conditional Layer 1+2 transcript theorem present; bounded selector-correction construction remains |
 | Theorem 4 (The IOP from Protocol 1 (Toy IOP using FRI) is perfect honest-verifier zero-knowledge) | `ZkStarks/Theorems/ToyZK.lean` | Proved for the modeled transcript |
 | Theorem 6 (The IOP from Protocol 3 (IOP for AIR using DEEP-ALI) is perfect honest-verifier zero-knowledge) | `ZkStarks/Theorems/AIRZK.lean` | Proved for witness transcript; generic, sampler-facing, and paper-package Layer 2 theorem packages present |
 | Theorem 7 | `ZkStarks/Theorems/CanonicalZK.lean` | Proved for witness transcript and concrete modeled Layer 1+2 canonical law |
@@ -69,8 +70,9 @@ represented as theorem hypotheses, interfaces, or protocol-side side conditions.
    a one-call theorem-wrapper API. The remaining consolidation work is to decide
    whether older splitting-setup and sampler-facing wrappers should stay as
    documented adapters or be made private behind the package-level theorem.
-2. **Lagrange selector theorem.** Construct the selector interpolation/bijection
-   needed to instantiate the Layer 1+2 source-translation criterion.
+2. **Lagrange selector theorem.** Construct bounded-degree selector corrections
+   from the paper's Lagrange interpolation identities, then feed the resulting
+   component-absorption certificate into the existing Layer 1+2 theorem.
 3. **Optional legacy cleanup.** Some old ambient full-space helper lemmas remain
    for compatibility and take direct ambient measure-equality hypotheses. The
    main theorem path uses the corrected range-valued formulation.
