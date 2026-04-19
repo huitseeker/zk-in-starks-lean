@@ -33,7 +33,7 @@ lower-level adapters may expose those hypotheses as structures or interfaces.
   assumptions. From those packages, `AIRSemantics.lean` derives the FRI
   root-base function and the `Qbar` query environment, while
   `Theorems/AIRZK.lean` exposes the preferred one-call package-level Layer 2
-  theorem `air_paper_layer_two_zk_over_of_paper_setups_exact_budget`.
+  theorem `theorem6_protocol3_modeled_layer_two_hvzk`.
   Lower-level splitting-setup, full-domain, and executable rejection-sampler
   theorems remain documented adapters below this paper-facing path. The older
   `GaloisField p e` theorem-wrapper quotient interface is a compatibility
@@ -41,7 +41,8 @@ lower-level adapters may expose those hypotheses as structures or interfaces.
 - **Theorem 7 / canonical protocol:** witness transcript ZK is proved. The
   canonical quotient-randomizer law is implemented with normalized mass-one and
   exact marginal compatibility, giving a concrete Layer 1+2 wrapper theorem.
-- **Theorem 8 / Lagrange path:** witness-transcript simulator correctness,
+- **Theorem 8 (Protocol 3 (IOP for AIR using DEEP-ALI) with Lagrange decomposition):**
+  witness-transcript simulator correctness,
   selector-randomized quotient laws, source-translation/component-absorption
   criteria, bounded first-correction extraction from the paper randomization
   formula, preservation of the selector decomposition polynomial, polynomial-
@@ -57,10 +58,11 @@ lower-level adapters may expose those hypotheses as structures or interfaces.
   Selector nonzeroness is reduced to selector normalization, and the paper
   randomization formula now constructs the randomized quotient components
   directly from original components and the first `d - 1` randomizers.
-  The preferred public wrapper is now
+  The preferred public wrapper is now `theorem8_lagrange_modeled_hvzk` over
+  `LagrangePaperQuotientDecompositionFacts`. The lower-level wrapper
   `lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_base_lagrange_decomposition`
-  when a `LagrangeDecomposition` record is available: it consumes the base-field
-  decomposition plus the paper product-selector equality
+  remains available when a `LagrangeDecomposition` record is available: it
+  consumes the base-field decomposition plus the paper product-selector equality
   `L_i = c_i · ∏_{j≠i} v_{H_j}` and lifts the selector data internally. The
   direct constructor `LagrangePaperDecompositionData.ofBaseProductSelectors`
   accepts the paper-form decomposition identity without first building a
@@ -75,7 +77,7 @@ lower-level adapters may expose those hypotheses as structures or interfaces.
   decomposition identity `q = Σ_i L_i q_i`, and the quotient degree bound, then
   derives coset-wise component agreement and the right-hand degree bound before
   applying
-  `lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_quotient_decomposition_facts`.
+  `theorem8_lagrange_modeled_hvzk`.
   `LagrangePaperCosetSelectorData` and `LagrangePaperCosetDecompositionFacts`
   remain available for lower-level routes from coset-wise agreement and degree
   bounds to
@@ -113,9 +115,9 @@ lower-level adapters may expose those hypotheses as structures or interfaces.
 | Lemma 2 (Decoupling Lemma) | `ZkStarks/Lemmas/Decoupling.lean` | Paper-correct extension-field mask law, concrete Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]) DEEP quotient batching formula, explicit bounded-vanishing-difference source translation, and deterministic transcript pushforward theorem present |
 | Lemma 3 (Quotient components) | `ZkStarks/Lemmas/AIR.lean`, `ZkStarks/Lemmas/AIRSemantics.lean`, `ZkStarks/Prob/AIRPaper.lean` | Primary paper-shaped AIR Layer 2 measure path and theorem package present over arbitrary finite-dimensional `Ksplit`; `AIRPaperFieldSetup` packages the paper's `K`, `v_D(X^d)` splitting, and primitive root `ζ`; `AIRPaperQuerySetSetup` packages the paper-safe query-set assumptions; together they derive FRI root bases and feed the `Qbar` query-environment constructor; rejection samplers are optional adapters; legacy `GaloisField p e` adapter available |
 | Lemma 4 | `ZkStarks/Lemmas/Canonical.lean`, `ZkStarks/Prob/Canonical.lean` | Canonical quotient-randomizer measure path implemented for the modeled Layer 1+2 transcript |
-| Lemma 5 / Theorem 8 | `ZkStarks/Lemmas/Lagrange.lean` | Paper-level quantified theorem surface present for the modeled transcript: witness law, selector quotient law, source-translation criterion, component-absorption criterion, product-form selector identities from `L_i = c_i · ∏_{j≠i} v_{H_j}`, factorwise selector-nonzero reduction, product-selector vanishing on other cosets, pointwise component recovery on each coset, finite-set degree criterion for the global decomposition equality, selector-normalization-to-nonzero bridge, inverse normalization constants at chosen representatives, direct paper-formula construction of randomized components, `LagrangePaperQuotientDecompositionFacts`, and preferred wrapper `lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_quotient_decomposition_facts`; lower-level adapter wrappers remain for custom query environments |
+| Lemma 5 / Theorem 8 | `ZkStarks/Lemmas/Lagrange.lean` | Paper-level quantified theorem surface present for the modeled transcript: witness law, selector quotient law, source-translation criterion, component-absorption criterion, product-form selector identities from `L_i = c_i · ∏_{j≠i} v_{H_j}`, factorwise selector-nonzero reduction, product-selector vanishing on other cosets, pointwise component recovery on each coset, finite-set degree criterion for the global decomposition equality, selector-normalization-to-nonzero bridge, inverse normalization constants at chosen representatives, direct paper-formula construction of randomized components, `LagrangePaperQuotientDecompositionFacts`, and public alias `theorem8_lagrange_modeled_hvzk`; lower-level adapter wrappers remain for custom query environments |
 | Theorem 4 (The IOP from Protocol 1 (Toy IOP using FRI) is perfect honest-verifier zero-knowledge) | `ZkStarks/Theorems/ToyZK.lean` | Proved for the modeled transcript |
-| Theorem 6 (The IOP from Protocol 3 (IOP for AIR using DEEP-ALI) is perfect honest-verifier zero-knowledge) | `ZkStarks/Theorems/AIRZK.lean` | Proved for witness transcript; modeled Layer 2 theorem is quantified over the paper's abstract field and query hypotheses through `AIRPaperProtocol3ProofInputs` and `air_paper_layer_two_zk_over_of_protocol3_inputs_exact_budget`; generic, full-domain, and sampler-facing routes retained as adapters |
+| Theorem 6 (The IOP from Protocol 3 (IOP for AIR using DEEP-ALI) is perfect honest-verifier zero-knowledge) | `ZkStarks/Theorems/AIRZK.lean` | Proved for witness transcript; modeled Layer 2 theorem is quantified over the paper's abstract field and query hypotheses through `AIRPaperProtocol3ProofInputs` and public alias `theorem6_protocol3_modeled_layer_two_hvzk`; generic, full-domain, and sampler-facing routes retained as adapters |
 | Theorem 7 | `ZkStarks/Theorems/CanonicalZK.lean` | Proved for witness transcript and concrete modeled Layer 1+2 canonical law |
 
 ## Paper-Level Hypotheses

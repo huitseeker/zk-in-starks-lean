@@ -114,8 +114,8 @@ Layer 2 - QUOTIENT EVALUATIONS (Primary Paper-Shaped Pushforward + Legacy Interf
     Lemma 1 (Extension field evaluation) under the paper's quantified `Qbar`
     budget and trace-avoidance hypotheses
 - Paper-level hypotheses are packaged by `AIRPaperFieldSetup` and
-  `AIRPaperQuerySetSetup`, which feed the one-call theorem
-  `air_paper_layer_two_zk_over_of_paper_setups_exact_budget`.
+  `AIRPaperQuerySetSetup`, and bundled for the public paper-numbered alias
+  `theorem6_protocol3_modeled_layer_two_hvzk`.
 - Legacy `AIRQuotientMeasureInterface` remains as a compatibility adapter for
   downstream consumers with alternative quotient-measure implementations.
 
@@ -132,10 +132,9 @@ Layer 3 - FRI / BATCHING TRANSCRIPT (Deterministic Pushforward Modeled)
 
 **CURRENT WRAPPER STATUS:**
 For the primary paper-shaped path,
-`air_paper_layer_two_zk_over_of_paper_setups_exact_budget` threads
-`AIRPaperFieldSetup` and `AIRPaperQuerySetSetup` through the theorem layer as a
-one-call Layer 2 surface for Theorem 6, the perfect honest-verifier
-zero-knowledge theorem for Protocol 3 (IOP for AIR using DEEP-ALI). The
+`theorem6_protocol3_modeled_layer_two_hvzk` is the public paper-numbered
+Layer 2 surface for Theorem 6, the perfect honest-verifier zero-knowledge
+theorem for Protocol 3 (IOP for AIR using DEEP-ALI). The
 splitting-field, full-query-domain, rejection-sampler, and legacy
 `GaloisField p e` routes below are intentionally retained as adapters for
 custom instantiations; they are not competing public theorem statements.
@@ -986,7 +985,7 @@ The full domains combine the recovery-coset restrictions used by semantic
 quotient reconstruction with the envelope-safe restrictions used by the `Qbar`
 measure certificate. This adapter exposes a single membership condition on each
 query set for custom sampler-facing integrations; the preferred package-level
-API is `air_paper_layer_two_zk_over_of_paper_setups_exact_budget`. -/
+API is `theorem6_protocol3_modeled_layer_two_hvzk`. -/
 theorem air_paper_layer_two_joint_simulator_correct_of_splitting_field_full_query_domains
     {Ksplit : Type*}
     [Field Ksplit]
@@ -1169,7 +1168,7 @@ theorem air_paper_layer_two_zk_over
 Protocol 3 (IOP for AIR using DEEP-ALI).
 
 This is a lower-level adapter below
-`air_paper_layer_two_zk_over_of_paper_setups_exact_budget`: the semantic field
+`theorem6_protocol3_modeled_layer_two_hvzk`: the semantic field
 is an arbitrary splitting field `Ksplit`, the query sets remain in that field
 via `liftedProtocolQueries`, and the query-environment obligations are full
 paper-safe query-domain membership for `Q_F` and `Q_D`. -/
@@ -1280,11 +1279,11 @@ theorem air_paper_layer_two_zk_over_of_splitting_setup_full_query_domains_provid
 /-- Paper-package exact-budget generic Layer 2 ZK theorem for
 Protocol 3 (IOP for AIR using DEEP-ALI).
 
-This is the preferred theorem-level handoff for Lemma 3 (Quotient components):
-the field and query assumptions are supplied through the paper-facing packages
-`AIRPaperFieldSetup` and `AIRPaperQuerySetSetup`. Rejection sampling remains an
-optional way to build the query package, but it is no longer part of the primary
-statement. -/
+This is the theorem-level handoff used by the public paper-numbered alias
+`theorem6_protocol3_modeled_layer_two_hvzk`: the field and query assumptions are
+supplied through the paper-facing packages `AIRPaperFieldSetup` and
+`AIRPaperQuerySetSetup`. Rejection sampling remains an optional way to build the
+query package, but it is no longer part of the primary statement. -/
 theorem air_paper_layer_two_zk_over_of_paper_setups_exact_budget
     {Ksplit : Type*}
     [Field Ksplit]
@@ -1401,6 +1400,40 @@ theorem air_paper_layer_two_zk_over_of_protocol3_inputs_exact_budget
   air_paper_layer_two_zk_over
     (AIRPaperProtocol3ProofInputs.implementation
       (p := p) (e := e) inputs)
+
+/-- Public paper-numbered alias for Theorem 6 (The IOP from Protocol 3 (IOP for
+AIR using DEEP-ALI) is perfect honest-verifier zero-knowledge), at the modeled
+Layer 2 transcript level.
+
+The paper quantifies over the field and query-set setup assumptions. In Lean
+those assumptions are bundled by `AIRPaperProtocol3ProofInputs`; this theorem is
+therefore the short, paper-facing name for
+`air_paper_layer_two_zk_over_of_protocol3_inputs_exact_budget`. -/
+theorem theorem6_protocol3_modeled_layer_two_hvzk
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [DecidableEq Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    [Algebra.IsIntegral (ZMod p) Ksplit]
+    [FiniteDimensional (ZMod p) Ksplit]
+    [Algebra (AIRProtocolField p e) Ksplit]
+    [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
+    {M C n_F n_D : ℕ}
+    {air : AIRConstraintSystem p Ksplit M C}
+    {H : Finset (ZMod p)}
+    {D : Finset (ZMod p)}
+    {g : ZMod p}
+    {Q_F_base : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    (inputs :
+      AIRPaperProtocol3ProofInputs
+        (p := p) (e := e) (n_F := n_F) (n_D := n_D)
+        air H D g Q_F_base Q_D) :
+    AIRPaperLayerTwoZKOver
+      (AIRPaperProtocol3ProofInputs.implementation
+        (p := p) (e := e) inputs) :=
+  air_paper_layer_two_zk_over_of_protocol3_inputs_exact_budget
+    (p := p) (e := e) inputs
 
 /-- Executable-sampler exact-budget generic Layer 2 ZK theorem for
 Protocol 3 (IOP for AIR using DEEP-ALI).

@@ -3086,7 +3086,7 @@ theorem lagrangeLayerTwoProbabilityMeasure_eq_of_selector_translation
 /-- Conditional Layer 1+2 simulator correctness from the paper-shaped component
 absorption criterion.
 
-This is the preferred theorem surface for the current Lagrange path: the
+This is the preferred Layer 1+2 theorem surface for the Lagrange path: the
 witness side is discharged by Lemma 1 (Extension field evaluation), and the
 quotient side only asks for the explicit selector-correction equations from
 Lemma 5 / Theorem 8. -/
@@ -3276,7 +3276,7 @@ theorem lagrangeLayerTwoProbabilityMeasure_eq_of_decomposition
 /-- Conditional Layer 1+2 simulator correctness directly from the paper's
 randomized Lagrange quotient-component package.
 
-This is the preferred Lemma 5 / Theorem 8 quotient theorem surface after the
+This is the preferred Layer 1+2 quotient theorem surface after the
 selector algebra refactor: the first corrections are extracted from
 `RandomizedLagrangeComponents`, final isolation is derived from selector
 decomposition preservation, and the measure equality follows by source
@@ -4411,10 +4411,9 @@ variable {n_F n_D : ℕ}         -- Query count bounds
     set and selector randomization for the Lagrange quotient components.
 
     **API note:** λ (batching randomness) is not incorporated into this
-    witness-layer structure. The preferred paper-facing Theorem 8 surface for
-    the modeled Lemma 5 / Theorem 8 transcript is
-    `lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace`; this
-    structure is the witness-layer component reused by that wrapper. -/
+    witness-layer structure. The public paper-facing Theorem 8 surface for the
+    modeled Lemma 5 / Theorem 8 transcript is `theorem8_lagrange_modeled_hvzk`;
+    this structure is the witness-layer component reused by that wrapper. -/
 structure LagrangeProtocolZK
     (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -4462,10 +4461,9 @@ Lagrange transcript.
 
 This packages the lemma-level projected theorem. It keeps the witness-layer
 `LagrangeProtocolZK` result and additionally exposes simulator correctness for
-the modeled DEEP, shifted-DEEP, and base-domain FRI query fields. The preferred
-paper-facing constructor is
-`lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace`; the more
-generic constructors below remain adapters for custom query environments. -/
+the modeled DEEP, shifted-DEEP, and base-domain FRI query fields. The public
+paper-facing constructor is `theorem8_lagrange_modeled_hvzk`; the more generic
+constructors below remain adapters for custom query environments. -/
 structure LagrangeFullProtocolZK
     (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -4569,7 +4567,7 @@ that contains DEEP witness values, shifted DEEP witness values, DEEP quotient
 component values, and base-domain FRI witness/quotient values. It assumes
 enlarged witness and quotient query environments directly. The preferred
 paper-facing entry point is
-`lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace`. -/
+`theorem8_lagrange_modeled_hvzk`. -/
 theorem lagrange_full_protocol_zk
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -4780,10 +4778,10 @@ Compared to `lagrange_full_protocol_zk_of_query_count_budget_and_trace_parts`,
 this derives embedded `Q_D` trace avoidance automatically from the existing
 `QuerySet'` assumption `Q_D ∩ H = ∅`.
 
-This is the preferred paper-facing Theorem 8 entry point currently exposed for
-Lemma 5 / Theorem 8: it uses the paper-shaped enlarged query sets, the paper
-masking budget `e * (2*n_F + n_D) ≤ hdeg`, and the minimal remaining
-trace-avoidance input for shifted DEEP queries. -/
+This is an intermediate paper-shaped adapter below `theorem8_lagrange_modeled_hvzk`:
+it uses the paper-shaped enlarged query sets, the paper masking budget
+`e * (2*n_F + n_D) ≤ hdeg`, and the minimal remaining trace-avoidance input for
+shifted DEEP queries. -/
 theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -5233,11 +5231,11 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_cos
 /-- Theorem 8 full projected result from the paper quotient decomposition
 identity.
 
-This is the most paper-facing Lagrange theorem surface in this module: callers
-provide the normalized product-form selector data, the identity
-`q = Σᵢ L_{Hᵢ} · qᵢ`, and the quotient degree bound. Coset-wise
-component agreement and the degree bound for the right-hand side are derived
-from those inputs. -/
+This is the long-form theorem behind the public paper-numbered alias
+`theorem8_lagrange_modeled_hvzk`: callers provide the normalized product-form
+selector data, the identity `q = Σᵢ L_{Hᵢ} · qᵢ`, and the quotient degree
+bound. Coset-wise component agreement and the degree bound for the right-hand
+side are derived from those inputs. -/
 theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_quotient_decomposition_facts
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -5288,6 +5286,63 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_quo
     h_H_nonempty h_h_pos g
     (facts.toDecompositionData randomizers h_randomizer_degree)
     h_shifted_disjoint h_d_pos
+
+/-- Public paper-numbered alias for Lemma 5 / Theorem 8, at the modeled full
+queried transcript level.
+
+The paper keeps the Lagrange coset/decomposition data abstract. In Lean those
+assumptions are bundled by `LagrangePaperQuotientDecompositionFacts`; this
+theorem is the short, paper-facing name for
+`lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_quotient_decomposition_facts`. -/
+theorem theorem8_lagrange_modeled_hvzk
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
+    (H : Finset (ZMod p))
+    (hdeg : ℕ)
+    (M d : ℕ)
+    (_w : Fin M → Polynomial (ZMod p))
+    (n_F n_D : ℕ)
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg)
+    (h_full_bound : e * (2 * n_F + n_D) ≤ hdeg)
+    (h_H_nonempty : H.Nonempty)
+    (h_h_pos : hdeg > 0)
+    (g : GaloisField p e)
+    (q : Polynomial (GaloisField p e))
+    (components : Fin d → Polynomial (GaloisField p e))
+    (randomizers : Fin (d - 1) → Polynomial (ZMod p))
+    (cosets : Fin d → Finset (ZMod p))
+    (selector_constants : Fin d → ZMod p)
+    (facts :
+      LagrangePaperQuotientDecompositionFacts
+        (p := p) (e := e) q components cosets selector_constants)
+    (h_randomizer_degree : ∀ i : Fin (d - 1), (randomizers i).degree < hdeg)
+    (h_shifted_disjoint : ∀ q ∈ qs.Q_F,
+      g * q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
+    (h_d_pos : 0 < d) :
+    LagrangeFullProtocolZK
+      p e H hdeg M d n_F n_D qs h_bound g
+      (lagrangeFullWitnessQuerySet (p := p) (e := e) g qs.Q_F qs.Q_D)
+      (lagrangeFullQuotientQuerySet (p := p) (e := e) qs.Q_F qs.Q_D)
+      (lagrangeFullWitnessQueryEmbeddingOfQuerySet
+        (p := p) (e := e) g qs.Q_F qs.Q_D)
+      (lagrangeFullQuotientQueryEmbeddingOfQuerySet
+        (p := p) (e := e) qs.Q_F qs.Q_D)
+      (facts.toDecompositionData randomizers h_randomizer_degree).selectors
+      ((facts.toDecompositionData randomizers h_randomizer_degree).toRandomizedComponents
+        (H := H))
+      (lagrangeFullWitnessQuerySet_masking_budget_of_counts
+        (p := p) (e := e) g qs.Q_F qs.Q_D
+        qs.h_Q_F_card qs.h_Q_D_card h_full_bound)
+      (lagrangeFullWitnessQuerySet_disjoint_from_trace_of_shifted
+        (p := p) (e := e) H g qs.Q_F qs.Q_D
+        qs.h_Q_F_disjoint qs.h_Q_D_disjoint h_shifted_disjoint)
+      h_d_pos
+      ((facts.toDecompositionData randomizers h_randomizer_degree).selectorIdentities
+        (H := H)) :=
+  lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_quotient_decomposition_facts
+    p e H hdeg M d _w n_F n_D qs h_bound h_full_bound
+    h_H_nonempty h_h_pos g q components randomizers cosets
+    selector_constants facts h_randomizer_degree h_shifted_disjoint h_d_pos
 
 /-- Theorem 8 full projected result from an existing Lagrange decomposition
 record.
