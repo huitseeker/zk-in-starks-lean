@@ -145,11 +145,8 @@ Layer 3 - FRI / BATCHING TRANSCRIPT (Deterministic Pushforward Modeled)
 - Status:
   - deterministic FRI/batching maps from the Layer 1+2 pre-FRI transcript are
     modeled by pushforward
-  - separately randomized FRI laws remain an explicit interface
 - Theorem surface:
   - `canonical_layer_two_deterministic_fri_simulator_correct`
-  - `canonicalDeterministicFRIProofInterface`
-  - `canonicalDeterministicLayerThreeImplementation`
 
 **REMAINING BLOCKER (typed dependency chain):**
 `ZkStarks/Lemmas/Canonical.lean` lines 197-296 define the exact typed dependency:
@@ -364,12 +361,6 @@ dependency on the Layer 2 interface explicit at the theorem-wrapper level.
 - Apply `canonical_layer_two_zk` to obtain Layer 1+2 guarantees
 - For deterministic FRI/batching maps out of Layer 1+2, apply
   `canonical_layer_two_deterministic_fri_simulator_correct`
-- For separately randomized FRI laws, instantiate the optional Layer 3
-  interfaces below
-
-**Remaining ZK modeling tasks:**
-- Optional separately randomized FRI transcript laws, if needed beyond
-  deterministic pushforward
 
 Note: This is a typed conditional theorem. It does not use `sorry`, `axiom`, or fake proofs.
 It genuinely depends on the interface parameter to establish Layer 2 properties.
@@ -1007,44 +998,6 @@ structure CanonicalLayerTwoImplementation
     @CanonicalMarginalCompatibility p _ e _ H hdeg M d_air n_F n_D qs h_bound
       _ _ _ _ _ _ h_interface
 
-/-- Interface for an explicitly modeled Layer 3 FRI / batching transcript in the
-    canonical protocol.
-
-    Deterministic FRI maps should use
-    `canonical_layer_two_deterministic_fri_simulator_correct`. This interface is for
-    a separately modeled FRI/batching law:
-    - a transcript type
-    - a measurable-space structure
-    - a witness-parameterized FRI / batching law
-    - witness-independence of that law -/
-structure CanonicalFRIProofInterface
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (hdeg : ℕ)
-    (M : ℕ)
-    (d_air : ℕ)
-    (n_F n_D : ℕ)
-    (qs : QuerySet' p e H hdeg n_F n_D)
-    (h_bound : e * n_F + n_D ≤ hdeg)
-    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [MeasurableSpace (EvaluationSpace qs.Q_F)]
-    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
-    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
-    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
-    (q_interface : @CanonicalQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound) where
-  /-- The modeled FRI / batching transcript type. -/
-  FRITranscript : Type
-  /-- Measurable-space structure on FRI transcripts. -/
-  fri_measurable_space : MeasurableSpace FRITranscript
-  /-- The witness-parameterized FRI / batching transcript law. -/
-  μ_fri : (w : Fin M → Polynomial (ZMod p)) → Measure FRITranscript
-  /-- Layer 3 zero-knowledge obligation: the FRI / batching transcript
-      must be witness-independent. -/
-  h_fri_witness_independent :
-    ∀ (w w' : Fin M → Polynomial (ZMod p)),
-      μ_fri w = μ_fri w'
-
 /-- Structure: Complete ZK Results from Layer 2 Instantiation (Canonical).
 
     This structure packages **all theorem-layer ZK guarantees** that follow from
@@ -1054,13 +1007,11 @@ structure CanonicalFRIProofInterface
     - `h_layer_two_zk`: The enriched Layer 1+2 ZK structure
     - `h_conservative_ext`: The witness-only simulator-correctness theorem recovered
       from the enriched model by projection
-    - `h_deterministic_layer_three_available`: Documentation marker that
-      deterministic Layer 3 maps are already handled by pushforward
+    - `h_deterministic_layer_three_available`: documentation marker that
+      deterministic Layer 3 maps are already handled by pushforward.
 
     **Note:** The `h_deterministic_layer_three_available` field is not a proof
-    obligation. It records that deterministic Layer 3 maps are handled by
-    pushforward, while separately randomized FRI/batching laws can still be supplied through
-    `CanonicalFRIProofInterface`. -/
+    obligation. -/
 structure CanonicalLayerTwoZKResults
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -1100,10 +1051,8 @@ structure CanonicalLayerTwoZKResults
       - Layer 2 (canonical quotient evaluations): PROVED via the supplied implementation
 
       Deterministic transcript maps out of this Layer 1+2 law are handled by
-      pushforward. Separately randomized FRI transcript laws are optional and
-      can still be supplied through `CanonicalFRIProofInterface`.
-
-      This field is a documentation marker, not an extra proof obligation. -/
+      pushforward. This field is a documentation marker, not an extra proof
+      obligation. -/
   h_deterministic_layer_three_available : Unit
 
 /-- Theorem: Instantiate all Layer 1+2 ZK results from a complete implementation.
@@ -1146,8 +1095,7 @@ structure CanonicalLayerTwoZKResults
 
     **What is achieved:** Full Layer 1+2 ZK for witness + canonical quotient evaluations.
 
-    **Layer 3 status:** deterministic FRI maps are handled by pushforward.
-    Separately randomized FRI laws can still use `CanonicalFRIProofInterface`. -/
+    **Layer 3 status:** deterministic FRI maps are handled by pushforward. -/
 def canonical_instantiate_layer_two
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     {H : Finset (ZMod p)}
@@ -1284,225 +1232,6 @@ def canonical_instantiate_normalized_randomizer_layer_two
       canonical_normalized_randomizer_layer_two_implementation
         (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (d_air := d_air)
         (n_F := n_F) (n_D := n_D) (qs := qs) (h_bound := h_bound))
-
-/-- Interface for a full canonical transcript implementation
-    extending the current Layer 1+2 model. -/
-structure CanonicalLayerThreeImplementation
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (hdeg : ℕ)
-    (M : ℕ)
-    (d_air : ℕ)
-    (n_F n_D : ℕ)
-    (qs : QuerySet' p e H hdeg n_F n_D)
-    (h_bound : e * n_F + n_D ≤ hdeg)
-    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [MeasurableSpace (EvaluationSpace qs.Q_F)]
-    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
-    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
-    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
-    (layer_two_impl : CanonicalLayerTwoImplementation H hdeg M d_air n_F n_D qs h_bound)
-    (fri_interface : CanonicalFRIProofInterface H hdeg M d_air n_F n_D qs h_bound
-      layer_two_impl.h_interface) where
-  /-- The modeled full transcript type. -/
-  FullTranscript : Type
-  /-- Measurable-space structure on the full transcript. -/
-  full_measurable_space : MeasurableSpace FullTranscript
-  /-- Projection to the existing Layer 1+2 transcript model. -/
-  projectToLayerTwo : FullTranscript → JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D
-  /-- Projection to the FRI / batching component. -/
-  projectToFRI : FullTranscript → fri_interface.FRITranscript
-  /-- Witness-parameterized full transcript law. -/
-  μ_full : (w : Fin M → Polynomial (ZMod p)) → Measure FullTranscript
-  /-- Full protocol witness-independence obligation. -/
-  h_full_witness_independent :
-    ∀ (w w' : Fin M → Polynomial (ZMod p)),
-      μ_full w = μ_full w'
-  /-- Projecting the full transcript to Layer 1+2 recovers the current
-      witness+quotient law. -/
-  h_layer_two_projection :
-    ∀ (w : Fin M → Polynomial (ZMod p)),
-      Measure.map projectToLayerTwo (μ_full w) =
-        canonicalLayerTwoHonestMeasure qs w h_bound layer_two_impl.h_interface
-  /-- Projecting the full transcript to the FRI component recovers the
-      FRI / batching law. -/
-  h_fri_projection :
-    letI := fri_interface.fri_measurable_space
-    ∀ (w : Fin M → Polynomial (ZMod p)),
-      Measure.map projectToFRI (μ_full w) = fri_interface.μ_fri w
-
-/-- Concrete Layer 3 interface for deterministic canonical FRI / batching maps.
-
-    Once a Layer 2 canonical quotient interface is supplied, any deterministic
-    transcript map out of the Layer 2 pre-FRI transcript induces a
-    witness-independent FRI law by pushforward. -/
-def canonicalDeterministicFRIProofInterface
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    {H : Finset (ZMod p)}
-    {hdeg : ℕ}
-    {M : ℕ}
-    {d_air : ℕ}
-    {n_F n_D : ℕ}
-    {qs : QuerySet' p e H hdeg n_F n_D}
-    {h_bound : e * n_F + n_D ≤ hdeg}
-    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [MeasurableSpace (EvaluationSpace qs.Q_F)]
-    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
-    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
-    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
-    (q_interface : @CanonicalQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound)
-    (FRITranscript : Type)
-    [MeasurableSpace FRITranscript]
-    (friMap : CanonicalLayerTwoTranscript p e M d_air qs.Q_F qs.Q_D → FRITranscript) :
-    CanonicalFRIProofInterface H hdeg M d_air n_F n_D qs h_bound q_interface where
-  FRITranscript := FRITranscript
-  fri_measurable_space := inferInstance
-  μ_fri := fun w =>
-    deterministicTranscriptMeasure friMap
-      (canonicalLayerTwoHonestMeasure qs w h_bound q_interface)
-  h_fri_witness_independent := by
-    intro w w'
-    exact deterministicTranscriptMeasure_eq_of_eq friMap
-      (q_interface.h_joint_witness_independent w w')
-
-/-- Concrete full-transcript implementation for deterministic canonical
-    FRI / batching maps. -/
-def canonicalDeterministicLayerThreeImplementation
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    {H : Finset (ZMod p)}
-    {hdeg : ℕ}
-    {M : ℕ}
-    {d_air : ℕ}
-    {n_F n_D : ℕ}
-    {qs : QuerySet' p e H hdeg n_F n_D}
-    {h_bound : e * n_F + n_D ≤ hdeg}
-    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [MeasurableSpace (EvaluationSpace qs.Q_F)]
-    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
-    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
-    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
-    (layer_two_impl : CanonicalLayerTwoImplementation H hdeg M d_air n_F n_D qs h_bound)
-    (FRITranscript : Type)
-    [MeasurableSpace FRITranscript]
-    (friMap : CanonicalLayerTwoTranscript p e M d_air qs.Q_F qs.Q_D → FRITranscript) :
-    CanonicalLayerThreeImplementation H hdeg M d_air n_F n_D qs h_bound
-      layer_two_impl
-      (canonicalDeterministicFRIProofInterface layer_two_impl.h_interface FRITranscript friMap) where
-  FullTranscript := CanonicalLayerTwoTranscript p e M d_air qs.Q_F qs.Q_D
-  full_measurable_space := inferInstance
-  projectToLayerTwo := id
-  projectToFRI := friMap
-  μ_full := fun w => canonicalLayerTwoHonestMeasure qs w h_bound layer_two_impl.h_interface
-  h_full_witness_independent := by
-    intro w w'
-    exact layer_two_impl.h_interface.h_joint_witness_independent w w'
-  h_layer_two_projection := by
-    intro w
-    simp
-  h_fri_projection := by
-    intro w
-    rfl
-
-/-- The theorem-layer consequences of supplying a full canonical transcript
-    implementation extending the Layer 1+2 model. -/
-structure CanonicalLayerThreeZKResults
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (hdeg : ℕ)
-    (M : ℕ)
-    (d_air : ℕ)
-    (n_F n_D : ℕ)
-    (qs : QuerySet' p e H hdeg n_F n_D)
-    (h_bound : e * n_F + n_D ≤ hdeg)
-    {_h_H_nonempty : H.Nonempty}
-    {_h_h_pos : hdeg > 0}
-    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [MeasurableSpace (EvaluationSpace qs.Q_F)]
-    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
-    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
-    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
-    (witness_only : CanonicalProtocolZK H hdeg M d_air n_F n_D qs h_bound)
-    (layer_two_impl : CanonicalLayerTwoImplementation H hdeg M d_air n_F n_D qs h_bound)
-    (fri_interface : CanonicalFRIProofInterface H hdeg M d_air n_F n_D qs h_bound
-      layer_two_impl.h_interface)
-    (layer_three_impl : CanonicalLayerThreeImplementation H hdeg M d_air n_F n_D qs h_bound
-      layer_two_impl fri_interface) where
-  /-- Full transcript simulator-correctness. -/
-  h_full_simulator_correct :
-    ∀ (w : Fin M → Polynomial (ZMod p)),
-      layer_three_impl.μ_full w = layer_three_impl.μ_full (fun _ => 0)
-  /-- Projecting the full transcript recovers Layer 1+2 simulator-correctness. -/
-  h_layer_two_recovered :
-    ∀ (w : Fin M → Polynomial (ZMod p)),
-      canonicalLayerTwoHonestMeasure qs w h_bound layer_two_impl.h_interface =
-        canonicalLayerTwoSimulatorMeasure qs h_bound layer_two_impl.h_interface
-  /-- Projecting further recovers the witness-only simulator-correctness theorem. -/
-  h_witness_only_recovered :
-    ∀ (w : Fin M → Polynomial (ZMod p)),
-      canonicalHonestWitnessMeasure qs w = canonicalSimulatorWitnessMeasure qs
-
-/-- Instantiate the theorem-layer consequences of a full canonical
-    transcript implementation. -/
-def canonical_instantiate_layer_three
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    {H : Finset (ZMod p)}
-    {hdeg : ℕ}
-    {M : ℕ}
-    {d_air : ℕ}
-    {n_F n_D : ℕ}
-    {qs : QuerySet' p e H hdeg n_F n_D}
-    {h_bound : e * n_F + n_D ≤ hdeg}
-    {_h_H_nonempty : H.Nonempty}
-    {_h_h_pos : hdeg > 0}
-    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [MeasurableSpace (EvaluationSpace qs.Q_F)]
-    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
-    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
-    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
-    (witness_only : CanonicalProtocolZK H hdeg M d_air n_F n_D qs h_bound)
-    (layer_two_impl : CanonicalLayerTwoImplementation H hdeg M d_air n_F n_D qs h_bound)
-    (fri_interface : CanonicalFRIProofInterface H hdeg M d_air n_F n_D qs h_bound
-      layer_two_impl.h_interface)
-    (layer_three_impl : CanonicalLayerThreeImplementation H hdeg M d_air n_F n_D qs h_bound
-      layer_two_impl fri_interface) :
-    @CanonicalLayerThreeZKResults p _ e _ H hdeg M d_air n_F n_D qs h_bound
-      _h_H_nonempty _h_h_pos
-      _ _ _ _ _ _ witness_only layer_two_impl fri_interface layer_three_impl := by
-  letI := layer_three_impl.full_measurable_space
-  let layer_two_results :
-      CanonicalLayerTwoZKResults H hdeg M d_air n_F n_D qs h_bound witness_only layer_two_impl :=
-    canonical_instantiate_layer_two (_h_H_nonempty := _h_H_nonempty) (_h_h_pos := _h_h_pos)
-      witness_only layer_two_impl
-  have h_layer_two_recovered :
-      ∀ (w : Fin M → Polynomial (ZMod p)),
-        canonicalLayerTwoHonestMeasure qs w h_bound layer_two_impl.h_interface =
-          canonicalLayerTwoSimulatorMeasure qs h_bound layer_two_impl.h_interface := by
-    intro w
-    calc
-      canonicalLayerTwoHonestMeasure qs w h_bound layer_two_impl.h_interface
-          = Measure.map layer_three_impl.projectToLayerTwo (layer_three_impl.μ_full w) := by
-              symm
-              exact layer_three_impl.h_layer_two_projection w
-      _ = Measure.map layer_three_impl.projectToLayerTwo (layer_three_impl.μ_full (fun _ => 0)) := by
-              rw [layer_three_impl.h_full_witness_independent w (fun _ => 0)]
-      _ = canonicalLayerTwoHonestMeasure qs (fun _ => 0) h_bound layer_two_impl.h_interface := by
-              exact layer_three_impl.h_layer_two_projection (fun _ => 0)
-      _ = canonicalLayerTwoSimulatorMeasure qs h_bound layer_two_impl.h_interface := by
-              simp [canonicalLayerTwoHonestMeasure, canonicalLayerTwoSimulatorMeasure]
-  exact {
-    h_full_simulator_correct := by
-      intro w
-      exact layer_three_impl.h_full_witness_independent w (fun _ => 0)
-    h_layer_two_recovered := h_layer_two_recovered
-    h_witness_only_recovered := by
-      intro w
-      exact layer_two_results.h_conservative_ext w
-  }
 
 end CanonicalZKProof
 
