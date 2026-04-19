@@ -4,7 +4,6 @@ import Mathlib.Probability.Independence.Basic
 import ZkStarks.Basics
 import ZkStarks.Polynomials
 import ZkStarks.ExtensionField
-import ZkStarks.Prob.Implication
 import ZkStarks.Prob.ProductMeasure
 import ZkStarks.Prob.Uniform
 

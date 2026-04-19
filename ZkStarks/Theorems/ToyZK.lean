@@ -3,7 +3,6 @@ import Mathlib.Probability.Independence.Basic
 import ZkStarks.Basics
 import ZkStarks.Polynomials
 import ZkStarks.ExtensionField
-import ZkStarks.Prob.Implication
 import ZkStarks.Prob.Uniform
 import ZkStarks.Lemmas.Evaluation
 import ZkStarks.Lemmas.Decoupling
@@ -604,6 +603,20 @@ theorem toy_full_witness_protocol_zk_of_bound
   toy_full_witness_protocol_zk (M := M) qs
     (toyWitnessQuerySet_degreeReduction qs h_bound)
     (toyWitnessQuerySet_disjoint qs)
+
+/-- Public paper-numbered alias for Theorem 4 (The IOP from Protocol 1
+(Toy IOP using FRI) is perfect honest-verifier zero-knowledge), on the modeled
+Protocol 1 witness-query transcript. -/
+theorem theorem4_protocol1_toy_iop_hvzk
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)}
+    {hdeg : ℕ}
+    {M : ℕ}
+    {n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg) :
+    ToyFullWitnessProtocolZK H hdeg M n_F n_D qs :=
+  toy_full_witness_protocol_zk_of_bound (M := M) qs h_bound
 
 end ToyZKStatement
 

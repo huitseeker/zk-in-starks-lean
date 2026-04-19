@@ -7,7 +7,6 @@ import ZkStarks.Basics
 import ZkStarks.Polynomials
 import ZkStarks.ExtensionField
 import ZkStarks.LagrangeCode
-import ZkStarks.Prob.Implication
 
 /-! # Uniform Distributions and Evaluation Measures
 
