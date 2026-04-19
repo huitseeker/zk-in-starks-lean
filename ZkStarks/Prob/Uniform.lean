@@ -268,7 +268,7 @@ def uniformPolynomialMeasure
 def uniformPolynomialProbabilityMeasure
     (p : ℕ) [Fact p.Prime] (h : ℕ) [MeasurableSpace (PolynomialsDegreeLt p h)]
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
-    (hh : h > 0) : Measure (PolynomialsDegreeLt p h) :=
+    (_hh : h > 0) : Measure (PolynomialsDegreeLt p h) :=
   -- Proper normalization: scale counting measure by 1/cardinality
   -- This gives probability 1/(p^h) to each polynomial
   let card := Fintype.card (PolynomialsDegreeLt p h)
@@ -941,7 +941,8 @@ lemma galoisClosure_disjoint_from_trace_image
       (algebraMap (ZMod p) (GaloisField p e) a) ^ (p ^ (e - i)) =
         algebraMap (ZMod p) (GaloisField p e) a := by
     rw [← map_pow]
-    simpa using (ZMod.pow_card_pow (p := p) (n := e - i) a)
+    exact congrArg (algebraMap (ZMod p) (GaloisField p e))
+      (ZMod.pow_card_pow (p := p) (n := e - i) a)
   have hi_le : i ≤ e := le_of_lt hi
   have hx_eq : x = algebraMap (ZMod p) (GaloisField p e) a := by
     calc
@@ -1837,6 +1838,7 @@ lemma reed_solomon_distance
         _ = m - (k + 1) + 1 := rfl
     simpa [U, h_arith] using h_nonzero_ge
 
+omit [DecidableEq F] in
 /-- The evaluation map using reedSolomonMatrix is surjective when the dimension
     (number of coefficients) is at least the number of evaluation points, and points
     are distinct.

@@ -83,6 +83,7 @@ For finite fields, each element of Q has at most e conjugates, so |Q̄| ≤ e·|
 def galoisClosure (Q : Finset (GaloisField p e)) : Finset (GaloisField p e) :=
   galoisOrbit Q
 
+omit he in
 /-- The size of the Galois closure satisfies |Q̄| ≤ e · |Q|.
     This is because each element of Q has at most e conjugates. -/
 lemma galoisClosure_card_bound (Q : Finset (GaloisField p e)) :

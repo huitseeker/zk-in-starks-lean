@@ -156,6 +156,7 @@ lemma invariant_under_galois (Q : Finset (GaloisField p e)) :
       exact h_apply
     exact h_frob_order (k + i)
 
+omit he in
 /-- The size of the orbit is at most e · |Q|.
     Each element of Q has at most e conjugates. -/
 lemma card_bound (Q : Finset (GaloisField p e)) :
@@ -244,6 +245,7 @@ instance {Q : Finset (GaloisField p e)} : Fintype (OrbitRepSpace Q) :=
 instance {Q : Finset (GaloisField p e)} : DecidableEq (OrbitRepSpace Q) :=
   Subtype.instDecidableEq
 
+omit he in
 /-- Every element in the Galois closure is in some Frobenius orbit.
     This connects the Galois orbit (union of all orbits) to individual element orbits. -/
 lemma mem_frobeniusOrbit_of_mem_galoisOrbit {Q : Finset (GaloisField p e)} {x : GaloisField p e}
@@ -251,12 +253,14 @@ lemma mem_frobeniusOrbit_of_mem_galoisOrbit {Q : Finset (GaloisField p e)} {x : 
     ∃ y ∈ Q, x ∈ frobeniusOrbit y := by
   simpa [galoisOrbit, frobeniusOrbit] using hx
 
+omit he in
 /-- Orbit representatives are in the Galois closure. -/
 lemma orbitReps_subset_galoisOrbit (Q : Finset (GaloisField p e)) :
     orbitReps Q ⊆ galoisOrbit Q := by
   simp [orbitReps, Finset.filter_subset]
 
 
+omit he in
 /-- The size of orbit representatives is at most |Q̄| / e (when all orbits have size e).
     This is the key cardinality bound for surjectivity. -/
 lemma orbitReps_card_bound (Q : Finset (GaloisField p e)) :
@@ -268,6 +272,7 @@ lemma self_mem_frobeniusOrbit (x : GaloisField p e) :
   simp only [frobeniusOrbit, Finset.mem_image, Finset.mem_range]
   exact ⟨0, he.1, by simp⟩
 
+omit he in
 lemma mem_frobeniusOrbit_iff {x z : GaloisField p e} :
     z ∈ frobeniusOrbit x ↔ ∃ i : Fin e, x ^ (p ^ (i : ℕ)) = z := by
   constructor
@@ -313,6 +318,7 @@ lemma frobenius_pow_mod (x : GaloisField p e) (n : ℕ) :
   rw [h_eq] at h_apply
   exact h_apply
 
+omit he in
 lemma mem_galoisOrbit_of_mem_frobeniusOrbit {Q : Finset (GaloisField p e)}
     {x z : GaloisField p e} (hx : x ∈ Q) (hz : z ∈ frobeniusOrbit x) :
     z ∈ galoisOrbit Q := by
@@ -442,6 +448,7 @@ def frobeniusExtend {Q : Finset (GaloisField p e)}
     let i := repPower.2
     (v rep) ^ (p ^ i)
 
+omit he in
 /-- Key lemma: For a polynomial over the base field, evaluation commutes with Frobenius.
     That is, r(z^p) = r(z)^p for any r ∈ F_p[X] and z ∈ F_{p^e}.
 
@@ -461,6 +468,7 @@ lemma algebraMap_zmod_pow_pow_eq_self (a : ZMod p) (i : ℕ) :
   | succ i ih =>
       rw [pow_succ, pow_mul, ih, ← map_pow, ZMod.pow_card]
 
+omit he in
 lemma eval_frobenius_commute (r : Polynomial (ZMod p)) (z : GaloisField p e) (i : ℕ) :
     r.eval₂ (algebraMap (ZMod p) (GaloisField p e)) (z ^ (p ^ i)) =
     (r.eval₂ (algebraMap (ZMod p) (GaloisField p e)) z) ^ (p ^ i) := by

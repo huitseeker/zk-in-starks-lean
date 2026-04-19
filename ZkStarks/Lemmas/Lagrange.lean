@@ -468,6 +468,7 @@ def LagrangeDecomposition.ofBaseProductSelectors
       (p := p) cosets selector_constants i j hji hx
   h_cosets_disjoint := h_cosets_disjoint
 
+omit [Fact (e > 0)] in
 /-- A selector decomposition evaluates to the selected component on its own
 coset.
 
@@ -511,6 +512,7 @@ lemma lagrangeBaseSelectorDecomposition_eval_of_mem_coset
     _ = (components k).eval (algebraMap (ZMod p) (GaloisField p e) x) := by
         simp
 
+omit [Fact (e > 0)] in
 /-- Product-form Lagrange selectors recover the selected component pointwise on
 each coset once their own-coset normalization is supplied.
 
@@ -555,6 +557,7 @@ def lagrangeCosetUnionImage
   (lagrangeCosetUnion cosets).image
     (algebraMap (ZMod p) (GaloisField p e))
 
+omit [Fact (Nat.Prime p)] in
 /-- Membership in the base-field coset union means membership in one of the
 indexed cosets. -/
 lemma mem_lagrangeCosetUnion.mp
@@ -567,6 +570,7 @@ lemma mem_lagrangeCosetUnion.mp
   rcases Finset.mem_biUnion.mp hx with ⟨i, _hi, hxi⟩
   exact ⟨i, hxi⟩
 
+omit [Fact (Nat.Prime p)] in
 /-- Membership in any indexed coset gives membership in the base-field coset
 union. -/
 lemma mem_lagrangeCosetUnion.mpr
@@ -579,6 +583,7 @@ lemma mem_lagrangeCosetUnion.mpr
   rw [lagrangeCosetUnion]
   exact Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ i, hxi⟩
 
+omit [Fact (e > 0)] in
 /-- Promote coset-wise component agreement to the global Lagrange selector
 decomposition equality by the standard finite-set interpolation principle.
 
@@ -2149,6 +2154,7 @@ structure LagrangePaperQuotientDecompositionFacts
   h_q_degree :
     q.degree < (lagrangeCosetUnionImage (p := p) (e := e) cosets).card
 
+omit [Fact (e > 0)] in
 /-- The paper decomposition identity implies each component agrees with `q` on
 its own coset. -/
 lemma LagrangePaperQuotientDecompositionFacts.component_agree
@@ -2283,6 +2289,7 @@ lemma RandomizedLagrangeComponents.h_final_poly_weighted
   simpa [lagrangeLiftedVanishing, lagrangeSelectorWeightedCorrectionSum,
     Polynomial.smul_eq_C_mul, Algebra.smul_def, mul_assoc] using h_last
 
+omit [Fact (e > 0)] in
 /-- First-component divisibility data gives the first-component polynomial
 absorption equations used by the selector-cancellation path. -/
 lemma LagrangeSelectorFirstCorrections.h_first_poly
@@ -2443,6 +2450,7 @@ def LagrangeSelectorFirstCorrections.toFinalIsolationOfDecomposition
     rw [eq_sub_iff_add_eq]
     simpa [add_comm] using h_cancel
 
+omit [Fact (e > 0)] in
 /-- Rewrite the isolated final correction with the paper's selector product
 identities. -/
 lemma lagrange_selector_isolated_sum_eq_weighted_sum
@@ -3414,6 +3422,7 @@ def lagrangeFullQuotientQuerySet
     Finset (GaloisField p e) :=
   Q_F ∪ Q_D.image (fun x => lagrangeBaseQueryPoint (p := p) (e := e) x)
 
+omit [Fact (e > 0)] in
 /-- Cardinality bound for the canonical full witness query set of Lemma 5 /
 Theorem 8. This is the paper's `Q_F`, shifted `g·Q_F`, and base-domain `Q_D`
 counting budget, with no disjointness assumptions. -/
@@ -3445,6 +3454,7 @@ lemma lagrangeFullWitnessQuerySet_card_le
     Finset.card_image_le
   simpa [lagrangeFullWitnessQuerySet, two_mul] using (by nlinarith)
 
+omit [Fact (e > 0)] in
 /-- Cardinality bound for the canonical full quotient query set of Lemma 5 /
 Theorem 8. -/
 lemma lagrangeFullQuotientQuerySet_card_le
@@ -3463,6 +3473,7 @@ lemma lagrangeFullQuotientQuerySet_card_le
     Finset.card_image_le
   simpa [lagrangeFullQuotientQuerySet] using (by nlinarith)
 
+omit [Fact (e > 0)] in
 /-- Query-count version of `lagrangeFullWitnessQuerySet_card_le`. -/
 lemma lagrangeFullWitnessQuerySet_card_le_counts
     (g : GaloisField p e)
@@ -3477,6 +3488,7 @@ lemma lagrangeFullWitnessQuerySet_card_le_counts
     (p := p) (e := e) g Q_F Q_D
   nlinarith
 
+omit [Fact (e > 0)] in
 /-- Paper-shaped masking-budget helper for the canonical full Lagrange witness
 query set. -/
 lemma lagrangeFullWitnessQuerySet_masking_budget_of_counts
@@ -3492,6 +3504,7 @@ lemma lagrangeFullWitnessQuerySet_masking_budget_of_counts
     (p := p) (e := e) g Q_F Q_D h_Q_F_card h_Q_D_card
   exact (Nat.mul_le_mul_left e h_set).trans h_budget
 
+omit [Fact (e > 0)] in
 /-- Trace-domain avoidance for the canonical full Lagrange witness query set
 from the three paper-side avoidance obligations:
 DEEP queries, shifted DEEP queries, and embedded base-domain FRI queries. -/
@@ -3524,6 +3537,7 @@ lemma lagrangeFullWitnessQuerySet_disjoint_from_trace_of_parts
       rcases Finset.mem_image.mp h_base with ⟨x, hx, rfl⟩
       exact h_Q_D_embedded_disjoint x hx
 
+omit [Fact (e > 0)] in
 /-- Embedded base-domain FRI queries avoid the extension-field trace image when
 the original base-field query set avoids `H`. -/
 lemma lagrangeBaseQueryPoint_disjoint_from_trace_image
@@ -3540,6 +3554,7 @@ lemma lagrangeBaseQueryPoint_disjoint_from_trace_image
   have hxy : x = y := hinj (by simpa [lagrangeBaseQueryPoint] using hyx.symm)
   exact h_Q_D_disjoint x hx (by simpa [hxy] using hyH)
 
+omit [Fact (e > 0)] in
 /-- Trace-domain avoidance for the canonical full Lagrange witness query set,
 using only the existing `Q_F`/`Q_D` query-set avoidance plus the shifted-DEEP
 avoidance obligation. -/

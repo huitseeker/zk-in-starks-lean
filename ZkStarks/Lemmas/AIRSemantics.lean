@@ -148,6 +148,7 @@ def overallConstraintFromWitnessValues
         witnessValues
         shiftedWitnessValues
 
+omit [DecidableEq K] in
 /-- `overallConstraintAt` is the specialization of `overallConstraintFromWitnessValues`
 to the actual witness polynomial evaluations. -/
 lemma overallConstraintAt_eq_fromWitnessValues
@@ -259,6 +260,7 @@ structure AIRDeepQueryValues (K : Type*) [Field K] (M d : ℕ) where
   shifted_witness_values : WitnessValueVector K M
   quotient_values : Fin d → K
 
+omit [DecidableEq K] in
 @[ext] theorem AIRDeepQueryValues.ext
     {M d : ℕ}
     {a b : AIRDeepQueryValues K M d}
@@ -276,6 +278,7 @@ structure AIRFRIQueryValues (K : Type*) [Field K] (M d : ℕ) where
   witness_values : WitnessValueVector K M
   quotient_values : Fin d → K
 
+omit [DecidableEq K] in
 @[ext] theorem AIRFRIQueryValues.ext
     {M d : ℕ}
     {a b : AIRFRIQueryValues K M d}
@@ -295,6 +298,7 @@ structure AIRLayerTwoQueryTranscript
   deep_values : Q_F → AIRDeepQueryValues K M d
   fri_values : Q_D → AIRFRIQueryValues K M d
 
+omit [Fact (Nat.Prime p)] [DecidableEq K] [Algebra (ZMod p) K] in
 @[ext] theorem AIRLayerTwoQueryTranscript.ext
     {M d : ℕ}
     {Q_F : Finset K}
@@ -502,6 +506,7 @@ lemma shifted_witness_value_determination
       witnessEvalAt (K := K) w ((embedBasePoint (K := K) g) * z) := by
   rfl
 
+omit [DecidableEq K] in
 /-- **Overall constraint determination**: The batched overall AIR constraint value at a
     query point is determined by:
     - Selector evaluations at `z` (available from base-field data)
@@ -528,6 +533,7 @@ lemma overall_constraint_determination
             (shiftedWitnessEvalAt (K := K) g w z) := by
   rfl
 
+omit [DecidableEq K] in
 /-- **Overall constraint equality from witness agreement**: If two witness families agree
     at `z` and at `g*z`, then their `overallConstraintAt` values agree at `z`.
 
@@ -789,6 +795,7 @@ structure PrimitiveRootFourierOrthogonality
         (((ζ ^ (i : ℕ)) ^ j.1)⁻¹) * ((ζ ^ (i : ℕ)) ^ k.1)) =
           if j = k then (d : K) else 0
 
+omit [DecidableEq K] in
 /-- The diagonal Fourier orthogonality identity. -/
 lemma primitiveRootFourier_diagonal
     {d : ℕ}
@@ -812,6 +819,7 @@ structure PrimitiveRootFourierOffDiagonalVanishing
         (∑ i : Fin d,
           (((ζ ^ (i : ℕ)) ^ j.1)⁻¹) * ((ζ ^ (i : ℕ)) ^ k.1)) = 0
 
+omit [DecidableEq K] in
 /-- Off-diagonal Fourier sums vanish for a primitive root.
 
 The proof rewrites each summand as the geometric progression
@@ -854,6 +862,7 @@ lemma primitiveRootFourier_offDiagonal
     rw [← Finset.sum_range]
     rw [geom_sum_eq ha_ne_one, ha_pow, sub_self, zero_div]
 
+omit [DecidableEq K] in
 /-- Full Fourier orthogonality follows from the proved diagonal identity plus the
 off-diagonal vanishing statement. -/
 lemma primitiveRootFourierOrthogonality_of_offDiagonal
@@ -870,6 +879,7 @@ lemma primitiveRootFourierOrthogonality_of_offDiagonal
       simp [primitiveRootFourier_diagonal (K := K) hζ hd j]
     · simp [h, hoff.h_offDiagonal j k h]
 
+omit [DecidableEq K] in
 /-- Full Fourier orthogonality for powers of a primitive root. -/
 lemma primitiveRootFourier_orthogonality
     {d : ℕ}
@@ -1697,6 +1707,7 @@ structure AIRFRIRootBaseEnvironment
   h_root_pow : ∀ x : Q_D, (rootBase x) ^ air.reducedDegree = embedBasePoint (K := K) x.1
   h_root_nonzero : ∀ x : Q_D, rootBase x ≠ 0
 
+omit [DecidableEq K] in
 /-- A `d`-th root of a nonzero value is nonzero when `d ≠ 0`. -/
 lemma rootBase_nonzero_of_pow_eq_nonzero
     {d : ℕ}
@@ -2047,9 +2058,10 @@ lemma mem_QD_airQ2
   unfold airQ2
   exact Finset.mem_union_left _ h_x_in_QD
 
---/ **FRI query membership in Q₃**: `x ∈ Q_D` implies `x ∈ airQ3 Q_D`.
---
---    Since `Q₃ = Q_D`, this is immediate. -/
+omit [Fact (Nat.Prime p)] in
+/-- **FRI query membership in Q₃**: `x ∈ Q_D` implies `x ∈ airQ3 Q_D`.
+
+Since `Q₃ = Q_D`, this is immediate. -/
 lemma mem_QD_airQ3
     (Q_D : Finset (ZMod p))
     (x : ZMod p)
