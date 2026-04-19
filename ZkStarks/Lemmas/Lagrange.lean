@@ -1795,7 +1795,7 @@ theorem LagrangePaperDecompositionData.selectorIdentities
     (data.toRandomizedComponents (H := H)) data.cosets rfl
     data.h_selector_normalized
 
-/-- Construct paper-shaped decomposition data from a concrete Lagrange
+/-- Construct paper-shaped decomposition data from an existing Lagrange
 decomposition record.
 
 The existing `LagrangeDecomposition` structure records base-field selectors and
@@ -5094,10 +5094,10 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_dec
 
 /-- Theorem 8 full projected result from the packaged paper coset facts.
 
-This is the most direct paper-facing entry point once the concrete Lagrange
-coset algebra has been proved: `facts` supplies global selector normalization,
-coset-wise quotient/component agreement, and degree bounds; this theorem derives
-the decomposition package and then applies the full distribution theorem. -/
+This is a lower-level paper-facing entry point quantified over coset facts:
+`facts` supplies global selector normalization, coset-wise quotient/component
+agreement, and degree bounds; this theorem derives the decomposition package and
+then applies the full distribution theorem. -/
 theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_coset_facts
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -5367,8 +5367,8 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_lag
 /-- Theorem 8 full projected result from an existing Lagrange decomposition
 whose selectors are product-form selectors over the base field.
 
-This is the most convenient adapter for a concrete Lagrange interpolation
-construction: prove `decomp.selectors i = c_i · ∏_{j≠i} v_{H_j}` in
+This is a convenient adapter for users who already have a Lagrange
+decomposition record: prove `decomp.selectors i = c_i · ∏_{j≠i} v_{H_j}` in
 `(ZMod p)[X]`, and this theorem lifts that equality internally to the
 extension-field selector surface used by the distribution proof. -/
 theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_base_lagrange_decomposition

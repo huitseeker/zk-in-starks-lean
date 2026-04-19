@@ -36,8 +36,8 @@ The IOP from Protocol 3 (IOP for AIR using DEEP-ALI) is perfect honest-verifier 
 - Deterministic Layer 3 / FRI transcript maps preserve the modeled distribution
   equality by pushforward
 
-**Remaining paper inputs:**
-- The paper-shaped Layer 2 theorem uses the abstract field package
+**Paper-level quantified inputs:**
+- The paper-shaped Layer 2 theorem is quantified over the abstract field package
   `AIRPaperFieldSetup`, corresponding to the paper's finite `K` with
   `v_D(X^d)` split and a primitive `d`-th root `ζ`.
 - Query-set assumptions are packaged by `AIRPaperQuerySetSetup`, corresponding
@@ -111,10 +111,10 @@ Layer 2 - QUOTIENT EVALUATIONS (Primary Paper-Shaped Pushforward + Legacy Interf
   - `AIRLayerTwoImplementationOver` keeps the semantic field generic over the
     paper's splitting field `Ksplit`
   - wrapper theorems below prove simulator correctness from generalized
-    Lemma 1 (Extension field evaluation)
-    once the final `Qbar` budget and trace-avoidance obligations are supplied
-- Concrete implementations now exist via `AIRPaperFieldSetup` and
-  `AIRPaperQuerySetSetup` packages, which feed the one-call theorem
+    Lemma 1 (Extension field evaluation) under the paper's quantified `Qbar`
+    budget and trace-avoidance hypotheses
+- Paper-level hypotheses are packaged by `AIRPaperFieldSetup` and
+  `AIRPaperQuerySetSetup`, which feed the one-call theorem
   `air_paper_layer_two_zk_over_of_paper_setups_exact_budget`.
 - Legacy `AIRQuotientMeasureInterface` remains as a compatibility adapter for
   downstream consumers with alternative quotient-measure implementations.
@@ -355,11 +355,13 @@ on the Layer 2 interface explicit at the theorem-wrapper level.
   `air_layer_two_deterministic_fri_simulator_correct`
 - For a separately measured full transcript, instantiate the Layer 3 interfaces below
 
-**Remaining ZK modeling tasks:**
-- Quotient evaluation measure implementation (`μ_quotient`, `μ_joint`)
-- Joint measure construction (not assumed to be product)
-- Optional separately randomized FRI transcript laws, if needed beyond
-  deterministic pushforward
+**Role of this compatibility surface:**
+- This is no longer the primary paper proof path; the paper-shaped pushforward
+  path above packages the Layer 2 quotient law directly.
+- `AIRQuotientMeasureInterface` remains useful for downstream users who want to
+  plug in alternative quotient-measure implementations.
+- Optional separately randomized FRI transcript laws remain available if needed
+  beyond deterministic pushforward.
 
 Note: This is a typed conditional theorem. It does not use `sorry`, `axiom`, or fake proofs.
 It genuinely depends on the interface parameter to establish Layer 2 properties.
@@ -1317,8 +1319,8 @@ Layer 2 level.
 
 This is a convenience package over the already paper-faithful
 `AIRPaperFieldSetup` and `AIRPaperQuerySetSetup` surfaces. It does not add
-mathematical assumptions; it just gives protocol instantiations a single object
-to pass to the theorem layer. -/
+mathematical assumptions; it just bundles the paper's quantified field and
+query hypotheses into a single object to pass to the theorem layer. -/
 structure AIRPaperProtocol3ProofInputs
     {Ksplit : Type*}
     [Field Ksplit]

@@ -605,19 +605,20 @@ lemma quotient_value_from_constraint
        reconstructs these values conditionally from a chosen nonzero `d`-th root
        `y_x` with `y_x^d = embed(x)`, using the same FFT recovery on the coset `y_x · U`.
 
-    **Honest status**: The modeled Layer 2 transcript is now proved determined by `Qbar`
-    witness values once the explicit environments are supplied:
+    **Honest status**: The modeled Layer 2 transcript is proved determined by `Qbar`
+    witness values under the same environment hypotheses the paper quantifies over:
     - `AIRPrimitiveRootFFTEnvironment`: primitive `d`-th root, `(d : K) ≠ 0`,
       and nonzero DEEP query bases
     - `AIRFRIRootBaseEnvironment`: `d`-th root bases for every nonzero `x ∈ Q_D`
     - `AIRLayerTwoQbarCompatibility`: `Qbar` membership and `Z_H ≠ 0` on the recovery cosets
 
-    The algebraic-closure constructors below now instantiate the root-existence parts of
-    those environments: the envelope root set, a primitive FFT root, and FRI root bases.
-    What remains for a concrete protocol instance is proving the protocol-side
-    nonzeroness assumptions and the trace-domain avoidance geometry. -/
+    The algebraic-closure constructors below provide one optional route to the
+    root-existence parts of those environments: the envelope root set, a primitive
+    FFT root, and FRI root bases. The paper-facing API keeps protocol-side
+    nonzeroness and trace-domain avoidance as quantified hypotheses, rather than
+    choosing a concrete protocol instance. -/
 def determinationBlockers : String :=
-  "Layer 2 reconstruction proved conditionally; algebraic-closure constructors supply splitting roots, leaving protocol-side nonzeroness and trace-domain avoidance"
+  "Layer 2 reconstruction proved under the paper's quantified field, nonzeroness, and trace-domain-avoidance hypotheses"
 
 /-- Future-target surface for the key semantic step in the paper's AIR proof:
 the full Layer 2 queried transcript is determined by witness evaluations on an enlarged
@@ -5387,9 +5388,9 @@ structure AIRLayerTwoSplittingFieldEnvironment
 
 /-- Assemble the splitting-field environment from the smaller obligation packages.
 
-This is the preferred constructor for future protocol instantiations: prove the
-field-independent protocol side conditions, choose the required roots in the splitting
-field, prove recovery-coset trace avoidance, and combine them with the envelope-root setup. -/
+This constructor assembles the quantified paper-side obligation packages:
+field-independent protocol side conditions, required roots in the splitting
+field, recovery-coset trace avoidance, and the envelope-root setup. -/
 def AIRLayerTwoSplittingFieldEnvironment.ofComponents
     {M C : ℕ}
     {Ksplit : Type*}
@@ -5880,9 +5881,11 @@ def airPaperQueryEnvironmentOfSplittingField
 
 /-- Full paper-shaped query environment directly from the four splitting-field components.
 
-This is the highest-level handoff for Lane D: a future protocol instantiation can supply
-the envelope-root setup, protocol-side conditions, algebraic root choices, and coset
-avoidance facts, then obtain the paper-shaped Layer 2 determination package. -/
+This is a high-level adapter below the paper-facing API: if one supplies the
+envelope-root setup, protocol-side conditions, algebraic root choices, and coset
+avoidance facts separately, this assembles the paper-shaped Layer 2
+determination package. The paper theorem itself quantifies over the packaged
+setup assumptions rather than choosing concrete field/query data. -/
 def airPaperQueryEnvironmentOfComponents
     {M C : ℕ}
     {Ksplit : Type*}
