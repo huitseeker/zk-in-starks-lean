@@ -116,46 +116,13 @@ def embedFinsetToExtension {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
 
 /-! ## Canonical Protocol Transcript Measures
 
-**THREE-LAYER MODEL BOUNDARY:**
-
-Layer 1 - WITNESS EVALUATIONS (Modeled and Proved)
-- Component: Witness evaluations ŵ_i(z) for z ∈ Q_F
-- Measure: `canonicalHonestWitnessMeasure` / `canonicalSimulatorWitnessMeasure`
-- Status: PROVED via Lemma 1 (Extension field evaluation) witness independence
-- Proof: `jointRandomizedWitnessEvaluationMeasure_witness_independent_of_card_mul_le`
-
-Layer 2 - CANONICAL QUOTIENT EVALUATIONS (Interface Connected to Theorem Surfaces)
-- Component: Canonical quotient evaluations q_i(z^{|H|}) for z ∈ Q_D
-- Decomposition: q(X) = Σᵢ X^{(i-1)·|H|} · q_i(X^{|H|})
-- Type: `CanonicalQuotientSpace p e d_air Q_D` (defined in lemma layer)
-- Interface: `CanonicalQuotientMeasureInterface` (REPAIRED - witness-parameterized)
-  - Field `μ_quotient w`: witness-parameterized canonical quotient measure
-  - Field `h_quotient_witness_independent`: proves `μ_quotient w = μ_quotient w'`
-  - Concrete paper-shaped implementation: `canonicalRandomizerQuotientMeasureInterface`
-    in `ZkStarks/Prob/Canonical.lean`
-- **TYPED DEPENDENCY**: `canonical_witness_quotient_zk` theorem (ZkStarks/Lemmas/Canonical.lean lines 267-296)
-  - Takes `CanonicalQuotientMeasureInterface` as explicit parameter
-  - Proves full Layer 1+2 ZK when interface is supplied
-  - Layer 1 (witness) proved from Lemma 1 (Extension field evaluation)
-  - Layer 2 (quotient) depends on interface parameter, now instantiable from `Prob/Canonical.lean`
-- Status: INTERFACE CONNECTED TO THEOREM SURFACE, MEASURE-LAYER IMPLEMENTATION PRESENT
-
-Layer 3 - FRI / BATCHING TRANSCRIPT (Deterministic Pushforward Modeled)
-- Component: Batched polynomial h(X), FRI commitments, query responses
-- Status:
-  - deterministic FRI/batching maps from the Layer 1+2 pre-FRI transcript are
-    modeled by pushforward
-- Theorem surface:
-  - `canonical_layer_two_deterministic_fri_simulator_correct`
-
-**REMAINING BLOCKER (typed dependency chain):**
-`ZkStarks/Lemmas/Canonical.lean` lines 197-296 define the exact typed dependency:
-- `CanonicalWitnessQuotientZK` structure (lines 212-249): packages Layer 1+2 ZK with interface parameter
-- `canonical_witness_quotient_zk` theorem (lines 267-296): proves Layer 1+2 ZK given interface
-
-To upgrade: Implement `μ_quotient` and `μ_joint` in the `Prob/` layer, instantiate
-the `canonical_witness_quotient_zk` theorem, then use deterministic Layer 3
-constructors for any deterministic FRI/batching transcript map.
+The canonical path mirrors the witness+quotient structure used for AIR:
+- witness evaluations are handled by Lemma 1 (Extension field evaluation);
+- canonical quotient evaluations use `CanonicalQuotientMeasureInterface`;
+- `Prob/Canonical.lean` provides a concrete normalized quotient-randomizer
+  implementation and marginal compatibility proof;
+- deterministic FRI/batching transcript maps are handled by pushforward via
+  `canonical_layer_two_deterministic_fri_simulator_correct`.
 -/
 
 /-- The honest witness evaluation measure for the canonical protocol.
@@ -342,39 +309,15 @@ theorem canonical_protocol_zk
     exact jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_card_mul_le
       H w (fun _ => 0) qs.Q_F hdeg (qF_card_mul_le_h qs h_bound) qs.h_Q_F_disjoint
 
-/-! ## Conditional Strengthened Theorem: Layer 1+2 ZK (Quotient Interface Required)
+/-! ## Layer 1+2 Canonical ZK from a Quotient Interface
 
-This section provides the strengthened theorem surface that would hold if a
-canonical quotient-measure implementation were supplied. It makes the conditional
-dependency on the Layer 2 interface explicit at the theorem-wrapper level.
-
-**Structure of the ZK guarantee:**
-
-1. **Bridge-free (current)**: `canonical_protocol_zk` proves witness-evaluation ZK
-   (Layer 1) using the corrected range-valued Lemma 1 (Extension field evaluation) path
-2. **Conditional (strengthened)**: `CanonicalLayerTwoZK` + `canonical_layer_two_zk` provides
-   witness+quotient ZK (Layer 1+2) assuming `CanonicalQuotientMeasureInterface`
-
-**Path to modeled full-transcript ZK:**
-- Use the concrete normalized canonical quotient implementation from
-  `Prob/Canonical.lean`, or supply another `CanonicalQuotientMeasureInterface`
-- Apply `canonical_layer_two_zk` to obtain Layer 1+2 guarantees
-- For deterministic FRI/batching maps out of Layer 1+2, apply
-  `canonical_layer_two_deterministic_fri_simulator_correct`
-
-Note: This is a typed conditional theorem. It does not use `sorry`, `axiom`, or fake proofs.
-It genuinely depends on the interface parameter to establish Layer 2 properties.
-The interface parameter represents the obligation for non-default quotient-measure implementations.
+This section packages witness+quotient ZK for any supplied
+`CanonicalQuotientMeasureInterface`. The concrete normalized implementation is
+available in `Prob/Canonical.lean`; callers may also supply alternative
+canonical quotient laws.
 -/
 
-/-- Enriched Canonical transcript type for Layer 1+2 (witness + canonical quotient evaluations).
-
-    This is a theorem-wrapper alias for the lemma-layer `JointCanonicalSpace`.
-    It represents the full enriched transcript model:
-    - Witness evaluations at Q_F (out-of-domain queries)
-    - Canonical quotient evaluations at Q_D (in-domain queries, |H|-power form)
-
-    This type is the domain for the conditional honest and simulator measures below. -/
+/-- Theorem-wrapper alias for the lemma-layer canonical witness+quotient transcript type. -/
 def CanonicalLayerTwoTranscript (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
     (M d_air : ℕ) (Q_F : Finset (GaloisField p e)) (Q_D : Finset (ZMod p)) : Type :=
   JointCanonicalSpace p e M d_air Q_F Q_D
@@ -452,31 +395,8 @@ def canonicalLayerTwoSimulatorMeasure
   -- this produces the same distribution as any other witness
   q_interface.μ_joint (fun _ => 0)
 
-/-- Conditional strengthened Canonical ZK: Layer 1+2 if quotient interface is supplied.
-
-    This structure packages the full zero-knowledge guarantee that would hold
-    if a canonical quotient-measure implementation satisfying `CanonicalQuotientMeasureInterface`
-    were available.
-
-    **Fields:**
-    - `h_witness_quotient_zk`: The lemma-layer result providing Layer 1+2 ZK
-      (witness + canonical quotient evaluations are witness-independent)
-
-    **Assumptions:**
-    - `q_interface`: An implementation of `CanonicalQuotientMeasureInterface`
-      providing `μ_quotient` and `μ_joint` with witness-independence proofs
-
-    **What this proves:**
-    Given a canonical quotient-measure implementation, the protocol transcript
-    (witness evaluations + canonical quotient evaluations) reveals nothing about the
-    underlying witness polynomials beyond what is already public.
-
-    **Current status:**
-    - Layer 1 (witness): PROVED via Lemma 1 (Extension field evaluation)
-    - Layer 2 (canonical quotient): Depends on `q_interface` parameter
-    - Layer 3 (FRI): deterministic maps from this Layer 1+2 transcript are
-      handled by pushforward theorems below
-    -/
+/-- Layer 1+2 canonical ZK obtained from a supplied
+    `CanonicalQuotientMeasureInterface`. -/
 structure CanonicalLayerTwoZK
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -556,9 +476,9 @@ theorem canonical_layer_two_zk
     - `w`: The honest witness family
     - `q_interface`: The canonical quotient-measure interface (conditional dependency)
 
-    **Statement:** Equality of explicit enriched measures on `CanonicalLayerTwoTranscript`.
-
-    **Status:** PROVED from interface properties, contingent on interface implementation. -/
+    **Statement:** Equality of explicit enriched measures on
+    `CanonicalLayerTwoTranscript`, obtained directly from the interface's
+    witness-independence property. -/
 theorem canonical_layer_two_simulator_correct
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -767,50 +687,16 @@ theorem canonical_layer_two_simulator_projection
   -- The marginal compatibility applied to zero witnesses gives this equality
   exact marg_compat.h_marginal_compatible (fun _ => 0)
 
-/-! ## Conservative Extension: Layer 1+2 is a Conservative Extension of Layer 1
+/-! ## Conservative Extension Adapter
 
-This section proves that the conditional enriched Layer 1+2 model (witness + canonical quotient)
-is a **conservative extension** of the already-proved witness-only model.
-
-**What this means:**
-- The enriched model adds canonical quotient evaluations (Layer 2) on top of witness evaluations (Layer 1)
-- The enriched model has its own simulator-correctness theorem (enriched measures are equal)
-- When we project the enriched simulator-correctness result onto the witness component,
-  we **recover exactly** the witness-only simulator-correctness theorem
-- This is expressed as a commutative square between the four measures.
-
-**The commutative square:**
-```
-            projectCanonicalToWitness
-  EnrichedHonest ---------------------> WitnessOnlyHonest
-       |                                      |
-       | enriched_simulator_correct             | witness_only_simulator_correct
-       v                                      v
-  EnrichedSimulator --------------------> WitnessOnlySimulator
-            projectCanonicalToWitness
-```
-
-**Dependencies:**
-- Layer 1 (witness-only): PROVED in `canonical_protocol_zk` via corrected range-valued
-  Lemma 1 (Extension field evaluation)
-- Layer 1+2 (enriched): CONDITIONAL on `CanonicalQuotientMeasureInterface`
-- Marginal compatibility: CONDITIONAL on `CanonicalMarginalCompatibility`
-- The conservative extension result packages all three dependencies.
+These declarations show that a canonical witness+quotient law with the correct
+witness marginal recovers the witness-only theorem by projection. The normalized
+implementation in `Prob/Canonical.lean` supplies the required marginal
+compatibility.
 -/
 
-/-- Structure: Conservative Extension of witness-only ZK by enriched Layer 1+2 (Canonical).
-
-    This structure packages the proof that the enriched Canonical model is a conservative
-    extension of the witness-only model. It connects:
-    1. The **already proved** witness-only ZK (`CanonicalProtocolZK`)
-    2. The **conditional** enriched ZK (`CanonicalLayerTwoZK`)
-    3. The **conditional** marginal compatibility (`CanonicalMarginalCompatibility`)
-
-    The key result is `h_conservative_extension`: projecting the enriched
-    simulator-correctness theorem recovers the witness-only simulator-correctness.
-
-    **Note:** The `h_conservative_extension` field is proved by composing the
-    three measure equalities in the commutative square. -/
+/-- Projection package showing that a canonical witness+quotient model preserves
+    the witness-only marginal theorem. -/
 structure CanonicalConservativeExtension
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -845,34 +731,14 @@ structure CanonicalConservativeExtension
   h_simulator_projection :
     Measure.map projectCanonicalToWitness (canonicalLayerTwoSimulatorMeasure qs h_bound q_interface) =
       canonicalSimulatorWitnessMeasure qs
-  /-- **Conservative Extension**: The witness-only simulator-correctness is recovered
-      by projection from the enriched simulator-correctness.
-
-      This is the key result: the enriched model is a **conservative extension**
-      of the witness-only model. It states that projecting the enriched equality
-      through the witness component yields exactly the witness-only ZK theorem. -/
+  /-- Witness-only simulator correctness recovered by projecting the enriched
+      equality through the witness component. -/
   h_conservative_extension :
     ∀ (w : Fin M → Polynomial (ZMod p)),
     canonicalHonestWitnessMeasure qs w = canonicalSimulatorWitnessMeasure qs
 
-/-- Theorem: The enriched Layer 1+2 model is a conservative extension of witness-only (Canonical).
-
-    This theorem constructs a `CanonicalConservativeExtension` structure, proving that
-    given:
-    1. The already-proved witness-only ZK (`witness_only`)
-    2. The conditional enriched ZK (`layer_two`)
-    3. The conditional marginal compatibility (`marg_compat`)
-
-    The enriched model **conservatively extends** the witness-only model.
-
-    **Key result:** `h_conservative_extension` shows that projecting the enriched
-    simulator-correctness theorem recovers exactly the witness-only simulator-correctness
-    theorem. This means the enriched model adds quotient evaluations without changing
-    the witness-evaluation marginal.
-
-    **Status:** This theorem depends on both conditional structures (`layer_two` and
-    `marg_compat`). Once these are implemented in the measure layer, this theorem
-    provides the guarantee that the enriched model preserves all witness-only properties. -/
+/-- Build the canonical projection package by composing enriched simulator
+    correctness with the honest and simulator marginal equalities. -/
 theorem canonical_conservative_extension
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     {H : Finset (ZMod p)}
@@ -920,34 +786,12 @@ theorem canonical_conservative_extension
             apply canonical_layer_two_simulator_projection
             all_goals assumption
 
-/-! ## Typed Handoff: Instantiation Point for Concrete Canonical Implementations
+/-! ## Typed Handoff for Canonical Implementations
 
-This section provides the **canonical theorem-layer entry point** for
-`Prob/` canonical quotient-measure implementations.
-
-**Purpose:**
-An implementation in `Prob/` will define concrete measures `μ_quotient` and `μ_joint`,
-prove they satisfy `CanonicalQuotientMeasureInterface`, and prove marginal compatibility.
-This section provides the **typed handoff** that converts such an implementation
-into the full suite of theorem-layer ZK guarantees.
-
-**The Handoff Contract:**
-- **Input**: A concrete implementation satisfying both the quotient interface and
-  marginal compatibility obligations
-- **Output**: All enriched ZK theorems (Layer 1+2 simulator-correctness, projection
-  compatibility, conservative extension)
-
-**What is achieved after this step:**
-1. Layer 1 (witness evaluations): PROVED via corrected range-valued
-   Lemma 1 (Extension field evaluation)
-2. Layer 2 (canonical quotient evaluations): PROVED conditionally via the supplied implementation
-3. The enriched model is a conservative extension of the witness-only model
-
-**Layer 3 status:**
-- Deterministic FRI/batching maps out of Layer 1+2 are covered by
-  `canonical_layer_two_deterministic_fri_simulator_correct`.
-- Deterministic full-transcript constructors are provided below.
-- Separately randomized FRI/batching laws remain an explicit interface.
+`CanonicalLayerTwoImplementation` bundles a quotient interface and marginal
+compatibility proof. `canonical_instantiate_layer_two` converts that bundle into
+the theorem-layer Layer 1+2 ZK consequences. Deterministic FRI/batching maps are
+covered separately by pushforward.
 -/
 
 /-- Structure: Complete Layer 2 Implementation for Canonical.

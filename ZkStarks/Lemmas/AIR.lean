@@ -205,18 +205,13 @@ noncomputable instance
     DiscreteMeasurableSpace (JointWitnessQuotientSpace p e M d Q_F Q_D) where
   forall_measurableSet _ := MeasurableSpace.measurableSet_top
 
-/-- LEGACY ADAPTER INTERFACE: Quotient Evaluation Measure (Non-Tautological Version)
-    This is NOT the primitive paper implementation. It is a typed theorem-wrapper
-    interface that a measure layer can satisfy after deriving the Layer 2 transcript
-    law by the paper-shaped pushforward construction in `ZkStarks.Prob.AIRPaper`.
+/-- Compatibility interface for AIR quotient-evaluation measures.
 
-    The fields specify exactly what properties a quotient evaluation measure must have
-    to honestly model the AIR quotient polynomial evaluations.
-
-    CRITICAL FIX (from previous tautological version):
-    - Old: μ_quotient didn't depend on w, so μ_quotient = μ_quotient was tautological
-    - New: μ_quotient depends on witness family w, independence compares μ_quotient w vs μ_quotient w'
-    -/
+    The paper-facing construction in `ZkStarks.Prob.AIRPaper` derives the Layer 2
+    transcript law as a deterministic pushforward from randomized witness values
+    on `Qbar`. This interface lets theorem wrappers consume that law, or any
+    alternative witness-parameterized quotient law with the same independence
+    properties. -/
 structure AIRQuotientMeasureInterface
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -228,21 +223,12 @@ structure AIRQuotientMeasureInterface
     (h_bound : e * n_F + n_D ≤ hdeg) where
   /-- The witness-parameterized quotient evaluation measure.
       Paper-shaped construction: quotient projection of the deterministic pushforward
-      from randomized witness values on `Qbar`.
-
-      Type signature: `(w : Fin M → Polynomial (ZMod p)) -> Measure (...)`
-      OLD (tautological): didn't depend on w
-      NEW (repaired): explicitly takes w as parameter -/
+      from randomized witness values on `Qbar`. -/
   μ_quotient :
     ∀ [MeasurableSpace (QuotientEvaluationSpace p e d_air qs.Q_D)],
     (w : Fin M → Polynomial (ZMod p)) →
     Measure (QuotientEvaluationSpace p e d_air qs.Q_D)
-  /-- Witness-independence of quotient evaluations (NON-TAUTOLOGICAL).
-      States that any two witness families produce the same quotient measure.
-      This is the key zero-knowledge property.
-
-      OLD (tautological): μ_quotient = μ_quotient (no w binders did any work)
-      NEW (repaired): μ_quotient w = μ_quotient w' (compares different witness inputs) -/
+  /-- Witness-independence of quotient evaluations. -/
   h_quotient_witness_independent :
     ∀ [MeasurableSpace (QuotientEvaluationSpace p e d_air qs.Q_D)],
     ∀ (w w' : Fin M → Polynomial (ZMod p)),
@@ -251,20 +237,12 @@ structure AIRQuotientMeasureInterface
       This combines witness and quotient evaluations honestly.
       NOTE: Not declared as a product measure. For the paper's FFT decomposition,
       implementation should use the deterministic `Qbar` reconstruction pushforward
-      from `ZkStarks.Prob.AIRPaper`.
-
-      Type signature: `(w : Fin M → Polynomial (ZMod p)) -> Measure (...)`
-      OLD (tautological): didn't depend on w
-      NEW (repaired): explicitly takes w as parameter -/
+      from `ZkStarks.Prob.AIRPaper`. -/
   μ_joint :
     ∀ [MeasurableSpace (JointWitnessQuotientSpace p e M d_air qs.Q_F qs.Q_D)],
     (w : Fin M → Polynomial (ZMod p)) →
     Measure (JointWitnessQuotientSpace p e M d_air qs.Q_F qs.Q_D)
-  /-- Witness-independence of the joint measure (NON-TAUTOLOGICAL).
-      States that the full transcript distribution doesn't reveal witnesses.
-
-      OLD (tautological): μ_joint = μ_joint (no w binders did any work)
-      NEW (repaired): μ_joint w = μ_joint w' (compares different witness inputs) -/
+  /-- Witness-independence of the joint measure. -/
   h_joint_witness_independent :
     ∀ [MeasurableSpace (JointWitnessQuotientSpace p e M d_air qs.Q_F qs.Q_D)],
     ∀ (w w' : Fin M → Polynomial (ZMod p)),
@@ -306,7 +284,8 @@ def WitnessOnlyTranscriptType (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
     **Statement:** The marginal of `μ_joint w` projected onto witness component equals
     the witness-only transcript measure.
 
-    **Status:** Typed obligation. Future `Prob/` implementation must satisfy this. -/
+    `Prob/AIRPaper.lean` supplies the paper-facing generic implementation; this
+    compatibility interface can also be instantiated by alternative quotient laws. -/
 structure AIRMarginalCompatibility
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -336,20 +315,13 @@ structure AIRMarginalCompatibility
     Measure.map projectToWitnessOnly (q_interface.μ_joint w) =
       jointRandomizedWitnessEvaluationMeasure H w qs.Q_F hdeg
 
--- TYPED DEPENDENCY: Witness+Quotient ZK Surface (Layer 2 Connection)
+-- Interface-level witness+quotient ZK surface for Protocol 3
+-- (IOP for AIR using DEEP-ALI).
 --
--- This structure makes the quotient-layer blocker explicit: it takes an
--- `AIRQuotientMeasureInterface` as a parameter and shows what would be
--- proved if quotient measures were implemented.
---
--- **Current status:** The structure depends on the interface but does not
--- provide an implementation. The interface parameter represents the exact
--- obligation a future `Prob/` layer must satisfy.
---
--- **Architecture:**
--- - Layer 1 (proved): Witness evaluations via Lemma 1 (Extension field evaluation)
--- - Layer 2 (interface defined, implementation missing): Quotient evaluations
--- - Layer 3 (out of scope): FRI/batching
+-- The paper-facing implementation is constructed in `Prob/AIRPaper.lean` from
+-- the `Qbar` pushforward law. This structure remains as a reusable theorem
+-- surface for callers that package a quotient law through
+-- `AIRQuotientMeasureInterface`.
 
 structure AIRWitnessQuotientZK
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
@@ -376,34 +348,27 @@ structure AIRWitnessQuotientZK
     [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
     ∀ (i : Fin M), EvaluationsUniform H (w i) qs.Q_F hdeg
   /-- Layer 2 (depends on interface): Quotient evaluations are witness-independent.
-      This field uses the supplied `q_interface` to express that if quotient
-      measures were implemented, they would be witness-independent.
-      **Missing implementation:** `q_interface.μ_quotient` is not yet defined. -/
+      This field uses the supplied `q_interface`. -/
   h_quotient_independent :
     ∀ (w w' : Fin M → Polynomial (ZMod p)),
     q_interface.μ_quotient w = q_interface.μ_quotient w'
   /-- Layer 2 (depends on interface): The joint witness+quotient measure is witness-independent.
       This expresses that the full Layer 2 transcript (witness + quotient evaluations)
-      reveals nothing about which witness was used.
-      **Missing implementation:** `q_interface.μ_joint` is not yet defined. -/
+      reveals nothing about which witness was used. -/
   h_joint_independent :
     ∀ (w w' : Fin M → Polynomial (ZMod p)),
     q_interface.μ_joint w = q_interface.μ_joint w'
 
-/-- Theorem: Layer 1 + Layer 2 ZK for AIR (typed dependency version).
+/-- Layer 1 + Layer 2 ZK from a supplied AIR quotient-measure interface.
 
-    This theorem shows exactly what would be proved if an `AIRQuotientMeasureInterface`
-    implementation were available:
+    This theorem packages:
     - Layer 1: Witness evaluations are uniform (proved from Lemma 1 (Extension field evaluation))
     - Layer 2: Quotient evaluations and joint measure are witness-independent
       (depends on the supplied interface)
 
-    **Current blocker:** No implementation of `AIRQuotientMeasureInterface` exists in the
-    measure layer. The `q_interface` parameter represents this missing implementation.
-
-    **Usage:** This theorem can be instantiated with either the concrete paper
-    implementation via `AIRPaperFieldSetup`/`AIRPaperQuerySetSetup`, or with
-    alternative quotient-measure implementations via the legacy interface. -/
+    The paper-facing Protocol 3 route instantiates the analogous generic
+    interface over the splitting field in `Prob/AIRPaper.lean`; this theorem
+    remains available for the legacy `QuerySet'`-specialized interface. -/
 theorem air_witness_quotient_zk
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -415,11 +380,11 @@ theorem air_witness_quotient_zk
     (h_bound : e * n_F + n_D ≤ hdeg)
     (_h_H_nonempty : H.Nonempty)
     (_h_h_pos : hdeg > 0)
-    -- The Layer 2 interface: this is the typed dependency on future implementation
+    -- The Layer 2 interface supplied by the caller.
     (q_interface : @AIRQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound)
     [MeasurableSpace (QuotientEvaluationSpace p e d_air qs.Q_D)]
     [MeasurableSpace (JointWitnessQuotientSpace p e M d_air qs.Q_F qs.Q_D)] :
-    -- Given the interface, we obtain the full Layer 1+2 ZK structure
+    -- Given the interface, we obtain the full Layer 1+2 ZK structure.
     AIRWitnessQuotientZK H hdeg M d_air n_F n_D qs h_bound q_interface := by
   constructor
   · -- Layer 1: Witness uniformity (proved from Lemma 1 (Extension field evaluation))
@@ -435,12 +400,13 @@ theorem air_witness_quotient_zk
     intro w w'
     exact q_interface.h_joint_witness_independent w w'
 
--- CURRENT STATUS (honest assessment):
--- The structure below captures witness evaluation properties ONLY. The quotient and
--- joint fields are placeholders that rely on dummy witnesses, not genuine quotient
--- polynomial measures. The actual quotient-evaluation measure layer is missing.
+-- Legacy compatibility summary for Lemma 3 (Quotient components).
 --
--- TO UPGRADE: Use `AIRWitnessQuotientZK` with an implemented `AIRQuotientMeasureInterface`.
+-- This structure predates the paper-shaped `Qbar` pushforward implementation in
+-- `Prob/AIRPaper.lean`. It is retained for compatibility with older wrappers and
+-- records the witness-evaluation consequences available through Lemma 1
+-- (Extension field evaluation). For the paper-facing quotient transcript theorem,
+-- use the `AIRWitnessQuotientZK` / `AIRPaperLayerTwoZKOver` path.
 
 structure QuotientComponentsIndependent
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
@@ -460,12 +426,8 @@ structure QuotientComponentsIndependent
     [MeasurableSpace (EvaluationSpace qs.Q_F)]
     [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
     ∀ (i : Fin M), EvaluationsUniform H (w i) qs.Q_F hdeg
-  -- QUOTIENT COMPONENT: Not modeled (measure missing)
-  -- The quotient polynomial q(X) is determined by AIR constraint system applied to witnesses.
-  -- Evaluations q_i(z) at z ∈ Q_D should be witness-independent, but:
-  -- - `quotientEvaluationMeasure` does not exist in the measure layer
-  -- - No theorem shows quotient evaluations are uniform/independent
-  -- PLACEHOLDER: Currently uses dummy witness (not genuine quotient polynomial)
+  -- Compatibility field mirroring the old quotient-uniformity shape. New code
+  -- should use the paper-shaped Layer 2 measure in `Prob/AIRPaper.lean`.
   h_quotient_eval_uniform :
     ∀ (_w : Fin M → Polynomial (ZMod p)),
     ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
@@ -473,11 +435,7 @@ structure QuotientComponentsIndependent
     [MeasurableSpace (EvaluationSpace qs.Q_F)]
     [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
     ∀ (_j : Fin d_air), EvaluationsUniform H (default : Polynomial (ZMod p)) qs.Q_F hdeg
-  -- JOINT COMPONENT: Not modeled (joint measure missing)
-  -- The joint witness+quotient distribution requires:
-  -- - `jointWitnessQuotientMeasure` combining both components honestly
-  -- - Proof that joint measure is witness-independent
-  -- PLACEHOLDER: Currently only witness independence is proved
+  -- Compatibility field mirroring the old joint-independence shape.
   h_joint_independent :
     ∀ (_w : Fin M → Polynomial (ZMod p)),
     ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]

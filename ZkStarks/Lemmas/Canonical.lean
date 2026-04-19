@@ -122,18 +122,17 @@ structure CanonicalDecomposition where
 -- These are actual Lean types that define the exact interface needed for canonical
 -- quotient evaluation measures. They replace the prose comments above with typed signatures.
 
-/-- Canonical quotient evaluation space: evaluations (q_i(z^{|H|})) for i ∈ [d-1], z ∈ Q_D.
-    Q_D is in the base field ZMod p (as per QuerySet'), but evaluations are in extension field.
-    This is the type that a future `canonicalQuotientMeasure` would be defined on. -/
+/-- Canonical quotient evaluation space: evaluations `(q_i(z^{|H|}))`
+    for `i ∈ [d-1]` and `z ∈ Q_D`. `Q_D` is in the base field, while
+    evaluations are in the extension field. -/
 def CanonicalQuotientSpace (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
     (d : ℕ) (Q_D : Finset (ZMod p)) : Type :=
   Fin (d - 1) → Q_D → GaloisField p e
 
 /-- Joint canonical witness+quotient evaluation space.
     Q_F is in extension field, Q_D is in base field (as per QuerySet').
-    This is the type that a future `jointCanonicalMeasure` would be defined on.
-    NOTE: Not declared as a product measure - the joint structure is intentionally
-    left open for proper implementation via pushforward of underlying randomizers. -/
+    The joint law is supplied by pushforward from the underlying randomizers,
+    not assumed to be an arbitrary product measure. -/
 structure JointCanonicalSpace (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
     (M d : ℕ) (Q_F : Finset (GaloisField p e)) (Q_D : Finset (ZMod p)) where
   /-- Witness evaluations on Q_F (extension field).
@@ -159,17 +158,11 @@ noncomputable instance
     DiscreteMeasurableSpace (JointCanonicalSpace p e M d Q_F Q_D) where
   forall_measurableSet _ := MeasurableSpace.measurableSet_top
 
-/-- ADAPTER INTERFACE: Canonical Quotient Evaluation Measure (Non-Tautological Version)
-    This is the typed interface satisfied by the concrete paper-shaped
-    implementation in `Prob/Canonical.lean`.
+/-- Interface for canonical quotient-evaluation measures.
 
-    The fields specify exactly what properties a canonical quotient measure must have
-    to honestly model the canonical decomposition quotient evaluations.
-
-    CRITICAL FIX (from previous tautological version):
-    - Old: μ_quotient didn't depend on w, so μ_quotient = μ_quotient was tautological
-    - New: μ_quotient depends on witness family w, independence compares μ_quotient w vs μ_quotient w'
-    -/
+    `Prob/Canonical.lean` instantiates this with independent quotient
+    randomizers. The measures are witness-parameterized, so independence compares
+    the laws obtained from two different witness families. -/
 structure CanonicalQuotientMeasureInterface
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -182,21 +175,13 @@ structure CanonicalQuotientMeasureInterface
   /-- The witness-parameterized canonical quotient measure.
       Paper-shaped construction: pushforward of independent canonical quotient
       randomizers for the first `d - 1` components, with the final component
-      determined by the quotient identity and randomized witness values.
-
-      Type signature: `(w : Fin M → Polynomial (ZMod p)) -> Measure (...)`
-      OLD (tautological): didn't depend on w
-      NEW (repaired): explicitly takes w as parameter -/
+      determined by the quotient identity and randomized witness values. -/
   μ_quotient :
     ∀ [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)],
     (w : Fin M → Polynomial (ZMod p)) →
     Measure (CanonicalQuotientSpace p e d_air qs.Q_D)
   /-- Witness-independence of canonical quotient evaluations (NON-TAUTOLOGICAL).
-      States that any two witness families produce the same quotient measure.
-      This is the key zero-knowledge property.
-
-      OLD (tautological): μ_quotient = μ_quotient (no w binders did any work)
-      NEW (repaired): μ_quotient w = μ_quotient w' (compares different witness inputs) -/
+      States that any two witness families produce the same quotient measure. -/
   h_quotient_witness_independent :
     ∀ [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)],
     ∀ (w w' : Fin M → Polynomial (ZMod p)),
@@ -205,20 +190,12 @@ structure CanonicalQuotientMeasureInterface
       This combines witness and canonical quotient evaluations honestly.
       NOTE: Not declared as an arbitrary product measure. The paper-shaped source is
       the product of witness randomizers and the explicit canonical quotient
-      randomizers, followed by deterministic reconstruction.
-
-      Type signature: `(w : Fin M → Polynomial (ZMod p)) -> Measure (...)`
-      OLD (tautological): didn't depend on w
-      NEW (repaired): explicitly takes w as parameter -/
+      randomizers, followed by deterministic reconstruction. -/
   μ_joint :
     ∀ [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)],
     (w : Fin M → Polynomial (ZMod p)) →
     Measure (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)
-  /-- Witness-independence of the joint canonical measure (NON-TAUTOLOGICAL).
-      States that the full transcript distribution doesn't reveal witnesses.
-
-      OLD (tautological): μ_joint = μ_joint (no w binders did any work)
-      NEW (repaired): μ_joint w = μ_joint w' (compares different witness inputs) -/
+  /-- Witness-independence of the joint canonical measure. -/
   h_joint_witness_independent :
     ∀ [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)],
     ∀ (w w' : Fin M → Polynomial (ZMod p)),
@@ -251,9 +228,8 @@ def projectCanonicalToWitness {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     **Statement:** The marginal of `μ_joint w` projected onto witness component equals
     the witness-only transcript measure.
 
-    **Status:** Typed obligation. `Prob/Canonical.lean` supplies the measure
-    interface; marginal compatibility may require the normalized variant of the
-    quotient-randomizer law if exact unscaled witness marginals are needed. -/
+    `Prob/Canonical.lean` supplies this compatibility through the normalized
+    quotient-randomizer law, so the witness marginal is not scaled. -/
 structure CanonicalMarginalCompatibility
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -283,19 +259,11 @@ structure CanonicalMarginalCompatibility
     Measure.map projectCanonicalToWitness (q_interface.μ_joint w) =
       jointRandomizedWitnessEvaluationMeasure H w qs.Q_F hdeg
 
--- TYPED DEPENDENCY: Witness+Quotient ZK Surface (Layer 2 Connection)
+-- Interface-level witness+quotient ZK surface for the canonical decomposition.
 --
--- This structure takes a `CanonicalQuotientMeasureInterface` as a parameter and
--- packages the Layer 1+2 theorem surface. `Prob/Canonical.lean` provides a
--- concrete paper-shaped implementation of that interface.
---
--- **Current status:** The theorem surface remains parameterized by the
--- interface; callers can instantiate it with `Prob/Canonical.lean`.
---
--- **Architecture:**
--- - Layer 1 (proved): Witness evaluations via Lemma 1 (Extension field evaluation)
--- - Layer 2 (implementation present in `Prob/Canonical.lean`): Canonical quotient evaluations
--- - Layer 3 (out of scope): FRI/batching
+-- `Prob/Canonical.lean` provides the concrete normalized quotient-randomizer
+-- implementation. This structure remains parameterized so callers can also
+-- supply alternative canonical quotient laws.
 
 structure CanonicalWitnessQuotientZK
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
@@ -334,15 +302,14 @@ structure CanonicalWitnessQuotientZK
     ∀ (w w' : Fin M → Polynomial (ZMod p)),
     q_interface.μ_joint w = q_interface.μ_joint w'
 
-/-- Theorem: Layer 1 + Layer 2 ZK for Canonical decomposition (typed dependency version).
+/-- Layer 1 + Layer 2 ZK from a supplied canonical quotient-measure interface.
 
-    This theorem shows exactly what would be proved if a `CanonicalQuotientMeasureInterface`
-    implementation were available:
+    This theorem packages:
     - Layer 1: Witness evaluations are uniform (proved from Lemma 1 (Extension field evaluation))
     - Layer 2: Canonical quotient evaluations and joint measure are witness-independent
       (depends on the supplied interface)
 
-    **Usage:** Instantiate with the concrete canonical quotient-randomizer
+    Instantiate with the concrete canonical quotient-randomizer
     implementation from `Prob/Canonical.lean` to obtain the full Layer 2 guarantee. -/
 theorem canonical_witness_quotient_zk
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
@@ -355,11 +322,11 @@ theorem canonical_witness_quotient_zk
     (h_bound : e * n_F + n_D ≤ hdeg)
     (_h_H_nonempty : H.Nonempty)
     (_h_h_pos : hdeg > 0)
-    -- The Layer 2 interface: this is the typed dependency on future implementation
+    -- The Layer 2 interface supplied by the caller.
     (q_interface : @CanonicalQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound)
     [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
     [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)] :
-    -- Given the interface, we obtain the full Layer 1+2 ZK structure
+    -- Given the interface, we obtain the full Layer 1+2 ZK structure.
     CanonicalWitnessQuotientZK H hdeg M d_air n_F n_D qs h_bound q_interface := by
   constructor
   · -- Layer 1: Witness uniformity (proved from Lemma 1 (Extension field evaluation))
@@ -375,13 +342,11 @@ theorem canonical_witness_quotient_zk
     intro w w'
     exact q_interface.h_joint_witness_independent w w'
 
--- CURRENT STATUS (honest assessment):
--- The structure below captures witness evaluation properties ONLY. The canonical
--- quotient and joint fields are not modeled - no measure exists for quotient
--- evaluations, and the independence claim only applies to witness evaluations.
+-- Legacy compatibility summary for the canonical decomposition theorem path.
 --
--- TO UPGRADE: Replace this legacy witness-only summary with
--- `CanonicalWitnessQuotientZK` instantiated from `Prob/Canonical.lean`.
+-- New code should use `CanonicalWitnessQuotientZK` instantiated from
+-- `Prob/Canonical.lean`; this structure is retained for older witness-only
+-- wrappers.
 
 structure CanonicalJointDistributionIndependent
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]

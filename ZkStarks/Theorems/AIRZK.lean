@@ -92,45 +92,21 @@ structure VerifierChallenges (p e : ℕ) [Fact p.Prime] [Fact (e > 0)] where
 
 /-! ## DEEP-ALI Transcript Measures
 
-**THREE-LAYER MODEL BOUNDARY:**
+This file has two API layers for Protocol 3 (IOP for AIR using DEEP-ALI).
 
-Layer 1 - WITNESS EVALUATIONS (Modeled and Proved)
-- Component: Witness evaluations ŵ_i(z) for z ∈ Q_F
-- Measure: `airHonestTranscriptMeasure` / `airSimulatorTranscriptMeasure`
-- Status: PROVED via Lemma 1 (Extension field evaluation) witness independence
-- Proof: `jointRandomizedWitnessEvaluationMeasure_witness_independent_of_card_mul_le`
+The paper-facing path is the generic splitting-field path:
+- `Prob.AIRPaper` samples randomized witness values on `Qbar`;
+- `reconstructLayerTwoTranscriptFromQbar` deterministically reconstructs the
+  witness-plus-quotient Layer 2 transcript;
+- `AIRPaperFieldSetup` and `AIRPaperQuerySetSetup` package the paper's quantified
+  field and query-set assumptions;
+- `theorem6_protocol3_modeled_layer_two_hvzk` is the public paper-numbered alias
+  for the modeled Layer 2 part of Theorem 6.
 
-Layer 2 - QUOTIENT EVALUATIONS (Primary Paper-Shaped Pushforward + Legacy Interface)
-- Component: Quotient polynomial evaluations q_i(z) for z ∈ Q_D
-- Primary paper-shaped measure path:
-  - `Prob.AIRPaper` samples randomized witness values on `Qbar`
-  - `reconstructLayerTwoTranscriptFromQbar` deterministically reconstructs the
-    witness-plus-quotient query transcript
-  - `AIRLayerTwoImplementationOver` keeps the semantic field generic over the
-    paper's splitting field `Ksplit`
-  - wrapper theorems below prove simulator correctness from generalized
-    Lemma 1 (Extension field evaluation) under the paper's quantified `Qbar`
-    budget and trace-avoidance hypotheses
-- Paper-level hypotheses are packaged by `AIRPaperFieldSetup` and
-  `AIRPaperQuerySetSetup`, and bundled for the public paper-numbered alias
-  `theorem6_protocol3_modeled_layer_two_hvzk`.
-
-Layer 3 - FRI / BATCHING TRANSCRIPT (Deterministic Pushforward Modeled)
-- Component: Batched polynomial h(X), FRI commitments, query responses
-- Status:
-  - deterministic FRI/batching maps from the Layer 1+2 pre-FRI transcript are
-    modeled by pushforward
-- Theorem surface:
-  - `air_layer_two_deterministic_fri_simulator_correct`
-
-**CURRENT WRAPPER STATUS:**
-For the primary paper-shaped path,
-`theorem6_protocol3_modeled_layer_two_hvzk` is the public paper-numbered
-Layer 2 surface for Theorem 6, the perfect honest-verifier zero-knowledge
-theorem for Protocol 3 (IOP for AIR using DEEP-ALI). The lower-level
-splitting-field and full-query-domain routes below are intentionally retained
-as adapters for custom instantiations; they are not competing public theorem
-statements.
+The older `AIRQuotientMeasureInterface` wrappers remain as compatibility
+adapters for callers that want to supply an alternative quotient-measure law.
+Deterministic FRI/batching transcript maps are handled by pushforward from the
+Layer 1+2 law via `air_layer_two_deterministic_fri_simulator_correct`.
 -/
 
 /-- The honest transcript measure for DEEP-ALI witness evaluations.
@@ -326,45 +302,16 @@ theorem air_protocol_zk
     exact jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_card_mul_le
       H w (fun _ => 0) qs.Q_F hdeg (qF_card_mul_le_h qs h_bound) qs.h_Q_F_disjoint
 
-/-! ## Conditional Strengthened Theorem: Layer 1+2 ZK (Quotient Interface Required)
+/-! ## Compatibility Surface: Layer 1+2 ZK from a Quotient Interface
 
-This section provides the strengthened theorem surface that would hold if a
-quotient-measure implementation were supplied. It makes the conditional dependency
-on the Layer 2 interface explicit at the theorem-wrapper level.
-
-**Structure of the ZK guarantee:**
-
-1. **Bridge-free (current)**: `air_protocol_zk` proves witness-evaluation ZK
-   (Layer 1) using the corrected range-valued Lemma 1 (Extension field evaluation) path
-2. **Conditional (strengthened)**: `AIRLayerTwoZK` + `air_layer_two_zk` provides
-   witness+quotient ZK (Layer 1+2) assuming `AIRQuotientMeasureInterface`
-
-**Path to full paper-transcript ZK:**
-- Implement `μ_quotient` and `μ_joint` in `Prob/` layer
-- Instantiate `AIRQuotientMeasureInterface`
-- Apply `air_layer_two_zk` to obtain full Layer 1+2 guarantees
-- For deterministic FRI/batching maps out of Layer 1+2, apply
-  `air_layer_two_deterministic_fri_simulator_correct`
-
-**Role of this compatibility surface:**
-- This is no longer the primary paper proof path; the paper-shaped pushforward
-  path above packages the Layer 2 quotient law directly.
-- `AIRQuotientMeasureInterface` remains useful for downstream users who want to
-  plug in alternative quotient-measure implementations.
-
-Note: This is a typed conditional theorem. It does not use `sorry`, `axiom`, or fake proofs.
-It genuinely depends on the interface parameter to establish Layer 2 properties.
-The interface parameter represents the exact obligation for a quotient-measure implementation.
+The declarations in this section are not the primary paper path. They expose the
+same witness+quotient conclusion for any caller-provided
+`AIRQuotientMeasureInterface`. The paper-facing implementation is supplied
+separately by `Prob.AIRPaper` through the generic `AIRLayerTwoImplementationOver`
+route below.
 -/
 
-/-- Enriched AIR transcript type for Layer 1+2 (witness + quotient evaluations).
-
-    This is a theorem-wrapper alias for the lemma-layer `JointWitnessQuotientSpace`.
-    It represents the full enriched transcript model:
-    - Witness evaluations at Q_F (out-of-domain queries)
-    - Quotient evaluations at Q_D (in-domain queries)
-
-    This type is the domain for the conditional honest and simulator measures below. -/
+/-- Theorem-wrapper alias for the lemma-layer witness+quotient transcript type. -/
 def AIRLayerTwoTranscript (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
     (M d_air : ℕ) (Q_F : Finset (GaloisField p e)) (Q_D : Finset (ZMod p)) : Type :=
   JointWitnessQuotientSpace p e M d_air Q_F Q_D
@@ -442,31 +389,11 @@ def airLayerTwoSimulatorMeasure
   -- this produces the same distribution as any other witness
   q_interface.μ_joint (fun _ => 0)
 
-/-- Conditional strengthened AIR ZK: Layer 1+2 if quotient interface is supplied.
+/-- Layer 1+2 ZK obtained from a supplied `AIRQuotientMeasureInterface`.
 
-    This structure packages the full zero-knowledge guarantee that would hold
-    if a quotient-measure implementation satisfying `AIRQuotientMeasureInterface`
-    were available.
-
-    **Fields:**
-    - `h_witness_quotient_zk`: The lemma-layer result providing Layer 1+2 ZK
-      (witness + quotient evaluations are witness-independent)
-
-    **Assumptions:**
-    - `q_interface`: An implementation of `AIRQuotientMeasureInterface`
-      providing `μ_quotient` and `μ_joint` with witness-independence proofs
-
-    **What this proves:**
-    Given a quotient-measure implementation, the AIR protocol transcript
-    (witness evaluations + quotient evaluations) reveals nothing about the
-    underlying witness polynomials beyond what is already public.
-
-    **Current status:**
-    - Layer 1 (witness): PROVED via Lemma 1 (Extension field evaluation)
-    - Layer 2 (quotient): Depends on `q_interface` parameter
-    - Layer 3 (FRI): deterministic maps from this Layer 1+2 transcript are
-      handled by pushforward theorems below
-    -/
+    This compatibility structure packages the lemma-layer witness+quotient ZK
+    result. The public paper path constructs the analogous law through
+    `AIRPaperProtocol3ProofInputs` and `theorem6_protocol3_modeled_layer_two_hvzk`. -/
 structure AIRLayerTwoZK
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -548,9 +475,8 @@ theorem air_layer_two_zk
     - `w`: The honest witness family
     - `q_interface`: The quotient-measure interface (conditional dependency)
 
-    **Statement:** Equality of explicit enriched measures on `AIRLayerTwoTranscript`.
-
-    **Status:** PROVED from interface properties, contingent on interface implementation. -/
+    **Statement:** Equality of explicit enriched measures on `AIRLayerTwoTranscript`,
+    obtained directly from the interface's witness-independence property. -/
 theorem air_layer_two_simulator_correct
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -1508,61 +1434,16 @@ theorem air_layer_two_simulator_projection
   -- The marginal compatibility applied to zero witnesses gives this equality
   exact marg_compat.h_marginal_compatible (fun _ => 0)
 
-/-! ## Conservative Extension: Layer 1+2 is a Conservative Extension of Layer 1
+/-! ## Conservative Extension Adapter
 
-This section proves that the conditional enriched Layer 1+2 model (witness + quotient)
-is a **conservative extension** of the already-proved witness-only model.
-
-**What this means:**
-- The enriched model adds quotient evaluations (Layer 2) on top of witness evaluations (Layer 1)
-- The enriched model has its own simulator-correctness theorem (enriched measures are equal)
-- When we project the enriched simulator-correctness result onto the witness component,
-  we **recover exactly** the witness-only simulator-correctness theorem
-- This is expressed as a commutative square between the four measures:
-
-```
-            projectToWitnessOnly
-  EnrichedHonest -------------------> WitnessOnlyHonest
-       |                                    |
-       | enriched_simulator_correct         | witness_only_simulator_correct
-       v                                    v
-  EnrichedSimulator ------------------> WitnessOnlySimulator
-            projectToWitnessOnly
-```
-
-**The commutative square says:**
-The following diagram commutes in the category of measures:
-- Starting from enriched honest measure
-- Going right then down: project to witness, get witness-only honest
-- Going down then right: enriched honest = enriched simulator (by ZK), then project to witness-only simulator
-- Result: witness-only honest = witness-only simulator (the witness-only ZK theorem)
-
-**Dependencies:**
-- Layer 1 (witness-only): PROVED in `air_protocol_zk` via corrected range-valued
-  Lemma 1 (Extension field evaluation)
-- Layer 1+2 (enriched): CONDITIONAL on `AIRQuotientMeasureInterface`
-- Marginal compatibility: CONDITIONAL on `AIRMarginalCompatibility`
-- The conservative extension result packages all three dependencies.
+These compatibility declarations show that a witness+quotient interface with the
+right witness marginal recovers the witness-only theorem by projection. They are
+useful for alternative quotient-measure implementations; the paper-facing AIR
+path uses the generic splitting-field package above.
 -/
 
-/-- Structure: Conservative Extension of witness-only ZK by enriched Layer 1+2.
-
-    This structure packages the proof that the enriched model is a conservative
-    extension of the witness-only model. It connects:
-    1. The **already proved** witness-only ZK (`AIRProtocolZK`)
-    2. The **conditional** enriched ZK (`AIRLayerTwoZK`)
-    3. The **conditional** marginal compatibility (`AIRMarginalCompatibility`)
-
-    The key result is `h_conservative_extension`: projecting the enriched
-    simulator-correctness theorem recovers the witness-only simulator-correctness.
-
-    **Dependencies:**
-    - `layer_two`: The enriched Layer 1+2 ZK result
-    - `marg_compat`: The marginal compatibility structure
-    - `witness_only`: The witness-only ZK result (already proved)
-
-    **Note:** The `h_conservative_extension` field is proved by composing the
-    three measure equalities in the commutative square. -/
+/-- Projection package showing that an interface-level witness+quotient model
+    preserves the witness-only marginal theorem. -/
 structure AIRConservativeExtension
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -1599,61 +1480,14 @@ structure AIRConservativeExtension
   h_simulator_projection :
     Measure.map projectToWitnessOnly (airLayerTwoSimulatorMeasure qs h_bound q_interface) =
       airSimulatorTranscriptMeasure qs
-  /-- **Conservative Extension**: The witness-only simulator-correctness is recovered
-      by projection from the enriched simulator-correctness.
-
-      This is the key result: the enriched model is a **conservative extension**
-      of the witness-only model. It states that:
-
-      ```
-      airHonestTranscriptMeasure qs w = airSimulatorTranscriptMeasure qs
-      ```
-
-      is obtained by projecting the enriched equality through the witness component.
-
-      **Proof:** By transitivity of the three equalities in the commutative square:
-      1. `Measure.map projectToWitnessOnly (airLayerTwoHonestMeasure ...) = airHonestTranscriptMeasure ...`
-         (by `h_honest_projection`)
-      2. `airLayerTwoHonestMeasure ... = airLayerTwoSimulatorMeasure ...`
-         (by `h_enriched_simulator_correct`)
-      3. `Measure.map projectToWitnessOnly (airLayerTwoSimulatorMeasure ...) = airSimulatorTranscriptMeasure ...`
-         (by `h_simulator_projection`)
-
-      Therefore: `airHonestTranscriptMeasure ... = airSimulatorTranscriptMeasure ...`
-      which is exactly the witness-only simulator-correctness theorem. -/
+  /-- Witness-only simulator correctness recovered by projecting the enriched
+      equality through the witness component. -/
   h_conservative_extension :
     ∀ (w : Fin M → Polynomial (ZMod p)),
     airHonestTranscriptMeasure qs w = airSimulatorTranscriptMeasure qs
 
-/-- Theorem: The enriched Layer 1+2 model is a conservative extension of witness-only.
-
-    This theorem constructs an `AIRConservativeExtension` structure, proving that
-    given:
-    1. The already-proved witness-only ZK (`witness_only`)
-    2. The conditional enriched ZK (`layer_two`)
-    3. The conditional marginal compatibility (`marg_compat`)
-
-    The enriched model **conservatively extends** the witness-only model.
-
-    **Key result:** `h_conservative_extension` shows that projecting the enriched
-    simulator-correctness theorem recovers exactly the witness-only simulator-correctness
-    theorem. This means the enriched model adds quotient evaluations without changing
-    the witness-evaluation marginal.
-
-    **The commutative square:**
-    ```
-                projectToWitnessOnly
-    EnrichedHonest -------------------> WitnessOnlyHonest
-         |                                    |
-         | enriched_simulator_correct           | (= by h_conservative_extension)
-         v                                    v
-    EnrichedSimulator ------------------> WitnessOnlySimulator
-              projectToWitnessOnly
-    ```
-
-    **Status:** This theorem depends on both conditional structures (`layer_two` and
-    `marg_compat`). Once these are implemented in the measure layer, this theorem
-    provides the guarantee that the enriched model preserves all witness-only properties. -/
+/-- Build the projection package by composing enriched simulator correctness with
+    the honest and simulator marginal equalities. -/
 theorem air_conservative_extension
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     {H : Finset (ZMod p)}

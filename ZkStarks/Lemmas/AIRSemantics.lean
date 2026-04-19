@@ -172,9 +172,9 @@ def embeddedTraceDomain (H : Finset (ZMod p)) : Finset K :=
 
 `p(X) = ∏_{w ∈ Q₁} (X^d - w^d) · ∏_{x ∈ Q₂} (X^d - x) · ∏_{x ∈ Q₃} (X - x)`.
 
-This is the polynomial whose roots define the enlarged environment `\bar Q` in the proof of
-Lemma 3 (Quotient components). The current repo does not yet construct the protocol-specific sets `Q₁`, `Q₂`, `Q₃`,
-but this definition captures the exact polynomial schema the paper uses. -/
+This is the polynomial whose roots define the enlarged environment `\bar Q` in
+the proof of Lemma 3 (Quotient components). The paper-specific sets `Q₁`, `Q₂`,
+and `Q₃` are represented below by `airQ1`, `airQ2`, and `airQ3`. -/
 def airEnvelopePolynomial
     (d_air : ℕ)
     (Q1 : Finset K)
@@ -186,13 +186,14 @@ def airEnvelopePolynomial
 
 /-- A quotient witness for Protocol 3 (IOP for AIR using DEEP-ALI).
 
-This packages the semantic data that the current repo still lacks:
+This packages the semantic data for a quotient witness:
 - an overall quotient polynomial `q(X)`
 - the component polynomials `q_j(X)`
 - the AIR identity `overallConstraint = Z_H * q`
 - the decomposition `q(X) = Σ X^(j-1) q_j(X^d)`
 
-It deliberately stops short of proving that such data exists for valid witnesses. -/
+Existence of such data is a protocol-validity assumption, separate from the
+zero-knowledge distributional argument. -/
 structure AIRQuotientWitness
     {M C : ℕ}
     (air : AIRConstraintSystem p K M C)
@@ -583,9 +584,10 @@ lemma quotient_value_from_constraint
   rw [qw.h_overall_constraint z]
   field_simp [h_Z_H_ne_zero]
 
-/-- **DOCUMENTATION**: Current status of full transcript determination.
+/-- Documentation for the full Layer 2 transcript-determination path.
 
-    To instantiate `AIRTranscriptDeterminedByBarWitnessValues`, the proof path is:
+    `AIRTranscriptDeterminedByBarWitnessValues` is instantiated by the following
+    chain:
 
     1. Witness and shifted witness values: ✓ Determined by witness evaluations on Qbar
        (via `witnessEvalAt` and `shiftedWitnessEvalAt`)
@@ -601,17 +603,17 @@ lemma quotient_value_from_constraint
        The paper uses FFT inversion: from `q` evaluated on the coset `z · U` and the decomposition
        `q(X) = Σ X^(j-1) q_j(X^d)`, recover `(q_1(z^d), ..., q_d(z^d))`.
 
-       The current repo now has a primitive-root support `U`, a concrete inverse-DFT
-       recovery formula, the Fourier orthogonality theorem for that support, and AIR
-       quotient-witness recovery on nonzero query bases.
+       The file provides the primitive-root support `U`, concrete inverse-DFT
+       recovery formula, Fourier orthogonality theorem, and AIR quotient-witness
+       recovery on nonzero query bases.
 
     5. In-domain quotient values for FRI queries.
 
-       For each `x ∈ Q_D`, the transcript needs `q_j(embed(x))`. The current repo now
-       reconstructs these values conditionally from a chosen nonzero `d`-th root
+       For each `x ∈ Q_D`, the transcript needs `q_j(embed(x))`. These values are
+       reconstructed from a chosen nonzero `d`-th root
        `y_x` with `y_x^d = embed(x)`, using the same FFT recovery on the coset `y_x · U`.
 
-    **Honest status**: The modeled Layer 2 transcript is proved determined by `Qbar`
+    The modeled Layer 2 transcript is proved determined by `Qbar`
     witness values under the same environment hypotheses the paper quantifies over:
     - `AIRPrimitiveRootFFTEnvironment`: primitive `d`-th root, `(d : K) ≠ 0`,
       and nonzero DEEP query bases
@@ -623,7 +625,7 @@ lemma quotient_value_from_constraint
     FFT root, and FRI root bases. The paper-facing API keeps protocol-side
     nonzeroness and trace-domain avoidance as quantified hypotheses, rather than
     choosing a concrete protocol instance. -/
-def determinationBlockers : String :=
+def determinationSummary : String :=
   "Layer 2 reconstruction proved under the paper's quantified field, nonzeroness, and trace-domain-avoidance hypotheses"
 
 /-- Future-target surface for the key semantic step in the paper's AIR proof:
@@ -658,9 +660,9 @@ structure AIRTranscriptDeterminedByBarWitnessValues
 
 /-- The paper's enlarged query environment for AIR Lemma 3 (Quotient components).
 
-This records the explicit `Q₁`, `Q₂`, `Q₃`, and `\bar Q` objects that appear in the proof.
-It does not yet prove the paper's construction; it provides the typed target that the future
-semantic construction must satisfy. -/
+This records the explicit `Q₁`, `Q₂`, `Q₃`, and `\bar Q` objects that appear in
+the proof. Constructors later in this file build this environment from the
+paper-shaped field and query packages. -/
 structure AIRBarQueryEnvironment
     {M C : ℕ}
     (air : AIRConstraintSystem p K M C)
@@ -686,8 +688,8 @@ structure AIRBarQueryEnvironment
 
 The paper proves the existence of a set `\bar Q` of size at most
 `2 * d * (e * n_F + n_D) + n_D` on which witness evaluations determine all queried Layer 2
-values. This structure records that exact target without pretending the current repo has
-already constructed the set or proved the determination theorem. -/
+values. This structure records that target and links it to the reconstruction
+theorem used by the measure layer. -/
 structure AIRPaperQueryEnvironment
     {M C : ℕ}
     (air : AIRConstraintSystem p K M C)
@@ -713,7 +715,7 @@ structure AIRPaperQueryEnvironment
     determination.Qbar.card ≤ barEnvironment.Qbar.card
 
 -- ================================================================================
--- FFT/Coset Recovery Interface (Typed Blocker for Full Determination)
+-- FFT/Coset Recovery Interface
 -- ================================================================================
 
 /-- The finite support `U = {ζ^i | i : Fin d}` generated by a primitive `d`-th root. -/
@@ -1675,8 +1677,7 @@ structure AIRLayerTwoCosetReconstructionData
     ∀ x : Q_D, ∀ u : fft.support,
       (vanishingPoly (embeddedTraceDomain (K := K) H)).eval (friRootBase x * u.1) ≠ 0
 
-/-- Blocker 1/2 packaged together: primitive FFT support and invertible reduced degree in
-the ambient field. -/
+/-- Primitive FFT support and invertible reduced degree in the ambient field. -/
 structure AIRPrimitiveRootFFTEnvironment
     {M C : ℕ}
     (air : AIRConstraintSystem p K M C)
@@ -1698,7 +1699,7 @@ def AIRPrimitiveRootFFTEnvironment.toFFTInterface
   h_degree_nonzero := fftEnv.h_degree_nonzero
   h_query_nonzero := fftEnv.h_query_nonzero
 
-/-- Blocker 3: for each `x ∈ Q_D`, choose a nonzero `d`-th root of `embed(x)`. -/
+/-- For each `x ∈ Q_D`, choose a nonzero `d`-th root of `embed(x)`. -/
 structure AIRFRIRootBaseEnvironment
     {M C : ℕ}
     (air : AIRConstraintSystem p K M C)
@@ -1737,8 +1738,8 @@ def AIRFRIRootBaseEnvironment.ofNonzeroTargets
     exact rootBase_nonzero_of_pow_eq_nonzero
       (K := K) h_degree_ne_zero (h_root_pow x) (h_target_nonzero x)
 
-/-- Blocker 4/5: membership and nonvanishing facts supplied by the paper's enlarged
-environment `Qbar` in the chosen ambient/splitting field. -/
+/-- Membership and nonvanishing facts supplied by the paper's enlarged environment
+`Qbar` in the chosen ambient/splitting field. -/
 structure AIRLayerTwoQbarCompatibility
     {M C : ℕ}
     (air : AIRConstraintSystem p K M C)
@@ -2110,10 +2111,9 @@ lemma protocolEnvelopePolynomial_ne_zero
     protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D ≠ 0 := by
   exact (protocolEnvelopePolynomial_monic (p := p) (e := e) g h_d_pos Q_F Q_D).ne_zero
 
-/-- The envelope-root set inside the current protocol field `F`.
+/-- The envelope-root set inside the protocol field `F`.
 
-This does not yet solve the splitting-field problem from the paper, but it gives a concrete
-root environment already available in the current ambient field. -/
+This records the roots already available before passing to a splitting field. -/
 def protocolEnvelopeRoots
     (g : ZMod p)
     {d_air : ℕ}
@@ -2431,12 +2431,13 @@ structure AIRSplittingFieldSetup
   h_Qbar_card :
     Qbar.card ≤ 2 * d_air * (e * n_F + n_D) + n_D
 
-/-- The current protocol field already provides an honest instance of
-`AIRSplittingFieldSetup`, using only the envelope roots that lie in `F`.
+/-- The protocol field provides an `AIRSplittingFieldSetup` using the envelope
+roots that already lie in `F`.
 
-This does not assert that the envelope polynomial fully splits over `F`; it simply records
-the exact root environment currently available in the ambient protocol field, together with
-the paper-shaped cardinality bound after enlarging the bookkeeping parameters `n_F`, `n_D`. -/
+This does not assert that the envelope polynomial fully splits over `F`; it
+records the root environment available in the ambient protocol field, together
+with the paper-shaped cardinality bound after enlarging the bookkeeping
+parameters `n_F`, `n_D`. -/
 def protocolFieldSplittingSetup
     (g : ZMod p)
     (d_air : ℕ)
@@ -3846,10 +3847,10 @@ def protocolVDPowerPolynomial
 /-- Typed record for the paper's finite extension where `v_D(X^d)` splits.
 
 This corresponds to the paper's construction of `K`: first make `v_D(X^d)`
-split, then choose roots of unity and root bases in that field. The current
-Layer 2 theorem path consumes `AIRSplittingFieldSetup` plus `AIRGlobalRootProvider`;
-`protocolEnvelopeRootSetSetup` turns any such candidate `Ksplit` into the
-envelope-root `Qbar` setup used downstream. -/
+split, then choose roots of unity and root bases in that field. The Layer 2
+theorem path consumes `AIRSplittingFieldSetup` plus `AIRGlobalRootProvider`;
+`protocolEnvelopeRootSetSetup` turns such a `Ksplit` into the envelope-root
+`Qbar` setup used downstream. -/
 structure AIRVDPowerSplittingFieldSetup
     (Ksplit : Type*)
     [Field Ksplit]
@@ -5188,15 +5189,11 @@ This theorem constructs `AIRTranscriptDeterminedByBarWitnessValues` from an
 `AIRLayerTwoSplittingFieldEnvironment`, completing the paper-side to reconstruction-side
 connection for Protocol 3 (IOP for AIR using DEEP-ALI).
 
-**Prerequisites**: This theorem requires a witness family `w` and quotient witness `qw`
-satisfying the AIR constraint identity. These are semantic data that the current repo
-does not yet construct, but the theorem shows exactly how the splitting-field side
-conditions enable transcript determination once such witnesses exist.
-
-**Unproved obligations**: The input `env` contains the mathematical obligations that remain
-for the paper's actual splitting-field construction: primitive-root existence, root choices,
-base-field reduced-degree nonzeroness, zero-avoidance for query sets, and `Z_H`
-trace-domain avoidance on the recovery cosets. -/
+**Prerequisites**: This theorem requires a witness family `w` and quotient witness
+`qw` satisfying the AIR constraint identity. These are semantic inputs to the
+zero-knowledge theorem. The splitting-field environment supplies the field,
+root-choice, nonzeroness, and trace-avoidance facts needed for transcript
+determination. -/
 def airTranscriptDeterminedBySplittingFieldEnvironment
     {M C : ℕ}
     {Ksplit : Type*}

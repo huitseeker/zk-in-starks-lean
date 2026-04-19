@@ -2592,18 +2592,13 @@ noncomputable instance
     DiscreteMeasurableSpace (JointWitnessQuotientSpace p e M d Q_F Q_D) where
   forall_measurableSet _ := MeasurableSpace.measurableSet_top
 
-/-- LEGACY ADAPTER INTERFACE: Quotient Evaluation Measure (Non-Tautological Version)
-    This is NOT the primitive paper implementation. It is a typed theorem-wrapper
-    interface that a measure layer can satisfy after deriving the Layer 2 transcript
-    law by the paper-shaped pushforward construction in `ZkStarks.Prob.AIRPaper`.
+/-- Compatibility interface for AIR quotient-evaluation measures.
 
-    The fields specify exactly what properties a quotient evaluation measure must have
-    to honestly model the AIR quotient polynomial evaluations.
-
-    CRITICAL FIX (from previous tautological version):
-    - Old: μ_quotient didn't depend on w, so μ_quotient = μ_quotient was tautological
-    - New: μ_quotient depends on witness family w, independence compares μ_quotient w vs μ_quotient w'
-    -/
+    The paper-facing construction in `ZkStarks.Prob.AIRPaper` derives the Layer 2
+    transcript law as a deterministic pushforward from randomized witness values
+    on `Qbar`. This interface lets theorem wrappers consume that law, or any
+    alternative witness-parameterized quotient law with the same independence
+    properties. -/
 structure AIRQuotientMeasureInterface
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -2615,11 +2610,16 @@ structure AIRQuotientMeasureInterface
     (h_bound : e * n_F + n_D ≤ hdeg) where
   /-- The witness-parameterized quotient evaluation measure.
       Paper-shaped construction: quotient projection of the deterministic pushforward
-      from randomized witness values on `Qbar`.
-
-      Type signature: `(w : Fin M → Polynomial (ZMod p)) -> Measure (...)`
-      OLD (tautological): didn't depend on w
-      NEW (repaired): explicitly takes w as parameter -/
+      from randomized witness values on `Qbar`. -/
+  μ_quotient :
+    ∀ [MeasurableSpace (QuotientEvaluationSpace p e d_air qs.Q_D)],
+    (w : Fin M → Polynomial (ZMod p)) →
+    Measure (QuotientEvaluationSpace p e d_air qs.Q_D)
+  /-- Witness-independence of quotient evaluations. -/
+  h_quotient_witness_independent :
+    ∀ [MeasurableSpace (QuotientEvaluationSpace p e d_air qs.Q_D)],
+    ∀ (w w' : Fin M → Polynomial (ZMod p)),
+    μ_quotient w = μ_quotient w'
 ```
 
 ```bash
@@ -2627,36 +2627,14 @@ sed -n '238,370p' ZkStarks/Lemmas/AIR.lean
 ```
 
 ```output
-    (w : Fin M → Polynomial (ZMod p)) →
-    Measure (QuotientEvaluationSpace p e d_air qs.Q_D)
-  /-- Witness-independence of quotient evaluations (NON-TAUTOLOGICAL).
-      States that any two witness families produce the same quotient measure.
-      This is the key zero-knowledge property.
-
-      OLD (tautological): μ_quotient = μ_quotient (no w binders did any work)
-      NEW (repaired): μ_quotient w = μ_quotient w' (compares different witness inputs) -/
-  h_quotient_witness_independent :
-    ∀ [MeasurableSpace (QuotientEvaluationSpace p e d_air qs.Q_D)],
-    ∀ (w w' : Fin M → Polynomial (ZMod p)),
-    μ_quotient w = μ_quotient w'
-  /-- The witness-parameterized joint witness+quotient measure.
-      This combines witness and quotient evaluations honestly.
       NOTE: Not declared as a product measure. For the paper's FFT decomposition,
       implementation should use the deterministic `Qbar` reconstruction pushforward
-      from `ZkStarks.Prob.AIRPaper`.
-
-      Type signature: `(w : Fin M → Polynomial (ZMod p)) -> Measure (...)`
-      OLD (tautological): didn't depend on w
-      NEW (repaired): explicitly takes w as parameter -/
+      from `ZkStarks.Prob.AIRPaper`. -/
   μ_joint :
     ∀ [MeasurableSpace (JointWitnessQuotientSpace p e M d_air qs.Q_F qs.Q_D)],
     (w : Fin M → Polynomial (ZMod p)) →
     Measure (JointWitnessQuotientSpace p e M d_air qs.Q_F qs.Q_D)
-  /-- Witness-independence of the joint measure (NON-TAUTOLOGICAL).
-      States that the full transcript distribution doesn't reveal witnesses.
-
-      OLD (tautological): μ_joint = μ_joint (no w binders did any work)
-      NEW (repaired): μ_joint w = μ_joint w' (compares different witness inputs) -/
+  /-- Witness-independence of the joint measure. -/
   h_joint_witness_independent :
     ∀ [MeasurableSpace (JointWitnessQuotientSpace p e M d_air qs.Q_F qs.Q_D)],
     ∀ (w w' : Fin M → Polynomial (ZMod p)),
@@ -2698,7 +2676,8 @@ def WitnessOnlyTranscriptType (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
     **Statement:** The marginal of `μ_joint w` projected onto witness component equals
     the witness-only transcript measure.
 
-    **Status:** Typed obligation. Future `Prob/` implementation must satisfy this. -/
+    `Prob/AIRPaper.lean` supplies the paper-facing generic implementation; this
+    compatibility interface can also be instantiated by alternative quotient laws. -/
 structure AIRMarginalCompatibility
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -2728,20 +2707,13 @@ structure AIRMarginalCompatibility
     Measure.map projectToWitnessOnly (q_interface.μ_joint w) =
       jointRandomizedWitnessEvaluationMeasure H w qs.Q_F hdeg
 
--- TYPED DEPENDENCY: Witness+Quotient ZK Surface (Layer 2 Connection)
+-- Interface-level witness+quotient ZK surface for Protocol 3
+-- (IOP for AIR using DEEP-ALI).
 --
--- This structure makes the quotient-layer blocker explicit: it takes an
--- `AIRQuotientMeasureInterface` as a parameter and shows what would be
--- proved if quotient measures were implemented.
---
--- **Current status:** The structure depends on the interface but does not
--- provide an implementation. The interface parameter represents the exact
--- obligation a future `Prob/` layer must satisfy.
---
--- **Architecture:**
--- - Layer 1 (proved): Witness evaluations via Lemma 1 (Extension field evaluation)
--- - Layer 2 (interface defined, implementation missing): Quotient evaluations
--- - Layer 3 (out of scope): FRI/batching
+-- The paper-facing implementation is constructed in `Prob/AIRPaper.lean` from
+-- the `Qbar` pushforward law. This structure remains as a reusable theorem
+-- surface for callers that package a quotient law through
+-- `AIRQuotientMeasureInterface`.
 
 structure AIRWitnessQuotientZK
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
@@ -2760,6 +2732,34 @@ structure AIRWitnessQuotientZK
   /-- Layer 1 (proved): Witness evaluations are uniform.
       This is established by Lemma 1 (Extension field evaluation).
       It does not depend on the quotient interface. -/
+  h_witness_uniform :
+    ∀ (w : Fin M → Polynomial (ZMod p)),
+    ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
+    ∀ (i : Fin M), EvaluationsUniform H (w i) qs.Q_F hdeg
+  /-- Layer 2 (depends on interface): Quotient evaluations are witness-independent.
+      This field uses the supplied `q_interface`. -/
+  h_quotient_independent :
+    ∀ (w w' : Fin M → Polynomial (ZMod p)),
+    q_interface.μ_quotient w = q_interface.μ_quotient w'
+  /-- Layer 2 (depends on interface): The joint witness+quotient measure is witness-independent.
+      This expresses that the full Layer 2 transcript (witness + quotient evaluations)
+      reveals nothing about which witness was used. -/
+  h_joint_independent :
+    ∀ (w w' : Fin M → Polynomial (ZMod p)),
+    q_interface.μ_joint w = q_interface.μ_joint w'
+
+/-- Layer 1 + Layer 2 ZK from a supplied AIR quotient-measure interface.
+
+    This theorem packages:
+    - Layer 1: Witness evaluations are uniform (proved from Lemma 1 (Extension field evaluation))
+    - Layer 2: Quotient evaluations and joint measure are witness-independent
+      (depends on the supplied interface)
+
+    The paper-facing Protocol 3 route instantiates the analogous generic
+    interface over the splitting field in `Prob/AIRPaper.lean`; this theorem
 ```
 
 ```bash
@@ -2882,9 +2882,9 @@ def embeddedTraceDomain (H : Finset (ZMod p)) : Finset K :=
 
 `p(X) = ∏_{w ∈ Q₁} (X^d - w^d) · ∏_{x ∈ Q₂} (X^d - x) · ∏_{x ∈ Q₃} (X - x)`.
 
-This is the polynomial whose roots define the enlarged environment `\bar Q` in the proof of
-Lemma 3 (Quotient components). The current repo does not yet construct the protocol-specific sets `Q₁`, `Q₂`, `Q₃`,
-but this definition captures the exact polynomial schema the paper uses. -/
+This is the polynomial whose roots define the enlarged environment `\bar Q` in
+the proof of Lemma 3 (Quotient components). The paper-specific sets `Q₁`, `Q₂`,
+and `Q₃` are represented below by `airQ1`, `airQ2`, and `airQ3`. -/
 def airEnvelopePolynomial
     (d_air : ℕ)
     (Q1 : Finset K)
@@ -2896,13 +2896,14 @@ def airEnvelopePolynomial
 
 /-- A quotient witness for Protocol 3 (IOP for AIR using DEEP-ALI).
 
-This packages the semantic data that the current repo still lacks:
+This packages the semantic data for a quotient witness:
 - an overall quotient polynomial `q(X)`
 - the component polynomials `q_j(X)`
 - the AIR identity `overallConstraint = Z_H * q`
 - the decomposition `q(X) = Σ X^(j-1) q_j(X^d)`
 
-It deliberately stops short of proving that such data exists for valid witnesses. -/
+Existence of such data is a protocol-validity assumption, separate from the
+zero-knowledge distributional argument. -/
 structure AIRQuotientWitness
     {M C : ℕ}
     (air : AIRConstraintSystem p K M C)
@@ -3037,7 +3038,6 @@ def layerTwoQueryTranscriptMap
   { deep_values := fun z =>
       { witness_values := witnessEvalAt (K := K) w z.1
         shifted_witness_values := shiftedWitnessEvalAt (K := K) g w z.1
-        quotient_values := fun j => (qw.components j).eval (z.1 ^ air.reducedDegree) }
 ```
 
 ```bash
@@ -3045,6 +3045,8 @@ sed -n '720,1198p' ZkStarks/Lemmas/AIRSemantics.lean
 ```
 
 ```output
+
+/-- The finite support `U = {ζ^i | i : Fin d}` generated by a primitive `d`-th root. -/
 def primitiveRootSupport (d : ℕ) (ζ : K) : Finset K :=
   Finset.univ.image (fun i : Fin d => ζ ^ (i : ℕ))
 
@@ -3522,8 +3524,6 @@ interface for a fixed quotient witness. -/
 def PrimitiveRootFFTCosetRecoveryInterface.toFFTCosetRecoveryInterface
     {M C : ℕ}
     (air : AIRConstraintSystem p K M C)
-    (H : Finset (ZMod p))
-    (g : ZMod p)
 ```
 
 The paper-shaped AIR setup is deliberately packaged, not concretized. `AIRPaperFieldSetup` corresponds to the finite extension field containing the needed roots/splitting data. `AIRGlobalRootProvider` chooses the primitive root and FRI root bases once such a field is available. `AIRPaperQuerySetSetup` packages the query-set side conditions rather than committing to a sampler beyond the paper.
@@ -3533,6 +3533,7 @@ sed -n '3853,3905p' ZkStarks/Lemmas/AIRSemantics.lean
 ```
 
 ```output
+`Qbar` setup used downstream. -/
 structure AIRVDPowerSplittingFieldSetup
     (Ksplit : Type*)
     [Field Ksplit]
@@ -3585,7 +3586,6 @@ def AIRPaperFieldSetup.toVDPowerSplittingFieldSetup
     AIRVDPowerSplittingFieldSetup
       (p := p) (e := e) Ksplit air.reducedDegree D where
   h_vD_power_splits := fieldSetup.h_vD_power_splits
-
 ```
 
 ```bash
@@ -3593,6 +3593,7 @@ sed -n '4125,4168p' ZkStarks/Lemmas/AIRSemantics.lean
 ```
 
 ```output
+/-- Paper-style excluded preimage `\bar D = {z ∈ F : z^d ∈ D}` inside the protocol field. -/
 def airDthRootPreimageInProtocolField
     (d : ℕ)
     (D : Finset (ZMod p)) :
@@ -3636,7 +3637,6 @@ def airFRIQueryDomain
     (rootBase : ZMod p → Ksplit) :
     Finset (ZMod p) :=
   D.filter
-    (fun x =>
 ```
 
 ```bash
@@ -3644,6 +3644,7 @@ sed -n '4342,4675p' ZkStarks/Lemmas/AIRSemantics.lean
 ```
 
 ```output
+object we derive both `AIRProtocolSideConditions` and `AIRRecoveryCosetAvoidance`. -/
 structure AIRQuerySamplingConditions
     {M C : ℕ}
     (Ksplit : Type*)
@@ -3977,7 +3978,6 @@ def AIRPaperQuerySetSetup.toSamplingConditions
     {n_F n_D : ℕ}
     (querySetup :
       AIRPaperQuerySetSetup
-        (p := p) (e := e) Ksplit air H D g fieldSetup Q_F Q_D n_F n_D) :
 ```
 
 ```bash
@@ -3985,6 +3985,7 @@ sed -n '4710,5288p' ZkStarks/Lemmas/AIRSemantics.lean
 ```
 
 ```output
+The algebra tower is: ZMod p → AIRProtocolField p e → Ksplit -/
 structure AIRLayerTwoSplittingFieldEnvironment
     (M C : ℕ)
     (Ksplit : Type*)
@@ -4466,15 +4467,11 @@ This theorem constructs `AIRTranscriptDeterminedByBarWitnessValues` from an
 `AIRLayerTwoSplittingFieldEnvironment`, completing the paper-side to reconstruction-side
 connection for Protocol 3 (IOP for AIR using DEEP-ALI).
 
-**Prerequisites**: This theorem requires a witness family `w` and quotient witness `qw`
-satisfying the AIR constraint identity. These are semantic data that the current repo
-does not yet construct, but the theorem shows exactly how the splitting-field side
-conditions enable transcript determination once such witnesses exist.
-
-**Unproved obligations**: The input `env` contains the mathematical obligations that remain
-for the paper's actual splitting-field construction: primitive-root existence, root choices,
-base-field reduced-degree nonzeroness, zero-avoidance for query sets, and `Z_H`
-trace-domain avoidance on the recovery cosets. -/
+**Prerequisites**: This theorem requires a witness family `w` and quotient witness
+`qw` satisfying the AIR constraint identity. These are semantic inputs to the
+zero-knowledge theorem. The splitting-field environment supplies the field,
+root-choice, nonzeroness, and trace-avoidance facts needed for transcript
+determination. -/
 def airTranscriptDeterminedBySplittingFieldEnvironment
     {M C : ℕ}
     {Ksplit : Type*}
@@ -4564,6 +4561,9 @@ def airPaperQueryEnvironmentOfComponents
       g air.reducedDegree Q_F Q_D n_F n_D)
     (side : AIRProtocolSideConditions (p := p) (e := e) Ksplit air Q_F Q_D)
     (roots : AIRSplittingRootChoices (p := p) Ksplit air Q_D)
+    (avoidance : AIRRecoveryCosetAvoidance (p := p) (e := e) Ksplit air H Q_F Q_D roots)
+    (w : Fin M → Polynomial (ZMod p))
+    (challenges : AIRChallenges Ksplit)
 ```
 
 `Prob/AIRPaper.lean` is where the paper-shaped Protocol 3 data becomes a measure statement. The key idea is: sample Qbar witness randomizers, reconstruct the Layer 2 quotient transcript deterministically, and prove the resulting joint/quotient laws are witness-independent using the generalized Lemma 1 path.
@@ -5428,44 +5428,43 @@ rg -n '^(structure|def|theorem) ' ZkStarks/Theorems/AIRZK.lean | sed -n '1,220p'
 72:def D_bar (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
 82:def MerkleRoot : Type := UInt64
 85:structure VerifierChallenges (p e : ℕ) [Fact p.Prime] [Fact (e > 0)] where
-130:theorem for Protocol 3 (IOP for AIR using DEEP-ALI). The lower-level
-143:def airHonestTranscriptMeasure
-166:def airSimulatorTranscriptMeasure
-184:def airHonestTranscriptProbabilityMeasure
-200:def airSimulatorTranscriptProbabilityMeasure
-230:structure AIRProtocolZK
-293:theorem air_protocol_zk
-368:def AIRLayerTwoTranscript (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
-391:def airLayerTwoHonestMeasure
-424:def airLayerTwoSimulatorMeasure
-470:structure AIRLayerTwoZK
-508:theorem air_layer_two_zk
-554:theorem air_layer_two_simulator_correct
-586:theorem air_layer_two_deterministic_fri_simulator_correct
-634:theorem air_paper_layer_two_joint_simulator_correct_of_minpoly_bounds
-681:theorem air_paper_layer_two_quotient_simulator_correct_of_minpoly_bounds
-734:theorem air_paper_layer_two_joint_simulator_correct_of_splitting_field_environment
-794:theorem air_paper_layer_two_joint_simulator_correct_of_splitting_field_envelope_trace_avoidance
-855:theorem air_paper_layer_two_joint_simulator_correct_of_splitting_field_trace_exclusion
-915:theorem air_paper_layer_two_joint_simulator_correct_of_splitting_field_envelope_query_domains
-979:theorem air_paper_layer_two_joint_simulator_correct_of_splitting_field_full_query_domains
-1045:theorem air_paper_layer_two_joint_simulator_correct_of_splitting_field_full_query_domains_exact_budget
-1122:structure AIRPaperLayerTwoZKOver
-1143:theorem air_paper_layer_two_zk_over
-1165:theorem air_paper_layer_two_zk_over_of_splitting_field_full_query_domains_exact_budget
-1225:theorem air_paper_layer_two_zk_over_of_splitting_setup_full_query_domains_provider_exact_budget
-1277:theorem air_paper_layer_two_zk_over_of_paper_setups_exact_budget
-1313:structure AIRPaperProtocol3ProofInputs
-1338:def AIRPaperProtocol3ProofInputs.implementation
-1367:theorem air_paper_layer_two_zk_over_of_protocol3_inputs_exact_budget
-1402:theorem theorem6_protocol3_modeled_layer_two_hvzk
-1449:theorem air_layer_two_honest_projection
-1485:theorem air_layer_two_simulator_projection
-1566:structure AIRConservativeExtension
-1657:theorem air_conservative_extension
-1731:structure AIRLayerTwoImplementation
-1761:structure AIRLayerTwoZKResults
-1796:def air_instantiate_layer_two
+119:def airHonestTranscriptMeasure
+142:def airSimulatorTranscriptMeasure
+160:def airHonestTranscriptProbabilityMeasure
+176:def airSimulatorTranscriptProbabilityMeasure
+206:structure AIRProtocolZK
+269:theorem air_protocol_zk
+315:def AIRLayerTwoTranscript (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
+338:def airLayerTwoHonestMeasure
+371:def airLayerTwoSimulatorMeasure
+397:structure AIRLayerTwoZK
+435:theorem air_layer_two_zk
+480:theorem air_layer_two_simulator_correct
+512:theorem air_layer_two_deterministic_fri_simulator_correct
+560:theorem air_paper_layer_two_joint_simulator_correct_of_minpoly_bounds
+607:theorem air_paper_layer_two_quotient_simulator_correct_of_minpoly_bounds
+660:theorem air_paper_layer_two_joint_simulator_correct_of_splitting_field_environment
+720:theorem air_paper_layer_two_joint_simulator_correct_of_splitting_field_envelope_trace_avoidance
+781:theorem air_paper_layer_two_joint_simulator_correct_of_splitting_field_trace_exclusion
+841:theorem air_paper_layer_two_joint_simulator_correct_of_splitting_field_envelope_query_domains
+905:theorem air_paper_layer_two_joint_simulator_correct_of_splitting_field_full_query_domains
+971:theorem air_paper_layer_two_joint_simulator_correct_of_splitting_field_full_query_domains_exact_budget
+1048:structure AIRPaperLayerTwoZKOver
+1069:theorem air_paper_layer_two_zk_over
+1091:theorem air_paper_layer_two_zk_over_of_splitting_field_full_query_domains_exact_budget
+1151:theorem air_paper_layer_two_zk_over_of_splitting_setup_full_query_domains_provider_exact_budget
+1203:theorem air_paper_layer_two_zk_over_of_paper_setups_exact_budget
+1239:structure AIRPaperProtocol3ProofInputs
+1264:def AIRPaperProtocol3ProofInputs.implementation
+1293:theorem air_paper_layer_two_zk_over_of_protocol3_inputs_exact_budget
+1328:theorem theorem6_protocol3_modeled_layer_two_hvzk
+1375:theorem air_layer_two_honest_projection
+1411:theorem air_layer_two_simulator_projection
+1447:structure AIRConservativeExtension
+1491:theorem air_conservative_extension
+1565:structure AIRLayerTwoImplementation
+1595:structure AIRLayerTwoZKResults
+1630:def air_instantiate_layer_two
 ```
 
 ```bash
@@ -5473,80 +5472,6 @@ sed -n '1122,1418p' ZkStarks/Theorems/AIRZK.lean
 ```
 
 ```output
-structure AIRPaperLayerTwoZKOver
-    {K : Type*} [Field K]
-    {M d : ℕ}
-    {Q_F : Finset K}
-    {Q_D : Finset (ZMod p)}
-    [MeasurableSpace (AIRQuotientEvaluationSpaceOver (p := p) K d Q_D)]
-    [MeasurableSpace (AIRJointWitnessQuotientSpaceOver K M d Q_F Q_D)]
-    (impl : AIRLayerTwoImplementationOver (p := p) K M d Q_F Q_D) where
-  /-- The full modeled Layer 2 transcript law is independent of the witness. -/
-  h_joint_simulator_correct :
-    ∀ (w : Fin M → Polynomial (ZMod p)),
-      impl.h_interface.μ_joint w =
-        impl.h_interface.μ_joint (fun _ => 0)
-  /-- The quotient-component marginal law is independent of the witness. -/
-  h_quotient_simulator_correct :
-    ∀ (w : Fin M → Polynomial (ZMod p)),
-      impl.h_interface.μ_quotient w =
-        impl.h_interface.μ_quotient (fun _ => 0)
-
-/-- Any generic paper-shaped Layer 2 implementation immediately gives the
-Layer 2 simulator-correctness package. -/
-theorem air_paper_layer_two_zk_over
-    {K : Type*} [Field K]
-    {M d : ℕ}
-    {Q_F : Finset K}
-    {Q_D : Finset (ZMod p)}
-    [MeasurableSpace (AIRQuotientEvaluationSpaceOver (p := p) K d Q_D)]
-    [MeasurableSpace (AIRJointWitnessQuotientSpaceOver K M d Q_F Q_D)]
-    (impl : AIRLayerTwoImplementationOver (p := p) K M d Q_F Q_D) :
-    AIRPaperLayerTwoZKOver impl where
-  h_joint_simulator_correct w :=
-    impl.h_interface.h_joint_witness_independent w (fun _ => 0)
-  h_quotient_simulator_correct w :=
-    impl.h_interface.h_quotient_witness_independent w (fun _ => 0)
-
-/-- Exact-budget, full-query-domain generic Layer 2 ZK theorem for
-Protocol 3 (IOP for AIR using DEEP-ALI).
-
-This is a lower-level adapter below
-`theorem6_protocol3_modeled_layer_two_hvzk`: the semantic field
-is an arbitrary splitting field `Ksplit`, the query sets remain in that field
-via `liftedProtocolQueries`, and the query-environment obligations are full
-paper-safe query-domain membership for `Q_F` and `Q_D`. -/
-theorem air_paper_layer_two_zk_over_of_splitting_field_full_query_domains_exact_budget
-    {Ksplit : Type*}
-    [Field Ksplit]
-    [DecidableEq Ksplit]
-    [Algebra (ZMod p) Ksplit]
-    [Algebra.IsIntegral (ZMod p) Ksplit]
-    [FiniteDimensional (ZMod p) Ksplit]
-    [Algebra (AIRProtocolField p e) Ksplit]
-    [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
-    {M C n_F n_D : ℕ}
-    {air : AIRConstraintSystem p Ksplit M C}
-    {H : Finset (ZMod p)}
-    {D : Finset (ZMod p)}
-    {g : ZMod p}
-    {Q_F_base : Finset (AIRProtocolField p e)}
-    {Q_D : Finset (ZMod p)}
-    {h_d_pos : 0 < air.reducedDegree}
-    {ζ : Ksplit}
-    {rootBase : ZMod p → Ksplit}
-    (env : AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F_base Q_D
-      n_F n_D h_d_pos)
-    (challenges : AIRChallenges Ksplit)
-    [MeasurableSpace
-      (Fin M →
-        PolynomialsDegreeLt p
-          (airLayerTwoMaskingBudget (p := p) (e := e) air n_F n_D))]
-    [DiscreteMeasurableSpace
-      (Fin M →
-        PolynomialsDegreeLt p
-          (airLayerTwoMaskingBudget (p := p) (e := e) air n_F n_D))]
-    [MeasurableSpace
       ((AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar →
         WitnessValueVector Ksplit M)]
     [MeasurableSpace
@@ -5770,6 +5695,80 @@ theorem theorem6_protocol3_modeled_layer_two_hvzk
     {Q_F_base : Finset (AIRProtocolField p e)}
     {Q_D : Finset (ZMod p)}
     (inputs :
+      AIRPaperProtocol3ProofInputs
+        (p := p) (e := e) (n_F := n_F) (n_D := n_D)
+        air H D g Q_F_base Q_D) :
+    AIRPaperLayerTwoZKOver
+      (AIRPaperProtocol3ProofInputs.implementation
+        (p := p) (e := e) inputs) :=
+  air_paper_layer_two_zk_over_of_protocol3_inputs_exact_budget
+    (p := p) (e := e) inputs
+
+/-! ## Conditional Projection Theorems: Enriched Model Recovers Witness-Only Model
+
+These theorems connect the enriched Layer 1+2 transcript model back to the existing
+witness-only model. They state that if the interface satisfies marginal compatibility,
+then projecting the enriched measures recovers the witness-only measures.
+
+This provides the crucial link: the enriched model is a conservative extension of
+the witness-only model, with the same witness-evaluation marginal.
+-/
+
+/-- Conditional theorem: projecting enriched honest measure recovers witness-only honest measure.
+
+    **Assumption:** `marg_compat` - an `AIRMarginalCompatibility` structure providing
+    the marginal compatibility property that the witness-component of `μ_joint w`
+    equals the witness-only transcript measure.
+
+    **Statement:** `Measure.map projectWitnessComponent (airLayerTwoHonestMeasure ...)`
+    equals `airHonestTranscriptMeasure ...`.
+
+    **Proof:** By definition of `airLayerTwoHonestMeasure` and the marginal compatibility
+    property of the interface. -/
+theorem air_layer_two_honest_projection
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)}
+    {hdeg : ℕ}
+    {M : ℕ}
+    {d_air : ℕ}
+    {n_F n_D : ℕ}
+    {qs : QuerySet' p e H hdeg n_F n_D}
+    {h_bound : e * n_F + n_D ≤ hdeg}
+    (w : Fin M → Polynomial (ZMod p))
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (QuotientEvaluationSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointWitnessQuotientSpace p e M d_air qs.Q_F qs.Q_D)]
+    (q_interface : @AIRQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound)
+    (marg_compat : @AIRMarginalCompatibility p _ e _ H hdeg M d_air n_F n_D qs h_bound
+      _ _ _ _ _ _ q_interface) :
+    -- Projecting enriched honest measure recovers witness-only honest measure
+    Measure.map projectToWitnessOnly (airLayerTwoHonestMeasure qs w h_bound q_interface) =
+      airHonestTranscriptMeasure qs w := by
+  -- Proof: By definition of airLayerTwoHonestMeasure and marginal compatibility.
+  simp only [airLayerTwoHonestMeasure, airHonestTranscriptMeasure]
+  -- The marginal compatibility field gives exactly this equality
+  exact marg_compat.h_marginal_compatible w
+
+/-- Conditional theorem: projecting enriched simulator measure recovers witness-only simulator measure.
+
+    **Assumption:** `marg_compat` - an `AIRMarginalCompatibility` structure providing
+    the marginal compatibility property.
+
+    **Statement:** `Measure.map projectWitnessComponent (airLayerTwoSimulatorMeasure ...)`
+    equals `airSimulatorTranscriptMeasure ...`.
+
+    **Proof:** By definition and marginal compatibility applied to zero witnesses. -/
+theorem air_layer_two_simulator_projection
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)}
+    {hdeg : ℕ}
+    {M : ℕ}
+    {d_air : ℕ}
+    {n_F n_D : ℕ}
+    {qs : QuerySet' p e H hdeg n_F n_D}
 ```
 
 ## 6. Canonical decomposition path
@@ -5782,44 +5781,44 @@ for f in ZkStarks/Lemmas/Canonical.lean ZkStarks/Theorems/CanonicalZK.lean ZkSta
 ```output
 ZkStarks/Lemmas/Canonical.lean:60:structure CanonicalDecomposition where
 ZkStarks/Lemmas/Canonical.lean:128:def CanonicalQuotientSpace (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
-ZkStarks/Lemmas/Canonical.lean:137:structure JointCanonicalSpace (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
-ZkStarks/Lemmas/Canonical.lean:173:structure CanonicalQuotientMeasureInterface
-ZkStarks/Lemmas/Canonical.lean:243:def projectCanonicalToWitness {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-ZkStarks/Lemmas/Canonical.lean:257:structure CanonicalMarginalCompatibility
-ZkStarks/Lemmas/Canonical.lean:300:structure CanonicalWitnessQuotientZK
-ZkStarks/Lemmas/Canonical.lean:347:theorem canonical_witness_quotient_zk
-ZkStarks/Lemmas/Canonical.lean:386:structure CanonicalJointDistributionIndependent
-ZkStarks/Lemmas/Canonical.lean:426:theorem canonical_decomposition_lemma
-ZkStarks/Lemmas/Canonical.lean:480:theorem canonical_proof_by_reference
+ZkStarks/Lemmas/Canonical.lean:136:structure JointCanonicalSpace (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
+ZkStarks/Lemmas/Canonical.lean:166:structure CanonicalQuotientMeasureInterface
+ZkStarks/Lemmas/Canonical.lean:220:def projectCanonicalToWitness {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+ZkStarks/Lemmas/Canonical.lean:233:structure CanonicalMarginalCompatibility
+ZkStarks/Lemmas/Canonical.lean:268:structure CanonicalWitnessQuotientZK
+ZkStarks/Lemmas/Canonical.lean:314:theorem canonical_witness_quotient_zk
+ZkStarks/Lemmas/Canonical.lean:351:structure CanonicalJointDistributionIndependent
+ZkStarks/Lemmas/Canonical.lean:391:theorem canonical_decomposition_lemma
+ZkStarks/Lemmas/Canonical.lean:445:theorem canonical_proof_by_reference
 ZkStarks/Theorems/CanonicalZK.lean:51:structure CanonicalChallenges
 ZkStarks/Theorems/CanonicalZK.lean:65:structure CanonicalEvaluationResponses
 ZkStarks/Theorems/CanonicalZK.lean:76:structure CanonicalFRITranscript
 ZkStarks/Theorems/CanonicalZK.lean:94:structure CanonicalProtocolTranscript
 ZkStarks/Theorems/CanonicalZK.lean:113:def embedFinsetToExtension {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-ZkStarks/Theorems/CanonicalZK.lean:167:def canonicalHonestWitnessMeasure
-ZkStarks/Theorems/CanonicalZK.lean:188:def canonicalSimulatorWitnessMeasure
-ZkStarks/Theorems/CanonicalZK.lean:203:def canonicalHonestWitnessProbabilityMeasure
-ZkStarks/Theorems/CanonicalZK.lean:219:def canonicalSimulatorWitnessProbabilityMeasure
-ZkStarks/Theorems/CanonicalZK.lean:247:structure CanonicalProtocolZK
-ZkStarks/Theorems/CanonicalZK.lean:310:theorem canonical_protocol_zk
-ZkStarks/Theorems/CanonicalZK.lean:378:def CanonicalLayerTwoTranscript (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
-ZkStarks/Theorems/CanonicalZK.lean:401:def canonicalLayerTwoHonestMeasure
-ZkStarks/Theorems/CanonicalZK.lean:434:def canonicalLayerTwoSimulatorMeasure
-ZkStarks/Theorems/CanonicalZK.lean:480:structure CanonicalLayerTwoZK
-ZkStarks/Theorems/CanonicalZK.lean:517:theorem canonical_layer_two_zk
-ZkStarks/Theorems/CanonicalZK.lean:562:theorem canonical_layer_two_simulator_correct
-ZkStarks/Theorems/CanonicalZK.lean:591:theorem canonical_randomizer_layer_two_zk
-ZkStarks/Theorems/CanonicalZK.lean:622:theorem canonical_randomizer_layer_two_simulator_correct
-ZkStarks/Theorems/CanonicalZK.lean:659:theorem canonical_layer_two_deterministic_fri_simulator_correct
-ZkStarks/Theorems/CanonicalZK.lean:708:theorem canonical_layer_two_honest_projection
-ZkStarks/Theorems/CanonicalZK.lean:744:theorem canonical_layer_two_simulator_projection
-ZkStarks/Theorems/CanonicalZK.lean:814:structure CanonicalConservativeExtension
-ZkStarks/Theorems/CanonicalZK.lean:876:theorem canonical_conservative_extension
-ZkStarks/Theorems/CanonicalZK.lean:976:structure CanonicalLayerTwoImplementation
-ZkStarks/Theorems/CanonicalZK.lean:1015:structure CanonicalLayerTwoZKResults
-ZkStarks/Theorems/CanonicalZK.lean:1099:def canonical_instantiate_layer_two
-ZkStarks/Theorems/CanonicalZK.lean:1162:def canonical_normalized_randomizer_layer_two_implementation
-ZkStarks/Theorems/CanonicalZK.lean:1196:def canonical_instantiate_normalized_randomizer_layer_two
+ZkStarks/Theorems/CanonicalZK.lean:134:def canonicalHonestWitnessMeasure
+ZkStarks/Theorems/CanonicalZK.lean:155:def canonicalSimulatorWitnessMeasure
+ZkStarks/Theorems/CanonicalZK.lean:170:def canonicalHonestWitnessProbabilityMeasure
+ZkStarks/Theorems/CanonicalZK.lean:186:def canonicalSimulatorWitnessProbabilityMeasure
+ZkStarks/Theorems/CanonicalZK.lean:214:structure CanonicalProtocolZK
+ZkStarks/Theorems/CanonicalZK.lean:277:theorem canonical_protocol_zk
+ZkStarks/Theorems/CanonicalZK.lean:321:def CanonicalLayerTwoTranscript (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
+ZkStarks/Theorems/CanonicalZK.lean:344:def canonicalLayerTwoHonestMeasure
+ZkStarks/Theorems/CanonicalZK.lean:377:def canonicalLayerTwoSimulatorMeasure
+ZkStarks/Theorems/CanonicalZK.lean:400:structure CanonicalLayerTwoZK
+ZkStarks/Theorems/CanonicalZK.lean:437:theorem canonical_layer_two_zk
+ZkStarks/Theorems/CanonicalZK.lean:482:theorem canonical_layer_two_simulator_correct
+ZkStarks/Theorems/CanonicalZK.lean:511:theorem canonical_randomizer_layer_two_zk
+ZkStarks/Theorems/CanonicalZK.lean:542:theorem canonical_randomizer_layer_two_simulator_correct
+ZkStarks/Theorems/CanonicalZK.lean:579:theorem canonical_layer_two_deterministic_fri_simulator_correct
+ZkStarks/Theorems/CanonicalZK.lean:628:theorem canonical_layer_two_honest_projection
+ZkStarks/Theorems/CanonicalZK.lean:664:theorem canonical_layer_two_simulator_projection
+ZkStarks/Theorems/CanonicalZK.lean:700:structure CanonicalConservativeExtension
+ZkStarks/Theorems/CanonicalZK.lean:742:theorem canonical_conservative_extension
+ZkStarks/Theorems/CanonicalZK.lean:820:structure CanonicalLayerTwoImplementation
+ZkStarks/Theorems/CanonicalZK.lean:859:structure CanonicalLayerTwoZKResults
+ZkStarks/Theorems/CanonicalZK.lean:943:def canonical_instantiate_layer_two
+ZkStarks/Theorems/CanonicalZK.lean:1006:def canonical_normalized_randomizer_layer_two_implementation
+ZkStarks/Theorems/CanonicalZK.lean:1040:def canonical_instantiate_normalized_randomizer_layer_two
 ZkStarks/Prob/Canonical.lean:32:def CanonicalQuotientRandomizerSpace
 ZkStarks/Prob/Canonical.lean:90:def canonicalEmbedBaseToExtension (z : ZMod p) : GaloisField p e :=
 ZkStarks/Prob/Canonical.lean:94:def canonicalQuotientRandomizerEvaluationMap
@@ -5867,18 +5866,17 @@ sed -n '109,210p' ZkStarks/Lemmas/Canonical.lean
 -- These are actual Lean types that define the exact interface needed for canonical
 -- quotient evaluation measures. They replace the prose comments above with typed signatures.
 
-/-- Canonical quotient evaluation space: evaluations (q_i(z^{|H|})) for i ∈ [d-1], z ∈ Q_D.
-    Q_D is in the base field ZMod p (as per QuerySet'), but evaluations are in extension field.
-    This is the type that a future `canonicalQuotientMeasure` would be defined on. -/
+/-- Canonical quotient evaluation space: evaluations `(q_i(z^{|H|}))`
+    for `i ∈ [d-1]` and `z ∈ Q_D`. `Q_D` is in the base field, while
+    evaluations are in the extension field. -/
 def CanonicalQuotientSpace (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
     (d : ℕ) (Q_D : Finset (ZMod p)) : Type :=
   Fin (d - 1) → Q_D → GaloisField p e
 
 /-- Joint canonical witness+quotient evaluation space.
     Q_F is in extension field, Q_D is in base field (as per QuerySet').
-    This is the type that a future `jointCanonicalMeasure` would be defined on.
-    NOTE: Not declared as a product measure - the joint structure is intentionally
-    left open for proper implementation via pushforward of underlying randomizers. -/
+    The joint law is supplied by pushforward from the underlying randomizers,
+    not assumed to be an arbitrary product measure. -/
 structure JointCanonicalSpace (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
     (M d : ℕ) (Q_F : Finset (GaloisField p e)) (Q_D : Finset (ZMod p)) where
   /-- Witness evaluations on Q_F (extension field).
@@ -5904,17 +5902,11 @@ noncomputable instance
     DiscreteMeasurableSpace (JointCanonicalSpace p e M d Q_F Q_D) where
   forall_measurableSet _ := MeasurableSpace.measurableSet_top
 
-/-- ADAPTER INTERFACE: Canonical Quotient Evaluation Measure (Non-Tautological Version)
-    This is the typed interface satisfied by the concrete paper-shaped
-    implementation in `Prob/Canonical.lean`.
+/-- Interface for canonical quotient-evaluation measures.
 
-    The fields specify exactly what properties a canonical quotient measure must have
-    to honestly model the canonical decomposition quotient evaluations.
-
-    CRITICAL FIX (from previous tautological version):
-    - Old: μ_quotient didn't depend on w, so μ_quotient = μ_quotient was tautological
-    - New: μ_quotient depends on witness family w, independence compares μ_quotient w vs μ_quotient w'
-    -/
+    `Prob/Canonical.lean` instantiates this with independent quotient
+    randomizers. The measures are witness-parameterized, so independence compares
+    the laws obtained from two different witness families. -/
 structure CanonicalQuotientMeasureInterface
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -5927,21 +5919,13 @@ structure CanonicalQuotientMeasureInterface
   /-- The witness-parameterized canonical quotient measure.
       Paper-shaped construction: pushforward of independent canonical quotient
       randomizers for the first `d - 1` components, with the final component
-      determined by the quotient identity and randomized witness values.
-
-      Type signature: `(w : Fin M → Polynomial (ZMod p)) -> Measure (...)`
-      OLD (tautological): didn't depend on w
-      NEW (repaired): explicitly takes w as parameter -/
+      determined by the quotient identity and randomized witness values. -/
   μ_quotient :
     ∀ [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)],
     (w : Fin M → Polynomial (ZMod p)) →
     Measure (CanonicalQuotientSpace p e d_air qs.Q_D)
   /-- Witness-independence of canonical quotient evaluations (NON-TAUTOLOGICAL).
-      States that any two witness families produce the same quotient measure.
-      This is the key zero-knowledge property.
-
-      OLD (tautological): μ_quotient = μ_quotient (no w binders did any work)
-      NEW (repaired): μ_quotient w = μ_quotient w' (compares different witness inputs) -/
+      States that any two witness families produce the same quotient measure. -/
   h_quotient_witness_independent :
     ∀ [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)],
     ∀ (w w' : Fin M → Polynomial (ZMod p)),
@@ -5950,9 +5934,24 @@ structure CanonicalQuotientMeasureInterface
       This combines witness and canonical quotient evaluations honestly.
       NOTE: Not declared as an arbitrary product measure. The paper-shaped source is
       the product of witness randomizers and the explicit canonical quotient
-      randomizers, followed by deterministic reconstruction.
+      randomizers, followed by deterministic reconstruction. -/
+  μ_joint :
+    ∀ [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)],
+    (w : Fin M → Polynomial (ZMod p)) →
+    Measure (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)
+  /-- Witness-independence of the joint canonical measure. -/
+  h_joint_witness_independent :
+    ∀ [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)],
+    ∀ (w w' : Fin M → Polynomial (ZMod p)),
+    μ_joint w = μ_joint w'
 
-      Type signature: `(w : Fin M → Polynomial (ZMod p)) -> Measure (...)`
+-- PROJECTION: Witness-only component of enriched canonical transcript.
+--
+-- This projection map extracts the witness-evaluation component from the enriched
+-- Layer 1+2 canonical transcript space. It is used to state marginal compatibility:
+-- the witness-component of `μ_joint w` should equal the existing witness-only measure.
+
+-- Note: `witness_evals` has type `JointEvaluationSpace p e Q_F M`
 ```
 
 ```bash
@@ -6143,86 +6142,6 @@ sed -n '401,681p' ZkStarks/Theorems/CanonicalZK.lean
 ```
 
 ```output
-def canonicalLayerTwoHonestMeasure
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    {H : Finset (ZMod p)}
-    {hdeg : ℕ}
-    {M : ℕ}
-    {d_air : ℕ}
-    {n_F n_D : ℕ}
-    (qs : QuerySet' p e H hdeg n_F n_D)
-    (w : Fin M → Polynomial (ZMod p))
-    (h_bound : e * n_F + n_D ≤ hdeg)
-    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [MeasurableSpace (EvaluationSpace qs.Q_F)]
-    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
-    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
-    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
-    (q_interface : @CanonicalQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound) :
-    Measure (CanonicalLayerTwoTranscript p e M d_air qs.Q_F qs.Q_D) :=
-  -- The honest measure is given by the interface's joint measure with the actual witness
-  q_interface.μ_joint w
-
-/-- Conditional enriched simulator transcript measure (Layer 1+2).
-
-    This measure represents the distribution of the full enriched Canonical transcript
-    under simulator execution (using zero witnesses).
-
-    **Construction:** Uses the interface-provided `μ_joint` field with zero witnesses.
-    By witness-independence of the interface, this equals the honest measure.
-
-    **Parameters:**
-    - `q_interface`: The canonical quotient-measure interface providing `μ_joint`
-
-    **Type:** `Measure (CanonicalLayerTwoTranscript p e M d_air qs.Q_F qs.Q_D)` -/
-def canonicalLayerTwoSimulatorMeasure
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    {H : Finset (ZMod p)}
-    {hdeg : ℕ}
-    {M : ℕ}
-    {d_air : ℕ}
-    {n_F n_D : ℕ}
-    (qs : QuerySet' p e H hdeg n_F n_D)
-    (h_bound : e * n_F + n_D ≤ hdeg)
-    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [MeasurableSpace (EvaluationSpace qs.Q_F)]
-    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
-    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
-    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
-    (q_interface : @CanonicalQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound) :
-    Measure (CanonicalLayerTwoTranscript p e M d_air qs.Q_F qs.Q_D) :=
-  -- The simulator uses zero witnesses; by witness-independence of the interface,
-  -- this produces the same distribution as any other witness
-  q_interface.μ_joint (fun _ => 0)
-
-/-- Conditional strengthened Canonical ZK: Layer 1+2 if quotient interface is supplied.
-
-    This structure packages the full zero-knowledge guarantee that would hold
-    if a canonical quotient-measure implementation satisfying `CanonicalQuotientMeasureInterface`
-    were available.
-
-    **Fields:**
-    - `h_witness_quotient_zk`: The lemma-layer result providing Layer 1+2 ZK
-      (witness + canonical quotient evaluations are witness-independent)
-
-    **Assumptions:**
-    - `q_interface`: An implementation of `CanonicalQuotientMeasureInterface`
-      providing `μ_quotient` and `μ_joint` with witness-independence proofs
-
-    **What this proves:**
-    Given a canonical quotient-measure implementation, the protocol transcript
-    (witness evaluations + canonical quotient evaluations) reveals nothing about the
-    underlying witness polynomials beyond what is already public.
-
-    **Current status:**
-    - Layer 1 (witness): PROVED via Lemma 1 (Extension field evaluation)
-    - Layer 2 (canonical quotient): Depends on `q_interface` parameter
-    - Layer 3 (FRI): deterministic maps from this Layer 1+2 transcript are
-      handled by pushforward theorems below
-    -/
-structure CanonicalLayerTwoZK
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
     (hdeg : ℕ)
@@ -6301,9 +6220,9 @@ theorem canonical_layer_two_zk
     - `w`: The honest witness family
     - `q_interface`: The canonical quotient-measure interface (conditional dependency)
 
-    **Statement:** Equality of explicit enriched measures on `CanonicalLayerTwoTranscript`.
-
-    **Status:** PROVED from interface properties, contingent on interface implementation. -/
+    **Statement:** Equality of explicit enriched measures on
+    `CanonicalLayerTwoTranscript`, obtained directly from the interface's
+    witness-independence property. -/
 theorem canonical_layer_two_simulator_correct
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -6424,137 +6343,33 @@ theorem canonical_layer_two_deterministic_fri_simulator_correct
     deterministicHonestTranscriptMeasure friMap
         (canonicalLayerTwoHonestMeasure qs w h_bound q_interface) =
       deterministicSimulatorTranscriptMeasure friMap
-```
+        (canonicalLayerTwoSimulatorMeasure qs h_bound q_interface) := by
+  exact deterministic_simulator_correct_of_pretranscript_eq friMap
+    (canonical_layer_two_simulator_correct
+      p e H hdeg M d_air w n_F n_D qs h_bound q_interface)
 
-```bash
-sed -n '976,1218p' ZkStarks/Theorems/CanonicalZK.lean | sed 's/```/~~~/g'
-```
+/-! ## Conditional Projection Theorems: Enriched Model Recovers Witness-Only Model
 
-```output
-structure CanonicalLayerTwoImplementation
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (hdeg : ℕ)
-    (M : ℕ)
-    (d_air : ℕ)
-    (n_F n_D : ℕ)
-    (qs : QuerySet' p e H hdeg n_F n_D)
-    (h_bound : e * n_F + n_D ≤ hdeg)
-    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [MeasurableSpace (EvaluationSpace qs.Q_F)]
-    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
-    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
-    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)] where
-  /-- The quotient interface implementation.
-      Provides concrete `μ_quotient` and `μ_joint` with witness-independence proofs. -/
-  h_interface :
-    @CanonicalQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound
-  /-- The marginal compatibility proof.
-      Shows that the joint measure projects correctly to the witness-only measure. -/
-  h_marginal_compat :
-    @CanonicalMarginalCompatibility p _ e _ H hdeg M d_air n_F n_D qs h_bound
-      _ _ _ _ _ _ h_interface
+These theorems connect the enriched Layer 1+2 canonical transcript model back to the existing
+witness-only model. They state that if the interface satisfies marginal compatibility,
+then projecting the enriched measures recovers the witness-only measures.
 
-/-- Structure: Complete ZK Results from Layer 2 Instantiation (Canonical).
+This provides the crucial link: the enriched canonical model is a conservative extension of
+the witness-only model, with the same witness-evaluation marginal.
+-/
 
-    This structure packages **all theorem-layer ZK guarantees** that follow from
-    supplying a complete Layer 2 implementation.
+/-- Conditional theorem: projecting enriched honest measure recovers witness-only honest measure.
 
-    **Fields:**
-    - `h_layer_two_zk`: The enriched Layer 1+2 ZK structure
-    - `h_conservative_ext`: The witness-only simulator-correctness theorem recovered
-      from the enriched model by projection
-    - `h_deterministic_layer_three_available`: documentation marker that
-      deterministic Layer 3 maps are already handled by pushforward.
+    **Assumption:** `marg_compat` - a `CanonicalMarginalCompatibility` structure providing
+    the marginal compatibility property that the witness-component of `μ_joint w`
+    equals the witness-only transcript measure.
 
-    **Note:** The `h_deterministic_layer_three_available` field is not a proof
-    obligation. -/
-structure CanonicalLayerTwoZKResults
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (hdeg : ℕ)
-    (M : ℕ)
-    (d_air : ℕ)
-    (n_F n_D : ℕ)
-    (qs : QuerySet' p e H hdeg n_F n_D)
-    (h_bound : e * n_F + n_D ≤ hdeg)
-    {_h_H_nonempty : H.Nonempty}
-    {_h_h_pos : hdeg > 0}
-    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [MeasurableSpace (EvaluationSpace qs.Q_F)]
-    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
-    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
-    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
-    -- Layer 1: Already proved
-    (witness_only : CanonicalProtocolZK H hdeg M d_air n_F n_D qs h_bound)
-    -- Layer 2: Implementation supplied
-    (layer_two_impl : CanonicalLayerTwoImplementation H hdeg M d_air n_F n_D qs h_bound) where
-  /-- The enriched Layer 1+2 ZK result.
-      Witness + canonical quotient evaluations are witness-independent. -/
-  h_layer_two_zk :
-    CanonicalLayerTwoZK H hdeg M d_air n_F n_D qs h_bound layer_two_impl.h_interface
-  /-- The conservative extension result.
-      This is the witness-only simulator-correctness theorem recovered from the
-      enriched model by projection. -/
-  h_conservative_ext :
-    ∀ (w : Fin M → Polynomial (ZMod p)),
-      canonicalHonestWitnessMeasure qs w = canonicalSimulatorWitnessMeasure qs
-  /-- **Deterministic Layer 3 Route (FRI / Batching)**
+    **Statement:** `Measure.map projectCanonicalWitness (canonicalLayerTwoHonestMeasure ...)`
+    equals `canonicalHonestWitnessMeasure ...`.
 
-      The current formalization handles:
-      - Layer 1 (witness evaluations): PROVED via corrected range-valued
-        Lemma 1 (Extension field evaluation)
-      - Layer 2 (canonical quotient evaluations): PROVED via the supplied implementation
-
-      Deterministic transcript maps out of this Layer 1+2 law are handled by
-      pushforward. This field is a documentation marker, not an extra proof
-      obligation. -/
-  h_deterministic_layer_three_available : Unit
-
-/-- Theorem: Instantiate all Layer 1+2 ZK results from a complete implementation.
-
-    This is the **canonical theorem-layer entry point** for `Prob/`
-    canonical quotient-measure implementations.
-
-    **Input:** A complete `CanonicalLayerTwoImplementation` providing:
-    - Concrete `μ_quotient` and `μ_joint` measures
-    - Proofs of `CanonicalQuotientMeasureInterface` obligations
-    - Proofs of `CanonicalMarginalCompatibility`
-
-    **Output:** A `CanonicalLayerTwoZKResults` structure containing:
-    - Enriched Layer 1+2 ZK (`h_layer_two_zk`)
-    - Conservative extension to witness-only (`h_conservative_ext`)
-    - Explicit documentation that deterministic Layer 3 maps are available
-
-    **Usage Pattern (Prob/ Code):**
-    ~~~lean
-    -- 1. Define concrete measures
-    def my_μ_quotient := ...
-    def my_μ_joint := ...
-
-    -- 2. Prove interface obligations
-    instance : CanonicalQuotientMeasureInterface ... where
-      μ_quotient := my_μ_quotient
-      μ_joint := my_μ_joint
-      ...
-
-    -- 3. Prove marginal compatibility
-    instance : CanonicalMarginalCompatibility ... where
-      h_marginal_compatible := ...
-
-    -- 4. Construct implementation bundle
-    def my_impl := CanonicalLayerTwoImplementation.mk (by infer_instance) (by infer_instance)
-
-    -- 5. Get all theorem-layer results
-    def my_zk := canonical_instantiate_layer_two (canonical_protocol_zk ...) my_impl
-    ~~~
-
-    **What is achieved:** Full Layer 1+2 ZK for witness + canonical quotient evaluations.
-
-    **Layer 3 status:** deterministic FRI maps are handled by pushforward. -/
-def canonical_instantiate_layer_two
+    **Proof:** By definition of `canonicalLayerTwoHonestMeasure` and the marginal compatibility
+    property of the interface. -/
+theorem canonical_layer_two_honest_projection
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     {H : Finset (ZMod p)}
     {hdeg : ℕ}
@@ -6563,30 +6378,58 @@ def canonical_instantiate_layer_two
     {n_F n_D : ℕ}
     {qs : QuerySet' p e H hdeg n_F n_D}
     {h_bound : e * n_F + n_D ≤ hdeg}
-    {_h_H_nonempty : H.Nonempty}
-    {_h_h_pos : hdeg > 0}
+    (w : Fin M → Polynomial (ZMod p))
     [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [MeasurableSpace (EvaluationSpace qs.Q_F)]
     [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
     [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
     [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
-    -- Layer 1: Already proved witness-only ZK
-    (witness_only : CanonicalProtocolZK H hdeg M d_air n_F n_D qs h_bound)
-    -- Layer 2: Implementation supplied
-    (layer_two_impl : CanonicalLayerTwoImplementation H hdeg M d_air n_F n_D qs h_bound) :
-    @CanonicalLayerTwoZKResults p _ e _ H hdeg M d_air n_F n_D qs h_bound
-      _h_H_nonempty _h_h_pos
-      _ _ _ _ _ _ witness_only layer_two_impl := by
-  -- Construct Layer 2 ZK result from the interface
-  have h_layer_two : CanonicalLayerTwoZK H hdeg M d_air n_F n_D qs h_bound layer_two_impl.h_interface :=
-    canonical_layer_two_zk p e H hdeg M d_air (fun _ => 0) n_F n_D qs h_bound
-      _h_H_nonempty _h_h_pos layer_two_impl.h_interface
-  have h_marginal :
-      @CanonicalMarginalCompatibility p _ e _ H hdeg M d_air n_F n_D qs h_bound
-        _ _ _ _ _ _ layer_two_impl.h_interface :=
-    layer_two_impl.h_marginal_compat
-  have h_conservative :
+    (q_interface : @CanonicalQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound)
+    (marg_compat : @CanonicalMarginalCompatibility p _ e _ H hdeg M d_air n_F n_D qs h_bound
+      _ _ _ _ _ _ q_interface) :
+    -- Projecting enriched honest measure recovers witness-only honest measure
+    Measure.map projectCanonicalToWitness (canonicalLayerTwoHonestMeasure qs w h_bound q_interface) =
+      canonicalHonestWitnessMeasure qs w := by
+  -- Proof: By definition of canonicalLayerTwoHonestMeasure and marginal compatibility.
+  simp only [canonicalLayerTwoHonestMeasure, canonicalHonestWitnessMeasure]
+  -- The marginal compatibility field gives exactly this equality
+  exact marg_compat.h_marginal_compatible w
+
+/-- Conditional theorem: projecting enriched simulator measure recovers witness-only simulator measure.
+
+    **Assumption:** `marg_compat` - a `CanonicalMarginalCompatibility` structure providing
+    the marginal compatibility property.
+
+    **Statement:** `Measure.map projectCanonicalWitness (canonicalLayerTwoSimulatorMeasure ...)`
+    equals `canonicalSimulatorWitnessMeasure ...`.
+
+    **Proof:** By definition and marginal compatibility applied to zero witnesses. -/
+theorem canonical_layer_two_simulator_projection
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)}
+    {hdeg : ℕ}
+    {M : ℕ}
+    {d_air : ℕ}
+    {n_F n_D : ℕ}
+    {qs : QuerySet' p e H hdeg n_F n_D}
+    {h_bound : e * n_F + n_D ≤ hdeg}
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
+    (q_interface : @CanonicalQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound)
+    (marg_compat : @CanonicalMarginalCompatibility p _ e _ H hdeg M d_air n_F n_D qs h_bound
+      _ _ _ _ _ _ q_interface) :
+```
+
+```bash
+sed -n '976,1218p' ZkStarks/Theorems/CanonicalZK.lean | sed 's/```/~~~/g'
+```
+
+```output
       ∀ (w : Fin M → Polynomial (ZMod p)),
         canonicalHonestWitnessMeasure qs w = canonicalSimulatorWitnessMeasure qs := by
     intro w
@@ -6674,6 +6517,26 @@ def canonical_instantiate_normalized_randomizer_layer_two
     [DiscreteMeasurableSpace
       (JointEvaluationSpace p e qs.Q_F M × CanonicalQuotientSpace p e d_air qs.Q_D)]
     [SFinite (canonicalQuotientRandomizerEvaluationProbabilityMeasure
+      (p := p) (e := e) (d_air := d_air) (H_card := H.card) (Q_D := qs.Q_D))]
+    (witness_only : CanonicalProtocolZK H hdeg M d_air n_F n_D qs h_bound) :
+    @CanonicalLayerTwoZKResults p _ e _ H hdeg M d_air n_F n_D qs h_bound
+      _h_H_nonempty _h_h_pos
+      _ _ _ _ _ _ witness_only
+      (canonical_normalized_randomizer_layer_two_implementation
+        (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (d_air := d_air)
+        (n_F := n_F) (n_D := n_D) (qs := qs) (h_bound := h_bound)) :=
+  canonical_instantiate_layer_two
+    (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (d_air := d_air)
+    (n_F := n_F) (n_D := n_D) (qs := qs) (h_bound := h_bound)
+    (witness_only := witness_only)
+    (layer_two_impl :=
+      canonical_normalized_randomizer_layer_two_implementation
+        (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (d_air := d_air)
+        (n_F := n_F) (n_D := n_D) (qs := qs) (h_bound := h_bound))
+
+end CanonicalZKProof
+
+end ZkStarks
 ```
 
 ## 7. Lagrange path: Lemma 5 and Theorem 8
