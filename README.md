@@ -40,14 +40,32 @@ states them abstractly.
 These packages are intended to mirror the paper rather than instantiate a
 specific field, sampler, VM, or deployment.
 
-## Modeled Boundary
+## Terminology Bridge
 
-The formalization proves equality of the modeled transcript distributions.
-Deterministic maps from a modeled pre-FRI transcript preserve equality by
-pushforward. Separately randomized FRI laws, production hash functions,
-Fiat-Shamir analysis, soundness bounds, VM-specific AIRs, and concrete
-deployment parameters are outside this repository's paper-ZK scope unless a
-paper theorem explicitly depends on them.
+The Lean development uses some implementation terms that are not paper
+terminology. They are proof-engineering devices for stating the paper's
+distribution-equality arguments precisely.
+
+| Lean term | Paper meaning |
+|---|---|
+| `Layer 1` | Witness-evaluation part of the queried transcript, proved using Lemma 1 (Extension field evaluation). |
+| `Layer 2` | Witness-plus-quotient queried transcript for Protocol 3 (IOP for AIR using DEEP-ALI), including Lemma 3 (Quotient components). |
+| `Layer 3` | Deterministic FRI/batching transcript maps associated with Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]). |
+| `pushforward` | The measure-theoretic form of the paper's statement that applying the same deterministic transcript map to equal input distributions gives equal transcript distributions. |
+| `conservative extension` | A Lean packaging lemma showing that the richer witness-plus-quotient transcript still implies the witness-query distribution equality used in perfect honest-verifier zero-knowledge. |
+| `typed interface` / `paper setup` | A bundle of hypotheses that the paper quantifies over abstractly, such as the finite field `K`, splitting of `v_D(X^d)`, primitive root data, query-set safety, and quotient decomposition facts. |
+
+Thus a Lean theorem named with `Layer 2` is not asserting a new paper theorem.
+It is a formal component of Protocol 3 (IOP for AIR using DEEP-ALI) used to
+prove Theorem 6. A Lean theorem named with `pushforward` is the formal version
+of transporting the paper's distribution equality through a deterministic
+transcript construction.
+
+The repository deliberately stops at the paper's perfect honest-verifier
+zero-knowledge claims. Separately randomized FRI laws, production hash
+functions, Fiat-Shamir analysis, soundness bounds, VM-specific AIRs, and
+concrete deployment parameters are outside this repository's paper-ZK scope
+unless a paper theorem explicitly depends on them.
 
 ## Project Layout
 

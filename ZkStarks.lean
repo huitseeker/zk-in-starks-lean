@@ -37,6 +37,20 @@ by Ulrich Haböck and Al Kindi.
 - `ZkStarks.Lemmas.Lagrange`: Lemma 5 and Theorem 8 for the Lagrange
   decomposition path
 
+## Terminology
+
+Some declaration names use Lean proof-engineering terminology. `Layer 1` means
+the witness-evaluation part proved from Lemma 1 (Extension field evaluation).
+`Layer 2` means the witness-plus-quotient queried transcript in Protocol 3
+(IOP for AIR using DEEP-ALI), including Lemma 3 (Quotient components). `Layer 3`
+means deterministic FRI/batching transcript maps associated with Protocol 2
+(FRI batch evaluation proof with zk [BSCR+19]). A `pushforward` theorem is the
+measure-theoretic form of the paper's distribution-equality step through a
+deterministic transcript map. A `conservative extension` theorem is an internal
+packaging lemma showing that a richer transcript still recovers the
+witness-query distribution equality used for perfect honest-verifier
+zero-knowledge.
+
 ## Architecture
 
 - `ZkStarks.Basics` - Basic linear algebra over finite fields
