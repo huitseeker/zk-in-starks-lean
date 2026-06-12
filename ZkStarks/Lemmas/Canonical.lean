@@ -388,6 +388,7 @@ structure CanonicalJointDistributionIndependent
 --   q(X) = Σᵢ X^{(i-1)·|H|} · q_i(X^{|H|})
 -- instead of FFT decomposition. The proof is simpler because no splitting field
 -- is needed - the canonical decomposition works over F directly.
+-- span: paper=lem:canonicaldecomposition:evaluation
 theorem canonical_decomposition_lemma
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))

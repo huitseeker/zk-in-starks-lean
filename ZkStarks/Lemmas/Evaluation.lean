@@ -200,6 +200,7 @@ variable {M : ℕ}              -- Number of witness columns
     2. Apply range-valued randomized-witness uniformity
     3. Apply bridge-free witness independence
     -/
+-- span: paper=lem:evaluation
 theorem lemma1_extension_field_evaluation
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -610,6 +611,7 @@ lemma jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_
 
 /-- Normalized joint witness-independence from the concrete paper-shaped degree
     budget `e * |Q| ≤ h`. -/
+-- span: paper=lem:evaluation
 lemma jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_card_mul_le
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))

@@ -1,0 +1,170 @@
+{
+  "schema": "span/1",
+  "generated_by": "curated",
+  "paper": "../zk-in-starks-paper/main.tex",
+  "lean": ".",
+  "entries": [
+    {
+      "id": "align:protocol1-toy-iop",
+      "kind": "definition",
+      "title": "Protocol 1 (Toy IOP using FRI)",
+      "paper_ids": ["prot:toy"],
+      "lean_decls": [
+        "ZkStarks.honestTranscriptMeasure",
+        "ZkStarks.simulatorTranscriptMeasure",
+        "ZkStarks.ToyFullWitnessProtocolZK"
+      ]
+    },
+    {
+      "id": "align:protocol2-batch-fri",
+      "kind": "definition",
+      "title": "Protocol 2 (FRI batch evaluation proof with zk)",
+      "paper_ids": ["prot:batchFRI"],
+      "lean_decls": [
+        "ZkStarks.MaskBatchTranscript",
+        "ZkStarks.paperMaskBatchTranscriptMap",
+        "ZkStarks.Protocol2DeepQuotientData",
+        "ZkStarks.protocol2DeepQuotientBatchPart"
+      ]
+    },
+    {
+      "id": "align:lemma1-extension-field-evaluation",
+      "kind": "lemma",
+      "title": "Lemma 1 (Extension field evaluation)",
+      "paper_ids": ["lem:evaluation"],
+      "lean_decls": [
+        "ZkStarks.lemma1_extension_field_evaluation",
+        "ZkStarks.jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_card_mul_le"
+      ],
+      "note": "The Lean path proves range-valued uniformity and witness independence for the paper-shaped mixed extension/base query budget."
+    },
+    {
+      "id": "paper:remark-evaluation",
+      "kind": "remark",
+      "title": "Remark after Lemma 1 (range-valued simulator)",
+      "paper_ids": ["rem:evaluation"],
+      "lean_decls": [],
+      "note": "Paper-half by design: the Lean formalization embodies the remark through the Lemma 1 evaluation-map interface and simulator uses, but there is no separate theorem for this prose remark."
+    },
+    {
+      "id": "align:lemma2-decoupling",
+      "kind": "lemma",
+      "title": "Lemma 2 (Decoupling Lemma)",
+      "paper_ids": ["lem:decoupling"],
+      "lean_decls": [
+        "ZkStarks.decoupling_lemma",
+        "ZkStarks.paperMaskBatchTranscriptProbabilityMeasure_eq_of_protocol2_deep_quotient_agreement",
+        "ZkStarks.deterministic_simulator_correct_of_pretranscript_eq"
+      ]
+    },
+    {
+      "id": "paper:remark-decoupling",
+      "kind": "remark",
+      "title": "Remark after Lemma 2 (FRI transcript independence)",
+      "paper_ids": ["rem:decoupling"],
+      "lean_decls": [],
+      "note": "Paper-half by design: deterministic post-processing is captured by ZkStarks.deterministic_simulator_correct_of_pretranscript_eq inside the Lemma 2 alignment."
+    },
+    {
+      "id": "align:theorem4-toy-hvzk",
+      "kind": "theorem",
+      "title": "Theorem 4 (Toy IOP HVZK)",
+      "paper_ids": ["thm:zk"],
+      "lean_decls": [
+        "ZkStarks.theorem4_protocol1_toy_iop_hvzk"
+      ]
+    },
+    {
+      "id": "align:protocol3-deep-ali",
+      "kind": "definition",
+      "title": "Protocol 3 (IOP for AIR using DEEP-ALI)",
+      "paper_ids": ["prot:deep_ali"],
+      "lean_decls": [
+        "ZkStarks.AIRQuotientWitness",
+        "ZkStarks.AIRPaperProtocol3ProofInputs",
+        "ZkStarks.AIRPaperProtocol3ProofInputs.implementation"
+      ]
+    },
+    {
+      "id": "align:lemma3-air-quotient-components",
+      "kind": "lemma",
+      "title": "Lemma 3 (Quotient components)",
+      "paper_ids": ["lem:air:evaluation"],
+      "lean_decls": [
+        "ZkStarks.airPaperLayerTwoJointMeasure_witness_independent",
+        "ZkStarks.airPaperLayerTwoImplementationOverOfPaperSetupsExactBudget",
+        "ZkStarks.quotient_components_lemma"
+      ],
+      "note": "The theorem path models Layer 2 through a paper-shaped quotient-measure interface rather than a production FRI implementation."
+    },
+    {
+      "id": "paper:remark-air-zk",
+      "kind": "remark",
+      "title": "Remark after Lemma 3 (simulating query roots)",
+      "paper_ids": ["rem:air:zk"],
+      "lean_decls": [],
+      "note": "Paper-half by design: this is an algorithmic simulation remark about constructing root sets, not a named Lean theorem in the ZK proof spine."
+    },
+    {
+      "id": "align:theorem6-air-hvzk",
+      "kind": "theorem",
+      "title": "Theorem 6 (AIR DEEP-ALI HVZK)",
+      "paper_ids": ["thm:zk:air"],
+      "lean_decls": [
+        "ZkStarks.theorem6_protocol3_modeled_layer_two_hvzk"
+      ],
+      "note": "This is the modeled Layer 2 paper-facing theorem alias."
+    },
+    {
+      "id": "align:lemma4-canonical-decomposition",
+      "kind": "lemma",
+      "title": "Lemma 4 (Canonical decomposition evaluation)",
+      "paper_ids": ["lem:canonicaldecomposition:evaluation"],
+      "lean_decls": [
+        "ZkStarks.canonical_decomposition_lemma",
+        "ZkStarks.canonicalNormalizedRandomizerQuotientMeasureInterface",
+        "ZkStarks.canonicalNormalizedQuotientJointMeasure_witness_independent"
+      ],
+      "note": "The canonical path is packaged through the normalized quotient-randomizer interface."
+    },
+    {
+      "id": "align:theorem7-canonical-hvzk",
+      "kind": "theorem",
+      "title": "Theorem 7 (Canonical decomposition HVZK)",
+      "paper_ids": ["thm:zk:canonical"],
+      "lean_decls": [
+        "ZkStarks.canonical_randomizer_layer_two_zk",
+        "ZkStarks.canonical_instantiate_normalized_randomizer_layer_two"
+      ]
+    },
+    {
+      "id": "align:lemma5-lagrange-decomposition",
+      "kind": "lemma",
+      "title": "Lemma 5 (Lagrange decomposition evaluation)",
+      "paper_ids": ["lem:lagrange:decomposition:evaluation"],
+      "lean_decls": [
+        "ZkStarks.lagrange_evaluation_independent",
+        "ZkStarks.lagrangeLayerTwoProbabilityMeasure_eq_of_randomized_components",
+        "ZkStarks.lagrangeFullLayerTwoProjectedProbabilityMeasure_simulator_correct"
+      ]
+    },
+    {
+      "id": "align:theorem8-lagrange-hvzk",
+      "kind": "theorem",
+      "title": "Theorem 8 (Lagrange decomposition HVZK)",
+      "paper_ids": ["thm:zk:lagrange"],
+      "lean_decls": [
+        "ZkStarks.theorem8_lagrange_modeled_hvzk"
+      ]
+    }
+  ],
+  "graph": {
+    "paper_facing": {
+      "description": "Paper-facing proof-spine graph for the curated zk-in-starks Lean correspondence.",
+      "display_policy": {
+        "suppress_formal_edges_from_sections": ["Formal verification"],
+        "suppress_formal_edges_into_inline_definition_anchors": true
+      }
+    }
+  }
+}

@@ -283,6 +283,7 @@ structure FRIIsolatedTranscript
     This is the key zero-knowledge property: the verifier learns nothing
     about the witness polynomials beyond what is revealed by the evaluation
     values (which are the same for all witnesses with those values). -/
+-- span: paper=lem:decoupling
 theorem decoupling_lemma
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -463,6 +464,7 @@ and the batched polynomial `h(X)`.
 This is the pre-FRI object whose distribution is meant to be independent of
 the witness polynomials after masking. Deterministic FRI transcript maps can
 then be applied to this object using the generic pushforward theorem below. -/
+-- span: paper=prot:batchFRI
 structure MaskBatchTranscript
     (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
     (Q_D : Finset (ZMod p)) where
@@ -765,6 +767,7 @@ The argument only needs the witness-dependent part of Protocol 2 (FRI batch eval
 as a deterministic polynomial `batchPart`.
 The sampled mask contributes both its `Q_D` openings and the masked batch
 polynomial `R + batchPart`. -/
+-- span: paper=prot:batchFRI
 def paperMaskBatchTranscriptMap
     (Q_D : Finset (ZMod p))
     (batchPart : Polynomial (GaloisField p e)) :
@@ -804,6 +807,7 @@ polynomial is characterized by the paper equation
 `(X - z_j) * q_{i,j}(X) = ŵ_i(X) - v_i(z_j)`.
 The `points` and `values` parameters are shared between honest/simulator
 instances when applying Lemma 2 (Decoupling Lemma). -/
+-- span: paper=prot:batchFRI
 structure Protocol2DeepQuotientData
     {m M : ℕ}
     (points : Fin m → GaloisField p e)
@@ -1119,6 +1123,7 @@ theorem paperMaskBatchTranscriptMeasure_eq_of_protocol2_deep_quotient_agreement
 
 /-- Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]) instantiation of
 Lemma 2 (Decoupling Lemma), normalized probability version. -/
+-- span: paper=lem:decoupling
 theorem paperMaskBatchTranscriptProbabilityMeasure_eq_of_protocol2_deep_quotient_agreement
     {m M : ℕ}
     {points : Fin m → GaloisField p e}
@@ -1200,6 +1205,7 @@ def deterministicSimulatorTranscriptMeasure
 /-- Generic ZK pushforward step: if the modeled pre-FRI honest and simulator
 distributions are equal, then every deterministic FRI/batching transcript map has equal
 honest and simulator output distributions. -/
+-- span: paper=lem:decoupling
 theorem deterministic_simulator_correct_of_pretranscript_eq
     (transcriptMap : PreTranscript → Transcript)
     {μ_honest μ_simulator : Measure PreTranscript}

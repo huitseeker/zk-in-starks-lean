@@ -1174,6 +1174,7 @@ def airPaperLayerTwoQuotientMeasure
 
 /-- The paper pushforward step: witness-independence on `Qbar` implies
 witness-independence of the full queried Layer 2 transcript. -/
+-- span: paper=lem:air:evaluation
 theorem airPaperLayerTwoJointMeasure_witness_independent
     (challenges : AIRChallenges K)
     (data : AIRLayerTwoCosetReconstructionData (K := K) air H g Q_F Q_D)
@@ -1575,6 +1576,7 @@ This is the paper-facing constructor: `AIRPaperFieldSetup` records the abstract
 finite field `K` and root data used in Lemma 3 (Quotient components), while
 `AIRPaperQuerySetSetup` records the paper-safe query-set assumptions. Executable
 samplers are optional adapters into this package, not part of this theorem path. -/
+-- span: paper=lem:air:evaluation
 noncomputable def airPaperLayerTwoImplementationOverOfPaperSetupsExactBudget
     {e : ℕ} [Fact (e > 0)]
     {M C : ℕ}

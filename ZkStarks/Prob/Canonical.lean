@@ -392,6 +392,7 @@ theorem canonicalIndependentRandomizerJointMeasure_witness_independent
     canonicalIndependentRandomizerJointMeasure, hw]
 
 /-- The normalized canonical joint randomizer law is witness-independent. -/
+-- span: paper=lem:canonicaldecomposition:evaluation
 theorem canonicalNormalizedQuotientJointMeasure_witness_independent
     {H : Finset (ZMod p)} {hdeg M d_air n_F n_D : ℕ}
     (qs : QuerySet' p e H hdeg n_F n_D)
@@ -457,6 +458,7 @@ def canonicalRandomizerQuotientMeasureInterface
 
 This variant has exact witness marginal compatibility because the quotient
 component has total mass `1`. -/
+-- span: paper=lem:canonicaldecomposition:evaluation
 def canonicalNormalizedRandomizerQuotientMeasureInterface
     {H : Finset (ZMod p)}
     {hdeg M d_air n_F n_D : ℕ}

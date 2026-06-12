@@ -508,6 +508,7 @@ theorem canonical_layer_two_simulator_correct
 
 /-- Canonical Layer 1+2 ZK instantiated with the concrete paper-shaped
 independent quotient-randomizer law from `Prob/Canonical.lean`. -/
+-- span: paper=thm:zk:canonical
 theorem canonical_randomizer_layer_two_zk
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -1037,6 +1038,7 @@ def canonical_normalized_randomizer_layer_two_implementation
 
 /-- Instantiate all canonical Layer 1+2 theorem-layer results using the concrete
 normalized quotient-randomizer implementation. -/
+-- span: paper=thm:zk:canonical
 def canonical_instantiate_normalized_randomizer_layer_two
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     {H : Finset (ZMod p)}
