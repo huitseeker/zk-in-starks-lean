@@ -16,6 +16,17 @@
       ]
     },
     {
+      "id": "align:eq-toy-randomized-witness",
+      "kind": "definition",
+      "title": "Protocol 1 randomized witness formula",
+      "paper_ids": ["eq:toy:randomized-witness"],
+      "lean_decls": [
+        "ZkStarks.Prob.randomizedWitnessEval",
+        "ZkStarks.Prob.randomizedWitnessEvaluationFun"
+      ],
+      "note": "Support row for statement comparison: this is the paper formula for the randomized witness evaluations used by Lemma 1."
+    },
+    {
       "id": "align:protocol2-batch-fri",
       "kind": "definition",
       "title": "Protocol 2 (FRI batch evaluation proof with zk)",
@@ -39,6 +50,48 @@
       "note": "The Lean path proves range-valued uniformity and witness independence for the paper-shaped mixed extension/base query budget."
     },
     {
+      "id": "align:eq-lemma1-galois-closure",
+      "kind": "definition",
+      "title": "Lemma 1 Galois closure",
+      "paper_ids": ["eq:lemma1:galois-closure"],
+      "lean_decls": [
+        "ZkStarks.galoisClosure",
+        "ZkStarks.galoisClosure_card_bound"
+      ]
+    },
+    {
+      "id": "align:eq-lemma1-degree-bound",
+      "kind": "lemma",
+      "title": "Lemma 1 degree bound",
+      "paper_ids": ["eq:lemma1:degree-bound"],
+      "lean_decls": [
+        "ZkStarks.galoisClosure_card_bound",
+        "ZkStarks.galoisClosure_card_le_h",
+        "ZkStarks.qF_card_mul_le_h"
+      ]
+    },
+    {
+      "id": "align:eq-lemma1-randomizer-kernel",
+      "kind": "definition",
+      "title": "Lemma 1 randomizer kernel",
+      "paper_ids": ["eq:lemma1:randomizer-kernel"],
+      "lean_decls": [
+        "ZkStarks.randomizerSpace",
+        "ZkStarks.evalMap.kernel_eq_ideal_vanishing"
+      ]
+    },
+    {
+      "id": "align:eq-lemma1-evaluation-image",
+      "kind": "definition",
+      "title": "Lemma 1 evaluation image",
+      "paper_ids": ["eq:lemma1:evaluation-image"],
+      "lean_decls": [
+        "ZkStarks.Prob.EvaluationRangeDegreeReduction",
+        "ZkStarks.Prob.evaluationsUniform_of_card_mul_le"
+      ],
+      "note": "This support row captures the range-valued image statement used to compare the paper proof with the Lean range codomain."
+    },
+    {
       "id": "paper:remark-evaluation",
       "kind": "remark",
       "title": "Remark after Lemma 1 (range-valued simulator)",
@@ -55,6 +108,17 @@
         "ZkStarks.decoupling_lemma",
         "ZkStarks.paperMaskBatchTranscriptProbabilityMeasure_eq_of_protocol2_deep_quotient_agreement",
         "ZkStarks.deterministic_simulator_correct_of_pretranscript_eq"
+      ]
+    },
+    {
+      "id": "align:eq-decoupling-affine-batch-space",
+      "kind": "definition",
+      "title": "Lemma 2 affine batch space",
+      "paper_ids": ["eq:decoupling:affine-batch-space"],
+      "lean_decls": [
+        "ZkStarks.MaskBatchTranscript",
+        "ZkStarks.paperMaskBatchTranscriptMap",
+        "ZkStarks.paperMaskBatchTranscriptProbabilityMeasure_eq_of_protocol2_deep_quotient_agreement"
       ]
     },
     {
@@ -98,6 +162,47 @@
       "note": "The theorem path models Layer 2 through a paper-shaped quotient-measure interface rather than a production FRI implementation."
     },
     {
+      "id": "align:eq-air-query-root-polynomial",
+      "kind": "definition",
+      "title": "AIR query-root polynomial",
+      "paper_ids": ["eq:air:query-root-polynomial"],
+      "lean_decls": [
+        "ZkStarks.AIRLayerTwoCosetReconstructionData",
+        "ZkStarks.AIRLayerTwoCosetReconstructionData.ofEnvironments"
+      ]
+    },
+    {
+      "id": "align:eq-air-qbar-degree-bound",
+      "kind": "lemma",
+      "title": "AIR Qbar degree bound",
+      "paper_ids": ["eq:air:qbar-degree-bound"],
+      "lean_decls": [
+        "ZkStarks.splittingFieldEnvironment_finrank_Qbar_budget",
+        "ZkStarks.qbarMinpolyProduct_degree_le_of_natDegree_sum_le"
+      ]
+    },
+    {
+      "id": "align:eq-air-qbar-randomizer-kernel",
+      "kind": "definition",
+      "title": "AIR Qbar randomizer kernel",
+      "paper_ids": ["eq:air:qbar-randomizer-kernel"],
+      "lean_decls": [
+        "ZkStarks.qbarMinpolyProduct",
+        "ZkStarks.qbarMinpolyProduct_isCoprime_vanishingPoly_of_eval₂_ne_zero",
+        "ZkStarks.QbarVanishingInverseCertificate"
+      ]
+    },
+    {
+      "id": "align:eq-air-qbar-evaluation-image",
+      "kind": "definition",
+      "title": "AIR Qbar evaluation image",
+      "paper_ids": ["eq:air:qbar-evaluation-image"],
+      "lean_decls": [
+        "ZkStarks.QbarPointwiseDegreeReduction",
+        "ZkStarks.airQbarWitnessMeasureInterfaceOfSplittingFieldFullQueryDomainsExactBudget"
+      ]
+    },
+    {
       "id": "paper:remark-air-zk",
       "kind": "remark",
       "title": "Remark after Lemma 3 (simulating query roots)",
@@ -126,6 +231,17 @@
         "ZkStarks.canonicalNormalizedQuotientJointMeasure_witness_independent"
       ],
       "note": "The canonical path is packaged through the normalized quotient-randomizer interface."
+    },
+    {
+      "id": "align:eq-canonical-randomized-quotients",
+      "kind": "definition",
+      "title": "Canonical randomized quotient components",
+      "paper_ids": ["eq:canonical:randomized-quotients"],
+      "lean_decls": [
+        "ZkStarks.canonicalQuotientRandomizerEvaluationMap",
+        "ZkStarks.canonicalQuotientRandomizerEvaluationMeasure",
+        "ZkStarks.canonicalIndependentRandomizerJointMeasure"
+      ]
     },
     {
       "id": "align:theorem7-canonical-hvzk",
