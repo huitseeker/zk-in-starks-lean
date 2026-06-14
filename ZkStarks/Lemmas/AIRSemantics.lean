@@ -194,6 +194,7 @@ This packages the semantic data for a quotient witness:
 
 Existence of such data is a protocol-validity assumption, separate from the
 zero-knowledge distributional argument. -/
+-- span: paper=prot:deep_ali
 structure AIRQuotientWitness
     {M C : ℕ}
     (air : AIRConstraintSystem p K M C)

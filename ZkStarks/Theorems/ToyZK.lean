@@ -239,6 +239,7 @@ transcript with embedded `Q_D`.
     - The randomizers r_i are independent across witnesses
 
     This equals `jointRandomizedWitnessEvaluationMeasure` on the Galois closure of Q_F. -/
+-- span: paper=prot:toy
 def honestTranscriptMeasure
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     {H : Finset (ZMod p)}
@@ -262,6 +263,7 @@ def honestTranscriptMeasure
 
     By Lemma 1 (Extension field evaluation), this equals the honest transcript measure
     (witness-independence). -/
+-- span: paper=prot:toy
 def simulatorTranscriptMeasure
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     {H : Finset (ZMod p)}
@@ -473,6 +475,7 @@ structure ToyProtocolZK
     mixed-query degree-reduction obligation is discharged by
     `toyWitnessQuerySet_degreeReduction`: extension-field queries cost `e`
     degrees and embedded base-field queries cost one degree. -/
+-- span: paper=prot:toy
 structure ToyFullWitnessProtocolZK
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -607,6 +610,7 @@ theorem toy_full_witness_protocol_zk_of_bound
 /-- Public paper-numbered alias for Theorem 4 (The IOP from Protocol 1
 (Toy IOP using FRI) is perfect honest-verifier zero-knowledge), on the modeled
 Protocol 1 witness-query transcript. -/
+-- span: paper=thm:zk
 theorem theorem4_protocol1_toy_iop_hvzk
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     {H : Finset (ZMod p)}

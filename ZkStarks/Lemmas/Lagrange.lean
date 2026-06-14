@@ -3288,6 +3288,7 @@ selector algebra refactor: the first corrections are extracted from
 `RandomizedLagrangeComponents`, final isolation is derived from selector
 decomposition preservation, and the measure equality follows by source
 translation. -/
+-- span: paper=lem:lagrange:decomposition:evaluation
 theorem lagrangeLayerTwoProbabilityMeasure_eq_of_randomized_components
     {H : Finset (ZMod p)} {hdeg M d n_F n_D : ℕ}
     (qs : QuerySet' p e H hdeg n_F n_D)
@@ -4155,6 +4156,7 @@ def lagrangeFullLayerTwoHonestProjectedProbabilityMeasure
 
 /-- Named simulator-correctness theorem for the explicit projected full
 Lemma 5 / Theorem 8 transcript measures. -/
+-- span: paper=lem:lagrange:decomposition:evaluation
 theorem lagrangeFullLayerTwoProjectedProbabilityMeasure_simulator_correct
     {H : Finset (ZMod p)}
     {hdeg M d : ℕ}
@@ -4363,6 +4365,7 @@ structure LagrangeEvaluationIndependent
     1. Witness evaluations are uniform by Lemma 1 (Extension field evaluation)
     2. Quotient components are determined by constraint equations
     3. Randomization ensures independence -/
+-- span: paper=lem:lagrange:decomposition:evaluation
 theorem lagrange_evaluation_independent
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -5308,6 +5311,7 @@ The paper keeps the Lagrange coset/decomposition data abstract. In Lean those
 assumptions are bundled by `LagrangePaperQuotientDecompositionFacts`; this
 theorem is the short, paper-facing name for
 `lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_quotient_decomposition_facts`. -/
+-- span: paper=thm:zk:lagrange
 theorem theorem8_lagrange_modeled_hvzk
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))

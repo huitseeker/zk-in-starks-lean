@@ -1236,6 +1236,7 @@ This is a convenience package over the already paper-faithful
 `AIRPaperFieldSetup` and `AIRPaperQuerySetSetup` surfaces. It does not add
 mathematical assumptions; it just bundles the paper's quantified field and
 query hypotheses into a single object to pass to the theorem layer. -/
+-- span: paper=prot:deep_ali
 structure AIRPaperProtocol3ProofInputs
     {Ksplit : Type*}
     [Field Ksplit]
@@ -1261,6 +1262,7 @@ structure AIRPaperProtocol3ProofInputs
 
 /-- The concrete Layer 2 implementation induced by bundled Protocol 3 proof
 inputs. -/
+-- span: paper=prot:deep_ali
 def AIRPaperProtocol3ProofInputs.implementation
     {Ksplit : Type*}
     [Field Ksplit]
@@ -1325,6 +1327,7 @@ The paper quantifies over the field and query-set setup assumptions. In Lean
 those assumptions are bundled by `AIRPaperProtocol3ProofInputs`; this theorem is
 therefore the short, paper-facing name for
 `air_paper_layer_two_zk_over_of_protocol3_inputs_exact_budget`. -/
+-- span: paper=thm:zk:air
 theorem theorem6_protocol3_modeled_layer_two_hvzk
     {Ksplit : Type*}
     [Field Ksplit]

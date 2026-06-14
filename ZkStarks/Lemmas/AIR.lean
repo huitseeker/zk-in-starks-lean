@@ -449,6 +449,7 @@ structure QuotientComponentsIndependent
 -- such that inequality (e:air:randomness:degree) holds.
 -- Then the joint distribution of the evaluations is independent of witnesses.
 
+-- span: paper=lem:air:evaluation
 theorem quotient_components_lemma
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))
