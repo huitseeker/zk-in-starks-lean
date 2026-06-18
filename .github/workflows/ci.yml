@@ -1,0 +1,130 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-pages
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  build:
+    name: Lean build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Build Lean project
+        uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9 # v1.5.0
+        with:
+          auto-config: false
+          build: true
+
+  site:
+    name: Verso site
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Install site generation dependencies
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install --yes \
+            graphviz \
+            dvipng \
+            poppler-utils \
+            texlive-fonts-recommended \
+            texlive-latex-base \
+            texlive-latex-extra \
+            texlive-latex-recommended \
+            texlive-pictures \
+            texlive-science
+          python3 -m pip install --user ./vendor/span-lea
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Check LaTeX renderer
+        run: |
+          python3 - <<'PY'
+          from span.latexrender import has_renderer
+
+          if not has_renderer():
+              raise SystemExit("Span LaTeX renderer is unavailable")
+          PY
+
+      - name: Build Lean project
+        uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9 # v1.5.0
+        with:
+          auto-config: false
+          build: true
+
+      - name: Generate Verso comparison sources
+        env:
+          PAPER_TEX: paper/zk-in-starks/main.tex
+          SPAN: span
+        run: python3 scripts/generate_verso_comparison.py
+
+      - name: Build Verso comparison executable
+        run: lake build generateZkStarksComparison
+
+      - name: Render static site
+        run: |
+          rm -rf build/verso-comparison
+          .lake/build/bin/generateZkStarksComparison --output build/verso-comparison
+          test -f build/verso-comparison/html-multi/index.html
+
+      - name: Upload site
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: build/verso-comparison/html-multi
+
+  zizmor:
+    name: Workflow security
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Run zizmor
+        uses: zizmorcore/zizmor-action@5f14fd08f7cf1cb1609c1e344975f152c7ee938d # v0.5.6
+        with:
+          advanced-security: false
+          annotations: true
+          inputs: .github/workflows
+          min-severity: medium
+
+  deploy:
+    name: Deploy Pages
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    needs: [build, site, zizmor]
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy site
+        id: deployment
+        uses: actions/deploy-pages@cd2ce8fcbc39b97be8ca5fce6e763baed58fa128 # v5.0.0
