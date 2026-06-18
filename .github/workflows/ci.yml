@@ -45,9 +45,27 @@ jobs:
       - name: Install site generation dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install --yes graphviz
+          sudo apt-get install --yes \
+            graphviz \
+            dvipng \
+            poppler-utils \
+            texlive-fonts-recommended \
+            texlive-latex-base \
+            texlive-latex-extra \
+            texlive-latex-recommended \
+            texlive-pictures \
+            texlive-science
           python3 -m pip install --user ./vendor/span-lea
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Check LaTeX renderer
+        run: |
+          python3 - <<'PY'
+          from span.latexrender import has_renderer
+
+          if not has_renderer():
+              raise SystemExit("Span LaTeX renderer is unavailable")
+          PY
 
       - name: Build Lean project
         uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9 # v1.5.0
