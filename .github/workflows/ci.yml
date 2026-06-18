@@ -79,10 +79,13 @@ jobs:
           SPAN: span
         run: python3 scripts/generate_verso_comparison.py
 
+      - name: Build Verso comparison executable
+        run: lake build generateZkStarksComparison
+
       - name: Render static site
         run: |
           rm -rf build/verso-comparison
-          lake exe generateZkStarksComparison --output build/verso-comparison
+          .lake/build/bin/generateZkStarksComparison --output build/verso-comparison
           test -f build/verso-comparison/html-multi/index.html
 
       - name: Upload site
