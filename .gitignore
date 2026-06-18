@@ -6,3 +6,6 @@ aristotle-results/
 .aristotle-fetch/
 build/span/
 build/verso-comparison/
+vendor/span-lea/build/
+vendor/span-lea/*.egg-info/
+vendor/span-lea/span/__pycache__/

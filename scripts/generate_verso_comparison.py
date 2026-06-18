@@ -12,12 +12,27 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PAPER = ROOT.parent / "zk-in-starks-paper" / "main.tex"
 LEDGER = ROOT / "span" / "main.lea"
 OUT = ROOT / "build" / "span"
 RENDERED = OUT / "rendered"
 CROSSWALK = ROOT / "ZkStarksCompare" / "Crosswalk.lean"
 LITERATE = ROOT / "ZkStarksCompare" / "Literate.lean"
+
+
+def paper_tex() -> Path:
+    configured = os.environ.get("PAPER_TEX")
+    if configured:
+        path = Path(configured).expanduser()
+        return path if path.is_absolute() else ROOT / path
+
+    vendored = ROOT / "paper" / "zk-in-starks" / "main.tex"
+    if vendored.exists():
+        return vendored
+
+    return ROOT.parent / "zk-in-starks-paper" / "main.tex"
+
+
+PAPER = paper_tex()
 
 
 def span_exe() -> str:

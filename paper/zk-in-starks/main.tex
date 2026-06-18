@@ -1,0 +1,1298 @@
+\newif\ifnotes
+%\notestrue
+\notesfalse
+
+\documentclass{article}
+\usepackage[x11names,dvipsnames]{xcolor}
+\usepackage{amsmath}
+\usepackage{amsthm,amssymb}
+\usepackage[n,advantage,operators,sets,adversary,landau,probability,notions,logic,ff,mm,primitives,events, complexity,asymptotics,keys]{cryptocode}
+\usepackage{mathrsfs}
+\usepackage{tikz-cd}
+\usepackage{color}
+\usepackage{url}
+\usepackage{todonotes, xspace}
+
+% \usepackage{tocbasic}
+% \DeclareTOCStyleEntry[
+%   beforeskip=20pt,% default is 1em plus 1pt
+%   pagenumberformat=\textbf
+% ]{tocline}{chapter}
+
+%\usepackage[titles]{tocloft}
+
+
+\usepackage[bookmarks, colorlinks=false, pdftitle={Zk in STARK}, pdfauthor={Ulrich Hab{\"o}ck and Al Kindi}]{hyperref}
+
+%comment out watermarks when not needed
+% \usepackage{draftwatermark}
+% \SetWatermarkScale{7}
+% \SetWatermarkColor[gray]{0.9}
+
+
+% Theorem environments %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\newtheorem{thm}{Theorem}[]
+\newtheorem*{thm*}{Theorem}
+\newtheorem{cor}{Corollary}[]
+\newtheorem{lem}[]{Lemma}
+\newtheorem{prop}[]{Proposition}
+\newtheorem{conj}[]{Conjecture}
+\newtheorem{protocol}[]{Protocol}
+
+\theoremstyle{definition}
+\newtheorem{defn}[thm]{Definition}
+\newtheorem*{defn*}{Definition}
+
+\theoremstyle{definition}
+\newtheorem{rem}[thm]{Remark}
+\newtheorem{rems}[thm]{Remarks}
+\newtheorem{rem*}[]{Remark}
+
+%%%
+\usepackage{lipsum}
+
+\def\frontmatter{%
+    \pagenumbering{roman}
+    \setcounter{page}{1}
+    \renewcommand{\thesection}{\Roman{section}}
+}%
+
+\def\mainmatter{%
+    \pagenumbering{arabic}
+    \setcounter{page}{1}
+    \setcounter{section}{0}
+    \renewcommand{\thesection}{\arabic{section}}
+}%
+
+\def\backmatter{%
+    \setcounter{section}{0}
+    \renewcommand{\thesection}{\Alph{section}}
+}%
+
+\newcommand{\ulrich}[1]{\ifnotes{\small\color{blue} Ulrich: #1}\xspace\fi}
+\newcommand{\al}[1]{\ifnotes{\small\color{teal} Al: #1}\xspace\fi}
+\newcommand{\maus}[1]{\ifnotes{\small\color{green} Maus: #1}\xspace\fi}
+\newcommand{\bowie}[1]{\ifnotes{\small\color{red} Bowie: #1}\xspace\fi}
+\newcommand{\francois}[1]{\ifnotes{\small\color{ForestGreen} Francois: #1}\xspace\fi}
+
+
+
+\title{A note on adding zero-knowledge to STARK}
+\author{%
+Ulrich Hab{\"o}ck\thanks{Formerly at Polygon Labs, where most of this work was written.}
+\:and Al Kindi
+\\
+\texttt{ulrich@starkware.co},\:
+\texttt{al-kindi@polygon.technology}
+}
+
+
+
+
+\date{\today}
+
+\begin{document}
+
+\maketitle
+\setlength{\parskip}{3.5mm}
+%\setlength{\cftbeforechapskip}{3pt}
+
+\begin{abstract}
+We discuss zero-knowledge in the context of univariate argument systems which use the FRI proximity test for Reed-Solomon codes \cite{FRI} as polynomial commitment scheme.
+We confine ourselves to small-field STARK, i.e. arguments with an arithmetization over a small finite field (the basefield),
+%(insufficient for soundness),
+and we dwell on two techniques widely used in practice:
+Randomization by polynomials over the basefield, and decomposing the overall quotient into polynomials of smaller degree.
+In particular the latter is a source for mistakes, both in literature as well as in software implementations.
+The current, updated version further includes a separate discussion on perfect zero-knowledge in permutation arguments.
+\ulrich{Hey this is the comment environment.}
+\francois{test}
+%, and on-domain randomization of Plonk-like proof systems.
+\end{abstract}
+
+
+% \setcounter{tocdepth}{1}
+% \renewcommand{\baselinestretch}{0}\normalsize
+% \tableofcontents
+% \renewcommand{\baselinestretch}{1.0}\normalsize
+
+
+
+\section{Introduction}
+
+Adding zero-knowledge to a STARK\footnotemark (for Scalable and Transparent ARgument of Knowledge) is a subject that is somewhat neglected in the field of applied cryptography.
+\footnotetext{%
+We keep with the ``bad practice'' prevalent among practitioners, and consider a STARK any univariate Reed-Solomon encoded argument system that uses the FRI low-degree test.
+}%
+Most papers focus solely on the soundness of the underlying interactive oracle proof (IOP), and leave its modification for zero-knowledge to the reader, referring to \cite{Aurora} as one of the few examples which treats the issue in full depth.
+One reason for this might be that STARK are built from polynomial IOPs, and it does not seem a subtle task to randomize polynomials properly, so that their queried values reveal nothing
+%(or, at least as good as nothing)
+about the witness.
+However, appearances may be deceptive.
+%While this is true for simple IOPs, complexity increases with each additional feature of the protocol, and one tends to overlook subtleties of a proper randomization, in both the simpler polynomial model as well as
+We found gaps in the treatment of zero-knowledge in the codebases of Plonky2 \cite{Plonky2repo}, Risc-Zero \cite{Risc0repo}, Triton \cite{TritonVMrepo},
+%and the ethSTARK \cite{ethSTARK:github},
+not to forget the learning resource \cite{FRISummary} on FRI.
+(In the meantime, the gaps have been patched, and the summary on FRI has been updated.)
+These gaps were in the protocol design, exposing misinterpretations in the measures necessary for achieving perfect zero-knowledge.\footnotemark
+\footnotetext{%
+However, we stress the fact that none of the gaps caused exploitable vulnerabilities.
+}%
+They where either due to an oversimplified analysis of the underlying polynomial IOP, or an underestimated impact of FRI queries on the composite protocol, or both.
+
+
+This note is devoted to the subtleties of turning STARK into zero-knowledge.
+We review the \cite{Aurora} construction and clarify the importance of its masking step, which was fundamentally misinterpreted in a previous version of \cite{FRISummary}, and
+we discuss two techniques widely used in practice:
+%and which we did not find formally treated in literature:
+First (1), the randomization of witness polynomials over the base field (while the protocol challenges are from an extension field), and second (2), the decomposition of the overall quotient into polynomials of smaller degree.
+The first issue is not too tricky; however, we did not find a formal treatment in literature.
+On the contrary, the quotient decomposition is a source of pitfalls, with an earlier version of Plonk \cite{Plonk}
+%and the ethSTARK codebase \cite{ethSTARK:github}
+as an prominent example.
+%(For example, \cite{Plonk} is not the only but perhaps most prominent example\footnotemark).
+%\footnotetext{%
+%The correct treatment of the quotient decomposition was introduced in a later version
+%\url{https://eprint.iacr.org/archive/2019/953/20220629:105924}
+%}%
+We pay particular attention to the FFT-type decomposition of the quotient,
+\[
+q(x) = q_0(x^d) + x^2\cdot q_1(x^d) + \ldots + x^{d-1}\cdot q_{d-1}(x^d),
+\]
+which is prevalent in the context of STARK.
+Unlike the monomial decomposition, which splits the quotient into polynomials of consecutive powers of $x$, or the more efficient decomposition by value (dubbed Lagrange decomposition in \cite{CircleSTARK}), the FFT-type decomposition is not amenable for randomization of its component polynomials, and its simulator analysis is particularly delicate:
+Our transcript simulator relies on the explicit construction of the splitting field
+%for $x^{n} - a$, where $a$ is an element of the code evaluation domain and $n$ ,
+for
+\[
+v_D(x^d) = x^{n\cdot d} - a^n,
+\]
+%$= x^{n\cdot d} - a^n$,
+% an at most degree d extension of a cyclotomic extension of the field
+where $v_D(x) = x^n - a^n$ is the vanishing polynomial of the evaluation domain of the Reed-Solomon code, and its runtime analysis is closely related to that of polynomial factorization over an cyclotomic extension.
+It is an open question whether one can avoid such an explicit construction, without imposing additional constraints on the field and the evaluation domain (which we find artificial for the mere purpose of the proof).
+%, the transcript simulator relies on the explicit construction of the splitting field of a certain polynomial, including its roots.
+%(The other two compositions are explicitly discussed in the appendix.)
+%(when $d$-th roots of unity are not assumed to exist).
+
+This revision includes the discussion of another issue, which came up during closing the gap in the plonky2 code base,
+namely (3) perfect zero-knowledge in permutation arguments.
+In the fully private case (Plonk's wiring argument, or a permutation argument in a memory consistency proof)
+%or a lookup with respect to a private table)
+the incompleteness of the grand product
+%or fractional decomposition
+argument leaks information about the witness, and obtaining perfect zero-knowledge is more subtle than proposed in the Halo2 book \cite[Section 4]{Halo2}.
+
+% This update includes the discussion of two further issues:
+% (3) On-domain  randomization for Plonk-like proof systems, where we show that the masking polynomial of \cite{Aurora} is not necessarily needed,
+% and (4) perfect zero-knowledge in permutation and lookup arguments.
+% In the fully private case (e.g., a permutation argument in a memory consistency proof, or a lookup with respect to a private table) the incompleteness of the grand product or fractional decomposition argument is a source of information leakage, and obtaining perfect zero-knowledge is more subtle than proposed in \cite[Section 4]{Halo2}.
+
+The document is arranged as follows.
+In Section \ref{s:BSCR} we review the \cite{Aurora} construction in the context of FRI as a ``small field polynomial commitment scheme'', where the randomized witness polynomials are over a small prime field, but the queries are from an extension field.
+In Section \ref{s:FFT:decomposition}, we describe how to add zero-knowledge to a STARK of a simple algebraic intermediate representation (AIR) with transitional constraints, which uses the above mentioned FFT decomposition of the quotient.
+This restrictive example is for demonstration purposes; yet it is general enough to carve out the main difficulties.
+The remaining sections are of supplementary character:
+In Section \ref{s:other:decompositions} we quickly sketch the randomization of other types of quotient decomposition, and Section \ref{s:practice} concludes with few remarks on the computational overhead introduced by zero-knowledge.
+In particular, we argue that in many applications a greedy choice of randomization parameters causes negligible extra costs for the prover.
+Appendix \ref{s:permutation} briefly covers perfect zero-knowledge in permutation arguments.
+
+\textbf{Disclaimer.}
+We assume that the reader is familiar with the formal notions of zero-knowledge, hence we skip their explicit definitions.
+However, even without explicit definitions we do not lack rigor.
+%As we throughout assume an honest verifier (which is good enough for our purposes) the desired transcript simulator can be easily inferred from the proven properties of the involved probability distributions.
+%\ulrich{The disclaimer is not up-to-date anymore.}
+
+\textbf{Acknowledgements.}
+The first author likes to thank Ariel Gabizon for pointing out a misinterpretation of the role of the masking polynomial in \cite{FRISummary}.
+This motivated us to take a closer look into the technical subtleties of zero-knowledge.
+%This started the ball rolling.
+
+
+\section{BSCR randomization and extension fields}
+\label{s:BSCR}
+
+Formally, the \cite{Aurora} construction turns any Reed-Solomon encoded interactive oracle proof, which makes use of the FRI low-degree test, into a (straight-line simulable and perfect) zero-knowledge proof (under the honest-verifier assumption, which is sufficient for final non-interactive proof). %by introducing only a few randomization steps.
+In simple words, it describes the randomization steps needed to turn FRI into a perfectly hiding polynomial commitment scheme.
+In the context of the composite protocol, the queried polynomials are randomized outside the trace domain, but one needs to carefully take into account the oracle queries beyond the main protocol, i.e. the queries within FRI.
+For simplicity we review the \cite{Aurora} construction in the context of the following toy protocol, Protocol \ref{prot:toy}, a minimal environment with all the constraint enforcement logic of a STARK removed.
+Yet, it reflects the situation of a small-field STARK, in which the verifier queries are sampled from an extension field.
+
+Here and in the sequel, $\mathbb F_p$ is a prime field, and $H\subset \mathbb F_p$ denotes a multiplicative subgroup of smooth order $|H| = 2^n$ (the trace domain), $n\geq 0$.
+The set $D\subset \mathbb F_p$, a disjoint union of cosets of $H$, is the evaluation domain for the committed words from the Reed-Solomon code words.
+%$\textsf{RS}[\mathbb F_p, D, \rho]$ of rate  $\rho = |H|/|D| < 1$, generated by the polynomials over $\mathbb F_p$ of degree less than $|H|$.
+We assume that
+\[
+D\cap H = \varnothing.
+\]
+(This is default in many FRI implementations, even when zero-knowledge is not targeted.)
+
+% Given witness polynomials\footnotemark
+% \[
+% w_1(X), \ldots, w_M(X)\in \mathbb F_p[X]^{<|H|},
+% \]
+% the prover randomizes them outside the witness domain $H$ by multiples of its vanishing polynomial,
+% \[
+% \hat w_i(X) = w_i(X) + r_i(X) \cdot v_H(X),
+% \]
+% \footnotetext{%
+% Here, and in the sequel, $\mathbb F_p[X]^{< n}$ is short for the set of polynomials over $\mathbb F_p$ of degree less than $n$.
+% }%
+% with each $r_i(X)\sample \mathbb F_p[X]^{<h}$ being of some appropriate degree of freedom $h$ to be determined below,  where we assume that
+% \[
+% h\ll |H|,
+% \]
+% which covers most use cases.
+% %, to be determined below.
+% Then the verifier samples $n_F\geq 1$ random queries $z_1,\ldots, z_{n_F}$ from the extension field $F$, and asks for the values of the randomized polynomials over the query set, i.e. at all $n_F$ points.
+% The prover claims them, and both prover and the verifier engage in a FRI low-degree test with $n_D\geq 1$ query rounds on the evaluation claim quotients
+% \[
+% \frac{\hat w_i(X) - v_{i,j}}{X - z_j}.
+% \]
+% (Here, $v_{i,j}$ is the claim for $w_i(X)$ at $X = z_j$.)
+% We modify the low-degree test to directly handle the non-twoadic degree bound $|H| + h$, without jumping to the next power of two, see Protocol \ref{prot:batchFRI}.
+
+%This adaption is more efficient in our use cases, see the discussion in Section \ref{s:practice}.
+% Although the resulting polynomials are from $\mathbb F_p[z]^{< |H| + h}$, in practice one often sees the choice $h = |H|$, although a greedy form of randomization is more efficient, see Remark \ref{rem:air:randomization}.
+% For this reason we explicitly keep track of $h$ in our protocol descriptions.
+%NOTE: both computing their values over the evaluation domain and for computing the overall quotient polynomial.
+
+% For zero-knowledge the following measures are undertaken:
+% First of all, the evaluation domain $D$ for the Reed-Solomon code $\mathsf{RS}[\mathbb F_p, D, |H|+h]$, a coset of a smooth multiplicative subgroup of sufficiently large order, is chosen disjoint from $H$,
+% \[
+% D\cap H = \varnothing.
+% \]
+% (This is default in many FRI implementations, even when zero-knowledge is not targeted.)
+% Second, the degree of freedom in the randomization takes into account that a single extension field evaluation reveals the information of $e$ base field elements,
+% \begin{equation}
+% \label{e:size:S}
+% e\cdot n_F + n_D \leq h.
+% \end{equation}
+% (This intuitive rule-of-thumb is proven sufficient by Lemma \ref{lem:evaluation}.)
+% Third, a random mask polynomial
+% \[
+% R(X) \sample F[X]^{< |H| + h - 1}
+% \]
+% is inserted into batching step of FRI, in order to prevent potential data leakage from the queries of the folded oracles.
+% (The decoupling property of this step is summarized by Lemma \ref{lem:decoupling}.)
+
+%We restrict to the case that $h\leq |H|$, which covers our use cases.
+
+% Given randomized witness polynomials $\hat w_i(z)$, $i= 1, \ldots, M$, as above, we run
+% a single application of the FRI low-degree test for the batch of the form\footnotemark
+% \[
+% \frac{\hat w_i(z) - v_i(z)}{\prod_{\gamma\in Q_F} (z - \gamma)},
+% \]
+% $i = 1, \ldots, M$, with $Q_F\subset F\setminus (D\cup H)$ being any given set of DEEP query points, of size at most $|Q_F|\leq n_{DEEP}$, and where $v_i(z) \in F[z]^{<|Q_F|}$ is the interpolating polynomial of the evaluation claims $\vec v_i = w_i(z)|_{Q_F}$.
+
+% We consider the FRI domain $D\subset \mathbb F_p^*$  a coset of a multiplicative subgroup of size
+% \[
+% |D|/|\Omega|= 2^b,
+% \]
+% with $b\geq 1$.
+% The folding cascade goes along the chain of domains\footnotemark
+% \[
+% D = D_0 \stackrel{\pi}{\longrightarrow} D_1 \stackrel{\pi}{\longrightarrow} \ldots \stackrel{\pi}{\longrightarrow} D_r,
+% \]
+% where $\pi(z) = z^2$, halving the domain sizes in each of the steps.
+% \footnotetext{%
+% Unlike in \cite{FRISummary} we do not work with the shifted functions.
+% }
+
+% There are three measures to be considered:
+% \begin{enumerate}
+% \item
+% The FRI domain $D$ is disjoint from the trace domain $H$.
+% (This is default in many applications, even when not targeting zero-knowledge.)
+
+% \item
+% The size of the randomization domain $H' = \Omega\setminus H$ must be large enough, so that
+% \begin{equation}
+% \label{e:size:S}
+% |\Omega\setminus H| \geq  e\cdot n_F + n_D,
+% \end{equation}
+% where $n_D\geq 1$ is the number of FRI query rounds, i.e. the number of queries at the ``top level'' domain $D$.
+
+
+
+%In other words, the toy protocol we consider is
+\begin{protocol}[Toy IOP using FRI]
+\label{prot:toy}
+Let $F$ be an extension field of $\mathbb F_p$, of degree $e = [F:\mathbb F_p]$, and take $h\leq |H|$ satisfying
+\begin{equation}
+\label{e:size:S}
+e\cdot n_F + n_D \leq h,
+\end{equation}
+where $n_F, n_D\geq 1$ are the number of DEEP queries and FRI queries, respectively, as used below.
+The oracles are the values of the respective polynomials over $D$.
+\begin{enumerate}
+\item
+Given polynomials $w_1(X),\ldots, w_M(X)\in \mathbb F_p[X]^{<|H|}$, the prover samples $r_i(X)\sample \mathbb F_p[X]^{< h}$, $i=1,\ldots, M$, and sends the oracles for
+\begin{equation*}
+\label{eq:toy:randomized-witness}
+\hat w_i(X) = w_i(X) + v_H(X) \cdot r_i(X),
+%\in \mathbb F_p[X]^{<|H| + h},
+\end{equation*}
+$i= 1, \ldots, M$, to the verifier.
+
+\item
+The verifier samples $n_F\geq 1$ queries $z_1, \ldots z_{n_F}\sample F\setminus (D\cup H)$ and sends them to prover, which responds with the values
+\[
+\vec v_{i,F} = \hat w_i(z)|_{z\in Q_F} \in F^{Q_F}
+\]
+for every $i=1, \ldots, M$, where $Q_F = \{z_1,\ldots, z_{n_F}\}$.
+\end{enumerate}
+\noindent
+Then, both prover run Protocol \ref{prot:batchFRI} with $n_D$ query rounds on the DEEP quotients of $\hat w_1(X), \ldots, \hat w_M(X)$ with respect to the claims $\vec v_{i,F}$.
+\end{protocol}
+
+% In the toy protocol we do not impose any constraints on the evaluation claims $\vec v_{i,\text{DEEP}}$, which therefore simplifies much of simulator construction.
+% However, the key principle of $e$ base field elements for a query from $F$ is already covered.
+
+We adapt FRI to handle polynomials of non-twoadic degree $|H| + h$ as efficient as possible, assuming that
+\[
+h \ll |H|,
+\]
+which is the case in most applications.
+That is, we do not choose a different evaluation domain as in the non-zk setting, and prove the non-twoadic degree bound by a simple decomposition into polynomials of twoadic degree.
+Without going into details, we note that this utilization of FRI does not have any negative impact to soundness.
+%Passing the verifier in Protocol \ref{prot:batchFRI} ensures correlated agreement of the DEEP quotients over a joint set of target density.
+
+%This reduction is useful in our use cases where $h\ll |H|$, as then one does not need to jump to rate $2\cdot |H|$ with all its consequences, such as doubling the evaluation domain for maintaining the proof size.
+%See Section \ref{s:practice} for a discussion.
+
+\begin{protocol}[FRI batch evaluation proof with zk \cite{Aurora}]
+\label{prot:batchFRI}
+%Under the same assumptions of Protocol \ref{prot:toy},
+Given oracles $\hat w_1(X), \ldots, \hat w_M(X) \in \mathbb F_p[X]^{<|H| + h}$ and evaluation claims $\vec v_{i,F} = \hat w_i(z)|_{z\in Q_F}$ over a set $Q_F = \{z_1,\ldots, z_{|Q_F|}\} \subset F\setminus (D\cup H)$ of size  $|Q_F|\leq n_F$.
+\begin{enumerate}
+\item
+The prover samples a mask polynomial $R(X)\sample  F[X]^{<|H| + h - 1}$ and sends its oracle to the verifier, which responds with a batching randomness $\lambda \sample F$.
+
+\item
+The prover provides $h_0(X), h_1(X)\in F[X]^{<|H|}$ subject to
+\begin{equation}
+\label{e:batching}
+\begin{aligned}
+h(X) &=
+h_0(X) + X^{h-1}\cdot h_1(X)
+\\
+&= R(X) +  \sum_{i=1}^M \lambda^{|Q_F|\cdot (i-1)} \cdot  \sum_{j = 1}^{|Q_F|} \lambda^{j} \cdot \frac{\hat w_i(X) - v_i(z_j)}{X - z_j},
+\end{aligned}
+\end{equation}
+and both prover and verifier run FRI on $h_0(X), h_1(X)$ for $\mathsf{RS}[F, D, |H|]$ with $n_D$ query rounds.
+%(This variant of FRI treats two polynomials in the first folding step.)
+\end{enumerate}
+\end{protocol}
+
+\begin{rem}
+The decomposition into $h_0(X)$ and $h_1(X)$ is not unique, due to the overlap of monomial powers in $F[X]^{<|H|}$ and $X^{h-1}\cdot F[X]^{<|H|}$.
+In practice, the prover chooses $h_0(X)$ corresponding to $1, X,\ldots, X^{|H|-1}$ in $h(X)$, and   $h_1(X)$ corresponding to the remaining powers $X^{|H|},\ldots, X^{|H|+h-1}$, but any other way is admissible.
+\ulrich{%
+For example, a decomposition by value which does not use any FFT of larger size than that of $H$:
+Take any subset of $D$ which consists of a coset $H'$ of $H$, and a small set $H''$ of further $h-1$ points.
+Then $h(X)$ is uniquely determined by its values over $H' \cup H''$.
+Write $h(X) = h_0(X) + v_{H''}(X)\cdot h_1(X)$, where $v_{H''}(X)\in \mathbb F_p[X]^{< h}$ is the vanishing polynomial of the small set $H''$, $h_0(X)\in F[X]^{< h}$ is any polynomial which interpolates the values of $h(X)$ over $H''$, and $h_1(X)\in F[X]^{<|H|}$ interpolates the values of $h(X) - h_0(X)$ over the coset $H'$.
+}
+\end{rem}
+
+Let us discuss why the mask polynomial $R(X)$ is crucial for zero-knowledge.
+Each round of FRI not only folds the witness polynomials $w_i(X)$, but also their randomizer polynomials $r_i(X)\cdot v_H(X)$, halving security against evaluations with each step.
+%Otherwise it may happen that during the folding cascade of FRI, the entropy of the randomizer polynomials $v_H(X) \cdot r_i(X)$ is drastically reduced, so that the witness data in the folded oracles is not sufficiently secured.
+To see this, let us assume for simplicity that $h=|H|$, and we therefore run FRI on the twoadic degree bound $2\cdot |H|$.
+(This is a common choice in many implementations.
+The argument however generalizes to arbitrary choices of $h$, and the decomposition as in Protocol \ref{prot:batchFRI}.)
+\ulrich{
+Maybe few words on it? Like that the degree of freedom in both $h_0(X)$ and $h_1(X)$ halves in each step.
+}%
+Since $v_H(X)$ is an even function,
+%the decomposition of the randomizer polynomial is
+\begin{align*}
+v_H(X)\cdot r_i(X) &= v_{H^2}(X^2) \cdot \left(r_{i,0}(X^2) + X\cdot r_{i,1}(X^2)\right)
+\\
+&= v_{H^2}(X^2) \cdot r_{i,0}(X^2) + X\cdot v_{H^2}(X^2) \cdot r_{i,1}(X^2),
+\end{align*}
+with $r_i(X) = r_{i,0}(X^2) + X\cdot r_{i,1}(X^2)$ being the decomposition of $r_i(X)$.
+Thus during a FRI folding step, the space $v_H(X) \cdot F[X]^{< |H|}$ is folded into
+$v_{H^2}(X) \cdot F[X]^{< |H|/2}$ of the half dimension.
+%(We allow non-integer strict degree bounds $\beta>0$ in our definition of $F[z]^{< \beta}$.)
+Applying the same argument to the other folding steps, we see that the foldings of the randomizer polynomials are within the chain of subspaces
+\[
+v_H(X) \cdot F[X]^{< |H|} \longrightarrow v_{H^2}(X) \cdot F[X]^{< |H|/2} \longrightarrow  \ldots \longrightarrow v_{H^{2^r}}(X) \cdot F[X]^{< |H|/2^r},
+\]
+whereas the foldings of the witness polynomials $w_i(X)$ are within
+\[
+F[X]^{<|H|} \longrightarrow F[X]^{<|H|/2} \longrightarrow  \ldots \longrightarrow  F[X]^{<|H|/2^r}.
+\]
+%Since the reduction chain typically reduces $2\cdot H$ to a singleton, i.e. $r+1$.
+By the size of the folded domain, $|D^{2^r}| = |D|/2^r > 2\cdot |H|/2^r$, we are not able to reveal the folded oracle in the last step, without telling the folding of the witness polynomials itself.
+\footnote{%
+For this argument, the group structure of the randomization domain is essential.
+The same entropy-loss does not occur with on-domain randomization, which uses intervals of consecutive points for the randomness.
+This suggests that in this case, the openings of the FRI foldings could be secured even without mask polynomial $R(X)$.
+However, we did not succeed in proving this approach zero-knowledge.
+%We refer to Appendix \ref{s:plonkish:randomization} for details.
+}
+
+We split the proof of zero-knowledge for Protocol \ref{prot:toy} into two lemmas, Lemma \ref{lem:evaluation} and Lemma \ref{lem:decoupling} below.
+The first lemma one confirms the intuition behind the bound in Equality \eqref{e:size:S}, namely that each extension field query amounts to $e$ base field queries, where $e$ is the degree of the extension.
+%treats the information revealed by evaluating the polynomials $\hat w_i(X)$ over the extension field
+
+\begin{lem}[Extension field evaluation]
+\label{lem:evaluation}
+Fix the query sets $Q_F\subset F\setminus H$ and $Q_D\subseteq D$ of size $|Q_F|\leq n_F$ and $|Q_D|\leq n_D$.
+Then the joint distribution of $\vec v_i =\hat w_i(z)|_{z\in Q_F\cup Q_D}$, where $i=1,\ldots, M$, is independent from the (non-randomized) witness polynomials $w_1(X),\ldots, w_M(X)$.
+\end{lem}
+
+\begin{proof}
+We assume that the reader is familiar with basic Galois theory of finite fields.
+To study the distribution of the evaluations over the query set $Q= Q_F\cup Q_D$, we consider its closure under the action of the Galois group $\mathsf{Gal}(F/\mathbb F_p)$ of the extension $F$, that is the set
+\[
+\label{eq:lemma1:galois-closure}
+\bar Q = \bigcup_{\phi\in\mathsf{Gal}(F/\mathbb F_p)} \phi^k (Q_F) \cup Q_D.
+\]
+%i.e. the orbit of $Q = Q_F \cup Q_D$ under the Frobenius isomorphism $\phi$ with respect to $\mathbb F_p$.
+%(Recall that $Q_D\subseteq \mathbb F_p$.)
+The set $\bar Q$ is invariant under $\mathsf{Gal}(F/\mathbb F_p)$, and so is its vanishing polynomial $v(X) = \prod_{z\in \bar Q} (X - z)$, showing that $v(X)$ is actually from $\mathbb F_p[X]$.
+Since $|\mathsf{Gal}(F/\mathbb F_p)| = e$, we have
+\[
+\label{eq:lemma1:degree-bound}
+\deg v(X) = |\bar Q| \leq e\cdot n_F + n_D.
+\]
+%The set is of size $|\bar Q| \leq e\cdot |Q_F| + |Q_D|$.
+% Let us first investigate the image of $\mathbb F_p[z]^{<|\Omega|}$ under DEEP evaluation.
+The evaluation mapping
+$
+E: \mathbb F_p[X]\longrightarrow F^{\bar Q},
+$
+which sends a polynomial $p(X)$ over $\mathbb F_p$ to $p(\gamma)|_{\gamma\in \bar Q}$, is linear and has the kernel
+\[
+\ker(E) = (v(X)) = v(X)\cdot \mathbb F_p[X].
+\]
+The range of $E$ is isomorphic to $\mathbb F_p[X]/(v(X))$, which is a $|\bar Q|$-dimensional $\mathbb F_p$-linear subspace of $F^{\bar Q}$.
+
+Let us now investigate the image of the randomizer space $v_H(X) \cdot \mathbb F_p[X]^{< h}$ under $E$.
+%where $h\geq |\bar Q|$.
+Since $\bar Q$ is disjoint to $H$, the vanishing polynomials $v_{H}(X)$ and $v(X)$ are coprime, and
+\[
+\label{eq:lemma1:randomizer-kernel}
+\ker(E) \cap v_H(X) \cdot \mathbb F_p[X]^{< h}  = v_H(X) \cdot v(X)\cdot \mathbb F_p[X]^{< h -|\bar Q|}.
+\]
+(In the edge case $h = |\bar Q|$, the set $\mathbb F_p[X]^{< h - |\bar Q|}$ is the empty set.)
+% whenever $h > e\cdot n_F + n_D \geq |\bar Q|$, or equal to the empty set
+% % $
+% % \ker(E) \cap v_H(z) \cdot \mathbb F_p[z]^{< h} = \varnothing,
+% % $
+% in the case that $h =|\bar Q|$.
+Again, the dimension of $E\left( v_{H}(X)\cdot\mathbb F_p[X]^{< h}\right)$ is equal to $|\bar Q|$, and we conclude the equality of the spaces
+\[
+\label{eq:lemma1:evaluation-image}
+E(v_H(X)\cdot \mathbb F_p[X]^{<h})
+= E(\mathbb F_p[X]^{<|H| + h})
+= E(\mathbb F_p[X]).
+\]
+
+From this and the linearity of $E$, it follows that by drawing $r_i(X)$ independently and uniformly from $\mathbb F_p[X]^{< h}$ the values of $\hat w_i(X) = w_i(X) + v_H(X)\cdot r_i(X)$ over $\bar Q$, $i=1, \ldots, M$, are uniformly distributed over $E(\mathbb F_p[X])^M$, regardless of the concrete choice of witness polynomials $w_i(X)$.
+Restricting $F^{\bar Q}$ to $F^Q$ yields the claim of the lemma.
+\end{proof}
+
+\begin{rem}
+\label{rem:evaluation}
+The proof of the lemma shows that the distribution of the queried values is uniform over the range of the evaluation map $E: \mathbb F_p[X] \longrightarrow F^{Q}$ over the set $Q= Q_F \cup Q_D$, and it can be efficiently simulated for example by sampling uniformly from  $\mathbb F_p[X]^{<|H| + h}$ and applying $E$.
+In the terminology of \cite{Aurora} the lemma states that Protocol \ref{prot:toy} is perfect honest-verifier zero-knowledge \textit{against query bound} $n_D$, meaning that it is zero-knowledge even under further (at most) $n_D$ queries beyond the protocol execution.
+\end{rem}
+
+The second lemma demonstrates that the mask polynomial $R(X)$ in Protocol \ref{prot:batchFRI} acts as a perfect isolator in the information theoretic sense.
+It statistically separates the transcript following the commitment of $R(X)$ from everything that has happened before.
+\begin{lem}[Decoupling Lemma]
+\label{lem:decoupling}
+Fix $Q_F$ and $Q_D$ as in Lemma \ref{lem:evaluation}, and fix $\lambda\in F$ in Protocol \ref{prot:batchFRI}.
+%$|Q_F|\leq n_F$ and $|Q_D|\leq n_D$.
+Given the values $\hat w_i(z)|_{z\in Q_F\cup Q_D}$, $i=1,\ldots, M$, the joint distribution of $R(z)|_{z\in Q_D}$ and the batch polynomial $h(X)$ is independent of $\hat w_1(X), \ldots, \hat w_M(X)$.
+\end{lem}
+
+\begin{rem}
+\label{rem:decoupling}
+With $h(X)$ being independent of $\hat w_1(X), \ldots, \hat w_M(X)$, so is
+%(besides that they fulfill the evaluation claim)
+the distribution of the component polynomials $h_0(X)$ and $h_1(X)$, as well as the entire further transcript of FRI is also independent.
+\end{rem}
+
+\begin{proof}
+Given the values $\vec v_i = \hat w_i(z)|_{z\in Q_F\cup Q_D}$, $i=1,\ldots, M$, and $\vec r = R(z)|_{z\in Q_D}$, we claim that the batch polynomial $h(X)$ is uniformly distributed over the affine subspace
+\[
+\label{eq:decoupling:affine-batch-space}
+L_{\vec v_1,\ldots, \vec v_M, \vec r} =\left\{
+h(X) \in F[X]^{<|H|+ h - 1} \: : \:
+%h(z) = R(z) + \sum_{i=1}^M \lambda^i\cdot \frac{\hat w_i(z) - v_i(z)}{\prod_{\gamma\in Q_F}(z - \gamma)}
+h(X) \text{ satisfies \eqref{e:batching} at all } z\in Q_D
+\right\}.
+\]
+Take any subset $Q' \subset D$ disjoint to $Q = Q_D$ and so that $|Q \cup Q'| = |H| + h - 1$.
+Since we draw $R(X)$ uniformly from $F[X]^{<|H| + h - 1}$, the distribution of $\vec r' = R(z)|_{z\in Q'}$ conditional to $\vec r = R(z)|_{z\in Q}$ is uniform over $F^{Q'}$, and so are the values of $h(X)$ over $Q'$, independent of the polynomials $\hat w_1(X), \ldots, \hat w_M(X)$.
+Since the evaluation map $E: L_{\vec v_1,\ldots, \vec v_M, \vec r} \longrightarrow F^{Q'}$, $h(X) \mapsto h(z)|_{z\in Q'}$ is bijective, we obtain uniform distribution of $h(X)$ over $L_{\vec v_1,\ldots, \vec v_M, \vec r}$.
+
+The claim of the lemma now follows from that the distribution of $\vec r = R(z)|_{z\in Q_D}$ is independent of the concrete choice of $\hat w_1(X), \ldots, \hat w_M(X)$.
+\end{proof}
+
+
+With the two lemmas in place, zero-knowledge of the toy protocol is an immediate consequence.
+\begin{thm}
+\label{thm:zk}
+The IOP from Protocol \ref{prot:toy} is perfect honest-verifier zero-knowledge.
+\end{thm}
+
+\begin{proof}
+% Lemma \ref{lem:evaluation} and \ref{lem:decoupling} together yield that the entire protocol transcript is statistically independent from $w_1(z)$,\ldots, $w_M(z)$, for each fixed choice of verifier challenges, including $Q_F$ and $Q_D$.
+% (The prover messages during the FRI folding cascade depend only on $h(z)$.)
+% Since the verifier challenges are independent from the prover messages, we have statistical honest-verifier zero-knowledge.
+Although the statement of the theorem is essentially covered by the preceding discussion, let us explicitly describe the simulator.
+It first samples the query points $z_1, \ldots, z_{n_F}\sample F\setminus (D\cup H)$, $x_1, \ldots, x_{n_D}\sample D$ uniformly from the respective sets, and draws $\hat w_i(X)\sample \mathbb F_p[X]^{<|H| + h}$ uniformly at random, so that their values over $Q= Q_F \cup Q_D$ (comprised of the previously sampled points) are distributed as in an honest prover-verifier interaction (cf. Lemma \ref{lem:evaluation} and Remark \ref{rem:evaluation}).
+With their oracles in place, the simulator runs Protocol \ref{prot:batchFRI}, except that it uses the pre-sampled $x_1, \ldots, x_{n_D}$ from above for the query phase.
+By Lemma \ref{lem:decoupling} together with Remark \ref{rem:decoupling}, the distribution of the transcript is identical to that of an honest prover-verifier interaction.
+\end{proof}
+
+% \begin{rem}
+% I think we might even have zero-knowledge with respect to arbitrary verifier, but this demands a deeper analysis.
+% \end{rem}
+% \begin{lem}
+% For each $\gamma$, batching randomness $\lambda$, and $x_1, \ldots, x_s\in D$.
+% The distribution of $h(z)\in F[z]^{<|H|}$ is uniform and statistically independent from $w_1(z), \ldots, w_M(z)$.
+% \end{lem}
+
+
+
+\section{Zero-knowledge for a simple AIR}
+\label{s:FFT:decomposition}
+
+Let us extend our discussion to a more meaningful example, a STARK for a simple, yet representative algebraic intermediate representation.
+
+
+Consider a trace composed of $M > 0$ witness columns $w_i$, $i=1,\ldots, M$, where $w_i: H \longrightarrow \mathbb F_p$ and $H$ is, again, the trace domain i.e., a smooth multiplicative subgroup with generator $g$.
+We can view this trace as sequence of rows $\left(w_1(x), \cdots , w_M(x) \right)$ for $x\in H$.
+An \textit{algebraic intermediate representation} (AIR)  \cite{Starks, DEEPFRI} is a collection of algebraic constraints of the form
+\[
+P_i\left(s_i(x), w_1(x), \cdots , w_M(x) , w_1(g \cdot x), \cdots , w_M(g \cdot x)\right) = 0,
+\]
+for all $x\in H$.
+Here, $s_i(x)$ is the selector polynomial of the enforcement domain $H_i$ of $P_i$, i.e. a coset of a subgroup of $H$, and
+\[
+P_1, \cdots, P_C \in \mathbb F_p [X, X_1, \cdots X_M, Y_1, \cdots Y_M],
+\]
+where the degree in the selector variable is $\deg_X P_i \leq 1$.
+The degree of the AIR is the maximum total degree of its constraints,
+\[
+d_\text{AIR} = \max_i \deg P_i.
+\]
+Note that we use a simplified notation of an AIR, working with constraints between neighbouring rows only.
+For notational convenience we will rather work with the \textit{reduced degree} $d := d_\text{AIR} - 1$ (which in many cases matches the ``actual'' degree of the constraint system, with selectors not taken into account).
+
+In terms of the low-degree extensions $w_1(X), \ldots, w_M(X)\in \mathbb F_p[X]^{<|H|}$ of the trace columns, satisfiability of the AIR constraints over $H$ is then equivalent to that, with noticable probability, any random linear combination of the constraints is divisible by the vanishing polynomial ${Z_{H} (X)} = X^{| H |} - 1$ of $H$.
+This yields the \textit{overall identity}
+\begin{multline*}
+\sum_{i=1}^C\lambda^i \cdot P_i\left({s_i}(X), {w_1}(X), \cdots , {w_M}(X) , {w_1}(g \cdot X), \cdots , {w_M}(g \cdot X)\right)
+\\
+= q(X) \cdot Z_{H} (X),
+\end{multline*}
+where $\lambda$ is drawn from the extension field $F$, and $q(X)\in F[X]$ is a low-degree polynomial of degree
+\[
+\deg q(X) = d_\text{AIR}\cdot (|H|-1) - |H| < d\cdot|H|,
+\]
+except the pointless use case $d_\text{AIR}=0$.
+
+In our interactive oracle proof, Protocol \ref{prot:deep_ali}, the prover decomposes\footnotemark the overall quotient into polynomials $q_1(X), \ldots, q_d(X)$ of smaller degree, using the FFT-type decomposition
+\[
+q(X) = q_1(X^{d}) + X\cdot q_2(X^{d}) + \ldots + X^{d-1}\cdot q_{d}(X^{d}),
+\]
+%where we take $d'\geq d$ the next power of two.
+%(Other factors $d'$, dividing the order of the multiplicative group of $\mathbb F_p$, or more generally of $F$)
+where $d$ is the reduced degree of the AIR, as above.
+\footnotetext{%
+In general, one computes the values of $q(X)$ over a sufficiently large FFT domain, and derives the component polynomials from the monomial representation of $q(X)$.
+If $\mathbb F_q$ contains all $(d\cdot |D|)$-th roots of unity, then the decomposition can be computed via the values of $q_1(X),\ldots, q_d(X)$ over $D^d$ as in a FRI reduction step, with a subsequent extrapolation back to $D$.
+%The extrapolation step can be optimized choosing $D$ such that $D^d\subset D$.
+}
+The verifier gets oracle access to $q_1(X),\ldots, q_{d}(X)$, and the overall identity is then tested at one (or more) random points $z_i$, $i=1,\ldots, n_F$, from the extension field $F$.
+The evaluation claims for the polynomials are then proven as in our toy protocol from Section \ref{s:BSCR}, by showing the single-point quotients at $z_i$ and $g\cdot z_i$ are low-degree, using FRI over a sufficiently large evaluation domain $D$.
+
+%Note that his criterion applies to any interpolating polynomials of the trace columns, not only their low-degree extension. %, leaving room for randomization.
+
+For zero-knowledge, the prover randomizes the witness polynomials outside the trace domain $H$,
+\begin{equation*}
+%\label{e:air:randomization}
+\hat w_i(X) := w_i(X) + v_H(X) \cdot r_i(X) \in \mathbb F_p[X]^{< |H| + h},
+\end{equation*}
+with $r_i(X)\sample \mathbb F_p[X]^{< h}$, $i=1,\ldots, M$, where the degree of freedom $h$ is chosen so that
+\begin{equation}
+\label{e:air:randomness:degree}
+2\cdot d\cdot\left(e \cdot n_F + n_D\right) + n_D \leq h \leq
+|H|,
+%\frac{|H|}{d}.
+\end{equation}
+where $e = [F:\mathbb F_p]$ is the degree of the extension $F$, $n_F\geq 1$ is the number of out-of-domain queries (without counting their translates by $g$), and $n_D\geq 1$ is the number of FRI query rounds.
+We discuss the rationale behind that bound below.
+%(The upper bound on $h$ being smaller than $|H|$ is only for bounding the degree of the component polynomials of the quotient by the nice expression $|H|$.)
+As before, the evaluation domain $D\subset \mathbb F_p$ for the Reed-Solomon code words is a disjoint union of cosets of $H$, and $D\cap H = \varnothing$.
+
+% of the Reed-Solomon code $\mathsf{RS}[F,D, \hat k ]$ with
+% \begin{equation}
+% \label{e:air:rate}
+% \hat k = |H| + \ceil{\frac{d+1}{d}\cdot h}
+% \end{equation}
+% is as small as desired.
+
+\begin{protocol}[IOP for AIR using DEEP-ALI]
+\label{prot:deep_ali}
+Let $\mathbb F_p$, $H$, $D$, and $F$ as above and let  $\hat w_1(X), \cdots \hat w_M(X) \in \mathbb F_p[X]^{<|H| + h}$ be the randomized witness polynomials, satisfying the AIR constraints specified by $s_i$ and $P_i$, $i=1,\ldots, C$ over $H$.
+The verifier is given oracle access to $[\hat w_i]$, i.e. the values $\hat w_i(X)$ over $D$, for each $i=1, \ldots, M$.
+\begin{enumerate}
+    \item
+    The verifier challenges the prover with a random value $\lambda\sample F$, for which the prover computes $q(X)\in F[X]^{< d\cdot |H| + \mathsf (d+1)\cdot h}$ such that
+    \begin{multline}
+    \label{e:air:overall:constraint}
+    \sum_{i=1}^{C} \lambda^{i-1}\cdot P_i\left({s_i}(X), {\hat w_1}(X), \cdots , {\hat w_M}(X) , {\hat w_1}(g \cdot X), \cdots , {\hat w_M}(g \cdot X)\right)
+    \\
+    = Z_H(X)\cdot q(X).
+    \end{multline}
+% ((d-1) |H| + d h) = d * ((1- 1/d)|H| + h)
+% the latter term typically less than 1, or even 1/2, thus overall < ceil(d/2) (instead of d)
+    It splits it into the unique polynomials $q_j(X)\in F[X]^{< \hat k}$,  $j=1,\ldots, d$,
+    with $\hat k = |H| + \ceil{\frac{d+1}{d}\cdot h}$, subject to
+    \begin{equation}
+    \label{e:quotient:decomposition}
+    q(X) = \sum_{j=1}^{d} X^{(j-1)} \cdot q_{j}(X^d),
+    \end{equation}
+    and provides the verifier oracle access to their values over $D$.
+
+    \item
+    The verifier sends the prover random DEEP queries $z_\text{j} \sample F \setminus \left( \bar D \cup H \right)$, $j=1,\ldots, n_F$, where $\bar D := \{y\in F : y^d \in D \}$, on which the prover responds with evaluation claims
+    \[
+    (v_{i,j,1}, v_{i,j,2}) = \left(\hat w_i(z_j), \hat w_i(g \cdot z_j) \right),
+    \]
+    $i=1,\ldots, M$ and $v_i = q_i(z_j^d)$, $i =1,\ldots, d$, for each $j$.
+\end{enumerate}
+Both prover and verifier then run batch FRI on the DEEP quotients corresponding to the evaluation claims, i.e. Protocol \ref{prot:batchFRI}, with $h$ replaced by $\ceil{(d+1)/d\cdot h}$, and using
+$n_D$ query rounds.
+The verifier accepts if Protocol \ref{prot:batchFRI} passes and if the evaluation claims satisfy the overall identity \eqref{e:air:overall:constraint} at each $X= z_j$, $j=1,\ldots, n_F$.
+    % \[
+    % \sum_{i=1}^{C} \lambda^{i-1}\cdot P_i\left({s_i}(z),v_{1,1}, \cdots , v_{M,1} , v_{1,2}, \cdots , v_{M,2}\right) = Z_H(z) \cdot
+    % \sum_{j=1}^d z^{(j-1)} \cdot v_j.
+    % \]
+\end{protocol}
+
+Let us explain the intuition behind the degree bound in
+\[
+2\cdot d\cdot\left(e \cdot n_F + n_D\right) + n_D \leq h.
+\]
+%The term in the brackets is due to the fact that with each extension field evaluation, $e$ field elements are revealed (cf. \ref{lem:evaluation}).
+% Thus,
+% Although the values of the overall quotient $q$ are uniquely determined from those of $\hat w_1,\ldots, \hat w_M$, this is not the case for the component polynomials, leaving $(d-1)$ functionals of additional information revealed.
+First, each query on a polynomial $\hat w_i(z)$ reveals either $e$, or a single field element,  depending on whether it is from  $F$, or from $D$ (cf. Lemma \ref{lem:evaluation}).
+Since the value of the quotient $q(X)$ at a point $z$ is uniquely determined from the values $\hat w_i(z)$ and $\hat w_i(g\cdot z)$ via the overall constraint \eqref{e:air:overall:constraint}, it would be sufficient to randomize the witness polynomials against
+\[
+2\cdot (e\cdot n_F + n_D)
+\]
+queries, assuming that the prover would work with the non-split $q(X)$.
+(The factor $2$ is due to tranlates by $g$.)
+To take into account the additional information revealed by the component polynomials $q_1(X),\ldots, q_d(X)$, recall that
+% However, this is responsible only for $e\cdot n_F + n_{FRI}$ field elements.
+% The missing $(d-1)\cdot (e\cdot n_F + n_{FRI})$ are due to the extra information revealed by the quotient decomposition.
+% \ulrich{%
+% We need to adjust the intuition to the extra $n_D$.
+% }
+% Note that, while the values of the overall quotient $q(z)$ are uniquely determined from those of $\hat w_1(z),\ldots, \hat w_M(z)$ via the overall constraint\eqref{e:air:overall:constraint}, this is not the case for $(d-1)$ of the $d$ component polynomials.
+% %
+\begin{equation}
+\label{e:air:quotientfftdecomposition}
+(q_1(z^d), \ldots, q_d(z^d)) = \textsf{FFT}(q(X)|_{z\cdot U}),
+\end{equation}
+where $U$ is the subgroup of the $d$-th roots of unity.
+Hence each query of the component polynomials is covered by the values of $q(X)$ over $|U|= d$ times as many points, which explains the factor $d$ in our bound.
+(We refer to these points as the implicit queries.)
+The additional $n_D$ is due to fact, that in general the FRI queries on $\hat w_i(X)$ do not overlap with the implicit queries.
+
+Our proof of zero-knowledge is based on the following adaption of Lemma \ref{lem:evaluation} to the current, more complex environment.
+Again, since the out-of-domain samples are from the extension field $F$, its proof uses basic Galois theory.
+However, to make use of Formula \eqref{e:air:quotientfftdecomposition}, the setup of a suitable environment for studying the distribution of the queried values is significantly more complicated.
+It relies on the splitting field of $v_D(X^d)$, a polynomial which is not guaranteed to fully factorize over $\mathbb F_p$ or $F$.
+(Here, and in the sequel, $v_D(X)$ is the vanishing polynomial of $D$.)
+
+\begin{lem}[Quotient components]
+\label{lem:air:evaluation}
+Fix $\lambda \in F$ and query sets $Q_F$ and $Q_D$ of size $|Q_F|\leq n_F$ and $|Q_D|\leq n_D$ such that inequality \eqref{e:air:randomness:degree} holds.
+Then the joint distribution of
+\begin{align*}
+(\hat w_1(z), \hat w_1(g\cdot z),\ldots, \hat w_M(z),\hat w_M(g\cdot z), q_1(z^d), \ldots, q_d(z^d))&|_{z\in Q_F},
+\\
+(\hat w_1(z), \ldots, \hat w_M(z), q_1(z), \ldots, q_d(z))&|_{z\in Q_D},
+\end{align*}
+is independent of the (non-randomized) witness polynomials $(w_1(X), \ldots, w_M(X))$.
+\end{lem}
+
+% \begin{rem}
+% We note that for other types of decomposition, such as the Lagrange decomposition or the decomposition into segment polynomials of consecutive monomials, the distribution of the information revealed by a composition seems much harder to understand.
+% \end{rem}
+
+\begin{proof}%[Proof of Lemma \ref{lem:air:evaluation}]
+% The proof is similar to that of Lemma \ref{lem:evaluation}, but with a more careful choice of evaluation set.
+% As common for this type of decomposition, we assume that $\mathbb F_q$ contains all $(d\cdot |D|)$-th roots of unity, and that $D = \bigcup d $
+% (The proof however extends to full generality, when these roots do not exist.
+% See the previous version of the document.)
+
+% Although not the typical use case, we prove it in full generality, under the assumption that that $U$ the set of $d$-th roots of unity is not necessarily contained in $F$.
+% (In this situation, one would need take an FFT over an oversized domain to determine the requested decomposition.)
+
+The proof is similar to that of Lemma \ref{lem:evaluation}, yet with a more careful choice of the evaluation environment, as $F$ might not support all the roots we need for the distribution analysis of the quotient component values.
+(Note that the domain $D$ might contain elements which do not have $d$-th roots in $F$.
+This may happen even when $\mathbb F_q$ contains all $(d\cdot |H|)$-th roots of unity.)
+For this reason, we take $K$ an extension of $F$ over which $v_D(X^d)$ entirely splits into linear factors (higher multiplicities are possible).
+Such an extension comes with all the roots necessary for our analysis:
+It contains (1) the subgroup $U$ of all $d$-th roots of unity, and moreover (2) all $d$-th roots of elements in $D$.
+
+% Consider the set
+% \[
+% \bar Q = Q_1 \cup Q_2 \cup Q_3,
+% \]
+% where
+
+Consider the polynomial
+\begin{align*}
+\label{eq:air:query-root-polynomial}
+p(X) &= \prod_{w\in  Q_1} (X^d - w^d) \cdot
+\prod_{x\in Q_2} (X^d - x) \cdot
+\prod_{x\in Q_3} (X - x),
+\end{align*}
+where $Q_1 = \bigcup_{\phi\in \mathsf{Gal}(F/\mathbb F_p)} \phi\left(Q_F\cup g\cdot Q_F\right)$,
+$Q_2 = Q_D\cup g^{d}\cdot Q_D$,
+and
+$Q_3 = Q_D$.
+The polynomial belongs to $\mathbb F_p[X]$, since it is a polynomial from $F[X]$ which is invariant under $\mathsf{Gal}(F/\mathbb F_p)$, and it splits over $K$.
+We denote by $\bar Q$ its set of roots in $K$.
+Let us explain its components:
+\begin{itemize}
+\item[--]
+The roots of the first product cover the cosets $z\cdot U$ for the Galois conjugates of every out-of-domain query, and their translates by $g$.
+This is the set of points over which the values of $\hat w_1,\ldots, \hat w_M$ determine the values of the $q_j$ over the Galois closure of each DEEP query.
+\item[--]
+the second product is for all $d$-th roots of a FRI query, and their $g$-translates.
+This is the set of points over which the values of $\hat w_1, \ldots, \hat w_M$ determine the values of the $q_j$ at each FRI query.
+\item[--]
+The third product is simply for the FRI queries themselves.
+\end{itemize}
+We note that there might be overlaps between the roots of these products, and for this reason we consider $v(X)$ the vanishing polynomial of $\bar Q$.
+By the invariance of $\bar Q$ under $\mathsf{Gal}(F/\mathbb F_p)$, the vanishing polynomial is again from $\mathbb F_p[X]$, and its degree is
+\[
+\label{eq:air:qbar-degree-bound}
+\deg v(X) = |\bar Q| \leq 2\cdot d\cdot (e\cdot n_F + n_D) + n_D \leq h.
+\]
+By the assumption on the out-of-domain queries and $D$, none of the roots from $\bar Q$ are contained in $H$.
+
+%%
+%% More verbose argument
+%%
+% Consider the polynomial
+% \begin{align*}
+% p(X) &= \prod_{w\in  Q_1^d} (X^d - w) \cdot
+% \prod_{x\in Q_2} (X^d - x) \cdot
+% \prod_{x\in Q_3} (X - x),
+% \end{align*}
+% where $Q_1 = \bigcup_{\phi\in \mathsf{Gal}(F/\mathbb F_p)} \phi\left(Q_F\cup g^{-1}\cdot Q_F\right)$,
+% $Q_2 = Q_D\cup g^{-d}\cdot Q_D$,
+% and $Q_3$ is a subset of $Q_D$ explained below.
+% The polynomial belongs to $F[X]$ and it splits over $K$.
+% Each term in the first product of $v(X)$ has a different coset of $U$ as zeros, since $w\in Q_1^d$ ranges over distinct images under the $d$-th power map.
+% The same is true for the second product; moreover its roots do not overlap with those of the first product, by the assumption $(Q_F)^d \cap D = \varnothing$.
+% The third product ranges over those $x\in Q_D$, which are not mentioned in the other two products.
+% Note that none of the zeros lies in $H$.
+
+% Overall, each zero of $v(X)$ is a simple zero, and $v(X)$ is the vanishing polynomial of a set $\bar Q$ in $K$, which is disjoint from $H$.
+% %Moreover, none of the zeros from $\bar Q$ lies in $H$.
+% %with $\bar Q$ disjoint to $H$.
+% Moreover, $v(X)\in \mathbb F_p[X]$:
+% The second and the third product are in by definition in $\mathbb F_p[X]$, and the first product is invariant under every isomorphism $\phi\in \mathsf{Gal}(F/\mathbb F_p)$, since with $Q_1$ being invariant under the Galois group, also $Q_1^d$ is.
+% Since $\mathsf{Gal}(F/\mathbb F_p)$ consists of $e$ elements,
+% \[
+% \deg v(X) = |\bar Q | \leq 2\cdot d\cdot (e\cdot n_F + n_D) + n_D \leq h.
+% \]
+
+The rest of the proof is as in Lemma \ref{lem:evaluation}.
+% Take $\bar Q$ with vanishing polynomial $v(X)$ as above and consider the evaluation map $E: \mathbb F_p[X]\longrightarrow K^{\bar Q}$.
+The kernel of the evaluation map $E: \mathbb F_p[X]\longrightarrow K^{\bar Q}$ is the ideal generated by $v(X)$ of degree $|\bar Q|$, and hence its image is a $\mathbb F_p$-linear subspace of $K^{\bar Q}$ with $\dim E(\mathbb F_p[X]) = |\bar Q|$.
+Likewise, since $v_H(X)$ and $v(X)$ are coprime, the kernel within the randomizer space $v_H(X) \cdot \mathbb F_p[X]^{< h}$ is
+\[
+\label{eq:air:qbar-randomizer-kernel}
+ v_H(X) \cdot \mathbb F_p[X]^{< h} \:\cap\: \ker E =
+v_H(X)\cdot v(X) \cdot \mathbb F_p[X]^{< h - |\bar Q|},
+\]
+including the edge case  $h - |\bar Q| = 0$, in which the intersection is empty.
+This shows that the image of $v_H(X) \cdot \mathbb F_p[X]^{< h}$ under $E$ is of dimension $|\bar Q|$, yielding the equality of the spaces
+\[
+\label{eq:air:qbar-evaluation-image}
+E\left(v_H(X) \cdot \mathbb F_p[X]^{< h}\right) =
+E\left(\mathbb F_p[X]^{< |H| + h}\right)
+= E\left(\mathbb F_p[X]\right).
+\]
+From the latter equality, and the linearity of $E$, we conclude that the distribution of $M$-fold evaluation map $E^M$, which evaluates each $\hat w_1(X), \ldots, \hat w_M(X)$ over $\bar Q$, is uniform over $E(\mathbb F_p[X])^M$ and independent of the non-randomized witness polynomials $w_1(X), \ldots, w_M(X)$.
+
+Since the values of $q_1(X), \ldots, q_d(X)$ at the requested queries are uniquely determined from those of $\hat w_1(X), \ldots, \hat w_M(X)$ over $\bar Q$ via the overall constraint of the AIR, together with Formula \eqref{e:air:quotientfftdecomposition}, their distribution is also independent from the witness polynomials.
+Finally, restricting our view to the query points of the protocol yields the claim of the lemma.
+% Old Proof:
+%     Let $Q = Q_F \cup Q_D$ and consider the orbit
+%     \[
+%     \bar Q = U \cdot Q = U\cdot Q_F \cup U\cdot Q_D
+%     \]
+%     under the action of $U$, the group of $d$-th roots of unity.
+%     The set consists of at most $d\cdot n_F$ points in $F$ and at most $d\cdot n_D$ points in $D\subset \mathbb F_p$.
+%     By the degree of $r_i(X)$, we see in the same manner as in the proof of Lemma \ref{lem:evaluation}, that the values of $\hat w_1(X), \ldots, \hat w_M(X)$ over $\bar Q$ are independent and uniformly distributed over the range of the evaluation map $E_{\bar Q}: \mathbb F_p[X]^{<|H| + h}\rightarrow F^{\bar Q}$.
+%     Since their values uniquely determine the values of $q_1, \ldots, q_d$ via the overall constraint \eqref{e:air:overall:constraint} and the FFT, we conclude the statement of the lemma.
+\end{proof}
+
+\begin{rem}
+\label{rem:air:zk}
+The usage of splitting fields in the proof of Lemma \ref{lem:air:evaluation} raises another interesting aspect, namely the running time for simulating the distribution of the queried values.
+This can be efficiently done by means of the evaluation map $E$ over $\bar Q$, but for that one has to explicitly construct the set of roots $\bar Q$.
+%in the splitting field $K$ of $v_D(X^d)$ over $F$.
+% Since $F$ contains all $|D|$-th roots of unity, the splitting field of $X^{d\cdot |D|} - 1 \in F[X]$ is of degree at most $[K:F]\leq d$, and can be constructed in probabilistic polynomial time in the security parameter and the size of the AIR.
+%
+The splitting field $K$ of $v_D(X^d)$ can be generated in probabilistic polynomial time:
+%(with respect to the size of the AIR and the security parameter):
+\begin{enumerate}
+    \item
+    Construct a cyclotomic extension $K'$ of $F$, which contains all $(d\cdot |D|)$-th roots of unity.
+    For this, determine the extension degree $n = [K':F]$ as the smallest $n$, $1\leq n\leq d$, so that $d\cdot |D|$ divides $|F|^n - 1$, and sample a monic random polynomial of degree $n$, and check it on irreducibility using Rabin's test.
+    (By the Moreau necklace counting function, the probability of a random polynomial being irreducible is $> 1 - 1/|F|^{1/2}$.)
+    \ulrich{%
+    Shouldn't be $n\leq d$?
+    }
+    \item
+    Build an extension $K$ of $K'$ which contains a $d$-root of any $a\in D$.
+    For this factorize $X^d - a$ into irreducibles, choose the one of lowest degree for defining $K'$.
+\end{enumerate}
+To obtain all roots from $\bar Q = Q_1\cup Q_2 \cup Q_D$, determine the subgroup $U$ of all $(d\cdot |D|)$-th roots of unity in $K$.
+(This is done in probabilistic polynomial time.)
+Compute the complete preimage of $D$ under the $d$-th power map by multiplying the defining element of $K/K'$ with all elements of $U$.
+The requested evaluation set $Q_1$ for each out-of-domain query is computed by means of $U$.
+With the preimage of $D$, the requested evaluation set $Q_2$ is easily derived, and we are finished.
+All of the above steps run in probabilistic polynomial time, with respect to the size of the AIR and the security parameter.
+\end{rem}
+
+\medskip
+\begin{thm}
+\label{thm:zk:air}
+The IOP from Protocol \ref{prot:deep_ali} is perfect honest-verifier zero-knowledge.
+\end{thm}
+
+\begin{proof}
+The simulator samples the verifier challenges $\lambda\sample F$, $z_F \sample F \setminus \left( \bar D \cup H \right)$, where $\bar D := \{y\in F : y^d \in D \}$, and $x_1, \ldots, x_{n_D}\sample D$.
+
+Then, it constructs the splitting field of $v_D(X^d)$ and the evaluation set $\bar Q$ as in Remark \ref{rem:air:zk}. %for the computational complexity of this step.)
+It samples polynomials $\hat w_i(X)\sample\mathbb F_p[X]^{<|H| + h}$ at random, and computes their values over $\bar Q$.
+From these values it determines the values of the decomposition polynomials at the protocol queries, using the overall constraint \eqref{e:air:overall:constraint} and Formula \eqref{e:air:quotientfftdecomposition}, and interpolates them by arbitrary polynomials  $q_1(X), \ldots, q_d(X)$ from $F[X]^{<\hat k}$, with $\hat k$ as above.
+The resulting distribution is that of an honest prover-verifier interaction as stated in Lemma \ref{lem:air:evaluation}.
+
+The remaining transcript of Protocol \ref{prot:batchFRI} on the DEEP evaluation claims for $\hat w_1(X), \ldots, \hat w_M(X)$ and $q_1(X), \ldots q_d(X)$ is produced as in the proof of Theorem \ref{thm:zk}:
+The simulator runs the commit phase of the protocol, but uses the $x_1, \ldots, x_{n_D}$ sampled beforehand in the query phase of FRI.
+Again, by Lemma \ref{lem:decoupling} and Remark \ref{rem:decoupling}, the resulting transcript has the same distribution as that of an honest prover-verifier interaction.
+\end{proof}
+
+
+%It remains an open question if one can prove a statement similar to Lemma \ref{lem:air:evaluation} for other types %of decompositions of the quotient $q(X)\in F[X]^{< (d-1)\cdot |H|}$, such as
+%\[
+%q(X) = \sum_{i=1}^{d-1} X^{|H|\cdot (i-1)} \cdot q_i(X)
+%%q_1(X) + X^{|H|}\cdot q_2(X) + \ldots + X^{(d-2)\cdot |H|} \cdot q_{d-1}(X),
+%\]
+%with $q_i(X)\in F[X]^{<|H|}$, or the Lagrange decomposition
+%\[
+%q(X) =  \sum_{i=1}^{d-1} L_{H_i}(X) \cdot q_i(X),
+%\]
+%where $\bar H = \bigcup_{i=1}^{d-1} H_i$ is a union of disjoint cosets of size $H$, and $L_{H_i}(X) = c_i \cdot %\prod_{j\neq i} v_{H_j}(X)$ are the normalized selector polynomials.
+%for $H_i$.
+%i.e. the unique polynomial of degree $(d-2)\cdot |H|$ which is $L_{H_i}(x) = 1$ for $x\in H_i$, and zero elsewhere over $\bar H$.
+%Both cases differ from the FFT decomposition \eqref{e:air:quotientfftdecomposition} in that the values of $q_i(X)$ depend on $O(|H|)$ values of $q(X)$, making it difficult to understand their distribution under local randomization.
+
+
+
+\section{Other types of quotient decompositions}
+\label{s:other:decompositions}
+
+In this section, we briefly sketch how to tackle other commonly used decompositions for the overall quotient of a STARK, namely, the canonical decomposition based on monomials, and the decomposition by value, based on the Lagrange basis of the evaluation domain.
+
+
+
+\subsection{Canonical decomposition}
+
+Let $q(X)\in F[X]^{< d\cdot |H| + (d + 1) \cdot h}$ be the quotient polynomial as it appears in Equation \ref{e:air:overall:constraint} in Protocol \ref{prot:deep_ali} with $h$, the degree of freedom of the witness randomizer, to be specified later.
+By the \textit{canonical decomposition}, we mean
+%We decompose $q(X)$ into $d$ (almost) equally sized component polynomials $q_i(X)$ of consecutive monomials of degree less than $n = \ceil{|H| + (d+1)/d \cdot h_w}$,
+\begin{equation}
+\label{e:quotient:canonical}
+q(X) = \sum_{i=1}^{d} X^{\hat k\cdot (i-1)} \cdot q_i(X),
+%q_1(X) + X^{|H|}\cdot q_2(X) + \ldots + X^{(d-2)\cdot |H|} \cdot q_{d-1}(X),
+\end{equation}
+where each $q_i(X)\in F[X]^{<\hat k}$ with $\hat k = |H| + \ceil{(d+1)/d\cdot h}$.
+Contrary to the FFT decomposition, the decomposition in \eqref{e:quotient:canonical} can be randomized, using a technique from \cite{Plonk}:
+In order to maintain the identity
+\begin{equation}
+\label{e:zk:quotient:canonical}
+q(X) = \sum_{i=1}^{d} X^{\hat k \cdot (i-1)} \cdot \hat q_i(X),
+\end{equation}
+on draws $t_i(X) \sample F[X]^{<h_p}$, $i=1,\ldots, d-1$, independently and according to the uniform distribution, and sets
+\begin{align*}
+\label{eq:canonical:randomized-quotients}
+    \hat q_1(X) & =  q_1(X) + X^{\hat k} \cdot t_1(X),
+    \\
+    \hat q_2(X) & =  q_2(X) + X^{\hat k} \cdot t_2(X) - t_1(X),
+    \\\vdots&\\
+    \hat q_{d-1}(X) & =  q_{d-1}(X) + X^{\hat k} \cdot t_{d-1}(X) - t_{d - 2}(X),
+    \\\intertext{%
+    and eventually
+    }
+    \hat q_{d}(X) & =  q_{d}(X) - t_{d - 1}(X).
+\end{align*}
+The degree of freedom $h_p$ is chosen such that
+\begin{equation}
+\label{e:canonical:degfreedom:quotient}
+n_F + n_D \leq h_p.
+\end{equation}
+%
+With the above modification, Protocol \ref{prot:deep_ali} goes through unchanged except for Equation \eqref{e:air:randomness:degree} which becomes
+\begin{equation}
+\label{e:canonical:degfreedom:witness}
+2 \cdot\left(e \cdot n_F + n_D\right) \leq h \leq
+|H|,
+%\frac{|H|}{d}.
+\end{equation}
+% we have:
+% \hat w_i(X) of degree < |H| + h
+% \hat q_i(X) of degree < |H| + (d+1)/d h + h_p.
+% With a tight choice of h_p, we have
+% (d+1)/d * h_p = (d+1)/d *(n_DEEP + n_FRI) <= 2 (n_DEEP + n_FRI) <= h
+and the common degree bound for the batch opening proof, which is adapted accordingly.
+%(A tight choice of $h_p$ requires no changes compared to Protocol \ref{prot:deep_ali}.)
+
+
+\begin{lem}
+\label{lem:canonicaldecomposition:evaluation}
+Fix $\lambda \in F$ and query sets $Q_F$ and $Q_D$ of size $|Q_F|\leq n_F$ and $|Q_D|\leq n_D$ such that Equations \eqref{e:canonical:degfreedom:quotient} and \eqref{e:canonical:degfreedom:witness} hold. Then the joint distribution of
+\begin{align*}
+(\hat w_1(z), \hat w_1(g\cdot z),\ldots, \hat w_M(z),\hat w_M(g\cdot z), \hat q_1(z), \ldots, \hat q_{d}(z))&|_{z\in Q_F},
+\\
+(\hat w_1(z), \ldots, \hat w_M(z), \hat q_1(z), \ldots, \hat q_{d}(z))&|_{z\in Q_D},
+\end{align*}
+is independent of the witness polynomials $(w_1(X), \ldots, w_M(X))$.
+\end{lem}
+
+\begin{proof}[Proof sketch.]
+Using the same approach as in the proof of Lemma \ref{lem:evaluation} we have that the evaluations of the randomized witness polynomials at the queried points is independent of the witness polynomials.
+Now, since the randomizer polynomials  $t_i(X)$, $i=1,\ldots, d - 1$, are independently and uniformly drawn from $F[X]^{<h_p}$, the queried values of $\hat q_i(X)$, $i=1,\ldots, d - 1$, are uniformly distributed, independent of the witness polynomials.
+Since the values of the last component polynomial $\hat q_{d}(X)$ are fully determined from the values of the randomized witness polynomials in addition to those of $\hat q_i(X)$, $i=1,\ldots, d - 1$, we get the claim.
+\end{proof}
+
+\begin{thm}
+\label{thm:zk:canonical}
+The IOP from Protocol \ref{prot:deep_ali}, with quotient decomposition \ref{e:zk:quotient:canonical} instead of \ref{e:quotient:decomposition}, is perfect honest-verifier zero-knowledge.
+\end{thm}
+
+\begin{proof}
+The simulator samples the verifier challenges $\lambda\sample F$, $z_1, \ldots, z_{n_F} \sample F \setminus \left( D \cup H \right)$, and $x_1, \ldots, x_{n_D}\sample D$.
+It then samples $\hat w_i(X)\sample \mathbb F_p[X]^{< |H| + h}$ and $\hat q_i(X)\sample F[X]^{< \hat k  + h_p}$, $i=1,\ldots, d - 1$, uniformly at random, and computes their values over $Q= Q_F \cup Q_D$.
+Given these values, it takes any $\hat q_{d}(X)\in F[X]^{<|H| + h_p}$ satisfying the overall constraint \eqref{e:air:overall:constraint} and the decomposition identity \eqref{e:zk:quotient:canonical} at the points from $Q$.
+Inspecting the proof of Lemma \ref{lem:canonicaldecomposition:evaluation}, we see that the distribution of the transcript is identical to that of an honest prover-verifier interaction.
+
+The remaining transcript for the batch opening proof Protocol \ref{prot:batchFRI} is simulated as previously.
+\end{proof}
+
+
+
+\subsection{Lagrange decomposition}
+
+%Let $q(X)\in F[X]^{< d\cdot |H| + (d+1) \cdot h}$ again be the quotient polynomial, and
+% The Lagrange decomposition is directly determined from the values of $q(X)$ over a domain, large enough to uniquely determine its coefficients.
+% We choose $\bar H = \bigcup_{i=1}^{d} H_i$ a union of disjoint cosets of size $H$, and a supplementary set $S$ of size $|S|\geq (d+1)\cdot h$, and which is typically chosen FFT-friendly.
+The \textit{Lagrange decomposition} of a polynomial $q(X)\in F[X]^{<d\cdot |H|}$ over $\bar H = \bigcup_{i=1}^{d} H_i$ a union of disjoint cosets of $H$, is the unique decomposition
+\begin{align}
+\label{e:Lagrange:decomposition}
+% q(X) &=  \sum_{i=1}^{d} v_S(X)\cdot L_{H_i}(X) \cdot q_i(X) + v_{\bar H}(X)\cdot q_S(X),
+% \\
+q(X) &= \sum_{i=1}^{d} L_{H_i}(X) \cdot q_i(X),
+\end{align}
+where
+\begin{equation}
+\label{e:Lagrange:selector}
+L_{H_i}(X) = c_i \cdot \prod_{j\neq i} v_{H_j}(X)
+\end{equation}
+is the selector polynomial of the coset $H_i$ (normalized so that $L_{H_i}(x) = 1$ over $H_i$), and every $q_i(X)\in F[X]^{<|H|}$.
+Each $q_i(X)$ is directly obtained from the values of $q(X)$ over $H_i$ via an FFT of witness domain size $|H|$.
+Besides that the Lagrange decomposition is more efficient than the other two discussed in this document, we stress the fact that its main advantage is its flexibility:
+It does not demand the evaluation domain $\bar H$ to be (the coset of) a group again,
+and hence supports non-two-adic blow-up factors, which is useful in certain applications.
+%No FFT domains are required beyond the size of the witness domain $H$, the entire STARK uses coset FFTs of the size of $H$ only.
+%It is sufficient that the evaluation domain of the quotient is a union of cosets of $H$, and the same applies to the FRI domain, without significant changes of the low-degree test.
+%In such a way no FFT domains beyond the size of the witness domain are required.
+
+
+%As the coset vanishing polynomials $v_{H_i}(X)$ are succinctly evaluable, so are the selectors $L_{H_i}(X)$.
+
+In the zero-knowledge setting, the quotient $q(X)\in F[X]^{<d\cdot |H| + (d+1)\cdot h}$ can be still decomposed as in \eqref{e:Lagrange:decomposition}, allowing the last component polynomial
+\[
+q_d(X)\in F[X]^{<|H| + (d+1)\cdot h}.
+\]
+Demanding $q_i(X)\in F[X]^{<|H|}$ for $i=1,\ldots, d-1$, the decomposition is still unique, and can be randomized as follows:
+% How it is computed:
+% Typically, for $i=1,\ldots, d-1$ the component $q_i(X)$ is taken as the unique polynomial from $F[X]^{<|H|}$ which evaluates to $q(X)$ over $H_i$, and the final component $q_d(X) \in F[X]^{< |H| + (d+1)\cdot h}$ is determined from the values of $q(X)$, and the other $q_i(X)$ over a supplementary subset $S$ of size $|S|\geq (d+1)\cdot h$.
+For $i=1, \ldots, d-1$, the prover takes
+\begin{align}
+\label{e:zk:quotients:lagrange}
+\hat q_i(X) &= q_i(X) + v_{H_i}(X) \cdot t_i(X) \in F[X]^{< |H| + h_p},
+\\\intertext{%
+with $t_i(X)\sample F[X]^{< h_p}$ and $h_p$ as specified below, and %the last component polynomial is updated as
+}
+\hat q_d(X) &= q_d(X) - v_{H_d}(X) \cdot \sum_{k=1}^{d-1} c_d^{-1}\cdot c_i\cdot t_i(X),
+\end{align}
+with the normalizing coefficients $c_i$ and $c_d$ from \eqref{e:Lagrange:selector}.
+This choice still satisfies
+\begin{equation}
+\label{e:zk:quotient:lagrange}
+q(X) = \sum_{i=1}^{d} L_{H_i}(X) \cdot \hat q_i(X).
+\end{equation}
+% since
+% \begin{align*}
+% \sum_{i=1}^{d-1} L_{H_i}(X) \cdot \hat q_i(X) &=
+% \sum_{i=1}^{d-1} L_{H_i}(X) \cdot q_i(X) + c\cdot v_{\bar H}(X)\cdot \sum_{j=1}^{d-1} t_i(X)
+% \end{align*}
+
+The degrees of freedom $h$ and $h_d$ are as for the canonical decomposition, with
+\begin{equation}
+\label{e:lagrange:degfreedom:quotient}
+n_F + n_D \leq h_p,
+\end{equation}
+and
+\begin{equation}
+\label{e:lagrange:degfreedom:witness}
+2 \cdot\left(e \cdot n_F + n_D\right) \leq h \leq
+|H|.
+%\frac{|H|}{d}.
+\end{equation}
+The statement of Lemma \ref{lem:canonicaldecomposition:evaluation} again holds, with its proof carried over verbatim.
+\begin{lem}
+\label{lem:lagrange:decomposition:evaluation}
+Fix $\lambda \in F$ and query sets $Q_F$ and $Q_D$ of size $|Q_F|\leq n_F$ and $|Q_D|\leq n_D$ such that Equations \eqref{e:lagrange:degfreedom:quotient} and \eqref{e:lagrange:degfreedom:witness} hold. Then the joint distribution of
+\begin{align*}
+(\hat w_1(z), \hat w_1(g\cdot z),\ldots, \hat w_M(z),\hat w_M(g\cdot z), \hat q_1(z), \ldots, \hat q_{d}(z))&|_{z\in Q_F},
+\\
+(\hat w_1(z), \ldots, \hat w_M(z), \hat q_1(z), \ldots, \hat q_{d}(z))&|_{z\in Q_D},
+\end{align*}
+is independent of the witness polynomials $(w_1(X), \ldots, w_M(X))$.
+\end{lem}
+
+The distribution in the lemma can be efficiently simulated, yielding zero-knowledge in the honest-verifier setting.
+\begin{thm}
+\label{thm:zk:lagrange}
+The IOP from Protocol \ref{prot:deep_ali}, with quotient decomposition \ref{e:zk:quotient:lagrange} instead of \ref{e:quotient:decomposition}, is perfect honest-verifier zero-knowledge.
+\end{thm}
+\begin{proof}
+Almost verbatim to that of Theorem \ref{thm:zk:canonical}, with only a slight change of degree bounds:
+%The simulator samples the verifier challenges $\lambda\sample F$, $z_1, \ldots, z_{n_F} \sample F \setminus \left( D \cup H \right)$, and $x_1, \ldots, x_{n_D}\sample D$.
+The simulator samples $\hat w_i(X)\sample \mathbb F_p[X]^{< |H| + h}$ and $\hat q_i(X)\sample F[X]^{< |H| + h_p}$, $i=1,\ldots, d - 1$, and takes any $\hat q_{d}(X)\in F[X]$ of degree less than $|H|+ \max\{(d+1)\cdot h,h_p\}$ satisfying the overall constraint \eqref{e:air:overall:constraint} and the decomposition identity \eqref{e:zk:quotient:canonical} at the points of the query set $Q$.
+%Inspecting the proof of Lemma \ref{lem:canonicaldecomposition:evaluation}, we see that the distribution of the transcript is identical to that of an honest prover-verifier interaction.
+%
+%The remaining transcript for the batch opening proof Protocol \ref{prot:batchFRI} is simulated as previously.
+\end{proof}
+
+
+
+
+
+
+\section{Practical considerations}
+\label{s:practice}
+
+Let us quickly review the computational overhead when adding zero-knowledge with the most greedy parameters, where the randomization degree is taken as small as possible.
+We again restrict to the FFT decomposition from Section \ref{s:FFT:decomposition}; the decompositions from Section \ref{s:other:decompositions} are treated similarly.
+
+Let $h$ taken as the smallest possible value in \eqref{e:air:randomness:degree}.
+%, compared to the most generous approach $h= |H|$, which doubles the degree of the polynomials.
+We assume that $h \ll |H|$, which is met under moderate FRI parameters and not too short traces.
+% For notational convenience, we write
+% \[
+% \hat h = \ceil{(d+1)/d\cdot h},
+% \]
+% for the overhead in the degree bound $\hat k = |H| + \hat h$ of the polynomials.
+
+The size of the evaluation domain $D$ can be kept, at the cost of only a single additional commitment in the batching step of FRI.
+(Recall that using $\mathsf{RS}[F,D,\hat k]$ with $\hat k = |H| + \ceil{(d+1)/d\cdot h}$ in the batching step of FRI does not have significant impact on the overall sampling parameter $n_D$.)
+Therefore, in the wide trace regime with many column polynomials to be commitment, the hashing costs remain essentially the same.
+
+For evaluating the FFT costs, we assume that the proof system, before introducing zero-knowledge, is optimized for constraint evaluation, by choosing
+\[
+d \cdot |H| = |D|.
+\]
+%
+Using oversized FFTs to handle the slight increase in the degree of the polynomials, the overall cost per witness column increases from $(B+1) \cdot \mathsf{FFT}(|H|)$ to
+\begin{align*}
+\mathsf{FFT}(|H|) + \frac{B}{2}  \cdot \mathsf{FFT}(2\cdot |H|) + \mathsf{Eval}_{|H| + h} ((d+1)\cdot h) + O(h),
+% \\
+% = \left(1 + \frac{1}{\log|H|}\right)\cdot \left(1 + 2\cdot \ceil{\frac{d - 1}{2}}\right)\cdot \mathsf{FFT}(|H|)
+\end{align*}
+where $B= |D|/|H|\geq 2$ is the blowup factor, $\mathsf{Eval}_{|H|+h}((d+1)\cdot h)$ denotes the cost for evaluating a polynomial from $\mathbb F_p[X]^{<|H|+h}$ over a set of size $(d+1)\cdot h$, and the $O(h)$ term covers the cost of adding $r_i(X)\cdot (X^{|H|} - 1)$ to the Fourier transform $w_i(X)$ of the witness column.
+(There are more efficient ways to compute the values of the randomized polynomial.
+We shall not dwell on such, since the impact to our estimates is negligible.)
+% Randomization overlaying
+% Eval_{h}*(B|H|) = B * |H|/h * FFT(h) = B * |H|/2 * log h Muls
+% B * FFT(|H|) = B * |H|/2 log|H| Muls
+%
+Under the simplifying assumption that the target set of $\mathsf{Eval}_{|H|+h}((d+1)\cdot h)$ is a coset of a subgroup of size $(d+1)\cdot h$, the evaluation cost amounts to $|H| + h$ multiplications and additions for the reduction modulo the coset vanishing polynomial, plus an FFT of size $h\cdot (d+1)$.
+We approximate the former cost by two layers of an $\mathsf{FFT}(|H|)$, yielding
+\begin{multline*}
+\mathsf{FFT}(|H|) + \frac{B}{2} \cdot \mathsf{FFT}(2\cdot |H|) + \frac{2}{\log|H|} \cdot \mathsf{FFT}(|H|) + O(h\cdot\log h)
+\\
+= \left(B + 1 + \frac{B + 2}{\log|H|}\right) \cdot\mathsf{FFT}(|H|) +  O(h\cdot \log h),
+\end{multline*}
+where in the latter we have used the rough rule of thumb, that $\mathsf{FFT}(2\cdot|H|) = \left(1 + \frac{1}{\log|H|}\right)\cdot 2 \cdot \mathsf{FFT}(|H|)$.
+%
+% FFT(2|H|) = 2|H| log(2|H|)/2 Mul = |H| * (1 + log |H|) Mul
+% 2 FFT |H| = |H| log |H| Mul
+%
+Hence the overall increase of the arithmetic cost per witness column is expected to be roughly
+% (B+2)/(B+1) decreases down to 1,
+\[
+C_\text{zk}/C_\text{non-zk}\approx \left(1 + \frac{4}{3\cdot \log|H|}\right),
+\]
+neglecting the $O(h\cdot \log h)$ term.
+In configurations where $d \cdot |H| < |D|$, $\mathsf{Eval}(|H|+h,h)$ can be dropped and we obtain the estimate
+\[
+C_\text{zk}/C_\text{non-zk}\approx \left(1 + \frac{1}{ \log|H|}\right),
+\]
+neglecting an $O(h)$ term.
+In wide trace AIRs, these two ratios are expected to be an upper bound for the overhead.
+
+
+
+
+\bibliographystyle{alpha}
+\bibliography{SNARKs}
+
+\appendix
+
+
+\section{Permutation arguments}
+\label{s:permutation}
+
+Permutation arguments are a special case in the treatment of zero-knowledge.
+Unlike other components of a STARK, the used protocols are not complete, and a single successful run reveals information on the witness data.
+In most cases, the amount of revealed data is not an obstacle for statistical zero-knowledge. (We found only one exception\footnotemark.)
+However, perfect zero-knowledge requires careful modifications, which override incompleteness while not harming soundness.
+\footnotetext{%
+In plonky2 \cite{plonky2} the prover draws several challenges from a small base field, instead of a single one from a cryptographically large extension.
+While larger sample sets are a reasonable measure for boosting soundness, this is not the case for statistical zero-knowledge.
+In fact, the verifier learns even more with each additional sample, resulting in a modest \textit{increase} of the distance to uniform distribution.
+%the distance to uniform distribution even increases.
+}
+
+For simplicity, we restrict ourselves to the case of two columns $(w_1(x))_{x\in H}$ and $(w_2(x))_{x\in H}$, which we wish to prove a permutation of one another.
+(The general case of several columns, or a permutation invariance argument as in Plonk, is treated similarly.)
+The target is to prove the polynomial identity
+\begin{align*}
+\prod_{x\in H} (Y - w_1(x))
+=
+\prod_{x\in H} (Y - w_2(x)),
+\end{align*}
+which is reduced to the equality at a random challenge $\alpha\sample F$, paraphrased as
+\begin{align}
+\label{e:grand:product}
+\prod_{x\in H} \frac{\alpha - w_1(x)}{\alpha - w_2(x)} = 1.
+\end{align}
+This product is shown by a single ``grand product argument'' in the style of \cite{Plonk}.
+The prover commits the running product column $(Z(x))_{x\in H}$, which is initialized with $Z(1)=1$, and recursively determined at the other points $g,g^2,\ldots, g^{|H|-1}$ of the domain, via
+\[
+Z(g\cdot x) =  Z(x) \cdot \frac{\alpha - w_1(x)}{\alpha - w_2(x)},
+\]
+where, since the overall product is equal to one, the incremental equation holds also at the last point of the domain.
+(As before, $g$ is the generator of the witness domain $H$.)
+The constraints imposed on $Z(X)$ are the domain identities
+\begin{align}
+\label{e:running:product:initial:constraint}
+(Z(x) - 1) \cdot L_1(x) &= 0,
+\\
+\label{e:running:product:incremental:constraint}
+Z(g\cdot x)\cdot (\alpha - w_2(x)) &= Z(x)\cdot (\alpha - w_1(x)),
+\end{align}
+for all $x\in H$, which together overwhelmingly prove the product \eqref{e:grand:product}.
+
+However, the prover is not able to succeed whenever the random point $\alpha$ falls into the range
+\[
+R =\{w_1(x) : x\in H\} = \{w_2(x) : x\in H\},
+\]
+as it runs into a quotient $(\alpha - w_1(x))/(\alpha - w_2(x))$ which is undefined (division by zero), or the final running product must be zero, conflicting the transitional constraint \ref{e:running:product:incremental:constraint} at the last point of the domain.
+Thus with each successful run of the protocol, the verifier learns that $\alpha$ is not any of the witness values -- a fact that does not change when moving to randomized polynomials.
+
+% Let us discuss the cases that make the constraint system imposed by \eqref{e:running:product:initial:constraint} and \eqref{e:running:product:incremental:constraint} not necessarily satisfiable if
+% $\alpha\in R$.
+One may attempt to modify how the prover crafts a polynomial $Z(X)$ compliant with the constraints  \eqref{e:running:product:initial:constraint} and \eqref{e:running:product:incremental:constraint}, but this still would not meet the target, since the constraint system itself is not satisfiable in all cases.
+Lets call $x\in H$ a \textit{critical point} if $\alpha\in \{w_1(x),w_2(x)\}$, i.e. either $\alpha - w_1(x) = 0$ or $\alpha - w_2(x) = 0$.
+We point out two types of critical points:
+\begin{enumerate}
+\item
+If $\alpha - w_1(x) = 0$, but $\alpha - w_2(x_0) \neq 0$, then the transitional constraint \eqref{e:running:product:incremental:constraint} enforces that $Z(g\cdot x) = 0$.
+The same constraint enforces the forward propagation of zero, at least up to the next critical point.
+We therefore call $x$ a \textit{forward propagation point}.
+\item
+If $\alpha - w_2(x) = 0$, but $\alpha - w_1(x) \neq 0$,
+then the incremental constraint \eqref{e:running:product:incremental:constraint} enforces that $Z(x)= 0$, and the same constraint backward propagates the zero, at least down to the next critical point.
+Thus we call $x$ a \textit{backward propagation point}.
+\end{enumerate}
+(The third type, when both  $\alpha - w_1(x) = 0$ and  $\alpha - w_2(x) = 0$, does not enforce anything on $Z(x)$ and $Z(g\cdot x)$.)
+%
+It now depends on the position of forward and backward propagation points (if present), whether the constraint system is satisfiable.
+\begin{itemize}
+\item
+If the first critical point on $H$ is a backward propagation point, including the case $x=1$, then this contradicts the initial boundary condition imposed by \eqref{e:running:product:initial:constraint}.
+Likewise, if the last critical point of the domain is a forward propagation point.
+\item
+If both first and last critical points are of the respective other types, then the prover may choose $Z$ throughout zero between these points.
+On the remaining interval around $x= 1$ the values of $Z$ are uniquely determined from \eqref{e:running:product:initial:constraint} together with \eqref{e:running:product:incremental:constraint}, and the resulting $Z(X)$ satisfies the constraints over the entire domain $H$.
+\end{itemize}
+
+
+To mitigate the propagation of zeros, both forward and backward, we mute the transitional constraint \eqref{e:running:product:incremental:constraint} if one of the two,  either $\alpha - w_1(x)$ or  $\alpha - w_2(x)$, are zero.\footnotemark
+\footnotetext{%
+An earlier version of the Halo2 book \cite{Halo2} misses to mitigate backward propagation of zeroes.
+As a consequence their proposed solution is still not complete, thwarting perfect zero-knowledge.
+}
+This leads to the following weakened, but complete system of constraints:
+\begin{align*}
+L_1(x)\cdot (Z(x) - 1) &= 0,
+\\
+(\alpha - w_1(x))\cdot (\alpha - w_2(x))\cdot \big(Z(g\cdot x)\cdot (\alpha - w_2(x)) - Z(x)\cdot (\alpha - w_1(x))\big) & = 0,
+%\\
+%L_{g^{-1}}(x) \cdot \left(h(x) \cdot (\alpha - w_1(x)) \cdot (h(x) \cdot (\alpha - w_1(x)) - (\alpha - w_2(x)))\right) &= 0
+\end{align*}
+for all $x\in H$.
+%
+We note that soundness is essentially not affected.
+Whenever $\alpha$ is not in the range $R$, the modified constraints imply the same domain product as then incomplete system.
+In this case, the ``regular case'', the prover computes the polynomial $Z(X)$ as before.
+%
+In the presence of critical points, the prover may craft a satisfying polynomial $Z(X)$ as indicated above in the second case.
+% For the sake of completeness, we give an explicit description of a slightly different procedure:
+% The prover arranges the critical points in ascending order, say $x_0, x_1,\ldots, x_{m-1}$, and decomposes the cyclic domain into disjoint intervals
+% \[
+% H = [x_0, x_1) \cup [x_1, x_2) \cup \ldots, [x_{m-1}, x_0).
+% \]
+% (In the case of a single critical point $x_0$, which is neither a forward or backward propagation point, we end up with the single interval $H= [x_0,x_0)$.)
+% Over each of the intervals, it chooses a non-zero value for $Z$ at the left boundary, and then works forward incrementally, as in the regular case.
+% As no critical points lie in between the interval boundaries, the obtained values are all non-zero.
+% Eventually, to meet the constraint that $Z(1) = 1$, the prover normalizes $(Z(x))_{x\in H}$ by its non-zero value at $x = 1$.
+
+In certain applications (e.g. zero-knowledge virtual machines) permutation arguments are combined with lookup arguments into an overall argument based on fractional decompositions.
+For these combined arguments perfect zero-knowledge is often too costly, and we suggest to keep with statistical zero-knowledge.
+
+
+
+%\section{Old stuff}
+%\include{lookups}
+\include{On-domain randomization}
+
+
+\end{document}
