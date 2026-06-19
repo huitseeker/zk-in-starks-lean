@@ -1,7 +1,6 @@
 import VersoManual
 import ZkStarksCompare.Overview
 import ZkStarksCompare.Literate
-import ZkStarksCompare.Crosswalk
 
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
@@ -23,5 +22,3 @@ The comparison is mediated by the curated `span/main.lea` ledger and regenerated
 {include 1 ZkStarksCompare.Overview}
 
 {include 1 ZkStarksCompare.Literate}
-
-{include 1 ZkStarksCompare.Crosswalk}
