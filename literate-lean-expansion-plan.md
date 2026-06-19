@@ -31,23 +31,25 @@ main theorem statements.
 
 ## First Implementation Slice
 
-Add a generator pass that computes, per literate section:
+Implemented in `scripts/generate_verso_comparison.py`.
+
+The generator now computes, per literate section:
 
 * declarations explicitly displayed for the span, from `entry["lean_decls"]`;
 * `ZkStarks.*` names mentioned inside their checked Lean signatures;
-* mentioned names that are not explicitly displayed in the same section.
+* mentioned names that are not explicitly displayed as paper-mapped statements.
 
-Then render a compact "Lean context" subsection under the main Lean statements.
-The first version should be conservative:
+It renders a compact "Lean context" subsection under the main Lean statements.
+The implementation is conservative:
 
 * include only declarations in the `ZkStarks` namespace;
 * show each missing declaration at most once per section;
-* cap each section to a small number of context declarations;
+* cap each section to `CONTEXT_LIMIT` context declarations;
 * allow `span/main.lea` to override the automatic choice with an optional
   `context_decls` list.
 
-This gives us useful context quickly, while preserving a manual escape hatch for
-the cases where a mentioned declaration is too low-level or distracting.
+This gives useful context while preserving a manual escape hatch for cases where
+a mentioned declaration is too low-level or distracting.
 
 ## Suggested Ledger Extension
 
@@ -139,7 +141,7 @@ Lagrange context candidates:
 
 ## Validation
 
-Add or keep CI checks that:
+Keep CI checks that:
 
 * run `scripts/generate_verso_comparison.py`;
 * fail if `ZkStarksCompare/Literate.lean` changes;

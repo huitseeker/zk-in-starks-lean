@@ -16,6 +16,61 @@ LEDGER = ROOT / "span" / "main.lea"
 OUT = ROOT / "build" / "span"
 RENDERED = OUT / "rendered"
 LITERATE = ROOT / "ZkStarksCompare" / "Literate.lean"
+LEAN_NAME_RE = re.compile(r"(?<![\w'])ZkStarks(?:\.[\w']+)+")
+CONTEXT_LIMIT = 4
+CONTEXT_PRIORITY = {
+    name: idx
+    for idx, name in enumerate(
+        [
+            "ZkStarks.QuerySet'",
+            "ZkStarks.ProtocolTranscript",
+            "ZkStarks.Prob.PolynomialsDegreeLt",
+            "ZkStarks.Prob.EvaluationSpace",
+            "ZkStarks.Prob.EvaluationRange",
+            "ZkStarks.Prob.EvaluationsUniform",
+            "ZkStarks.Prob.EvaluationsIndependent",
+            "ZkStarks.vanishingPoly",
+            "ZkStarks.evalMap",
+            "ZkStarks.ExtensionMaskPolynomialSource",
+            "ZkStarks.BatchingRandomness",
+            "ZkStarks.FRIIsolatedTranscript",
+            "ZkStarks.Protocol2BatchDifferenceCertificate",
+            "ZkStarks.paperMaskBatchTranscriptProbabilityMeasure",
+            "ZkStarks.deterministicHonestTranscriptMeasure",
+            "ZkStarks.deterministicSimulatorTranscriptMeasure",
+            "ZkStarks.AIRConstraintSystem",
+            "ZkStarks.AIRChallenges",
+            "ZkStarks.AIRProtocolField",
+            "ZkStarks.AIRLayerTwoImplementationOver",
+            "ZkStarks.AIRPaperFieldSetup",
+            "ZkStarks.AIRPaperQuerySetSetup",
+            "ZkStarks.AIRQbarWitnessMeasureInterface",
+            "ZkStarks.AIRLayerTwoCosetReconstructionData",
+            "ZkStarks.AIRLayerTwoSplittingFieldEnvironment",
+            "ZkStarks.airDeepFullQueryDomain",
+            "ZkStarks.airFRIFullQueryDomain",
+            "ZkStarks.airLayerTwoMaskingBudget",
+            "ZkStarks.CanonicalJointDistributionIndependent",
+            "ZkStarks.CanonicalProtocolZK",
+            "ZkStarks.CanonicalLayerTwoZK",
+            "ZkStarks.CanonicalLayerTwoZKResults",
+            "ZkStarks.CanonicalQuotientMeasureInterface",
+            "ZkStarks.CanonicalQuotientSpace",
+            "ZkStarks.CanonicalQuotientRandomizerSpace",
+            "ZkStarks.JointCanonicalSpace",
+            "ZkStarks.JointEvaluationSpace",
+            "ZkStarks.LagrangeEvaluationIndependent",
+            "ZkStarks.LagrangeFullProtocolZK",
+            "ZkStarks.LagrangeFullLayerTwoTranscript",
+            "ZkStarks.LagrangeFullWitnessQueryEmbedding",
+            "ZkStarks.LagrangeFullQuotientQueryEmbedding",
+            "ZkStarks.LagrangeQuotientEvaluationSpace",
+            "ZkStarks.LagrangePaperSelectorIdentities",
+            "ZkStarks.LagrangePaperQuotientDecompositionFacts",
+            "ZkStarks.RandomizedLagrangeComponents",
+        ]
+    )
+}
 
 
 def paper_tex() -> Path:
@@ -157,6 +212,67 @@ def unique_lean_decls(entries: list[dict]) -> list[str]:
     )
 
 
+def string_list(entry: dict, key: str) -> list[str]:
+    values = entry.get(key, [])
+    if not isinstance(values, list) or not all(isinstance(value, str) for value in values):
+        raise SystemExit(f"{entry.get('id', '<unknown>')}: {key} must be a list of strings")
+    return values
+
+
+def mentioned_lean_names(signatures: list[str]) -> list[str]:
+    return list(dict.fromkeys(name for signature in signatures for name in LEAN_NAME_RE.findall(signature)))
+
+
+def choose_context_decls(
+    entry: dict,
+    lean_outputs: dict[str, str],
+    main_decls: set[str],
+) -> list[str]:
+    lean_decls = string_list(entry, "lean_decls")
+    explicit_context = string_list(entry, "context_decls")
+    hidden_context = set(string_list(entry, "hidden_context_decls"))
+
+    if explicit_context:
+        candidates = explicit_context
+    else:
+        signatures = [lean_outputs[decl] for decl in lean_decls]
+        names = mentioned_lean_names(signatures)
+        occurrence_order = {name: idx for idx, name in enumerate(names)}
+        candidates = [
+            name
+            for name in names
+            if name not in main_decls
+            and name not in lean_decls
+            and name not in hidden_context
+        ]
+        candidates.sort(
+            key=lambda name: (
+                CONTEXT_PRIORITY.get(name, len(CONTEXT_PRIORITY) + occurrence_order[name]),
+                occurrence_order[name],
+            )
+        )
+        candidates = candidates[:CONTEXT_LIMIT]
+
+    return [
+        name
+        for name in dict.fromkeys(candidates)
+        if name not in lean_decls and name not in hidden_context
+    ]
+
+
+def context_decls_by_entry(
+    entries: list[dict],
+    lean_outputs: dict[str, str],
+    main_decls: list[str],
+) -> dict[str, list[str]]:
+    main_decl_set = set(main_decls)
+    return {
+        entry["id"]: choose_context_decls(entry, lean_outputs, main_decl_set)
+        for entry in entries
+        if entry.get("paper_ids") and entry.get("lean_decls")
+    }
+
+
 def collect_lean_outputs(decls: list[str]) -> dict[str, str]:
     if not decls:
         return {}
@@ -282,7 +398,10 @@ def normalize_latex_text(text: str) -> str:
     return text.strip()
 
 
-def write_literate(lean_outputs: dict[str, str]) -> None:
+def write_literate(
+    lean_outputs: dict[str, str],
+    entry_context_decls: dict[str, list[str]],
+) -> None:
     ledger = json.loads(LEDGER.read_text(encoding="utf-8"))
     paper_payload = json.loads((OUT / "paper_spine.json").read_text(encoding="utf-8"))
     stats = json.loads((OUT / "stats.json").read_text(encoding="utf-8"))
@@ -312,6 +431,8 @@ def write_literate(lean_outputs: dict[str, str]) -> None:
         "",
         "Each section places a span-selected paper fragment next to the current",
         "Lean statement or definition signature for the declarations that back it.",
+        "Generated context blocks unfold selected Lean names that those signatures",
+        "mention but the paper alignment does not display as top-level statements.",
         "",
         f"The current ledger has `{stats['alignment']['entries']}` entries, with",
         f"`{stats['alignment']['coherent']}` coherent paper-to-Lean spans and",
@@ -356,6 +477,22 @@ def write_literate(lean_outputs: dict[str, str]) -> None:
                     "",
                 ]
             )
+        context_decls = entry_context_decls.get(entry["id"], [])
+        if context_decls:
+            lines.extend(["Lean context:", ""])
+        for context_idx, decl in enumerate(context_decls, 1):
+            output_name = f"lean_context_{display_idx}_{context_idx}"
+            lines.extend(
+                [
+                    code_block(
+                        f"lean -show (name := {output_name})",
+                        f"#check {decl}",
+                    ),
+                    "",
+                    code_block(f"leanOutput {output_name}", lean_outputs[decl]),
+                    "",
+                ]
+            )
 
     LITERATE.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
 
@@ -363,8 +500,19 @@ def write_literate(lean_outputs: dict[str, str]) -> None:
 def main() -> None:
     refresh_span_artifacts()
     entries = json.loads(LEDGER.read_text(encoding="utf-8"))["entries"]
-    lean_outputs = collect_lean_outputs(unique_lean_decls(entries))
-    write_literate(lean_outputs)
+    main_decls = unique_lean_decls(entries)
+    lean_outputs = collect_lean_outputs(main_decls)
+    entry_context_decls = context_decls_by_entry(entries, lean_outputs, main_decls)
+    context_decls = list(
+        dict.fromkeys(
+            decl
+            for decls in entry_context_decls.values()
+            for decl in decls
+        )
+    )
+    if context_decls:
+        lean_outputs.update(collect_lean_outputs(context_decls))
+    write_literate(lean_outputs, entry_context_decls)
     print(f"wrote {LITERATE.relative_to(ROOT)}")
 
 
