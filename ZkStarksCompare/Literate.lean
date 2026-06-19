@@ -20,6 +20,8 @@ set_option linter.style.longLine false
 
 Each section places a span-selected paper fragment next to the current
 Lean statement or definition signature for the declarations that back it.
+Generated context blocks unfold selected Lean names that those signatures
+mention but the paper alignment does not display as top-level statements.
 
 The current ledger has `26` entries, with
 `23` coherent paper-to-Lean spans and
@@ -86,6 +88,41 @@ ZkStarks.ToyFullWitnessProtocolZK {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact
   (hdeg M n_F n_D : ℕ) (qs : ZkStarks.QuerySet' p e H hdeg n_F n_D) : Prop
 ```
 
+Lean context:
+
+```lean -show (name := lean_context_1_1)
+#check ZkStarks.QuerySet'
+```
+
+```leanOutput lean_context_1_1
+ZkStarks.QuerySet' (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p)) (h n_F n_D : ℕ) : Type
+```
+
+```lean -show (name := lean_context_1_2)
+#check ZkStarks.ProtocolTranscript
+```
+
+```leanOutput lean_context_1_2
+ZkStarks.ProtocolTranscript (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (M : ℕ)
+  (Q_F : Finset (GaloisField p e)) : Type
+```
+
+```lean -show (name := lean_context_1_3)
+#check ZkStarks.Prob.PolynomialsDegreeLt
+```
+
+```leanOutput lean_context_1_3
+ZkStarks.Prob.PolynomialsDegreeLt (p : ℕ) [Fact (Nat.Prime p)] (h : ℕ) : Type
+```
+
+```lean -show (name := lean_context_1_4)
+#check ZkStarks.Prob.EvaluationSpace
+```
+
+```leanOutput lean_context_1_4
+ZkStarks.Prob.EvaluationSpace {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e)) : Type
+```
+
 # 2. Protocol 1 randomized witness formula
 
 Comparison note:
@@ -114,6 +151,16 @@ ZkStarks.Prob.randomizedWitnessEval {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fa
 ```leanOutput lean_output_2_2
 ZkStarks.Prob.randomizedWitnessEvaluationFun {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (H : Finset (ZMod p))
   (w : Polynomial (ZMod p)) (Q : Finset (GaloisField p e)) : Polynomial (ZMod p) → ZkStarks.Prob.EvaluationSpace Q
+```
+
+Lean context:
+
+```lean -show (name := lean_context_2_1)
+#check ZkStarks.Prob.EvaluationSpace
+```
+
+```leanOutput lean_context_2_1
+ZkStarks.Prob.EvaluationSpace {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e)) : Type
 ```
 
 # 3. Protocol 2 (FRI batch evaluation proof with zk)
@@ -169,6 +216,16 @@ ZkStarks.protocol2DeepQuotientBatchPart {p : ℕ} [Fact (Nat.Prime p)] {e m M : 
   (data : ZkStarks.Protocol2DeepQuotientData points values w_hat) : Polynomial (GaloisField p e)
 ```
 
+Lean context:
+
+```lean -show (name := lean_context_3_1)
+#check ZkStarks.ExtensionMaskPolynomialSource
+```
+
+```leanOutput lean_context_3_1
+ZkStarks.ExtensionMaskPolynomialSource (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (N : ℕ) : Type
+```
+
 # 4. Lemma 1 (Extension field evaluation)
 
 Comparison note:
@@ -210,6 +267,41 @@ ZkStarks.jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_
   (h_disjoint : ∀ q ∈ Q, q ∉ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) H) :
   ZkStarks.jointRandomizedWitnessEvaluationProbabilityMeasure H w Q h =
     ZkStarks.jointRandomizedWitnessEvaluationProbabilityMeasure H w' Q h
+```
+
+Lean context:
+
+```lean -show (name := lean_context_4_1)
+#check ZkStarks.QuerySet'
+```
+
+```leanOutput lean_context_4_1
+ZkStarks.QuerySet' (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p)) (h n_F n_D : ℕ) : Type
+```
+
+```lean -show (name := lean_context_4_2)
+#check ZkStarks.Prob.PolynomialsDegreeLt
+```
+
+```leanOutput lean_context_4_2
+ZkStarks.Prob.PolynomialsDegreeLt (p : ℕ) [Fact (Nat.Prime p)] (h : ℕ) : Type
+```
+
+```lean -show (name := lean_context_4_3)
+#check ZkStarks.Prob.EvaluationSpace
+```
+
+```leanOutput lean_context_4_3
+ZkStarks.Prob.EvaluationSpace {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e)) : Type
+```
+
+```lean -show (name := lean_context_4_4)
+#check ZkStarks.Prob.EvaluationRange
+```
+
+```leanOutput lean_context_4_4
+ZkStarks.Prob.EvaluationRange {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e))
+  (h : ℕ) : Type
 ```
 
 # 5. Lemma 1 Galois closure
@@ -273,6 +365,16 @@ ZkStarks.qF_card_mul_le_h {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e
   (qs : ZkStarks.QuerySet' p e H h n_F n_D) (h_bound : e * n_F + n_D ≤ h) : e * qs.Q_F.card ≤ h
 ```
 
+Lean context:
+
+```lean -show (name := lean_context_6_1)
+#check ZkStarks.QuerySet'
+```
+
+```leanOutput lean_context_6_1
+ZkStarks.QuerySet' (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p)) (h n_F n_D : ℕ) : Type
+```
+
 # 7. Lemma 1 randomizer kernel
 
 Paper statement:
@@ -296,6 +398,24 @@ ZkStarks.randomizerSpace.{u_1} {F : Type u_1} [Field F] (H : Finset F) (h : ℕ)
 ```leanOutput lean_output_7_2
 ZkStarks.evalMap.kernel_eq_ideal_vanishing.{u_1} {F : Type u_1} [Field F] {Q : Finset F} [DecidableEq F] :
   LinearMap.ker (ZkStarks.evalMap Q) = Submodule.restrictScalars F (Ideal.span {ZkStarks.vanishingPoly Q})
+```
+
+Lean context:
+
+```lean -show (name := lean_context_7_1)
+#check ZkStarks.vanishingPoly
+```
+
+```leanOutput lean_context_7_1
+ZkStarks.vanishingPoly.{u_1} {F : Type u_1} [Field F] (S : Finset F) : Polynomial F
+```
+
+```lean -show (name := lean_context_7_2)
+#check ZkStarks.evalMap
+```
+
+```leanOutput lean_context_7_2
+ZkStarks.evalMap.{u_1} {F : Type u_1} [Field F] (Q : Finset F) : Polynomial F →ₗ[F] { x // x ∈ Q } → F
 ```
 
 # 8. Lemma 1 evaluation image
@@ -331,6 +451,36 @@ ZkStarks.Prob.evaluationsUniform_of_card_mul_le {p : ℕ} [Fact (Nat.Prime p)] {
   [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationSpace Q)] (h_card : e * Q.card ≤ h)
   (h_disjoint : ∀ q ∈ Q, q ∉ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) H) :
   ZkStarks.Prob.EvaluationsUniform H w Q h
+```
+
+Lean context:
+
+```lean -show (name := lean_context_8_1)
+#check ZkStarks.Prob.PolynomialsDegreeLt
+```
+
+```leanOutput lean_context_8_1
+ZkStarks.Prob.PolynomialsDegreeLt (p : ℕ) [Fact (Nat.Prime p)] (h : ℕ) : Type
+```
+
+```lean -show (name := lean_context_8_2)
+#check ZkStarks.Prob.EvaluationSpace
+```
+
+```leanOutput lean_context_8_2
+ZkStarks.Prob.EvaluationSpace {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e)) : Type
+```
+
+```lean -show (name := lean_context_8_3)
+#check ZkStarks.Prob.EvaluationsUniform
+```
+
+```leanOutput lean_context_8_3
+ZkStarks.Prob.EvaluationsUniform {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (H : Finset (ZMod p))
+  (w : Polynomial (ZMod p)) (Q : Finset (GaloisField p e)) (h : ℕ)
+  [MeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p h)]
+  [DiscreteMeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p h)] [MeasurableSpace (ZkStarks.Prob.EvaluationSpace Q)]
+  [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationSpace Q)] : Prop
 ```
 
 # 9. Lemma 2 (Decoupling Lemma)
@@ -388,6 +538,46 @@ ZkStarks.deterministic_simulator_correct_of_pretranscript_eq.{u_1, u_2} {PreTran
     ZkStarks.deterministicSimulatorTranscriptMeasure transcriptMap μ_simulator
 ```
 
+Lean context:
+
+```lean -show (name := lean_context_9_1)
+#check ZkStarks.QuerySet'
+```
+
+```leanOutput lean_context_9_1
+ZkStarks.QuerySet' (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p)) (h n_F n_D : ℕ) : Type
+```
+
+```lean -show (name := lean_context_9_2)
+#check ZkStarks.BatchingRandomness
+```
+
+```leanOutput lean_context_9_2
+ZkStarks.BatchingRandomness (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] : Type
+```
+
+```lean -show (name := lean_context_9_3)
+#check ZkStarks.FRIIsolatedTranscript
+```
+
+```leanOutput lean_context_9_3
+ZkStarks.FRIIsolatedTranscript {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (H : Finset (ZMod p))
+  (hdeg M n_F n_D : ℕ) (qs : ZkStarks.QuerySet' p e H hdeg n_F n_D) (lambda : ZkStarks.BatchingRandomness p e)
+  (R : Polynomial (ZMod p)) : Prop
+```
+
+```lean -show (name := lean_context_9_4)
+#check ZkStarks.Protocol2BatchDifferenceCertificate
+```
+
+```leanOutput lean_context_9_4
+ZkStarks.Protocol2BatchDifferenceCertificate {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)]
+  {H : Finset (ZMod p)} {hdeg m M : ℕ} {points : Fin m → GaloisField p e} {values : Fin M → Fin m → GaloisField p e}
+  {w_hat w_hat' : Fin M → Polynomial (ZMod p)} (lambda : GaloisField p e)
+  (data : ZkStarks.Protocol2DeepQuotientData points values w_hat)
+  (data' : ZkStarks.Protocol2DeepQuotientData points values w_hat') : Type
+```
+
 # 10. Lemma 2 affine batch space
 
 Paper statement:
@@ -436,6 +626,38 @@ ZkStarks.paperMaskBatchTranscriptProbabilityMeasure_eq_of_protocol2_deep_quotien
     ZkStarks.paperMaskBatchTranscriptProbabilityMeasure Q_D (ZkStarks.protocol2DeepQuotientBatchPart lambda data')
 ```
 
+Lean context:
+
+```lean -show (name := lean_context_10_1)
+#check ZkStarks.ExtensionMaskPolynomialSource
+```
+
+```leanOutput lean_context_10_1
+ZkStarks.ExtensionMaskPolynomialSource (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (N : ℕ) : Type
+```
+
+```lean -show (name := lean_context_10_2)
+#check ZkStarks.Protocol2BatchDifferenceCertificate
+```
+
+```leanOutput lean_context_10_2
+ZkStarks.Protocol2BatchDifferenceCertificate {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)]
+  {H : Finset (ZMod p)} {hdeg m M : ℕ} {points : Fin m → GaloisField p e} {values : Fin M → Fin m → GaloisField p e}
+  {w_hat w_hat' : Fin M → Polynomial (ZMod p)} (lambda : GaloisField p e)
+  (data : ZkStarks.Protocol2DeepQuotientData points values w_hat)
+  (data' : ZkStarks.Protocol2DeepQuotientData points values w_hat') : Type
+```
+
+```lean -show (name := lean_context_10_3)
+#check ZkStarks.paperMaskBatchTranscriptProbabilityMeasure
+```
+
+```leanOutput lean_context_10_3
+ZkStarks.paperMaskBatchTranscriptProbabilityMeasure {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)]
+  {H : Finset (ZMod p)} {hdeg : ℕ} (Q_D : Finset (ZMod p)) (batchPart : Polynomial (GaloisField p e)) :
+  MeasureTheory.Measure (ZkStarks.MaskBatchTranscript p e Q_D)
+```
+
 # 11. Theorem 4 (Toy IOP HVZK)
 
 Paper statement:
@@ -452,6 +674,16 @@ Lean statement:
 ZkStarks.theorem4_protocol1_toy_iop_hvzk {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] {H : Finset (ZMod p)}
   {hdeg M n_F n_D : ℕ} (qs : ZkStarks.QuerySet' p e H hdeg n_F n_D) (h_bound : e * n_F + n_D ≤ hdeg) :
   ZkStarks.ToyFullWitnessProtocolZK H hdeg M n_F n_D qs
+```
+
+Lean context:
+
+```lean -show (name := lean_context_11_1)
+#check ZkStarks.QuerySet'
+```
+
+```leanOutput lean_context_11_1
+ZkStarks.QuerySet' (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p)) (h n_F n_D : ℕ) : Type
 ```
 
 # 12. Protocol 3 (IOP for AIR using DEEP-ALI)
@@ -515,6 +747,42 @@ ZkStarks.AIRPaperProtocol3ProofInputs.implementation.{u_1} {p : ℕ} [Fact (Nat.
   ZkStarks.AIRLayerTwoImplementationOver Ksplit M air.reducedDegree (ZkStarks.liftedProtocolQueries Ksplit Q_F_base) Q_D
 ```
 
+Lean context:
+
+```lean -show (name := lean_context_12_1)
+#check ZkStarks.AIRConstraintSystem
+```
+
+```leanOutput lean_context_12_1
+ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
+  (M C : ℕ) : Type u_1
+```
+
+```lean -show (name := lean_context_12_2)
+#check ZkStarks.AIRChallenges
+```
+
+```leanOutput lean_context_12_2
+ZkStarks.AIRChallenges.{u_1} (K : Type u_1) : Type u_1
+```
+
+```lean -show (name := lean_context_12_3)
+#check ZkStarks.AIRProtocolField
+```
+
+```leanOutput lean_context_12_3
+ZkStarks.AIRProtocolField (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] : Type
+```
+
+```lean -show (name := lean_context_12_4)
+#check ZkStarks.AIRLayerTwoImplementationOver
+```
+
+```leanOutput lean_context_12_4
+ZkStarks.AIRLayerTwoImplementationOver.{u_2} {p : ℕ} [Fact (Nat.Prime p)] (K : Type u_2) [Field K] (M d : ℕ)
+  (Q_F : Finset K) (Q_D : Finset (ZMod p)) : Type u_2
+```
+
 # 13. Lemma 3 (Quotient components)
 
 Comparison note:
@@ -575,6 +843,41 @@ ZkStarks.quotient_components_lemma (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [he 
   ZkStarks.QuotientComponentsIndependent H hdeg M d_air n_F n_D qs h_bound
 ```
 
+Lean context:
+
+```lean -show (name := lean_context_13_1)
+#check ZkStarks.QuerySet'
+```
+
+```leanOutput lean_context_13_1
+ZkStarks.QuerySet' (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p)) (h n_F n_D : ℕ) : Type
+```
+
+```lean -show (name := lean_context_13_2)
+#check ZkStarks.AIRConstraintSystem
+```
+
+```leanOutput lean_context_13_2
+ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
+  (M C : ℕ) : Type u_1
+```
+
+```lean -show (name := lean_context_13_3)
+#check ZkStarks.AIRChallenges
+```
+
+```leanOutput lean_context_13_3
+ZkStarks.AIRChallenges.{u_1} (K : Type u_1) : Type u_1
+```
+
+```lean -show (name := lean_context_13_4)
+#check ZkStarks.AIRProtocolField
+```
+
+```leanOutput lean_context_13_4
+ZkStarks.AIRProtocolField (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] : Type
+```
+
 # 14. AIR query-root polynomial
 
 Paper statement:
@@ -604,6 +907,46 @@ ZkStarks.AIRLayerTwoCosetReconstructionData.ofEnvironments.{u_1} {p : ℕ} [Fact
   (friRoots : ZkStarks.AIRFRIRootBaseEnvironment air Q_D)
   (qbarCompat : ZkStarks.AIRLayerTwoQbarCompatibility air H g Q_F Q_D fftEnv.toFFTInterface friRoots) :
   ZkStarks.AIRLayerTwoCosetReconstructionData air H g Q_F Q_D
+```
+
+Lean context:
+
+```lean -show (name := lean_context_14_1)
+#check ZkStarks.AIRConstraintSystem
+```
+
+```leanOutput lean_context_14_1
+ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
+  (M C : ℕ) : Type u_1
+```
+
+```lean -show (name := lean_context_14_2)
+#check ZkStarks.AIRPrimitiveRootFFTEnvironment
+```
+
+```leanOutput lean_context_14_2
+ZkStarks.AIRPrimitiveRootFFTEnvironment.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [Algebra (ZMod p) K]
+  {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p K M C) (Q_F : Finset K) : Type u_1
+```
+
+```lean -show (name := lean_context_14_3)
+#check ZkStarks.AIRFRIRootBaseEnvironment
+```
+
+```leanOutput lean_context_14_3
+ZkStarks.AIRFRIRootBaseEnvironment.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [Algebra (ZMod p) K]
+  {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p K M C) (Q_D : Finset (ZMod p)) : Type u_1
+```
+
+```lean -show (name := lean_context_14_4)
+#check ZkStarks.AIRLayerTwoQbarCompatibility
+```
+
+```leanOutput lean_context_14_4
+ZkStarks.AIRLayerTwoQbarCompatibility.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [DecidableEq K]
+  [Algebra (ZMod p) K] {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p K M C) (H : Finset (ZMod p)) (g : ZMod p)
+  (Q_F : Finset K) (Q_D : Finset (ZMod p)) (fft : ZkStarks.PrimitiveRootFFTCosetRecoveryInterface air Q_F)
+  (friRoots : ZkStarks.AIRFRIRootBaseEnvironment air Q_D) : Type u_1
 ```
 
 # 15. AIR Qbar degree bound
@@ -638,6 +981,38 @@ ZkStarks.splittingFieldEnvironment_finrank_Qbar_budget.{u_2} {p : ℕ} [Fact (Na
 ZkStarks.qbarMinpolyProduct_degree_le_of_natDegree_sum_le.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K]
   [Algebra (ZMod p) K] {Qbar : Finset K} {h : ℕ} (h_sum : ∑ z ∈ Qbar, (minpoly (ZMod p) z).natDegree ≤ h) :
   (ZkStarks.qbarMinpolyProduct Qbar).degree ≤ ↑h
+```
+
+Lean context:
+
+```lean -show (name := lean_context_15_1)
+#check ZkStarks.AIRConstraintSystem
+```
+
+```leanOutput lean_context_15_1
+ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
+  (M C : ℕ) : Type u_1
+```
+
+```lean -show (name := lean_context_15_2)
+#check ZkStarks.AIRProtocolField
+```
+
+```leanOutput lean_context_15_2
+ZkStarks.AIRProtocolField (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] : Type
+```
+
+```lean -show (name := lean_context_15_3)
+#check ZkStarks.AIRLayerTwoSplittingFieldEnvironment
+```
+
+```leanOutput lean_context_15_3
+ZkStarks.AIRLayerTwoSplittingFieldEnvironment.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] (M C : ℕ)
+  (Ksplit : Type u_1) [Field Ksplit] [DecidableEq Ksplit] [Algebra (ZMod p) Ksplit]
+  [Algebra (ZkStarks.AIRProtocolField p e) Ksplit] [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit]
+  (air : ZkStarks.AIRConstraintSystem p Ksplit M C) (H : Finset (ZMod p)) (g : ZMod p)
+  (Q_F : Finset (ZkStarks.AIRProtocolField p e)) (Q_D : Finset (ZMod p)) (n_F n_D : ℕ)
+  (h_d_pos : 0 < air.reducedDegree) : Type u_1
 ```
 
 # 16. AIR Qbar randomizer kernel
@@ -676,6 +1051,16 @@ ZkStarks.qbarMinpolyProduct_isCoprime_vanishingPoly_of_eval₂_ne_zero.{u_1} {p 
 ```leanOutput lean_output_16_3
 ZkStarks.QbarVanishingInverseCertificate.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K]
   [Algebra (ZMod p) K] (H : Finset (ZMod p)) (Qbar : Finset K) (h : ℕ) : Type
+```
+
+Lean context:
+
+```lean -show (name := lean_context_16_1)
+#check ZkStarks.vanishingPoly
+```
+
+```leanOutput lean_context_16_1
+ZkStarks.vanishingPoly.{u_1} {F : Type u_1} [Field F] (S : Finset F) : Polynomial F
 ```
 
 # 17. AIR Qbar evaluation image
@@ -717,6 +1102,44 @@ ZkStarks.airQbarWitnessMeasureInterfaceOfSplittingFieldFullQueryDomainsExactBudg
   ZkStarks.AIRQbarWitnessMeasureInterface env.toCosetReconstructionData
 ```
 
+Lean context:
+
+```lean -show (name := lean_context_17_1)
+#check ZkStarks.Prob.PolynomialsDegreeLt
+```
+
+```leanOutput lean_context_17_1
+ZkStarks.Prob.PolynomialsDegreeLt (p : ℕ) [Fact (Nat.Prime p)] (h : ℕ) : Type
+```
+
+```lean -show (name := lean_context_17_2)
+#check ZkStarks.AIRConstraintSystem
+```
+
+```leanOutput lean_context_17_2
+ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
+  (M C : ℕ) : Type u_1
+```
+
+```lean -show (name := lean_context_17_3)
+#check ZkStarks.AIRProtocolField
+```
+
+```leanOutput lean_context_17_3
+ZkStarks.AIRProtocolField (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] : Type
+```
+
+```lean -show (name := lean_context_17_4)
+#check ZkStarks.AIRQbarWitnessMeasureInterface
+```
+
+```leanOutput lean_context_17_4
+ZkStarks.AIRQbarWitnessMeasureInterface.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [DecidableEq K]
+  [Algebra (ZMod p) K] {M C : ℕ} {air : ZkStarks.AIRConstraintSystem p K M C} {H : Finset (ZMod p)} {g : ZMod p}
+  {Q_F : Finset K} {Q_D : Finset (ZMod p)} (data : ZkStarks.AIRLayerTwoCosetReconstructionData air H g Q_F Q_D)
+  [MeasurableSpace ({ x // x ∈ data.Qbar } → ZkStarks.WitnessValueVector K M)] : Type u_1
+```
+
 # 18. Theorem 6 (AIR DEEP-ALI HVZK)
 
 Comparison note:
@@ -742,6 +1165,36 @@ ZkStarks.theorem6_protocol3_modeled_layer_two_hvzk.{u_1} {p : ℕ} [Fact (Nat.Pr
   {Q_F_base : Finset (ZkStarks.AIRProtocolField p e)} {Q_D : Finset (ZMod p)}
   (inputs : ZkStarks.AIRPaperProtocol3ProofInputs air H D g Q_F_base Q_D) :
   ZkStarks.AIRPaperLayerTwoZKOver inputs.implementation
+```
+
+Lean context:
+
+```lean -show (name := lean_context_18_1)
+#check ZkStarks.AIRConstraintSystem
+```
+
+```leanOutput lean_context_18_1
+ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
+  (M C : ℕ) : Type u_1
+```
+
+```lean -show (name := lean_context_18_2)
+#check ZkStarks.AIRProtocolField
+```
+
+```leanOutput lean_context_18_2
+ZkStarks.AIRProtocolField (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] : Type
+```
+
+```lean -show (name := lean_context_18_3)
+#check ZkStarks.AIRPaperLayerTwoZKOver
+```
+
+```leanOutput lean_context_18_3
+ZkStarks.AIRPaperLayerTwoZKOver.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] {M d : ℕ} {Q_F : Finset K}
+  {Q_D : Finset (ZMod p)} [MeasurableSpace (ZkStarks.AIRQuotientEvaluationSpaceOver K d Q_D)]
+  [MeasurableSpace (ZkStarks.AIRJointWitnessQuotientSpaceOver K M d Q_F Q_D)]
+  (impl : ZkStarks.AIRLayerTwoImplementationOver K M d Q_F Q_D) : Prop
 ```
 
 # 19. Lemma 4 (Canonical decomposition evaluation)
@@ -809,6 +1262,41 @@ ZkStarks.canonicalNormalizedQuotientJointMeasure_witness_independent {p : ℕ} [
   ZkStarks.canonicalNormalizedQuotientJointMeasure qs w = ZkStarks.canonicalNormalizedQuotientJointMeasure qs w'
 ```
 
+Lean context:
+
+```lean -show (name := lean_context_19_1)
+#check ZkStarks.QuerySet'
+```
+
+```leanOutput lean_context_19_1
+ZkStarks.QuerySet' (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p)) (h n_F n_D : ℕ) : Type
+```
+
+```lean -show (name := lean_context_19_2)
+#check ZkStarks.Prob.PolynomialsDegreeLt
+```
+
+```leanOutput lean_context_19_2
+ZkStarks.Prob.PolynomialsDegreeLt (p : ℕ) [Fact (Nat.Prime p)] (h : ℕ) : Type
+```
+
+```lean -show (name := lean_context_19_3)
+#check ZkStarks.Prob.EvaluationSpace
+```
+
+```leanOutput lean_context_19_3
+ZkStarks.Prob.EvaluationSpace {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e)) : Type
+```
+
+```lean -show (name := lean_context_19_4)
+#check ZkStarks.Prob.EvaluationRange
+```
+
+```leanOutput lean_context_19_4
+ZkStarks.Prob.EvaluationRange {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e))
+  (h : ℕ) : Type
+```
+
 # 20. Canonical randomized quotient components
 
 Paper statement:
@@ -851,6 +1339,41 @@ ZkStarks.canonicalIndependentRandomizerJointMeasure {p : ℕ} [Fact (Nat.Prime p
   [MeasurableSpace (ZkStarks.JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
   [MeasurableSpace (ZkStarks.CanonicalQuotientSpace p e d_air qs.Q_D)] :
   MeasureTheory.Measure (ZkStarks.JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)
+```
+
+Lean context:
+
+```lean -show (name := lean_context_20_1)
+#check ZkStarks.QuerySet'
+```
+
+```leanOutput lean_context_20_1
+ZkStarks.QuerySet' (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p)) (h n_F n_D : ℕ) : Type
+```
+
+```lean -show (name := lean_context_20_2)
+#check ZkStarks.Prob.PolynomialsDegreeLt
+```
+
+```leanOutput lean_context_20_2
+ZkStarks.Prob.PolynomialsDegreeLt (p : ℕ) [Fact (Nat.Prime p)] (h : ℕ) : Type
+```
+
+```lean -show (name := lean_context_20_3)
+#check ZkStarks.Prob.EvaluationSpace
+```
+
+```leanOutput lean_context_20_3
+ZkStarks.Prob.EvaluationSpace {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e)) : Type
+```
+
+```lean -show (name := lean_context_20_4)
+#check ZkStarks.CanonicalQuotientSpace
+```
+
+```leanOutput lean_context_20_4
+ZkStarks.CanonicalQuotientSpace (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (d : ℕ) (Q_D : Finset (ZMod p)) :
+  Type
 ```
 
 # 21. Theorem 7 (Canonical decomposition HVZK)
@@ -904,6 +1427,41 @@ ZkStarks.canonical_instantiate_normalized_randomizer_layer_two {p : ℕ} [Fact (
   (witness_only : ZkStarks.CanonicalProtocolZK H hdeg M d_air n_F n_D qs h_bound) :
   ZkStarks.CanonicalLayerTwoZKResults H hdeg M d_air n_F n_D qs h_bound witness_only
     ZkStarks.canonical_normalized_randomizer_layer_two_implementation
+```
+
+Lean context:
+
+```lean -show (name := lean_context_21_1)
+#check ZkStarks.QuerySet'
+```
+
+```leanOutput lean_context_21_1
+ZkStarks.QuerySet' (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p)) (h n_F n_D : ℕ) : Type
+```
+
+```lean -show (name := lean_context_21_2)
+#check ZkStarks.Prob.PolynomialsDegreeLt
+```
+
+```leanOutput lean_context_21_2
+ZkStarks.Prob.PolynomialsDegreeLt (p : ℕ) [Fact (Nat.Prime p)] (h : ℕ) : Type
+```
+
+```lean -show (name := lean_context_21_3)
+#check ZkStarks.Prob.EvaluationSpace
+```
+
+```leanOutput lean_context_21_3
+ZkStarks.Prob.EvaluationSpace {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e)) : Type
+```
+
+```lean -show (name := lean_context_21_4)
+#check ZkStarks.Prob.EvaluationRange
+```
+
+```leanOutput lean_context_21_4
+ZkStarks.Prob.EvaluationRange {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e))
+  (h : ℕ) : Type
 ```
 
 # 22. Lemma 5 (Lagrange decomposition evaluation)
@@ -983,6 +1541,41 @@ ZkStarks.lagrangeFullLayerTwoProjectedProbabilityMeasure_simulator_correct {p : 
     ZkStarks.lagrangeFullLayerTwoHonestProjectedProbabilityMeasure witnessEmbed quotientEmbed w components
 ```
 
+Lean context:
+
+```lean -show (name := lean_context_22_1)
+#check ZkStarks.QuerySet'
+```
+
+```leanOutput lean_context_22_1
+ZkStarks.QuerySet' (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p)) (h n_F n_D : ℕ) : Type
+```
+
+```lean -show (name := lean_context_22_2)
+#check ZkStarks.Prob.PolynomialsDegreeLt
+```
+
+```leanOutput lean_context_22_2
+ZkStarks.Prob.PolynomialsDegreeLt (p : ℕ) [Fact (Nat.Prime p)] (h : ℕ) : Type
+```
+
+```lean -show (name := lean_context_22_3)
+#check ZkStarks.Prob.EvaluationSpace
+```
+
+```leanOutput lean_context_22_3
+ZkStarks.Prob.EvaluationSpace {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e)) : Type
+```
+
+```lean -show (name := lean_context_22_4)
+#check ZkStarks.Prob.EvaluationRange
+```
+
+```leanOutput lean_context_22_4
+ZkStarks.Prob.EvaluationRange {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e))
+  (h : ℕ) : Type
+```
+
 # 23. Theorem 8 (Lagrange decomposition HVZK)
 
 Paper statement:
@@ -1010,4 +1603,51 @@ ZkStarks.theorem8_lagrange_modeled_hvzk (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ)
     (ZkStarks.lagrangeFullWitnessQuerySet g qs.Q_F qs.Q_D) (ZkStarks.lagrangeFullQuotientQuerySet qs.Q_F qs.Q_D) ⋯ ⋯
     (facts.toDecompositionData randomizers h_randomizer_degree).selectors
     (facts.toDecompositionData randomizers h_randomizer_degree).toRandomizedComponents ⋯ ⋯ h_d_pos ⋯
+```
+
+Lean context:
+
+```lean -show (name := lean_context_23_1)
+#check ZkStarks.QuerySet'
+```
+
+```leanOutput lean_context_23_1
+ZkStarks.QuerySet' (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p)) (h n_F n_D : ℕ) : Type
+```
+
+```lean -show (name := lean_context_23_2)
+#check ZkStarks.LagrangeFullProtocolZK
+```
+
+```leanOutput lean_context_23_2
+ZkStarks.LagrangeFullProtocolZK (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p))
+  (hdeg M d n_F n_D : ℕ) (qs : ZkStarks.QuerySet' p e H hdeg n_F n_D) (h_bound : e * n_F + n_D ≤ hdeg)
+  (g : GaloisField p e) (Q_all Q_quot : Finset (GaloisField p e))
+  (witnessEmbed : ZkStarks.LagrangeFullWitnessQueryEmbedding p e g qs.Q_F Q_all qs.Q_D)
+  (quotientEmbed : ZkStarks.LagrangeFullQuotientQueryEmbedding p e qs.Q_F Q_quot qs.Q_D)
+  (selectors : Fin d → Polynomial (GaloisField p e)) (components : ZkStarks.RandomizedLagrangeComponents p e H hdeg d)
+  (h_card : e * Q_all.card ≤ hdeg)
+  (h_disjoint : ∀ q ∈ Q_all, q ∉ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) H) (h_d_pos : 0 < d)
+  (identities :
+    ZkStarks.LagrangePaperSelectorIdentities selectors components.vanishing_polys components.selector_constants) :
+  Prop
+```
+
+```lean -show (name := lean_context_23_3)
+#check ZkStarks.LagrangePaperQuotientDecompositionFacts
+```
+
+```leanOutput lean_context_23_3
+ZkStarks.LagrangePaperQuotientDecompositionFacts {p : ℕ} [Fact (Nat.Prime p)] {e d : ℕ}
+  (q : Polynomial (GaloisField p e)) (components : Fin d → Polynomial (GaloisField p e))
+  (cosets : Fin d → Finset (ZMod p)) (selector_constants : Fin d → ZMod p) : Prop
+```
+
+```lean -show (name := lean_context_23_4)
+#check ZkStarks.lagrangeFullWitnessQuerySet
+```
+
+```leanOutput lean_context_23_4
+ZkStarks.lagrangeFullWitnessQuerySet {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} (g : GaloisField p e)
+  (Q_F : Finset (GaloisField p e)) (Q_D : Finset (ZMod p)) : Finset (GaloisField p e)
 ```
