@@ -11,7 +11,13 @@ The comparison project has three inputs:
 * the Lean sources rooted at `ZkStarks.lean`;
 * the curated span ledger at `span/main.lea`.
 
-The main generated assets are:
+The main generated comparison file is:
+
+* `ZkStarksCompare/Literate.lean`: the reader-facing paper/formalization view,
+  regenerated from `span/main.lea`, extracted paper fragments, and live Lean
+  declaration signatures.
+
+The main generated provenance assets are:
 
 * `build/span/compare.txt`: the paper-to-Lean alignment table;
 * `build/span/order.txt`: paper reading order against dependency order;
@@ -36,6 +42,6 @@ lake exe generateZkStarksComparison --output build/verso-comparison
 ```
 
 The generated literate chapter copies the span-selected paper fragments into
-this repository and renders their mathematical text with KaTeX. The generated
-crosswalk keeps the exact extracted LaTeX in code blocks and checks the mapped
-Lean declaration names with `#check`, so stale Lean anchors break the build.
+this repository, renders their mathematical text with KaTeX, and displays the
+current Lean declaration signatures collected with `#check`. Stale Lean anchors
+break generation, and CI checks that the tracked literate chapter is fresh.

@@ -79,6 +79,9 @@ jobs:
           SPAN: span
         run: python3 scripts/generate_verso_comparison.py
 
+      - name: Check generated Verso sources are fresh
+        run: git diff --exit-code -- ZkStarksCompare/Literate.lean
+
       - name: Build Verso comparison executable
         run: lake build generateZkStarksComparison
 
