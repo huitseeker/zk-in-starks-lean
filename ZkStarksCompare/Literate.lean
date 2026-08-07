@@ -194,7 +194,7 @@ ZkStarks.MaskBatchTranscript (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e >
 ```leanOutput lean_output_3_2
 ZkStarks.paperMaskBatchTranscriptMap {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {H : Finset (ZMod p)}
   {hdeg : ℕ} (Q_D : Finset (ZMod p)) (batchPart : Polynomial (GaloisField p e)) :
-  ZkStarks.ExtensionMaskPolynomialSource p e (H.card + hdeg) → ZkStarks.MaskBatchTranscript p e Q_D
+  ZkStarks.ExtensionMaskPolynomialSource p e (H.card + hdeg - 1) → ZkStarks.MaskBatchTranscript p e Q_D
 ```
 
 ```lean -show (name := lean_output_3_3)
@@ -601,7 +601,7 @@ ZkStarks.MaskBatchTranscript (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e >
 ```leanOutput lean_output_10_2
 ZkStarks.paperMaskBatchTranscriptMap {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {H : Finset (ZMod p)}
   {hdeg : ℕ} (Q_D : Finset (ZMod p)) (batchPart : Polynomial (GaloisField p e)) :
-  ZkStarks.ExtensionMaskPolynomialSource p e (H.card + hdeg) → ZkStarks.MaskBatchTranscript p e Q_D
+  ZkStarks.ExtensionMaskPolynomialSource p e (H.card + hdeg - 1) → ZkStarks.MaskBatchTranscript p e Q_D
 ```
 
 ```lean -show (name := lean_output_10_3)
