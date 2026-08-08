@@ -135,8 +135,10 @@
       "title": "Theorem 4 (Toy IOP HVZK)",
       "paper_ids": ["thm:zk"],
       "lean_decls": [
-        "ZkStarks.theorem4_protocol1_toy_iop_hvzk"
-      ]
+        "ZkStarks.theorem4_protocol1_toy_iop_hvzk",
+        "ZkStarks.theorem4_protocol1_toy_iop_witness_hvzk"
+      ],
+      "note": "The public alias theorem4_protocol1_toy_iop_hvzk proves equality of the full Protocol 1 verifier view (witness queries, batching challenge, and the Protocol 2 FRI view). theorem4_protocol1_toy_iop_witness_hvzk is the witness-query-layer component."
     },
     {
       "id": "align:protocol3-deep-ali",
