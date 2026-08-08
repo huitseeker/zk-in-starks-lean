@@ -660,20 +660,53 @@ ZkStarks.paperMaskBatchTranscriptProbabilityMeasure {p : ℕ} [Fact (Nat.Prime p
 
 # 11. Theorem 4 (Toy IOP HVZK)
 
+Comparison note:
+
+The public alias theorem4\_protocol1\_toy\_iop\_hvzk proves equality of the full Protocol 1 verifier view (witness queries, batching challenge, and the Protocol 2 FRI view). theorem4\_protocol1\_toy\_iop\_witness\_hvzk is the witness-query-layer component.
+
 Paper statement:
 
 The IOP from Protocol prot:toy is perfect honest-verifier zero-knowledge.
 
-Lean statement:
+Lean statements:
 
 ```lean -show (name := lean_output_11_1)
 #check ZkStarks.theorem4_protocol1_toy_iop_hvzk
 ```
 
 ```leanOutput lean_output_11_1
-ZkStarks.theorem4_protocol1_toy_iop_hvzk {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] {H : Finset (ZMod p)}
-  {hdeg M n_F n_D : ℕ} (qs : ZkStarks.QuerySet' p e H hdeg n_F n_D) (h_bound : e * n_F + n_D ≤ hdeg) :
-  ZkStarks.ToyFullWitnessProtocolZK H hdeg M n_F n_D qs
+ZkStarks.theorem4_protocol1_toy_iop_hvzk {M p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] {H : Finset (ZMod p)}
+  {hdeg n_F n_D m : ℕ} {points : Fin m → GaloisField p e} {values : Fin M → Fin m → GaloisField p e}
+  {w_hat w_hat' : Fin M → Polynomial (ZMod p)} (qs : ZkStarks.QuerySet' p e H hdeg n_F n_D)
+  (h_bound : e * n_F + n_D ≤ hdeg) (w : Fin M → Polynomial (ZMod p)) (lambda : GaloisField p e)
+  (data : ZkStarks.Protocol2DeepQuotientData points values w_hat)
+  (data' : ZkStarks.Protocol2DeepQuotientData points values w_hat')
+  (decomp : ZkStarks.Protocol2FRIDecomposition p e hdeg) (h_w_deg : ∀ (i : Fin M), (w_hat i).natDegree < H.card + hdeg)
+  (h_w_deg' : ∀ (i : Fin M), (w_hat' i).natDegree < H.card + hdeg) (h_budget_pos : 2 ≤ H.card + hdeg)
+  (h_qd_disjoint : ∀ (x : { x // x ∈ qs.Q_D }) (j : Fin m), (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ points j)
+  (h_qd_witness_eval :
+    ∀ (i : Fin M) (x : { x // x ∈ qs.Q_D }),
+      Polynomial.eval₂ (algebraMap (ZMod p) (GaloisField p e)) ((algebraMap (ZMod p) (GaloisField p e)) ↑x) (w_hat i) =
+        Polynomial.eval₂ (algebraMap (ZMod p) (GaloisField p e)) ((algebraMap (ZMod p) (GaloisField p e)) ↑x)
+          (w_hat' i))
+  [MeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p hdeg)]
+  [DiscreteMeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p hdeg)]
+  [MeasurableSpace (ZkStarks.Prob.EvaluationSpace (ZkStarks.toyWitnessQuerySet qs))]
+  [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationSpace (ZkStarks.toyWitnessQuerySet qs))]
+  [MeasurableSpace (ZkStarks.Prob.EvaluationRange (ZkStarks.toyWitnessQuerySet qs) hdeg)]
+  [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationRange (ZkStarks.toyWitnessQuerySet qs) hdeg)] :
+  ZkStarks.protocol1FullSimulatorViewMeasure qs lambda (ZkStarks.protocol2DeepQuotientBatchPart lambda data') decomp =
+    ZkStarks.protocol1FullHonestViewMeasure qs w lambda (ZkStarks.protocol2DeepQuotientBatchPart lambda data) decomp
+```
+
+```lean -show (name := lean_output_11_2)
+#check ZkStarks.theorem4_protocol1_toy_iop_witness_hvzk
+```
+
+```leanOutput lean_output_11_2
+ZkStarks.theorem4_protocol1_toy_iop_witness_hvzk {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)]
+  {H : Finset (ZMod p)} {hdeg M n_F n_D : ℕ} (qs : ZkStarks.QuerySet' p e H hdeg n_F n_D)
+  (h_bound : e * n_F + n_D ≤ hdeg) : ZkStarks.ToyFullWitnessProtocolZK H hdeg M n_F n_D qs
 ```
 
 Lean context:
@@ -684,6 +717,31 @@ Lean context:
 
 ```leanOutput lean_context_11_1
 ZkStarks.QuerySet' (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p)) (h n_F n_D : ℕ) : Type
+```
+
+```lean -show (name := lean_context_11_2)
+#check ZkStarks.Prob.PolynomialsDegreeLt
+```
+
+```leanOutput lean_context_11_2
+ZkStarks.Prob.PolynomialsDegreeLt (p : ℕ) [Fact (Nat.Prime p)] (h : ℕ) : Type
+```
+
+```lean -show (name := lean_context_11_3)
+#check ZkStarks.Prob.EvaluationSpace
+```
+
+```leanOutput lean_context_11_3
+ZkStarks.Prob.EvaluationSpace {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e)) : Type
+```
+
+```lean -show (name := lean_context_11_4)
+#check ZkStarks.Prob.EvaluationRange
+```
+
+```leanOutput lean_context_11_4
+ZkStarks.Prob.EvaluationRange {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e))
+  (h : ℕ) : Type
 ```
 
 # 12. Protocol 3 (IOP for AIR using DEEP-ALI)
