@@ -746,6 +746,10 @@ ZkStarks.Prob.EvaluationRange {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e 
 
 # 12. Protocol 3 (IOP for AIR using DEEP-ALI)
 
+Comparison note:
+
+Constraint polynomials, AIR satisfaction, the paper's selector/constraint degree rules, and the derived quotient identity are formalized in ZkStarks.Lemmas.AIRSatisfaction.
+
 Paper statement:
 
 Let $`\mathbb F_p`, $`H`, $`D`, and $`F` as above and let $`\hat w_1(X), \cdots \hat w_M(X) \in \mathbb F_p[X]^{\lt |H| + h}` be the randomized witness polynomials, satisfying the AIR constraints specified by $`s_i` and $`P_i`, $`i=1,\ldots, C` over $`H`. The verifier is given oracle access to $`[\hat w_i]`, i.e. the values $`\hat w_i(X)` over $`D`, for each $`i=1, \ldots, M`.
@@ -803,6 +807,49 @@ ZkStarks.AIRPaperProtocol3ProofInputs.implementation.{u_1} {p : ℕ} [Fact (Nat.
   {Q_F_base : Finset (ZkStarks.AIRProtocolField p e)} {Q_D : Finset (ZMod p)}
   (inputs : ZkStarks.AIRPaperProtocol3ProofInputs air H D g Q_F_base Q_D) :
   ZkStarks.AIRLayerTwoImplementationOver Ksplit M air.reducedDegree (ZkStarks.liftedProtocolQueries Ksplit Q_F_base) Q_D
+```
+
+```lean -show (name := lean_output_12_4)
+#check ZkStarks.AIRConstraintVar
+```
+
+```leanOutput lean_output_12_4
+ZkStarks.AIRConstraintVar (M : ℕ) : Type
+```
+
+```lean -show (name := lean_output_12_5)
+#check ZkStarks.AIRConstraintPoly
+```
+
+```leanOutput lean_output_12_5
+ZkStarks.AIRConstraintPoly.{u_2} (K : Type u_2) [Field K] (M : ℕ) : Type u_2
+```
+
+```lean -show (name := lean_output_12_6)
+#check ZkStarks.AIRDerivedQuotient
+```
+
+```leanOutput lean_output_12_6
+ZkStarks.AIRDerivedQuotient.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [DecidableEq K]
+  [Algebra (ZMod p) K] {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p K M C) (H : Finset (ZMod p)) (g : ZMod p)
+  (challenges : ZkStarks.AIRChallenges K) (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly K M)
+  (w : Fin M → Polynomial (ZMod p)) : Type u_1
+```
+
+```lean -show (name := lean_output_12_7)
+#check ZkStarks.AIRDerivedQuotient.quotient_degree_lt_paper_budget
+```
+
+```leanOutput lean_output_12_7
+ZkStarks.AIRDerivedQuotient.quotient_degree_lt_paper_budget.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K]
+  [DecidableEq K] [Algebra (ZMod p) K] {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p K M C) (H : Finset (ZMod p))
+  (g : ZMod p) (challenges : ZkStarks.AIRChallenges K) (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly K M)
+  (w : Fin M → Polynomial (ZMod p)) (hdeg : ℕ) {d : ℕ}
+  (h_rules : ∀ (i : Fin C), MvPolynomial.totalDegree (constraintPoly i) ≤ d + 1)
+  (h_sel : ∀ (i : Fin C), (air.selector i).natDegree ≤ H.card - 1)
+  (h_w : ∀ (j : Fin M), (w j).natDegree < H.card + hdeg) (h_hdeg : 1 ≤ hdeg)
+  (dq : ZkStarks.AIRDerivedQuotient air H g challenges constraintPoly w) :
+  dq.quotient.natDegree < d * H.card + (d + 1) * hdeg
 ```
 
 Lean context:

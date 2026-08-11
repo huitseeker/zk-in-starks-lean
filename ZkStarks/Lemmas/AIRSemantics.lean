@@ -47,7 +47,8 @@ abbrev WitnessValueVector (K : Type*) (M : ℕ) := Fin M → K
 This is the semantic replacement for the paper's multivariate polynomial
 `P_i(s_i(X), w_1(X), ..., w_M(X), w_1(gX), ..., w_M(gX))`. We do not yet formalize
 that multivariate syntax directly; instead we encode the evaluator that the quotient
-semantics depends on. -/
+semantics depends on. The paper's polynomial form, and the tie between it and
+this evaluator, are given in `ZkStarks.Lemmas.AIRSatisfaction`. -/
 structure AIRConstraintEvaluator (K : Type*) [Field K] (M : ℕ) where
   eval :
     K →

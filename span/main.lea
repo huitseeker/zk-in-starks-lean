@@ -148,8 +148,13 @@
       "lean_decls": [
         "ZkStarks.AIRQuotientWitness",
         "ZkStarks.AIRPaperProtocol3ProofInputs",
-        "ZkStarks.AIRPaperProtocol3ProofInputs.implementation"
-      ]
+        "ZkStarks.AIRPaperProtocol3ProofInputs.implementation",
+        "ZkStarks.AIRConstraintVar",
+        "ZkStarks.AIRConstraintPoly",
+        "ZkStarks.AIRDerivedQuotient",
+        "ZkStarks.AIRDerivedQuotient.quotient_degree_lt_paper_budget"
+      ],
+      "note": "Constraint polynomials, AIR satisfaction, the paper's selector/constraint degree rules, and the derived quotient identity are formalized in ZkStarks.Lemmas.AIRSatisfaction."
     },
     {
       "id": "align:lemma3-air-quotient-components",
