@@ -8,6 +8,7 @@ import ZkStarks.Lemmas.Decoupling
 import ZkStarks.Lemmas.AIR
 import ZkStarks.Lemmas.AIRSemantics
 import ZkStarks.Lemmas.AIRSatisfaction
+import ZkStarks.Lemmas.EnvelopeDescent
 import ZkStarks.Prob.AIRPaper
 import ZkStarks.Prob.AIRQuotient
 import ZkStarks.Prob.Canonical

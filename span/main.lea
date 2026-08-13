@@ -184,8 +184,8 @@
       "title": "AIR Qbar degree bound",
       "paper_ids": ["eq:air:qbar-degree-bound"],
       "lean_decls": [
-        "ZkStarks.splittingFieldEnvironment_finrank_Qbar_budget",
-        "ZkStarks.qbarMinpolyProduct_degree_le_of_natDegree_sum_le"
+        "ZkStarks.splittingFieldEnvironment_baseFieldEnvelope_natDegree_le",
+        "ZkStarks.baseFieldEnvelopePolynomial_natDegree_le"
       ]
     },
     {

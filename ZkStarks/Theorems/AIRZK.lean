@@ -654,8 +654,8 @@ environment plus the remaining global `Qbar` obligations.
 
 Compared with the minpoly-bound theorem, this uses the paper environment's
 cardinality theorem and only asks for:
-- a final masking-degree budget against the ambient finrank and paper `Qbar`
-  cardinality bound, and
+- the paper's masking-degree budget `2·d·(e·n_F + n_D) + n_D ≤ h`, with no
+  extension-degree factor, and
 - global trace-domain avoidance for every point of `Qbar`. -/
 theorem air_paper_layer_two_joint_simulator_correct_of_splitting_field_environment
     {Ksplit : Type*}
@@ -681,9 +681,9 @@ theorem air_paper_layer_two_joint_simulator_correct_of_splitting_field_environme
     [MeasurableSpace
       ((AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar →
         WitnessValueVector Ksplit M)]
-    (h_budget :
-      Module.finrank (ZMod p) Ksplit *
-          (2 * air.reducedDegree * (e * n_F + n_D) + n_D) ≤ h)
+    (h_nF : Q_F_base.card ≤ n_F)
+    (h_nD : Q_D.card ≤ n_D)
+    (h_budget : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h)
     (h_trace_avoid :
       ∀ z : (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar,
         z.1 ∉ embeddedTraceDomain (K := Ksplit) H)
@@ -693,21 +693,21 @@ theorem air_paper_layer_two_joint_simulator_correct_of_splitting_field_environme
         challenges
         (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env)
         (airQbarWitnessMeasureInterfaceOfSplittingFieldEnvironment
-          (p := p) (e := e) env h_budget h_trace_avoid)
+          (p := p) (e := e) env h_nF h_nD h_budget h_trace_avoid)
         w =
       airPaperLayerTwoJointMeasure
         (K := Ksplit) (air := air) (H := H) (g := g)
         challenges
         (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env)
         (airQbarWitnessMeasureInterfaceOfSplittingFieldEnvironment
-          (p := p) (e := e) env h_budget h_trace_avoid)
+          (p := p) (e := e) env h_nF h_nD h_budget h_trace_avoid)
         (fun _ => 0) := by
   exact airPaperLayerTwoJointMeasure_witness_independent
     (K := Ksplit) (air := air) (H := H) (g := g)
     challenges
     (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env)
     (airQbarWitnessMeasureInterfaceOfSplittingFieldEnvironment
-      (p := p) (e := e) env h_budget h_trace_avoid)
+      (p := p) (e := e) env h_nF h_nD h_budget h_trace_avoid)
     w (fun _ => 0)
 
 /-- Paper-shaped AIR Layer 2 joint simulator correctness from the splitting-field
@@ -741,9 +741,9 @@ theorem air_paper_layer_two_joint_simulator_correct_of_splitting_field_envelope_
     [MeasurableSpace
       ((AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar →
         WitnessValueVector Ksplit M)]
-    (h_budget :
-      Module.finrank (ZMod p) Ksplit *
-          (2 * air.reducedDegree * (e * n_F + n_D) + n_D) ≤ h)
+    (h_nF : Q_F_base.card ≤ n_F)
+    (h_nD : Q_D.card ≤ n_D)
+    (h_budget : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h)
     (h_envelope_trace :
       AIREnvelopeTraceAvoidance (p := p) (e := e) Ksplit H g
         air.reducedDegree Q_F_base Q_D)
@@ -753,21 +753,21 @@ theorem air_paper_layer_two_joint_simulator_correct_of_splitting_field_envelope_
         challenges
         (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env)
         (airQbarWitnessMeasureInterfaceOfSplittingFieldEnvelopeTraceAvoidance
-          (p := p) (e := e) env h_budget h_envelope_trace)
+          (p := p) (e := e) env h_nF h_nD h_budget h_envelope_trace)
         w =
       airPaperLayerTwoJointMeasure
         (K := Ksplit) (air := air) (H := H) (g := g)
         challenges
         (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env)
         (airQbarWitnessMeasureInterfaceOfSplittingFieldEnvelopeTraceAvoidance
-          (p := p) (e := e) env h_budget h_envelope_trace)
+          (p := p) (e := e) env h_nF h_nD h_budget h_envelope_trace)
         (fun _ => 0) := by
   exact airPaperLayerTwoJointMeasure_witness_independent
     (K := Ksplit) (air := air) (H := H) (g := g)
     challenges
     (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env)
     (airQbarWitnessMeasureInterfaceOfSplittingFieldEnvelopeTraceAvoidance
-      (p := p) (e := e) env h_budget h_envelope_trace)
+      (p := p) (e := e) env h_nF h_nD h_budget h_envelope_trace)
     w (fun _ => 0)
 
 /-- Paper-shaped AIR Layer 2 joint simulator correctness from the concrete
@@ -802,9 +802,9 @@ theorem air_paper_layer_two_joint_simulator_correct_of_splitting_field_trace_exc
     [MeasurableSpace
       ((AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar →
         WitnessValueVector Ksplit M)]
-    (h_budget :
-      Module.finrank (ZMod p) Ksplit *
-          (2 * air.reducedDegree * (e * n_F + n_D) + n_D) ≤ h)
+    (h_nF : Q_F_base.card ≤ n_F)
+    (h_nD : Q_D.card ≤ n_D)
+    (h_budget : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h)
     (h_exclusion :
       AIREnvelopeTraceExclusion (p := p) (e := e) Ksplit H g
         air.reducedDegree Q_F_base Q_D)
@@ -814,21 +814,21 @@ theorem air_paper_layer_two_joint_simulator_correct_of_splitting_field_trace_exc
         challenges
         (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env)
         (airQbarWitnessMeasureInterfaceOfSplittingFieldTraceExclusion
-          (p := p) (e := e) env h_budget h_exclusion)
+          (p := p) (e := e) env h_nF h_nD h_budget h_exclusion)
         w =
       airPaperLayerTwoJointMeasure
         (K := Ksplit) (air := air) (H := H) (g := g)
         challenges
         (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env)
         (airQbarWitnessMeasureInterfaceOfSplittingFieldTraceExclusion
-          (p := p) (e := e) env h_budget h_exclusion)
+          (p := p) (e := e) env h_nF h_nD h_budget h_exclusion)
         (fun _ => 0) := by
   exact airPaperLayerTwoJointMeasure_witness_independent
     (K := Ksplit) (air := air) (H := H) (g := g)
     challenges
     (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env)
     (airQbarWitnessMeasureInterfaceOfSplittingFieldTraceExclusion
-      (p := p) (e := e) env h_budget h_exclusion)
+      (p := p) (e := e) env h_nF h_nD h_budget h_exclusion)
     w (fun _ => 0)
 
 /-- Paper-shaped AIR Layer 2 joint simulator correctness from envelope-safe
@@ -862,9 +862,9 @@ theorem air_paper_layer_two_joint_simulator_correct_of_splitting_field_envelope_
     [MeasurableSpace
       ((AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar →
         WitnessValueVector Ksplit M)]
-    (h_budget :
-      Module.finrank (ZMod p) Ksplit *
-          (2 * air.reducedDegree * (e * n_F + n_D) + n_D) ≤ h)
+    (h_nF : Q_F_base.card ≤ n_F)
+    (h_nD : Q_D.card ≤ n_D)
+    (h_budget : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h)
     (h_QF_subset :
       Q_F_base ⊆
         airDeepEnvelopeQueryDomain (p := p) (e := e) Ksplit H g air.reducedDegree)
@@ -877,21 +877,21 @@ theorem air_paper_layer_two_joint_simulator_correct_of_splitting_field_envelope_
         challenges
         (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env)
         (airQbarWitnessMeasureInterfaceOfSplittingFieldEnvelopeQueryDomains
-          (p := p) (e := e) env h_budget h_QF_subset h_QD_subset)
+          (p := p) (e := e) env h_nF h_nD h_budget h_QF_subset h_QD_subset)
         w =
       airPaperLayerTwoJointMeasure
         (K := Ksplit) (air := air) (H := H) (g := g)
         challenges
         (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env)
         (airQbarWitnessMeasureInterfaceOfSplittingFieldEnvelopeQueryDomains
-          (p := p) (e := e) env h_budget h_QF_subset h_QD_subset)
+          (p := p) (e := e) env h_nF h_nD h_budget h_QF_subset h_QD_subset)
         (fun _ => 0) := by
   exact airPaperLayerTwoJointMeasure_witness_independent
     (K := Ksplit) (air := air) (H := H) (g := g)
     challenges
     (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env)
     (airQbarWitnessMeasureInterfaceOfSplittingFieldEnvelopeQueryDomains
-      (p := p) (e := e) env h_budget h_QF_subset h_QD_subset)
+      (p := p) (e := e) env h_nF h_nD h_budget h_QF_subset h_QD_subset)
     w (fun _ => 0)
 
 /-- Paper-shaped AIR Layer 2 joint simulator correctness from full paper-safe
@@ -929,9 +929,9 @@ theorem air_paper_layer_two_joint_simulator_correct_of_splitting_field_full_quer
     [MeasurableSpace
       ((AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar →
         WitnessValueVector Ksplit M)]
-    (h_budget :
-      Module.finrank (ZMod p) Ksplit *
-          (2 * air.reducedDegree * (e * n_F + n_D) + n_D) ≤ h)
+    (h_nF : Q_F_base.card ≤ n_F)
+    (h_nD : Q_D.card ≤ n_D)
+    (h_budget : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h)
     (h_QF_subset :
       Q_F_base ⊆
         airDeepFullQueryDomain (p := p) (e := e) Ksplit air.reducedDegree H D g ζ)
@@ -945,28 +945,30 @@ theorem air_paper_layer_two_joint_simulator_correct_of_splitting_field_full_quer
         challenges
         (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env)
         (airQbarWitnessMeasureInterfaceOfSplittingFieldFullQueryDomains
-          (p := p) (e := e) env h_budget h_QF_subset h_QD_subset)
+          (p := p) (e := e) env h_nF h_nD h_budget h_QF_subset h_QD_subset)
         w =
       airPaperLayerTwoJointMeasure
         (K := Ksplit) (air := air) (H := H) (g := g)
         challenges
         (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env)
         (airQbarWitnessMeasureInterfaceOfSplittingFieldFullQueryDomains
-          (p := p) (e := e) env h_budget h_QF_subset h_QD_subset)
+          (p := p) (e := e) env h_nF h_nD h_budget h_QF_subset h_QD_subset)
         (fun _ => 0) := by
   exact airPaperLayerTwoJointMeasure_witness_independent
     (K := Ksplit) (air := air) (H := H) (g := g)
     challenges
     (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env)
     (airQbarWitnessMeasureInterfaceOfSplittingFieldFullQueryDomains
-      (p := p) (e := e) env h_budget h_QF_subset h_QD_subset)
+      (p := p) (e := e) env h_nF h_nD h_budget h_QF_subset h_QD_subset)
     w (fun _ => 0)
 
 /-- Exact-budget variant of
 `air_paper_layer_two_joint_simulator_correct_of_splitting_field_full_query_domains`.
 
 This exposes the paper-shaped masking degree choice
-`airLayerTwoMaskingBudget`: once the query sets land in the full paper-safe
+`airLayerTwoMaskingBudget` — the paper's bound `2·d·(e·n_F + n_D) + n_D`,
+with no extension-degree factor — and requires the paper's upper bound
+`h ≤ |H|` of condition (3): once the query sets land in the full paper-safe
 domains, no separate numeric budget proof is needed. -/
 theorem air_paper_layer_two_joint_simulator_correct_of_splitting_field_full_query_domains_exact_budget
     {Ksplit : Type*}
@@ -1001,6 +1003,9 @@ theorem air_paper_layer_two_joint_simulator_correct_of_splitting_field_full_quer
     [MeasurableSpace
       ((AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar →
         WitnessValueVector Ksplit M)]
+    (h_nF : Q_F_base.card ≤ n_F)
+    (h_nD : Q_D.card ≤ n_D)
+    (_h_upper : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ H.card)
     (h_QF_subset :
       Q_F_base ⊆
         airDeepFullQueryDomain (p := p) (e := e) Ksplit air.reducedDegree H D g ζ)
@@ -1014,21 +1019,21 @@ theorem air_paper_layer_two_joint_simulator_correct_of_splitting_field_full_quer
         challenges
         (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env)
         (airQbarWitnessMeasureInterfaceOfSplittingFieldFullQueryDomainsExactBudget
-          (p := p) (e := e) env h_QF_subset h_QD_subset)
+          (p := p) (e := e) env h_nF h_nD h_QF_subset h_QD_subset)
         w =
       airPaperLayerTwoJointMeasure
         (K := Ksplit) (air := air) (H := H) (g := g)
         challenges
         (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env)
         (airQbarWitnessMeasureInterfaceOfSplittingFieldFullQueryDomainsExactBudget
-          (p := p) (e := e) env h_QF_subset h_QD_subset)
+          (p := p) (e := e) env h_nF h_nD h_QF_subset h_QD_subset)
         (fun _ => 0) := by
   exact airPaperLayerTwoJointMeasure_witness_independent
     (K := Ksplit) (air := air) (H := H) (g := g)
     challenges
     (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env)
     (airQbarWitnessMeasureInterfaceOfSplittingFieldFullQueryDomainsExactBudget
-      (p := p) (e := e) env h_QF_subset h_QD_subset)
+      (p := p) (e := e) env h_nF h_nD h_QF_subset h_QD_subset)
     w (fun _ => 0)
 
 /-! ## Generic Paper-Shaped Layer 2 Theorem Packaging
@@ -1126,6 +1131,8 @@ theorem air_paper_layer_two_zk_over_of_splitting_field_full_query_domains_exact_
     [MeasurableSpace
       (AIRJointWitnessQuotientSpaceOver Ksplit M air.reducedDegree
         (liftedProtocolQueries (p := p) (e := e) Ksplit Q_F_base) Q_D)]
+    (h_nF : Q_F_base.card ≤ n_F)
+    (h_nD : Q_D.card ≤ n_D)
     (h_QF_subset :
       Q_F_base ⊆
         airDeepFullQueryDomain (p := p) (e := e) Ksplit air.reducedDegree H D g ζ)
@@ -1135,10 +1142,10 @@ theorem air_paper_layer_two_zk_over_of_splitting_field_full_query_domains_exact_
           (p := p) (e := e) Ksplit air.reducedDegree H D g ζ rootBase) :
     AIRPaperLayerTwoZKOver
       (airPaperLayerTwoImplementationOverOfSplittingFieldFullQueryDomainsExactBudget
-        (p := p) (e := e) env challenges h_QF_subset h_QD_subset) :=
+        (p := p) (e := e) env challenges h_nF h_nD h_QF_subset h_QD_subset) :=
   air_paper_layer_two_zk_over
     (airPaperLayerTwoImplementationOverOfSplittingFieldFullQueryDomainsExactBudget
-      (p := p) (e := e) env challenges h_QF_subset h_QD_subset)
+      (p := p) (e := e) env challenges h_nF h_nD h_QF_subset h_QD_subset)
 
 /-- Sampler-facing exact-budget generic Layer 2 ZK theorem for
 Protocol 3 (IOP for AIR using DEEP-ALI).
@@ -1220,7 +1227,8 @@ theorem air_paper_layer_two_zk_over_of_paper_setups_exact_budget
     (querySetup :
       AIRPaperQuerySetSetup
         (p := p) (e := e) Ksplit air H D g fieldSetup Q_F_base Q_D n_F n_D)
-    (challenges : AIRChallenges Ksplit) :
+    (challenges : AIRChallenges Ksplit)
+    (_h_upper : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ H.card) :
     AIRPaperLayerTwoZKOver
       (airPaperLayerTwoImplementationOverOfPaperSetupsExactBudget
         fieldSetup querySetup challenges) :=
@@ -1311,7 +1319,8 @@ theorem air_paper_layer_two_zk_over_of_protocol3_inputs_exact_budget
     (inputs :
       AIRPaperProtocol3ProofInputs
         (p := p) (e := e) (n_F := n_F) (n_D := n_D)
-        air H D g Q_F_base Q_D) :
+        air H D g Q_F_base Q_D)
+    (_h_upper : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ H.card) :
     AIRPaperLayerTwoZKOver
       (AIRPaperProtocol3ProofInputs.implementation
         (p := p) (e := e) inputs) :=
@@ -1347,12 +1356,13 @@ theorem theorem6_protocol3_modeled_layer_two_hvzk
     (inputs :
       AIRPaperProtocol3ProofInputs
         (p := p) (e := e) (n_F := n_F) (n_D := n_D)
-        air H D g Q_F_base Q_D) :
+        air H D g Q_F_base Q_D)
+    (_h_upper : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ H.card) :
     AIRPaperLayerTwoZKOver
       (AIRPaperProtocol3ProofInputs.implementation
         (p := p) (e := e) inputs) :=
   air_paper_layer_two_zk_over_of_protocol3_inputs_exact_budget
-    (p := p) (e := e) inputs
+    (p := p) (e := e) inputs _h_upper
 
 /-! ## Conditional Projection Theorems: Enriched Model Recovers Witness-Only Model
 
