@@ -1,6 +1,7 @@
 import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 import ZkStarks.Lemmas.AIRSemantics
 import ZkStarks.Lemmas.AIR
+import ZkStarks.Lemmas.EnvelopeDescent
 import ZkStarks.Prob.Uniform
 
 noncomputable section
@@ -767,21 +768,142 @@ def airQbarWitnessMeasureInterfaceOfFiniteDimensionalBounds
       (p := p) (K := K) data.Qbar).trans h_budget)
     h_trace_avoid
 
-/-- The concrete masking-budget reduction for the paper splitting-field environment.
+/-- The paper-shaped masking degree budget for the AIR Layer 2 `Qbar` argument:
 
-The paper environment gives `|Qbar| ≤ 2*d*(e*n_F+n_D)+n_D`. In a finite
-ambient extension, multiplying by the base-field finrank turns the paper
-cardinality bound into the minpoly-degree-sum budget consumed by generalized
-Lemma 1 (Extension field evaluation). -/
-lemma splittingFieldEnvironment_finrank_Qbar_budget
-    {e : ℕ} [Fact (e > 0)]
+  `2 · d · (e · n_F + n_D) + n_D`.
+
+This is exactly the lower bound of condition (3) in the paper. Choosing the
+randomizer degree `h` to be at least this value discharges the numeric
+base-field envelope degree budget for a splitting-field environment; the
+base-field envelope polynomial `baseFieldEnvelopePolynomial` has degree at most
+`2 · d · (e · |Q_F| + |Q_D|) + |Q_D|` by
+`baseFieldEnvelopePolynomial_natDegree_le`, so the paper's cardinality bounds
+`|Q_F| ≤ n_F`, `|Q_D| ≤ n_D` are all that is needed. No extension-degree
+(finrank) factor is required, because the envelope polynomial already has
+prime-field coefficients (Galois descent). -/
+def airLayerTwoMaskingBudget
+    {e : ℕ}
     {M C : ℕ}
     {Ksplit : Type*}
     [Field Ksplit]
-    [DecidableEq Ksplit]
     [Algebra (ZMod p) Ksplit]
-    [Algebra (AIRProtocolField p e) Ksplit]
-    [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
+    (air : AIRConstraintSystem p Ksplit M C)
+    (n_F n_D : ℕ) : ℕ :=
+  2 * air.reducedDegree * (e * n_F + n_D) + n_D
+
+/-- The paper's masking budget satisfies the budget inequality by reflexivity. -/
+lemma airLayerTwoMaskingBudget_le
+    {e : ℕ}
+    {M C : ℕ}
+    {Ksplit : Type*}
+    [Field Ksplit]
+    [Algebra (ZMod p) Ksplit]
+    (air : AIRConstraintSystem p Ksplit M C)
+    (n_F n_D : ℕ) :
+    2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤
+      airLayerTwoMaskingBudget (Ksplit := Ksplit) (e := e) air n_F n_D := by
+  rfl
+
+section BaseFieldEnvelopeMasking
+
+variable {e : ℕ} [Fact (e > 0)]
+variable {Ksplit : Type*} [Field Ksplit] [DecidableEq Ksplit]
+  [Algebra (ZMod p) Ksplit]
+  [Algebra (AIRProtocolField p e) Ksplit]
+  [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
+
+/-- The descended base-field envelope, base-changed all the way into the
+splitting field, equals the paper's envelope polynomial base-changed through
+the protocol field `F`. -/
+lemma baseFieldEnvelopePolynomial_map_tower
+    (g : ZMod p)
+    (d_air : ℕ)
+    (h_d_pos : 0 < d_air)
+    (Q_F : Finset (AIRProtocolField p e))
+    (Q_D : Finset (ZMod p)) :
+    (baseFieldEnvelopePolynomial (p := p) (e := e) g d_air h_d_pos Q_F Q_D).map
+        (algebraMap (ZMod p) Ksplit) =
+      (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).map
+        (algebraMap (AIRProtocolField p e) Ksplit) := by
+  rw [IsScalarTower.algebraMap_eq (ZMod p) (AIRProtocolField p e) Ksplit,
+    ← Polynomial.map_map, baseFieldEnvelopePolynomial_map]
+
+/-- The descended base-field envelope vanishes on every point of the
+splitting-field environment's enlarged query set `Qbar`. -/
+lemma baseFieldEnvelopePolynomial_eval₂_eq_zero_of_mem_Qbar
+    {M C : ℕ}
+    {air : AIRConstraintSystem p Ksplit M C}
+    {H : Finset (ZMod p)}
+    {g : ZMod p}
+    {Q_F_base : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    {n_F n_D : ℕ}
+    {h_d_pos : 0 < air.reducedDegree}
+    (env : AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F_base Q_D
+      n_F n_D h_d_pos)
+    (z : (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar) :
+    (baseFieldEnvelopePolynomial (p := p) (e := e) g air.reducedDegree h_d_pos
+        Q_F_base Q_D).eval₂ (algebraMap (ZMod p) Ksplit) z.1 = 0 := by
+  have hmem : z.1 ∈ env.splitting.Qbar := z.2
+  have hroot := (env.splitting.h_Qbar_roots_envelope z.1).mp hmem
+  rw [Polynomial.eval₂_eq_eval_map,
+    baseFieldEnvelopePolynomial_map_tower (Ksplit := Ksplit) (p := p) (e := e)
+      g air.reducedDegree h_d_pos Q_F_base Q_D]
+  exact hroot
+
+/-- The descended base-field envelope is coprime to the trace vanishing
+polynomial: every root it would share with `v_H` would be an embedded trace
+point inside `Qbar`, which the trace-avoidance hypothesis excludes. -/
+lemma baseFieldEnvelopePolynomial_isCoprime_vanishingPoly
+    {M C : ℕ}
+    {air : AIRConstraintSystem p Ksplit M C}
+    {H : Finset (ZMod p)}
+    {g : ZMod p}
+    {Q_F_base : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    {n_F n_D : ℕ}
+    {h_d_pos : 0 < air.reducedDegree}
+    (env : AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F_base Q_D
+      n_F n_D h_d_pos)
+    (h_trace_avoid :
+      ∀ z : (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar,
+        z.1 ∉ embeddedTraceDomain (K := Ksplit) H) :
+    IsCoprime
+      (baseFieldEnvelopePolynomial (p := p) (e := e) g air.reducedDegree h_d_pos
+        Q_F_base Q_D)
+      (vanishingPoly H) := by
+  classical
+  rw [vanishingPoly]
+  refine IsCoprime.prod_right ?_
+  intro a _ha
+  apply IsCoprime.symm
+  apply (Polynomial.irreducible_X_sub_C a).coprime_iff_not_dvd.mpr
+  intro h_dvd
+  -- A shared linear factor gives a base-field root of the envelope, whose
+  -- image lies in `Qbar` and in the embedded trace domain: contradiction.
+  have hroot : (baseFieldEnvelopePolynomial (p := p) (e := e) g
+      air.reducedDegree h_d_pos Q_F_base Q_D).eval a = 0 :=
+    (Polynomial.dvd_iff_isRoot.mp h_dvd)
+  have hz_eval :
+      (baseFieldEnvelopePolynomial (p := p) (e := e) g
+          air.reducedDegree h_d_pos Q_F_base Q_D).eval₂
+        (algebraMap (ZMod p) Ksplit) (algebraMap (ZMod p) Ksplit a) = 0 := by
+    rw [Polynomial.eval₂_at_apply, hroot, RingHom.map_zero]
+  rw [Polynomial.eval₂_eq_eval_map,
+    baseFieldEnvelopePolynomial_map_tower (Ksplit := Ksplit) (p := p) (e := e)
+      g air.reducedDegree h_d_pos Q_F_base Q_D] at hz_eval
+  have hz_Qbar : algebraMap (ZMod p) Ksplit a ∈ env.splitting.Qbar :=
+    (env.splitting.h_Qbar_roots_envelope _).mpr hz_eval
+  have hz_trace : algebraMap (ZMod p) Ksplit a ∈ embeddedTraceDomain (K := Ksplit) H :=
+    Finset.mem_image.mpr ⟨a, _ha, rfl⟩
+  exact h_trace_avoid ⟨algebraMap (ZMod p) Ksplit a, hz_Qbar⟩ hz_trace
+
+/-- The concrete masking-budget reduction for the paper splitting-field
+environment, via the descended base-field envelope: its degree is at most the
+paper's bound `2·d·(e·n_F + n_D) + n_D`. No extension-degree (finrank) factor
+appears, because the envelope is a base-field polynomial by Galois descent. -/
+lemma splittingFieldEnvironment_baseFieldEnvelope_natDegree_le
+    {M C : ℕ}
     {air : AIRConstraintSystem p Ksplit M C}
     {H : Finset (ZMod p)}
     {g : ZMod p}
@@ -791,51 +913,61 @@ lemma splittingFieldEnvironment_finrank_Qbar_budget
     {h_d_pos : 0 < air.reducedDegree}
     (env : AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F_base Q_D
       n_F n_D h_d_pos)
-    (h_budget :
-      Module.finrank (ZMod p) Ksplit *
-          (2 * air.reducedDegree * (e * n_F + n_D) + n_D) ≤ h) :
-    Module.finrank (ZMod p) Ksplit *
-        (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar.card ≤ h :=
-  (Nat.mul_le_mul_left (Module.finrank (ZMod p) Ksplit)
-    (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData_Qbar_card
-      (p := p) (e := e) env)).trans h_budget
+    (h_nF : Q_F_base.card ≤ n_F)
+    (h_nD : Q_D.card ≤ n_D)
+    (h_budget : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h) :
+    (baseFieldEnvelopePolynomial (p := p) (e := e) g air.reducedDegree h_d_pos
+        Q_F_base Q_D).degree ≤ h :=
+  Polynomial.degree_le_of_natDegree_le
+    ((baseFieldEnvelopePolynomial_natDegree_le (p := p) (e := e) g h_d_pos
+      Q_F_base Q_D h_nF h_nD).trans
+      (by exact_mod_cast h_budget))
 
-/-- The paper-shaped masking degree budget for the AIR Layer 2 `Qbar` argument.
-
-Choosing the randomizer degree to be this value discharges the numeric
-finite-dimensional minpoly-degree budget for a splitting-field environment. -/
-def airLayerTwoMaskingBudget
-    {e : ℕ}
+/-- The complete `Qbar` inverse certificate from the descended base-field
+envelope. Unlike the minpoly-product certificate, its degree obligation is the
+paper's bound `2·d·(e·n_F + n_D) + n_D ≤ h` directly. -/
+def qbarBaseFieldEnvelopeVanishingInverseCertificate
     {M C : ℕ}
-    {Ksplit : Type*}
-    [Field Ksplit]
-    [Algebra (ZMod p) Ksplit]
-    (air : AIRConstraintSystem p Ksplit M C)
-    (n_F n_D : ℕ) : ℕ :=
-  Module.finrank (ZMod p) Ksplit *
-    (2 * air.reducedDegree * (e * n_F + n_D) + n_D)
+    [DecidableEq Ksplit]
+    {air : AIRConstraintSystem p Ksplit M C}
+    {H : Finset (ZMod p)}
+    {g : ZMod p}
+    {Q_F_base : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    {n_F n_D h : ℕ}
+    {h_d_pos : 0 < air.reducedDegree}
+    (env : AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F_base Q_D
+      n_F n_D h_d_pos)
+    (h_nF : Q_F_base.card ≤ n_F)
+    (h_nD : Q_D.card ≤ n_D)
+    (h_budget : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h)
+    (h_trace_avoid :
+      ∀ z : (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar,
+        z.1 ∉ embeddedTraceDomain (K := Ksplit) H) :
+    QbarVanishingInverseCertificate (K := Ksplit) H
+      (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar h :=
+  qbarVanishingInverseCertificateOfCoprime
+    (K := Ksplit) (H := H)
+    (Qbar := (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar)
+    (h := h)
+    (baseFieldEnvelopePolynomial_monic (p := p) (e := e) g air.reducedDegree h_d_pos Q_F_base Q_D)
+    (splittingFieldEnvironment_baseFieldEnvelope_natDegree_le
+      (Ksplit := Ksplit) (p := p) (e := e) env h_nF h_nD h_budget)
+    (baseFieldEnvelopePolynomial_eval₂_eq_zero_of_mem_Qbar
+      (Ksplit := Ksplit) (p := p) (e := e) env)
+    (baseFieldEnvelopePolynomial_isCoprime_vanishingPoly
+      (Ksplit := Ksplit) (p := p) (e := e) env h_trace_avoid)
 
-/-- The exact paper-shaped masking budget satisfies the budget inequality by
-reflexivity. -/
-lemma airLayerTwoMaskingBudget_le
-    {e : ℕ}
-    {M C : ℕ}
-    {Ksplit : Type*}
-    [Field Ksplit]
-    [Algebra (ZMod p) Ksplit]
-    (air : AIRConstraintSystem p Ksplit M C)
-    (n_F n_D : ℕ) :
-    Module.finrank (ZMod p) Ksplit *
-        (2 * air.reducedDegree * (e * n_F + n_D) + n_D) ≤
-      airLayerTwoMaskingBudget (p := p) (e := e) air n_F n_D := by
-  rfl
+end BaseFieldEnvelopeMasking
 
 /-- Paper-environment constructor for the `Qbar` witness law.
 
 The splitting-field environment supplies the paper cardinality bound for
-`Qbar`. To turn that into generalized Lemma 1 (Extension field evaluation) over `Qbar`, it remains to supply
-a randomizer-degree budget against the ambient finrank and a global proof that
-all `Qbar` points avoid the trace domain. -/
+`Qbar`. Generalized Lemma 1 (Extension field evaluation) over `Qbar` follows:
+the descended base-field envelope polynomial has degree at most the paper's
+bound `2·d·(e·n_F + n_D) + n_D`, and the trace-avoidance hypothesis gives the
+`v_H` inverse. The budget hypothesis is exactly the paper's lower bound of
+condition (3), with no extension-degree factor. -/
 def airQbarWitnessMeasureInterfaceOfSplittingFieldEnvironment
     {e : ℕ} [Fact (e > 0)]
     {M C : ℕ}
@@ -861,9 +993,9 @@ def airQbarWitnessMeasureInterfaceOfSplittingFieldEnvironment
     [MeasurableSpace
       ((AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar →
         WitnessValueVector Ksplit M)]
-    (h_budget :
-      Module.finrank (ZMod p) Ksplit *
-          (2 * air.reducedDegree * (e * n_F + n_D) + n_D) ≤ h)
+    (h_nF : Q_F_base.card ≤ n_F)
+    (h_nD : Q_D.card ≤ n_D)
+    (h_budget : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h)
     (h_trace_avoid :
       ∀ z : (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar,
         z.1 ∉ embeddedTraceDomain (K := Ksplit) H) :
@@ -871,14 +1003,14 @@ def airQbarWitnessMeasureInterfaceOfSplittingFieldEnvironment
       (K := Ksplit) (air := air) (H := H) (g := g)
       (Q_F := liftedProtocolQueries (p := p) (e := e) Ksplit Q_F_base)
       (Q_D := Q_D)
-      (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env) := by
-  refine airQbarWitnessMeasureInterfaceOfFiniteDimensionalBounds
+      (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env) :=
+  airQbarWitnessMeasureInterfaceOfCertificate
     (K := Ksplit) (air := air) (H := H) (g := g) (h := h)
     (Q_F := liftedProtocolQueries (p := p) (e := e) Ksplit Q_F_base)
     (Q_D := Q_D)
-      (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env) ?_ h_trace_avoid
-  exact splittingFieldEnvironment_finrank_Qbar_budget
-    (p := p) (e := e) env h_budget
+    (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env)
+    (qbarBaseFieldEnvelopeVanishingInverseCertificate
+      (Ksplit := Ksplit) (p := p) (e := e) env h_nF h_nD h_budget h_trace_avoid)
 
 /-- Splitting-field constructor using factorwise envelope trace avoidance.
 
@@ -911,9 +1043,9 @@ def airQbarWitnessMeasureInterfaceOfSplittingFieldEnvelopeTraceAvoidance
     [MeasurableSpace
       ((AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar →
         WitnessValueVector Ksplit M)]
-    (h_budget :
-      Module.finrank (ZMod p) Ksplit *
-          (2 * air.reducedDegree * (e * n_F + n_D) + n_D) ≤ h)
+    (h_nF : Q_F_base.card ≤ n_F)
+    (h_nD : Q_D.card ≤ n_D)
+    (h_budget : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h)
     (h_envelope_trace :
       AIREnvelopeTraceAvoidance (p := p) (e := e) Ksplit H g
         air.reducedDegree Q_F_base Q_D) :
@@ -923,7 +1055,7 @@ def airQbarWitnessMeasureInterfaceOfSplittingFieldEnvelopeTraceAvoidance
       (Q_D := Q_D)
       (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env) :=
   airQbarWitnessMeasureInterfaceOfSplittingFieldEnvironment
-    (p := p) (e := e) env h_budget
+    (p := p) (e := e) env h_nF h_nD h_budget
     (env.splitting.qbar_trace_avoidance_of_envelopeTraceAvoidance
       (H := H) h_envelope_trace)
 
@@ -958,9 +1090,9 @@ def airQbarWitnessMeasureInterfaceOfSplittingFieldTraceExclusion
     [MeasurableSpace
       ((AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar →
         WitnessValueVector Ksplit M)]
-    (h_budget :
-      Module.finrank (ZMod p) Ksplit *
-          (2 * air.reducedDegree * (e * n_F + n_D) + n_D) ≤ h)
+    (h_nF : Q_F_base.card ≤ n_F)
+    (h_nD : Q_D.card ≤ n_D)
+    (h_budget : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h)
     (h_exclusion :
       AIREnvelopeTraceExclusion (p := p) (e := e) Ksplit H g
         air.reducedDegree Q_F_base Q_D) :
@@ -970,7 +1102,7 @@ def airQbarWitnessMeasureInterfaceOfSplittingFieldTraceExclusion
       (Q_D := Q_D)
       (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env) :=
   airQbarWitnessMeasureInterfaceOfSplittingFieldEnvelopeTraceAvoidance
-    (p := p) (e := e) env h_budget
+    (p := p) (e := e) env h_nF h_nD h_budget
     (AIREnvelopeTraceAvoidance.ofTraceExclusion
       (p := p) (e := e) h_exclusion)
 
@@ -1005,9 +1137,9 @@ def airQbarWitnessMeasureInterfaceOfSplittingFieldEnvelopeQueryDomains
     [MeasurableSpace
       ((AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar →
         WitnessValueVector Ksplit M)]
-    (h_budget :
-      Module.finrank (ZMod p) Ksplit *
-          (2 * air.reducedDegree * (e * n_F + n_D) + n_D) ≤ h)
+    (h_nF : Q_F_base.card ≤ n_F)
+    (h_nD : Q_D.card ≤ n_D)
+    (h_budget : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h)
     (h_QF_subset :
       Q_F_base ⊆
         airDeepEnvelopeQueryDomain (p := p) (e := e) Ksplit H g air.reducedDegree)
@@ -1020,7 +1152,7 @@ def airQbarWitnessMeasureInterfaceOfSplittingFieldEnvelopeQueryDomains
       (Q_D := Q_D)
       (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env) :=
   airQbarWitnessMeasureInterfaceOfSplittingFieldTraceExclusion
-    (p := p) (e := e) env h_budget
+    (p := p) (e := e) env h_nF h_nD h_budget
     (AIREnvelopeTraceExclusion.ofEnvelopeQueryDomains
       (p := p) (e := e) h_QF_subset h_QD_subset)
 
@@ -1058,9 +1190,9 @@ def airQbarWitnessMeasureInterfaceOfSplittingFieldFullQueryDomains
     [MeasurableSpace
       ((AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar →
         WitnessValueVector Ksplit M)]
-    (h_budget :
-      Module.finrank (ZMod p) Ksplit *
-          (2 * air.reducedDegree * (e * n_F + n_D) + n_D) ≤ h)
+    (h_nF : Q_F_base.card ≤ n_F)
+    (h_nD : Q_D.card ≤ n_D)
+    (h_budget : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h)
     (h_QF_subset :
       Q_F_base ⊆
         airDeepFullQueryDomain
@@ -1075,16 +1207,17 @@ def airQbarWitnessMeasureInterfaceOfSplittingFieldFullQueryDomains
       (Q_D := Q_D)
       (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env) :=
   airQbarWitnessMeasureInterfaceOfSplittingFieldTraceExclusion
-    (p := p) (e := e) env h_budget
+    (p := p) (e := e) env h_nF h_nD h_budget
     (AIREnvelopeTraceExclusion.ofFullQueryDomains
       (p := p) (e := e) h_QF_subset h_QD_subset)
 
 /-- Exact-budget variant of
 `airQbarWitnessMeasureInterfaceOfSplittingFieldFullQueryDomains`.
 
-This is the paper-facing convenience constructor: choose `h` to be the
-finite-dimensional paper masking budget and provide full-domain membership for
-the query sets. -/
+This is the paper-facing convenience constructor: choose `h` to be exactly the
+paper's masking budget `2·d·(e·n_F + n_D) + n_D`
+(`airLayerTwoMaskingBudget`, with no extension-degree factor) and provide
+full-domain membership for the query sets. -/
 def airQbarWitnessMeasureInterfaceOfSplittingFieldFullQueryDomainsExactBudget
     {e : ℕ} [Fact (e > 0)]
     {M C : ℕ}
@@ -1119,6 +1252,8 @@ def airQbarWitnessMeasureInterfaceOfSplittingFieldFullQueryDomainsExactBudget
     [MeasurableSpace
       ((AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar →
         WitnessValueVector Ksplit M)]
+    (h_nF : Q_F_base.card ≤ n_F)
+    (h_nD : Q_D.card ≤ n_D)
     (h_QF_subset :
       Q_F_base ⊆
         airDeepFullQueryDomain
@@ -1135,7 +1270,7 @@ def airQbarWitnessMeasureInterfaceOfSplittingFieldFullQueryDomainsExactBudget
   airQbarWitnessMeasureInterfaceOfSplittingFieldFullQueryDomains
     (p := p) (e := e)
     (h := airLayerTwoMaskingBudget (p := p) (e := e) air n_F n_D)
-    env
+    env h_nF h_nD
     (airLayerTwoMaskingBudget_le (p := p) (e := e) air n_F n_D)
     h_QF_subset h_QD_subset
 
@@ -1464,6 +1599,8 @@ def airPaperLayerTwoImplementationOverOfSplittingFieldFullQueryDomainsExactBudge
     [MeasurableSpace
       ((AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar →
         WitnessValueVector Ksplit M)]
+    (h_nF : Q_F_base.card ≤ n_F)
+    (h_nD : Q_D.card ≤ n_D)
     (h_QF_subset :
       Q_F_base ⊆
         airDeepFullQueryDomain
@@ -1479,16 +1616,16 @@ def airPaperLayerTwoImplementationOverOfSplittingFieldFullQueryDomainsExactBudge
     challenges
     (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env)
     (airQbarWitnessMeasureInterfaceOfSplittingFieldFullQueryDomainsExactBudget
-      (p := p) (e := e) env h_QF_subset h_QD_subset)
+      (p := p) (e := e) env h_nF h_nD h_QF_subset h_QD_subset)
 
 /-- Generic paper-shaped Layer 2 implementation from a splitting-field setup and
 full paper-safe query-domain membership.
 
 This is the sampler-facing constructor for Protocol 3 (IOP for AIR using DEEP-ALI):
 callers provide the paper envelope splitting setup, a root provider, and query
-sets contained in the full safe domains. The finite-dimensional
-masking budget, protocol-side zero conditions, recovery-coset avoidance, and
-envelope trace avoidance are assembled internally. -/
+sets contained in the full safe domains. The paper masking budget
+`2·d·(e·n_F + n_D) + n_D`, protocol-side zero conditions, recovery-coset
+avoidance, and envelope trace avoidance are assembled internally. -/
 noncomputable def airPaperLayerTwoImplementationOverOfSplittingSetupFullQueryDomainsProviderExactBudget
     {e : ℕ} [Fact (e > 0)]
     {M C : ℕ}
@@ -1567,7 +1704,7 @@ noncomputable def airPaperLayerTwoImplementationOverOfSplittingSetupFullQueryDom
     ⊤
   exact
     airPaperLayerTwoImplementationOverOfSplittingFieldFullQueryDomainsExactBudget
-      (p := p) (e := e) (env := env) challenges h_QF_subset h_QD_subset
+      (p := p) (e := e) (env := env) challenges h_nF h_nD h_QF_subset h_QD_subset
 
 /-- Paper-package exact-budget generic Layer 2 implementation for
 Protocol 3 (IOP for AIR using DEEP-ALI).

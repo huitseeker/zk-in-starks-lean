@@ -746,6 +746,10 @@ ZkStarks.Prob.EvaluationRange {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e 
 
 # 12. Protocol 3 (IOP for AIR using DEEP-ALI)
 
+Comparison note:
+
+Constraint polynomials, AIR satisfaction, the paper's selector/constraint degree rules, and the derived quotient identity are formalized in ZkStarks.Lemmas.AIRSatisfaction.
+
 Paper statement:
 
 Let $`\mathbb F_p`, $`H`, $`D`, and $`F` as above and let $`\hat w_1(X), \cdots \hat w_M(X) \in \mathbb F_p[X]^{\lt |H| + h}` be the randomized witness polynomials, satisfying the AIR constraints specified by $`s_i` and $`P_i`, $`i=1,\ldots, C` over $`H`. The verifier is given oracle access to $`[\hat w_i]`, i.e. the values $`\hat w_i(X)` over $`D`, for each $`i=1, \ldots, M`.
@@ -803,6 +807,49 @@ ZkStarks.AIRPaperProtocol3ProofInputs.implementation.{u_1} {p : ℕ} [Fact (Nat.
   {Q_F_base : Finset (ZkStarks.AIRProtocolField p e)} {Q_D : Finset (ZMod p)}
   (inputs : ZkStarks.AIRPaperProtocol3ProofInputs air H D g Q_F_base Q_D) :
   ZkStarks.AIRLayerTwoImplementationOver Ksplit M air.reducedDegree (ZkStarks.liftedProtocolQueries Ksplit Q_F_base) Q_D
+```
+
+```lean -show (name := lean_output_12_4)
+#check ZkStarks.AIRConstraintVar
+```
+
+```leanOutput lean_output_12_4
+ZkStarks.AIRConstraintVar (M : ℕ) : Type
+```
+
+```lean -show (name := lean_output_12_5)
+#check ZkStarks.AIRConstraintPoly
+```
+
+```leanOutput lean_output_12_5
+ZkStarks.AIRConstraintPoly.{u_2} (K : Type u_2) [Field K] (M : ℕ) : Type u_2
+```
+
+```lean -show (name := lean_output_12_6)
+#check ZkStarks.AIRDerivedQuotient
+```
+
+```leanOutput lean_output_12_6
+ZkStarks.AIRDerivedQuotient.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [DecidableEq K]
+  [Algebra (ZMod p) K] {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p K M C) (H : Finset (ZMod p)) (g : ZMod p)
+  (challenges : ZkStarks.AIRChallenges K) (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly K M)
+  (w : Fin M → Polynomial (ZMod p)) : Type u_1
+```
+
+```lean -show (name := lean_output_12_7)
+#check ZkStarks.AIRDerivedQuotient.quotient_degree_lt_paper_budget
+```
+
+```leanOutput lean_output_12_7
+ZkStarks.AIRDerivedQuotient.quotient_degree_lt_paper_budget.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K]
+  [DecidableEq K] [Algebra (ZMod p) K] {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p K M C) (H : Finset (ZMod p))
+  (g : ZMod p) (challenges : ZkStarks.AIRChallenges K) (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly K M)
+  (w : Fin M → Polynomial (ZMod p)) (hdeg : ℕ) {d : ℕ}
+  (h_rules : ∀ (i : Fin C), MvPolynomial.totalDegree (constraintPoly i) ≤ d + 1)
+  (h_sel : ∀ (i : Fin C), (air.selector i).natDegree ≤ H.card - 1)
+  (h_w : ∀ (j : Fin M), (w j).natDegree < H.card + hdeg) (h_hdeg : 1 ≤ hdeg)
+  (dq : ZkStarks.AIRDerivedQuotient air H g challenges constraintPoly w) :
+  dq.quotient.natDegree < d * H.card + (d + 1) * hdeg
 ```
 
 Lean context:
@@ -1016,29 +1063,30 @@ $$`\deg v(X) = |\bar Q| \leq 2\cdot d\cdot (e\cdot n_F + n_D) + n_D \leq h`
 Lean statements:
 
 ```lean -show (name := lean_output_15_1)
-#check ZkStarks.splittingFieldEnvironment_finrank_Qbar_budget
+#check ZkStarks.splittingFieldEnvironment_baseFieldEnvelope_natDegree_le
 ```
 
 ```leanOutput lean_output_15_1
-ZkStarks.splittingFieldEnvironment_finrank_Qbar_budget.{u_2} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)]
-  {M C : ℕ} {Ksplit : Type u_2} [Field Ksplit] [DecidableEq Ksplit] [Algebra (ZMod p) Ksplit]
+ZkStarks.splittingFieldEnvironment_baseFieldEnvelope_natDegree_le.{u_2} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ}
+  [Fact (e > 0)] {Ksplit : Type u_2} [Field Ksplit] [DecidableEq Ksplit] [Algebra (ZMod p) Ksplit]
   [Algebra (ZkStarks.AIRProtocolField p e) Ksplit] [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit]
-  {air : ZkStarks.AIRConstraintSystem p Ksplit M C} {H : Finset (ZMod p)} {g : ZMod p}
+  {M C : ℕ} {air : ZkStarks.AIRConstraintSystem p Ksplit M C} {H : Finset (ZMod p)} {g : ZMod p}
   {Q_F_base : Finset (ZkStarks.AIRProtocolField p e)} {Q_D : Finset (ZMod p)} {n_F n_D h : ℕ}
   {h_d_pos : 0 < air.reducedDegree}
   (env : ZkStarks.AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F_base Q_D n_F n_D h_d_pos)
-  (h_budget : Module.finrank (ZMod p) Ksplit * (2 * air.reducedDegree * (e * n_F + n_D) + n_D) ≤ h) :
-  Module.finrank (ZMod p) Ksplit * env.toCosetReconstructionData.Qbar.card ≤ h
+  (h_nF : Q_F_base.card ≤ n_F) (h_nD : Q_D.card ≤ n_D) (h_budget : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h) :
+  (ZkStarks.baseFieldEnvelopePolynomial g air.reducedDegree h_d_pos Q_F_base Q_D).degree ≤ ↑h
 ```
 
 ```lean -show (name := lean_output_15_2)
-#check ZkStarks.qbarMinpolyProduct_degree_le_of_natDegree_sum_le
+#check ZkStarks.baseFieldEnvelopePolynomial_natDegree_le
 ```
 
 ```leanOutput lean_output_15_2
-ZkStarks.qbarMinpolyProduct_degree_le_of_natDegree_sum_le.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K]
-  [Algebra (ZMod p) K] {Qbar : Finset K} {h : ℕ} (h_sum : ∑ z ∈ Qbar, (minpoly (ZMod p) z).natDegree ≤ h) :
-  (ZkStarks.qbarMinpolyProduct Qbar).degree ≤ ↑h
+ZkStarks.baseFieldEnvelopePolynomial_natDegree_le {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] (g : ZMod p)
+  {d_air : ℕ} (h_d_pos : 0 < d_air) (Q_F : Finset (ZkStarks.AIRProtocolField p e)) (Q_D : Finset (ZMod p)) {n_F n_D : ℕ}
+  (h_nF : Q_F.card ≤ n_F) (h_nD : Q_D.card ≤ n_D) :
+  (ZkStarks.baseFieldEnvelopePolynomial g d_air h_d_pos Q_F Q_D).natDegree ≤ 2 * d_air * (e * n_F + n_D) + n_D
 ```
 
 Lean context:
@@ -1071,6 +1119,15 @@ ZkStarks.AIRLayerTwoSplittingFieldEnvironment.{u_1} {p : ℕ} [Fact (Nat.Prime p
   (air : ZkStarks.AIRConstraintSystem p Ksplit M C) (H : Finset (ZMod p)) (g : ZMod p)
   (Q_F : Finset (ZkStarks.AIRProtocolField p e)) (Q_D : Finset (ZMod p)) (n_F n_D : ℕ)
   (h_d_pos : 0 < air.reducedDegree) : Type u_1
+```
+
+```lean -show (name := lean_context_15_4)
+#check ZkStarks.baseFieldEnvelopePolynomial
+```
+
+```leanOutput lean_context_15_4
+ZkStarks.baseFieldEnvelopePolynomial {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] (g : ZMod p) (d_air : ℕ)
+  (h_d_pos : 0 < d_air) (Q_F : Finset (ZkStarks.AIRProtocolField p e)) (Q_D : Finset (ZMod p)) : Polynomial (ZMod p)
 ```
 
 # 16. AIR Qbar randomizer kernel
@@ -1155,6 +1212,7 @@ ZkStarks.airQbarWitnessMeasureInterfaceOfSplittingFieldFullQueryDomainsExactBudg
   [DiscreteMeasurableSpace
       (Fin M → ZkStarks.Prob.PolynomialsDegreeLt p (ZkStarks.airLayerTwoMaskingBudget air n_F n_D))]
   [MeasurableSpace ({ x // x ∈ env.toCosetReconstructionData.Qbar } → ZkStarks.WitnessValueVector Ksplit M)]
+  (h_nF : Q_F_base.card ≤ n_F) (h_nD : Q_D.card ≤ n_D)
   (h_QF_subset : Q_F_base ⊆ ZkStarks.airDeepFullQueryDomain Ksplit air.reducedDegree H D g ζ)
   (h_QD_subset : Q_D ⊆ ZkStarks.airFRIFullQueryDomain Ksplit air.reducedDegree H D g ζ rootBase) :
   ZkStarks.AIRQbarWitnessMeasureInterface env.toCosetReconstructionData
@@ -1221,7 +1279,8 @@ ZkStarks.theorem6_protocol3_modeled_layer_two_hvzk.{u_1} {p : ℕ} [Fact (Nat.Pr
   [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit] {M C n_F n_D : ℕ}
   {air : ZkStarks.AIRConstraintSystem p Ksplit M C} {H D : Finset (ZMod p)} {g : ZMod p}
   {Q_F_base : Finset (ZkStarks.AIRProtocolField p e)} {Q_D : Finset (ZMod p)}
-  (inputs : ZkStarks.AIRPaperProtocol3ProofInputs air H D g Q_F_base Q_D) :
+  (inputs : ZkStarks.AIRPaperProtocol3ProofInputs air H D g Q_F_base Q_D)
+  (_h_upper : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ H.card) :
   ZkStarks.AIRPaperLayerTwoZKOver inputs.implementation
 ```
 
