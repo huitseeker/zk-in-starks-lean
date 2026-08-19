@@ -44,6 +44,7 @@ noncomputable local instance galoisFieldDecidableEq :
 
 section PrimeFieldDescent
 
+omit he in
 /-- The natural degree of `X^p − X` over a field of characteristic `p` is at
 most `p`. -/
 lemma natDegree_X_pow_sub_X_le :
@@ -56,6 +57,7 @@ lemma natDegree_X_pow_sub_X_le :
         rw [Polynomial.natDegree_pow, Polynomial.natDegree_X, mul_one]
     _ = p := max_eq_left hp1
 
+omit he in
 /-- The roots of `X^p − X` in `GaloisField p e` are exactly the prime-field
 range. In particular, every Frobenius-fixed element lies in the range of
 `algebraMap (ZMod p)`. -/
@@ -111,6 +113,7 @@ end PrimeFieldDescent
 
 section QOneFrobeniusStability
 
+omit he in
 /-- Frobenius `x ↦ x ^ p` is injective on a Galois field. -/
 lemma pow_injective_galoisField :
     Function.Injective (· ^ p : GaloisField p e → GaloisField p e) :=
@@ -145,7 +148,7 @@ lemma galoisOrbit_image_pow_eq
         exact hz.symm⟩
   · -- Frobenius is injective, so the image has the same cardinality.
     rw [Finset.card_image_of_injective _
-      (pow_injective_galoisField (p := p) (e := e) (he := he))]
+      (pow_injective_galoisField (p := p) (e := e))]
 
 /-- The paper's `Q₁` set is Frobenius-stable. -/
 lemma airQ1_image_pow_eq
@@ -163,11 +166,13 @@ section EnvelopeDescent
 abbrev frobeniusRingHom : GaloisField p e →+* GaloisField p e :=
   _root_.frobenius (GaloisField p e) p
 
+omit he in
 @[simp]
 lemma frobeniusRingHom_apply (x : GaloisField p e) :
     frobeniusRingHom (p := p) (e := e) x = x ^ p :=
   rfl
 
+omit he in
 /-- Frobenius fixes the prime-field-embedded points, so the `Q₂` and `Q₃`
 envelope factors are pointwise Frobenius-invariant. -/
 lemma frobenius_embedBasePoint
@@ -197,6 +202,7 @@ lemma airQ1_envelopeFactor_map_frobenius
       ((pow_injective_galoisField (p := p) (e := e)).injOn),
     airQ1_image_pow_eq (p := p) (e := e) g Q_F]
 
+omit he in
 /-- The `Q₂` envelope factor is pointwise Frobenius-fixed. -/
 lemma airQ2_envelopeFactor_map_frobenius
     (g : ZMod p)
@@ -212,6 +218,7 @@ lemma airQ2_envelopeFactor_map_frobenius
   intro x _hx
   rw [frobeniusRingHom_apply, frobenius_embedBasePoint (p := p) (e := e) x]
 
+omit he in
 /-- The `Q₃` envelope factor is pointwise Frobenius-fixed. -/
 lemma airQ3_envelopeFactor_map_frobenius
     (Q_D : Finset (ZMod p)) :
