@@ -44,7 +44,7 @@ by `AIRConstraintEvaluator.eval`: the ambient point, the selector value, the
 current-row witness values, and the shifted (next-row) witness values. -/
 def airConstraintPolyEval
     (P : AIRConstraintPoly K M)
-    (x : K)
+    (_x : K)
     (sv : K)
     (w w' : WitnessValueVector K M) :
     K :=
@@ -176,12 +176,11 @@ lemma airSubstitutedConstraintPoly_eval
   refine congrArg (fun φ => (MvPolynomial.aeval φ P : K)) ?_
   funext v
   cases v with
-  | selector => simp [Polynomial.aeval_def, Polynomial.eval₂_at_apply]
-  | currentWitness i => simp [Polynomial.aeval_def, Polynomial.eval₂_at_apply]
+  | selector => simp [Polynomial.aeval_def]
+  | currentWitness i => simp [Polynomial.aeval_def]
   | nextWitness i =>
-      simp [Polynomial.aeval_def, Polynomial.eval₂_at_apply,
-        Polynomial.eval_comp, Polynomial.eval_mul, Polynomial.eval_C,
-        Polynomial.eval_X]
+      simp [Polynomial.aeval_def, Polynomial.eval_comp, Polynomial.eval_mul,
+        Polynomial.eval_C, Polynomial.eval_X]
 
 end ConstraintPolynomial
 
@@ -210,6 +209,7 @@ def airOverallConstraintPoly
         ((air.selector i).map (algebraMap (ZMod p) K))
         (fun j => (w j).map (algebraMap (ZMod p) K))
 
+omit [DecidableEq K] in
 /-- Evaluation of the overall constraint polynomial recovers the semantic
 overall-constraint value `overallConstraintAt` when each evaluator is tied to
 its constraint polynomial. -/
@@ -283,6 +283,7 @@ section QuotientIdentity
 variable {K : Type*} [Field K] [DecidableEq K] [Algebra (ZMod p) K]
 variable {M C : ℕ}
 
+omit [DecidableEq K] in
 /-- A polynomial over a field that vanishes on a finite set is divisible by the
 vanishing polynomial of that set. This is the polynomial form of "every root
 contributes a linear factor", and is the engine behind the paper's
@@ -534,6 +535,7 @@ lemma embeddedTraceDomain_vanishingPoly_natDegree
   rw [Polynomial.degree_eq_natDegree hne] at hdeg
   exact WithBot.coe_eq_coe.mp hdeg
 
+omit [DecidableEq K] in
 /-- The overall constraint polynomial of Protocol 3 (IOP for AIR using
 DEEP-ALI) has natural degree at most `d_air · Bw` when every constraint
 polynomial satisfies the total-degree rule `total_degree ≤ d_air` and the

@@ -812,6 +812,7 @@ variable {Ksplit : Type*} [Field Ksplit] [DecidableEq Ksplit]
   [Algebra (AIRProtocolField p e) Ksplit]
   [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
 
+omit [DecidableEq Ksplit] in
 /-- The descended base-field envelope, base-changed all the way into the
 splitting field, equals the paper's envelope polynomial base-changed through
 the protocol field `F`. -/
@@ -911,7 +912,7 @@ lemma splittingFieldEnvironment_baseFieldEnvelope_natDegree_le
     {Q_D : Finset (ZMod p)}
     {n_F n_D h : ℕ}
     {h_d_pos : 0 < air.reducedDegree}
-    (env : AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F_base Q_D
+    (_env : AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F_base Q_D
       n_F n_D h_d_pos)
     (h_nF : Q_F_base.card ≤ n_F)
     (h_nD : Q_D.card ≤ n_D)

@@ -918,6 +918,7 @@ lemma protocol2DeepQuotientBatchPart_eval_eq_of_qd_agreement
     (algebraMap (ZMod p) (GaloisField p e) x.1)
     (h_qd_disjoint x j) (h_qd_witness_eval i x)
 
+omit he in
 /-- A polynomial of natural degree `< n` belongs to the degree-`< n` mask
 source. This packages the `WithBot`/natural-degree coercion used when deriving
 membership in `Polynomial.degreeLT`. -/
@@ -934,6 +935,7 @@ lemma mem_extensionMaskPolynomialSource_of_natDegree_lt
   · rw [degree_eq_natDegree h0]
     exact WithBot.coe_lt_coe.mpr hq
 
+omit he in
 /-- The difference of two degree-`< n` extension-field polynomials has natural
 degree `< n`, hence lies in the degree-`< n` mask source. -/
 lemma natDegree_sub_lt_of_mem_degreeLT
@@ -1122,6 +1124,7 @@ evaluation proof with zk [BSCR+19]) inputs: the difference polynomial is
 follows from the paper's degree budget `deg ŵ_i < |H| + h` together with
 `|Q_F| ≤ m`. -/
 
+omit he in
 /-- Degree bound for one DEEP quotient: from
 `(X - z_j) * q_{i,j} = ŵ_i - C (v_i(z_j))` and `deg ŵ_i < |H| + h` it follows
 that `deg q_{i,j} < |H| + h - 1`. The `1 ≤ H.card + hdeg` side condition only
@@ -1171,6 +1174,7 @@ lemma protocol2DeepQuotient_natDegree_lt
     have hbudget : 2 ≤ H.card + hdeg := h_budget_pos
     omega
 
+omit he in
 /-- Degree bound for the deterministic Protocol 2 (FRI batch evaluation proof with zk [BSCR+19])
 batch part: the λ-batched sum of DEEP quotients has degree `< |H| + h - 1`. -/
 lemma protocol2DeepQuotientBatchPart_natDegree_lt

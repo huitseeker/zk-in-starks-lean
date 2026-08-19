@@ -1073,7 +1073,7 @@ ZkStarks.splittingFieldEnvironment_baseFieldEnvelope_natDegree_le.{u_2} {p : ℕ
   {M C : ℕ} {air : ZkStarks.AIRConstraintSystem p Ksplit M C} {H : Finset (ZMod p)} {g : ZMod p}
   {Q_F_base : Finset (ZkStarks.AIRProtocolField p e)} {Q_D : Finset (ZMod p)} {n_F n_D h : ℕ}
   {h_d_pos : 0 < air.reducedDegree}
-  (env : ZkStarks.AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F_base Q_D n_F n_D h_d_pos)
+  (_env : ZkStarks.AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F_base Q_D n_F n_D h_d_pos)
   (h_nF : Q_F_base.card ≤ n_F) (h_nD : Q_D.card ≤ n_D) (h_budget : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h) :
   (ZkStarks.baseFieldEnvelopePolynomial g air.reducedDegree h_d_pos Q_F_base Q_D).degree ≤ ↑h
 ```
