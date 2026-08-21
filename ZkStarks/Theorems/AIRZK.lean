@@ -1499,20 +1499,19 @@ structure AIRProtocol3QueryOpenings
   deep_values : Fin n_F → AIRDeepQueryValues (AIRProtocolField p e) M d
   fri_values : Fin n_D → AIRFRIQueryValues (AIRProtocolField p e) M d
 
-/-- The first challenge combines the two Protocol 2 component oracles. Each
-remaining challenge folds the preceding polynomial by its even and odd
-coefficient parts. -/
+/-- Fixed-length FRI verifier challenges. The first entry combines the two
+Protocol 2 component oracles. Each remaining entry folds the preceding
+polynomial by its even and odd coefficient parts. -/
 structure AIRProtocol3FRIChallenges
-    (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)] where
-  first : GaloisField p e
-  rest : List (GaloisField p e)
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)] (rounds : ℕ) where
+  values : Fin rounds → GaloisField p e
 
-noncomputable instance airProtocol3FRIChallengesMeasurableSpace :
-    MeasurableSpace (AIRProtocol3FRIChallenges p e) :=
+noncomputable instance airProtocol3FRIChallengesMeasurableSpace {rounds : ℕ} :
+    MeasurableSpace (AIRProtocol3FRIChallenges p e rounds) :=
   ⊤
 
-instance airProtocol3FRIChallengesDiscreteMeasurableSpace :
-    DiscreteMeasurableSpace (AIRProtocol3FRIChallenges p e) where
+instance airProtocol3FRIChallengesDiscreteMeasurableSpace {rounds : ℕ} :
+    DiscreteMeasurableSpace (AIRProtocol3FRIChallenges p e rounds) where
   forall_measurableSet _ := MeasurableSpace.measurableSet_top
 
 /-- Even coefficient part of a polynomial, with exponents divided by two. -/
@@ -1534,6 +1533,16 @@ def airProtocol3FRIFold
   airProtocol3FRIEvenPart P +
     Polynomial.C challenge * airProtocol3FRIOddPart P
 
+/-- One query transition between consecutive FRI domains. The next-round
+value is checked at the square of the current point from both members of the
+current fiber. -/
+structure AIRProtocol3FRIQueryRound
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)] where
+  point : GaloisField p e
+  positive_eval : GaloisField p e
+  negative_eval : GaloisField p e
+  next_eval : GaloisField p e
+
 /-- Later FRI round polynomials, excluding the supplied current round. -/
 def airProtocol3FRIFoldTail
     (current : Polynomial (GaloisField p e)) :
@@ -1543,24 +1552,59 @@ def airProtocol3FRIFoldTail
       let next := airProtocol3FRIFold challenge current
       next :: airProtocol3FRIFoldTail next rest
 
+/-- Query path for the later folds. Each step opens the current polynomial at
+`x` and `-x`, then the next polynomial at `x²`. -/
+def airProtocol3FRIQueryPath
+    (current : Polynomial (GaloisField p e))
+    (point : GaloisField p e) :
+    List (GaloisField p e) → List (AIRProtocol3FRIQueryRound p e)
+  | [] => []
+  | challenge :: rest =>
+      let next := airProtocol3FRIFold challenge current
+      { point := point
+        positive_eval := current.eval point
+        negative_eval := current.eval (-point)
+        next_eval := next.eval (point ^ 2) } ::
+        airProtocol3FRIQueryPath next (point ^ 2) rest
+
 /-- Complete FRI round polynomial sequence. The first challenge combines the
 two initial component oracles, as required by the paper's two-oracle first
 fold, and all later rounds use `airProtocol3FRIFold`. -/
 def airProtocol3FRIRoundPolynomials
     {Q_D : Finset (ZMod p)}
     (transcript : Protocol2FRIView p e Q_D)
-    (challenges : AIRProtocol3FRIChallenges p e) :
+    {rounds : ℕ}
+    (h_rounds_pos : 0 < rounds)
+    (challenges : AIRProtocol3FRIChallenges p e rounds) :
     List (Polynomial (GaloisField p e)) :=
-  let firstRound := transcript.h0 + Polynomial.C challenges.first * transcript.h1
-  firstRound :: airProtocol3FRIFoldTail firstRound challenges.rest
+  let challengeList := List.ofFn challenges.values
+  let firstRound := transcript.h0 +
+    Polynomial.C (challenges.values ⟨0, h_rounds_pos⟩) * transcript.h1
+  firstRound :: airProtocol3FRIFoldTail firstRound challengeList.tail
+
+/-- A complete FRI schedule. Its fixed positive round count is justified by a
+terminal-degree law for the exact fold implementation above. -/
+structure AIRProtocol3FRISchedule
+    (p : ℕ) [Fact p.Prime] (e traceSize : ℕ) [Fact (e > 0)] where
+  rounds : ℕ
+  h_rounds_pos : 0 < rounds
+  terminalDegreeBound : ℕ
+  h_terminal : ∀ {Q_D : Finset (ZMod p)}
+      (transcript : Protocol2FRIView p e Q_D)
+      (challenges : AIRProtocol3FRIChallenges p e rounds),
+    transcript.h0.natDegree < traceSize →
+    transcript.h1.natDegree < traceSize →
+    ((airProtocol3FRIRoundPolynomials transcript h_rounds_pos challenges).getLastD
+        0).natDegree < terminalDegreeBound
 
 /-- Pure-IOP FRI commit phase, constructed from the retained Protocol 2
 components and verifier folding challenges. -/
 structure AIRProtocol3FRICommitPhase
     (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)] where
-  folding_challenges : AIRProtocol3FRIChallenges p e
+  folding_challenges : List (GaloisField p e)
   round_oracles : List Unit
   final_polynomial : Polynomial (GaloisField p e)
+  terminal_degree_bound : ℕ
 
 /-- Protocol 2 and FRI values visible at the ordered FRI queries. Every field
 is computed from retained mask, component, and folded-round polynomials. -/
@@ -1568,7 +1612,8 @@ structure AIRProtocol3Protocol2QueryValues
     (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)] (n_D : ℕ) where
   mask_evals : Fin n_D → GaloisField p e
   component_evals : Fin n_D → Fin 2 → GaloisField p e
-  folded_oracle_evals : Fin n_D → List (GaloisField p e)
+  first_round_evals : Fin n_D → GaloisField p e
+  fold_query_path : Fin n_D → List (AIRProtocol3FRIQueryRound p e)
 
 /-- Complete pure-IOP Protocol 2 transcript. It contains the folding
 challenges, every folded polynomial oracle, the final polynomial, and the
@@ -1953,13 +1998,19 @@ def airProtocol3Protocol2QueryView
     {Q_D : Finset (ZMod p)} {n_D : ℕ}
     (queries : Fin n_D → Q_D)
     (transcript : Protocol2FRIView p e Q_D)
-    (challenges : AIRProtocol3FRIChallenges p e) :
+    (schedule : AIRProtocol3FRISchedule p e traceSize)
+    (challenges : AIRProtocol3FRIChallenges p e schedule.rounds) :
     AIRProtocol3Protocol2View p e n_D :=
-  let rounds := airProtocol3FRIRoundPolynomials transcript challenges
+  let challengeList := List.ofFn challenges.values
+  let firstRound := transcript.h0 +
+    Polynomial.C (challenges.values ⟨0, schedule.h_rounds_pos⟩) * transcript.h1
+  let rounds := airProtocol3FRIRoundPolynomials
+    transcript schedule.h_rounds_pos challenges
   { fri_commit_phase :=
-      { folding_challenges := challenges
+      { folding_challenges := challengeList
         round_oracles := rounds.map fun _ => ()
-        final_polynomial := rounds.getLastD 0 }
+        final_polynomial := rounds.getLastD 0
+        terminal_degree_bound := schedule.terminalDegreeBound }
     query_values :=
       { mask_evals := fun j => transcript.mask_evals (queries j)
         component_evals := fun j i =>
@@ -1967,8 +2018,25 @@ def airProtocol3Protocol2QueryView
             (algebraMap (ZMod p) (GaloisField p e) (queries j).1)
           else transcript.h1.eval
             (algebraMap (ZMod p) (GaloisField p e) (queries j).1)
-        folded_oracle_evals := fun j => rounds.map fun P =>
-          P.eval (algebraMap (ZMod p) (GaloisField p e) (queries j).1) } }
+        first_round_evals := fun j => firstRound.eval
+          (algebraMap (ZMod p) (GaloisField p e) (queries j).1)
+        fold_query_path := fun j => airProtocol3FRIQueryPath firstRound
+          (algebraMap (ZMod p) (GaloisField p e) (queries j).1)
+          challengeList.tail } }
+
+/-- A scheduled FRI view built from bounded initial components terminates at
+the schedule's advertised low-degree bound. -/
+lemma airProtocol3Protocol2QueryView_final_degree
+    {Q_D : Finset (ZMod p)} {n_D : ℕ}
+    (queries : Fin n_D → Q_D)
+    (transcript : Protocol2FRIView p e Q_D)
+    (schedule : AIRProtocol3FRISchedule p e traceSize)
+    (challenges : AIRProtocol3FRIChallenges p e schedule.rounds)
+    (h_h0 : transcript.h0.natDegree < traceSize)
+    (h_h1 : transcript.h1.natDegree < traceSize) :
+    ((airProtocol3Protocol2QueryView queries transcript schedule challenges).fri_commit_phase.final_polynomial).natDegree <
+      schedule.terminalDegreeBound := by
+  exact schedule.h_terminal transcript challenges h_h0 h_h1
 
 /-- The exact-budget correction polynomial supplied by the paper's full safe
 query domains. -/
@@ -2359,7 +2427,9 @@ noncomputable def airProtocol3FullViewContinuation
     (airChallengeMeasure : Measure (AIRChallenges (AIRProtocolField p e)))
     (deepQueryMeasure : Measure (Fin n_F → Q_F))
     (protocol2LambdaMeasure : Measure (GaloisField p e))
-    (friFoldingChallengeMeasure : Measure (AIRProtocol3FRIChallenges p e))
+    (friSchedule : AIRProtocol3FRISchedule p e H.card)
+    (friFoldingChallengeMeasure :
+      Measure (AIRProtocol3FRIChallenges p e friSchedule.rounds))
     (friQueryMeasure : Measure (Fin n_D → Q_D))
     (decomp : Protocol2FRIDecomposition p e H.card
       (AIRProtocol3Protocol2Budget (p := p) (e := e) air n_F n_D))
@@ -2413,7 +2483,7 @@ noncomputable def airProtocol3FullViewContinuation
                     airProtocol3QueryOpenings transcript deepQueries friQueries
                   protocol2_transcript :=
                     airProtocol3Protocol2QueryView
-                      friQueries protocol2Transcript friChallenges })
+                      friQueries protocol2Transcript friSchedule friChallenges })
               friQueryMeasure
 
 /-- Equal AIR transcripts and bounded actual oracles give equal continuations
@@ -2427,7 +2497,9 @@ lemma airProtocol3FullViewContinuation_eq_of_transcript_eq
     (deepQueryMeasure : Measure (Fin n_F → Q_F))
     (protocol2LambdaMeasure : Measure (GaloisField p e))
     [SFinite protocol2LambdaMeasure]
-    (friFoldingChallengeMeasure : Measure (AIRProtocol3FRIChallenges p e))
+    (friSchedule : AIRProtocol3FRISchedule p e H.card)
+    (friFoldingChallengeMeasure :
+      Measure (AIRProtocol3FRIChallenges p e friSchedule.rounds))
     (friQueryMeasure : Measure (Fin n_D → Q_D))
     (decomp : Protocol2FRIDecomposition p e H.card
       (AIRProtocol3Protocol2Budget (p := p) (e := e) air n_F n_D))
@@ -2456,11 +2528,11 @@ lemma airProtocol3FullViewContinuation_eq_of_transcript_eq
           (p := p) (e := e) (M := M) (d := air.reducedDegree)
           g (airProtocol3DeepSupportQueries Q_F) i j) :
     airProtocol3FullViewContinuation (g := g) airChallengeMeasure deepQueryMeasure
-        protocol2LambdaMeasure friFoldingChallengeMeasure friQueryMeasure
-        decomp w components =
+        protocol2LambdaMeasure friSchedule friFoldingChallengeMeasure
+        friQueryMeasure decomp w components =
       airProtocol3FullViewContinuation (g := g) airChallengeMeasure deepQueryMeasure
-        protocol2LambdaMeasure friFoldingChallengeMeasure friQueryMeasure
-        decomp w' components' := by
+        protocol2LambdaMeasure friSchedule friFoldingChallengeMeasure
+        friQueryMeasure decomp w' components' := by
   classical
   unfold airProtocol3FullViewContinuation
   apply Measure.bind_congr_right
@@ -2555,7 +2627,7 @@ lemma airProtocol3FullViewContinuation_eq_of_transcript_eq
               deepQueries friQueries
             protocol2_transcript :=
               airProtocol3Protocol2QueryView
-                friQueries protocol2Transcript friChallenges })
+                friQueries protocol2Transcript friSchedule friChallenges })
         friQueryMeasure
   have h_bound := congrArg (fun μ => μ.bind continueProtocol2) h_protocol2'
   change
@@ -2582,7 +2654,9 @@ noncomputable def airProtocol3FullHonestViewMeasure
     (airChallengeMeasure : Measure (AIRChallenges (AIRProtocolField p e)))
     (deepQueryMeasure : Measure (Fin n_F → Q_F))
     (protocol2LambdaMeasure : Measure (GaloisField p e))
-    (friFoldingChallengeMeasure : Measure (AIRProtocol3FRIChallenges p e))
+    (friSchedule : AIRProtocol3FRISchedule p e H.card)
+    (friFoldingChallengeMeasure :
+      Measure (AIRProtocol3FRIChallenges p e friSchedule.rounds))
     (friQueryMeasure : Measure (Fin n_D → Q_D))
     (decomp : Protocol2FRIDecomposition p e H.card
       (AIRProtocol3Protocol2Budget (p := p) (e := e) air n_F n_D))
@@ -2594,7 +2668,8 @@ noncomputable def airProtocol3FullHonestViewMeasure
   (airProtocol3RandomizerMeasure (p := p) M
       (AIRProtocol3MaskingBudget (p := p) (e := e) air n_F n_D)).bind fun r =>
     airProtocol3FullViewContinuation (g := g) airChallengeMeasure deepQueryMeasure
-      protocol2LambdaMeasure friFoldingChallengeMeasure friQueryMeasure decomp
+      protocol2LambdaMeasure friSchedule friFoldingChallengeMeasure
+      friQueryMeasure decomp
       (airProtocol3MaskedWitness H w r)
       (fun challenges =>
         { components := (quotientProvider r challenges).quotientWitness.components
@@ -2613,7 +2688,9 @@ noncomputable def airProtocol3FullSimulatorViewMeasure
     (airChallengeMeasure : Measure (AIRChallenges (AIRProtocolField p e)))
     (deepQueryMeasure : Measure (Fin n_F → Q_F))
     (protocol2LambdaMeasure : Measure (GaloisField p e))
-    (friFoldingChallengeMeasure : Measure (AIRProtocol3FRIChallenges p e))
+    (friSchedule : AIRProtocol3FRISchedule p e H.card)
+    (friFoldingChallengeMeasure :
+      Measure (AIRProtocol3FRIChallenges p e friSchedule.rounds))
     (friQueryMeasure : Measure (Fin n_D → Q_D))
     (decomp : Protocol2FRIDecomposition p e H.card
       (AIRProtocol3Protocol2Budget (p := p) (e := e) air n_F n_D))
@@ -2625,7 +2702,8 @@ noncomputable def airProtocol3FullSimulatorViewMeasure
   (airProtocol3RandomizerMeasure (p := p) M
       (AIRProtocol3MaskingBudget (p := p) (e := e) air n_F n_D)).bind fun r =>
     airProtocol3FullViewContinuation (g := g) airChallengeMeasure deepQueryMeasure
-      protocol2LambdaMeasure friFoldingChallengeMeasure friQueryMeasure decomp
+      protocol2LambdaMeasure friSchedule friFoldingChallengeMeasure
+      friQueryMeasure decomp
       (airProtocol3MaskedWitness H (fun _ => 0) r)
       (fun challenges =>
         airProtocol3SimulatorBoundedComponentsOfInterpolation
@@ -2644,7 +2722,9 @@ theorem theorem6_protocol3_fixed_query_hvzk
     (airChallengeMeasure : Measure (AIRChallenges (AIRProtocolField p e)))
     (deepQueryMeasure : Measure (Fin n_F → Q_F))
     (protocol2LambdaMeasure : Measure (GaloisField p e))
-    (friFoldingChallengeMeasure : Measure (AIRProtocol3FRIChallenges p e))
+    (friSchedule : AIRProtocol3FRISchedule p e H.card)
+    (friFoldingChallengeMeasure :
+      Measure (AIRProtocol3FRIChallenges p e friSchedule.rounds))
     (friQueryMeasure : Measure (Fin n_D → Q_D))
     (decomp : Protocol2FRIDecomposition p e H.card
       (AIRProtocol3Protocol2Budget (p := p) (e := e) air n_F n_D))
@@ -2679,10 +2759,11 @@ theorem theorem6_protocol3_fixed_query_hvzk
           (p := p) (e := e) (M := M) (d := air.reducedDegree)
           g (airProtocol3DeepSupportQueries Q_F) i j) :
     airProtocol3FullSimulatorViewMeasure setup airChallengeMeasure
-        deepQueryMeasure protocol2LambdaMeasure friFoldingChallengeMeasure friQueryMeasure
+        deepQueryMeasure protocol2LambdaMeasure friSchedule
+        friFoldingChallengeMeasure friQueryMeasure
         decomp h_capacity =
       airProtocol3FullHonestViewMeasure airChallengeMeasure deepQueryMeasure
-        protocol2LambdaMeasure friFoldingChallengeMeasure friQueryMeasure
+        protocol2LambdaMeasure friSchedule friFoldingChallengeMeasure friQueryMeasure
         decomp w quotientProvider := by
   let h := AIRProtocol3MaskingBudget (p := p) (e := e) air n_F n_D
   let source := airProtocol3RandomizerMeasure (p := p) M h
@@ -2699,14 +2780,16 @@ theorem theorem6_protocol3_fixed_query_hvzk
   calc
     source.bind (fun r =>
         airProtocol3FullViewContinuation (g := g) airChallengeMeasure deepQueryMeasure
-          protocol2LambdaMeasure friFoldingChallengeMeasure friQueryMeasure decomp
+          protocol2LambdaMeasure friSchedule friFoldingChallengeMeasure
+          friQueryMeasure decomp
           (airProtocol3MaskedWitness H (fun _ => 0) r)
           (fun challenges =>
             airProtocol3SimulatorBoundedComponentsOfInterpolation
               setup h_capacity r challenges)) =
       source.bind (fun r =>
         airProtocol3FullViewContinuation (g := g) airChallengeMeasure deepQueryMeasure
-          protocol2LambdaMeasure friFoldingChallengeMeasure friQueryMeasure decomp
+          protocol2LambdaMeasure friSchedule friFoldingChallengeMeasure
+          friQueryMeasure decomp
           (airProtocol3MaskedWitness H (fun _ => 0) (T r))
           (fun challenges =>
             airProtocol3SimulatorBoundedComponentsOfInterpolation
@@ -2714,7 +2797,8 @@ theorem theorem6_protocol3_fixed_query_hvzk
       measure_bind_comp_equiv_of_map_eq source T h_map _
     _ = source.bind (fun r =>
         airProtocol3FullViewContinuation (g := g) airChallengeMeasure deepQueryMeasure
-          protocol2LambdaMeasure friFoldingChallengeMeasure friQueryMeasure decomp
+          protocol2LambdaMeasure friSchedule friFoldingChallengeMeasure
+          friQueryMeasure decomp
           (airProtocol3MaskedWitness H w r)
           (fun challenges =>
             { components := (quotientProvider r challenges).quotientWitness.components
@@ -2725,7 +2809,8 @@ theorem theorem6_protocol3_fixed_query_hvzk
       symm
       apply airProtocol3FullViewContinuation_eq_of_transcript_eq
         (p := p) (e := e) airChallengeMeasure deepQueryMeasure
-        protocol2LambdaMeasure friFoldingChallengeMeasure friQueryMeasure decomp
+        protocol2LambdaMeasure friSchedule friFoldingChallengeMeasure
+        friQueryMeasure decomp
         (airProtocol3MaskedWitness H w r)
         (airProtocol3MaskedWitness H (fun _ => 0) (T r))
         (fun challenges =>
@@ -2960,7 +3045,9 @@ noncomputable def airProtocol3SampledHonestViewMeasure
       (p := p) (e := e) (n_F := n_F) (n_D := n_D) air H D g))
     (airChallengeMeasure : Measure (AIRChallenges (AIRProtocolField p e)))
     (protocol2LambdaMeasure : Measure (GaloisField p e))
-    (friFoldingChallengeMeasure : Measure (AIRProtocol3FRIChallenges p e))
+    (friSchedule : AIRProtocol3FRISchedule p e H.card)
+    (friFoldingChallengeMeasure :
+      Measure (AIRProtocol3FRIChallenges p e friSchedule.rounds))
     (decomp : Protocol2FRIDecomposition p e H.card
       (AIRProtocol3Protocol2Budget (p := p) (e := e) air n_F n_D))
     (w : Fin M → Polynomial (ZMod p))
@@ -2971,7 +3058,8 @@ noncomputable def airProtocol3SampledHonestViewMeasure
   queryMeasure.bind fun q =>
     Measure.map (airProtocol3AttachQueryRealization q)
       (airProtocol3FullHonestViewMeasure airChallengeMeasure
-        (Measure.dirac q.deep_queries) protocol2LambdaMeasure friFoldingChallengeMeasure
+        (Measure.dirac q.deep_queries) protocol2LambdaMeasure friSchedule
+        friFoldingChallengeMeasure
         (Measure.dirac q.fri_queries) decomp w quotientProvider)
 
 /-- Witness-free full-view simulator with the same internal query sampler as
@@ -2984,7 +3072,9 @@ noncomputable def airProtocol3SampledSimulatorViewMeasure
       (p := p) (e := e) (n_F := n_F) (n_D := n_D) air H D g))
     (airChallengeMeasure : Measure (AIRChallenges (AIRProtocolField p e)))
     (protocol2LambdaMeasure : Measure (GaloisField p e))
-    (friFoldingChallengeMeasure : Measure (AIRProtocol3FRIChallenges p e))
+    (friSchedule : AIRProtocol3FRISchedule p e H.card)
+    (friFoldingChallengeMeasure :
+      Measure (AIRProtocol3FRIChallenges p e friSchedule.rounds))
     (decomp : Protocol2FRIDecomposition p e H.card
       (AIRProtocol3Protocol2Budget (p := p) (e := e) air n_F n_D))
     :
@@ -2993,7 +3083,8 @@ noncomputable def airProtocol3SampledSimulatorViewMeasure
   queryMeasure.bind fun q =>
     Measure.map (airProtocol3AttachQueryRealization q)
       (airProtocol3FullSimulatorViewMeasure q.setup airChallengeMeasure
-        (Measure.dirac q.deep_queries) protocol2LambdaMeasure friFoldingChallengeMeasure
+        (Measure.dirac q.deep_queries) protocol2LambdaMeasure friSchedule
+        friFoldingChallengeMeasure
         (Measure.dirac q.fri_queries) decomp
         q.h_component_capacity)
 
@@ -3011,7 +3102,9 @@ theorem theorem6_protocol3_hvzk
       (p := p) (e := e) (n_F := n_F) (n_D := n_D) air H D g))
     (airChallengeMeasure : Measure (AIRChallenges (AIRProtocolField p e)))
     (protocol2LambdaMeasure : Measure (GaloisField p e))
-    (friFoldingChallengeMeasure : Measure (AIRProtocol3FRIChallenges p e))
+    (friSchedule : AIRProtocol3FRISchedule p e H.card)
+    (friFoldingChallengeMeasure :
+      Measure (AIRProtocol3FRIChallenges p e friSchedule.rounds))
     (decomp : Protocol2FRIDecomposition p e H.card
       (AIRProtocol3Protocol2Budget (p := p) (e := e) air n_F n_D))
     (h_protocol2_budget :
@@ -3044,16 +3137,17 @@ theorem theorem6_protocol3_hvzk
           (p := p) (e := e) (M := M) (d := air.reducedDegree)
           g (airProtocol3DeepSupportQueries q.Q_F) i j) :
     airProtocol3SampledSimulatorViewMeasure queryMeasure airChallengeMeasure
-        protocol2LambdaMeasure friFoldingChallengeMeasure decomp =
+        protocol2LambdaMeasure friSchedule friFoldingChallengeMeasure decomp =
       airProtocol3SampledHonestViewMeasure queryMeasure airChallengeMeasure
-        protocol2LambdaMeasure friFoldingChallengeMeasure decomp
+        protocol2LambdaMeasure friSchedule friFoldingChallengeMeasure decomp
         w quotientProvider := by
   unfold airProtocol3SampledSimulatorViewMeasure
     airProtocol3SampledHonestViewMeasure
   apply Measure.bind_congr_right
   filter_upwards [] with q
   have h_fixed := theorem6_protocol3_fixed_query_hvzk q.setup airChallengeMeasure
-    (Measure.dirac q.deep_queries) protocol2LambdaMeasure friFoldingChallengeMeasure
+    (Measure.dirac q.deep_queries) protocol2LambdaMeasure friSchedule
+    friFoldingChallengeMeasure
     (Measure.dirac q.fri_queries) decomp h_protocol2_budget
     q.h_component_capacity w
     quotientProvider h_upper h_honest_degree h_simulator_degree h_budget_pos
