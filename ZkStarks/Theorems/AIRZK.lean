@@ -1367,11 +1367,10 @@ theorem theorem6_protocol3_modeled_layer_two_hvzk
 
 /-! ## Full Protocol 3 verifier view
 
-The full view is built in protocol order. First the verifier coins are sampled.
-The AIR masking law then produces one linked commitment-and-opening view. The
-Protocol 2 law is a continuation of that exact view, rather than an independent
-product measure. This preserves the correlations needed by the paper's
-simulator argument. -/
+The full view is built in protocol order. The masked witness commitment is
+sampled before the AIR challenge, and the challenge-dependent quotient
+commitment follows it. Query openings and the complete Protocol 2 and FRI
+continuation remain linked to those committed oracle states. -/
 
 /-- The paper field and query assumptions without a fixed verifier challenge.
 The full-view theorem samples that challenge in `AIRProtocol3VerifierCoins`. -/
@@ -1470,6 +1469,60 @@ structure AIRProtocol3OracleCommitments (M d : ℕ) where
   witness_commitments : Fin M → MerkleRoot
   quotient_commitments : Fin d → MerkleRoot
 
+/-- Private state produced when the witness oracles are committed. It contains
+the public roots and authentication paths for every allowed query point. -/
+structure AIRProtocol3WitnessCommitmentState
+    (M : ℕ)
+    (Q_F : Finset (AIRProtocolField p e))
+    (Q_D : Finset (ZMod p)) where
+  commitments : Fin M → MerkleRoot
+  deep_authentication : Q_F → Fin M → List MerkleRoot
+  shifted_deep_authentication : Q_F → Fin M → List MerkleRoot
+  fri_authentication : Q_D → Fin M → List MerkleRoot
+
+/-- Private state produced after committing the challenge-dependent quotient
+oracles. -/
+structure AIRProtocol3QuotientCommitmentState
+    (d : ℕ)
+    (Q_F : Finset (AIRProtocolField p e))
+    (Q_D : Finset (ZMod p)) where
+  commitments : Fin d → MerkleRoot
+  deep_authentication : Q_F → Fin d → List MerkleRoot
+  fri_authentication : Q_D → Fin d → List MerkleRoot
+
+/-- Authentication paths exposed only at the sampled DEEP and FRI queries. -/
+structure AIRProtocol3AuthenticationPaths
+    (M d n_F n_D : ℕ) where
+  witness_deep : Fin n_F → Fin M → List MerkleRoot
+  witness_shifted_deep : Fin n_F → Fin M → List MerkleRoot
+  witness_fri : Fin n_D → Fin M → List MerkleRoot
+  quotient_deep : Fin n_F → Fin d → List MerkleRoot
+  quotient_fri : Fin n_D → Fin d → List MerkleRoot
+
+noncomputable instance airProtocol3WitnessCommitmentStateMeasurableSpace
+    {M : ℕ} {Q_F : Finset (AIRProtocolField p e)} {Q_D : Finset (ZMod p)} :
+    MeasurableSpace (AIRProtocol3WitnessCommitmentState
+      (p := p) (e := e) M Q_F Q_D) :=
+  ⊤
+
+instance airProtocol3WitnessCommitmentStateDiscreteMeasurableSpace
+    {M : ℕ} {Q_F : Finset (AIRProtocolField p e)} {Q_D : Finset (ZMod p)} :
+    DiscreteMeasurableSpace (AIRProtocol3WitnessCommitmentState
+      (p := p) (e := e) M Q_F Q_D) where
+  forall_measurableSet _ := MeasurableSpace.measurableSet_top
+
+noncomputable instance airProtocol3QuotientCommitmentStateMeasurableSpace
+    {d : ℕ} {Q_F : Finset (AIRProtocolField p e)} {Q_D : Finset (ZMod p)} :
+    MeasurableSpace (AIRProtocol3QuotientCommitmentState
+      (p := p) (e := e) d Q_F Q_D) :=
+  ⊤
+
+instance airProtocol3QuotientCommitmentStateDiscreteMeasurableSpace
+    {d : ℕ} {Q_F : Finset (AIRProtocolField p e)} {Q_D : Finset (ZMod p)} :
+    DiscreteMeasurableSpace (AIRProtocol3QuotientCommitmentState
+      (p := p) (e := e) d Q_F Q_D) where
+  forall_measurableSet _ := MeasurableSpace.measurableSet_top
+
 noncomputable instance airChallengesMeasurableSpace
     {K : Type*} : MeasurableSpace (AIRChallenges K) :=
   ⊤
@@ -1497,16 +1550,30 @@ structure AIRProtocol3QueryOpenings
   deep_values : Fin n_F → AIRDeepQueryValues (AIRProtocolField p e) M d
   fri_values : Fin n_D → AIRFRIQueryValues (AIRProtocolField p e) M d
 
-/-- Protocol 2 messages together with the openings selected by the ordered FRI
-queries. -/
-structure AIRProtocol3Protocol2View
-    (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
-    (Q_D : Finset (ZMod p)) (n_D : ℕ) where
-  h0 : Polynomial (GaloisField p e)
-  h1 : Polynomial (GaloisField p e)
+/-- Commit phase of the complete two-oracle FRI interaction. The mask root is
+the commitment sent before the batching challenge. Later fields record the
+folding coins, round commitments, and final low-degree message. -/
+structure AIRProtocol3FRICommitPhase
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)] where
+  mask_commitment : MerkleRoot
+  component_commitments : Fin 2 → MerkleRoot
+  folding_challenges : List (GaloisField p e)
+  round_commitments : List MerkleRoot
+  final_polynomial : Polynomial (GaloisField p e)
+
+/-- Values and authentication data opened during the FRI query phase. -/
+structure AIRProtocol3FRIQueryProof
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)] (n_D : ℕ) where
   mask_evals : Fin n_D → GaloisField p e
-  h0_evals : Fin n_D → GaloisField p e
-  h1_evals : Fin n_D → GaloisField p e
+  component_evals : Fin n_D → Fin 2 → GaloisField p e
+  folded_oracle_evals : Fin n_D → List (GaloisField p e)
+  authentication_paths : Fin n_D → List (List MerkleRoot)
+
+/-- Full Protocol 2 and FRI transcript after the batching challenge. -/
+structure AIRProtocol3Protocol2View
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)] (n_D : ℕ) where
+  fri_commit_phase : AIRProtocol3FRICommitPhase p e
+  fri_query_proof : AIRProtocol3FRIQueryProof p e n_D
 
 /-- The full sampled view of Protocol 3 followed by Protocol 2. -/
 -- span: paper=thm:zk:air
@@ -1516,9 +1583,10 @@ structure AIRProtocol3FullVerifierView
     (Q_F : Finset (AIRProtocolField p e))
     (Q_D : Finset (ZMod p)) where
   commitments : AIRProtocol3OracleCommitments M d
+  authentication_paths : AIRProtocol3AuthenticationPaths M d n_F n_D
   verifier_coins : AIRProtocol3VerifierCoins p e Q_F Q_D n_F n_D
   query_and_quotient_values : AIRProtocol3QueryOpenings p e M d n_F n_D
-  protocol2_transcript : AIRProtocol3Protocol2View p e Q_D n_D
+  protocol2_transcript : AIRProtocol3Protocol2View p e n_D
 
 noncomputable instance airProtocol3FullVerifierViewMeasurableSpace
     {M d n_F n_D : ℕ}
@@ -1869,19 +1937,38 @@ def airProtocol3QueryOpenings
   deep_values := fun j => transcript.deep_values (deepQueries j)
   fri_values := fun j => transcript.fri_values (friQueries j)
 
-/-- Project the Protocol 2 transcript through the ordered FRI queries. -/
+noncomputable instance airProtocol3FRICommitPhaseMeasurableSpace :
+    MeasurableSpace (AIRProtocol3FRICommitPhase p e) :=
+  ⊤
+
+instance airProtocol3FRICommitPhaseDiscreteMeasurableSpace :
+    DiscreteMeasurableSpace (AIRProtocol3FRICommitPhase p e) where
+  forall_measurableSet _ := MeasurableSpace.measurableSet_top
+
+/-- Complete FRI continuation used after Lemma 2 has produced the mask and
+batch distribution. The commit phase contains every later verifier coin and
+oracle commitment. The query function returns the opened folded values and
+their authentication paths at the ordered FRI queries. -/
+structure AIRProtocol3FRIContinuation
+    (Q_D : Finset (ZMod p)) (n_D : ℕ) where
+  commitPhaseMeasure : Protocol2FRIView p e Q_D →
+    Measure (AIRProtocol3FRICommitPhase p e)
+  queryProof : Protocol2FRIView p e Q_D →
+    AIRProtocol3FRICommitPhase p e →
+    (Fin n_D → Q_D) → AIRProtocol3FRIQueryProof p e n_D
+
+/-- Assemble the complete Protocol 2 view from the FRI commit phase and the
+subsequent ordered query phase. -/
 def airProtocol3Protocol2QueryView
     {Q_D : Finset (ZMod p)} {n_D : ℕ}
+    (friContinuation : AIRProtocol3FRIContinuation
+      (p := p) (e := e) Q_D n_D)
     (queries : Fin n_D → Q_D)
-    (transcript : Protocol2FRIView p e Q_D) :
-    AIRProtocol3Protocol2View p e Q_D n_D where
-  h0 := transcript.h0
-  h1 := transcript.h1
-  mask_evals := fun j => transcript.mask_evals (queries j)
-  h0_evals := fun j => transcript.h0.eval
-    (algebraMap (ZMod p) (GaloisField p e) (queries j).1)
-  h1_evals := fun j => transcript.h1.eval
-    (algebraMap (ZMod p) (GaloisField p e) (queries j).1)
+    (transcript : Protocol2FRIView p e Q_D)
+    (commitPhase : AIRProtocol3FRICommitPhase p e) :
+    AIRProtocol3Protocol2View p e n_D where
+  fri_commit_phase := commitPhase
+  fri_query_proof := friContinuation.queryProof transcript commitPhase queries
 
 /-- The exact-budget correction polynomial supplied by the paper's full safe
 query domains. -/
@@ -1936,23 +2023,81 @@ lemma measure_bind_comp_equiv_of_map_eq
       rw [Measure.map_map Measurable.of_discrete Measurable.of_discrete]
       rfl
 
-/-- Abstract commitment layer for the IOP-to-commitment compilation. Both root
-families are computed from complete oracle polynomials. The hiding law states
-the exact ideal-commitment property used by the perfect-ZK proof. -/
+/-- Randomized authenticated commitment layer for the IOP-to-commitment
+compilation. Witness and quotient commitments are separate protocol stages.
+Each measure consumes complete oracle polynomials and retains authentication
+paths for later sampled openings. The two hiding laws are the commitment-layer
+assumptions used by the perfect-ZK proof. -/
 structure AIRProtocol3CommitmentInterface
     {M C : ℕ}
     (air : AIRConstraintSystem p (AIRProtocolField p e) M C)
     (g : ZMod p)
     (Q_F : Finset (AIRProtocolField p e))
     (Q_D : Finset (ZMod p)) where
-  commit :
+  witnessCommitmentMeasure :
     (Fin M → Polynomial (ZMod p)) →
+      Measure (AIRProtocol3WitnessCommitmentState
+        (p := p) (e := e) M Q_F Q_D)
+  quotientCommitmentMeasure :
     (Fin air.reducedDegree → Polynomial (AIRProtocolField p e)) →
-      AIRProtocol3OracleCommitments M air.reducedDegree
-  h_hiding : ∀ w w' components components',
-    airProtocol3TranscriptOfOracles air g w components Q_F Q_D =
-      airProtocol3TranscriptOfOracles air g w' components' Q_F Q_D →
-    commit w components = commit w' components'
+      Measure (AIRProtocol3QuotientCommitmentState
+        (p := p) (e := e) air.reducedDegree Q_F Q_D)
+  h_witness_hiding : ∀ w w',
+    (∀ z : Q_F,
+      witnessEvalAt (K := AIRProtocolField p e) w z.1 =
+        witnessEvalAt (K := AIRProtocolField p e) w' z.1) →
+    (∀ z : Q_F,
+      shiftedWitnessEvalAt (K := AIRProtocolField p e) g w z.1 =
+        shiftedWitnessEvalAt (K := AIRProtocolField p e) g w' z.1) →
+    (∀ x : Q_D,
+      witnessEvalAt (K := AIRProtocolField p e) w
+          (embedBasePoint (K := AIRProtocolField p e) x.1) =
+        witnessEvalAt (K := AIRProtocolField p e) w'
+          (embedBasePoint (K := AIRProtocolField p e) x.1)) →
+    witnessCommitmentMeasure w = witnessCommitmentMeasure w'
+  h_quotient_hiding : ∀ components components',
+    (∀ z : Q_F, ∀ j,
+      (components j).eval (z.1 ^ air.reducedDegree) =
+        (components' j).eval (z.1 ^ air.reducedDegree)) →
+    (∀ x : Q_D, ∀ j,
+      (components j).eval
+          (embedBasePoint (K := AIRProtocolField p e) x.1) =
+        (components' j).eval
+          (embedBasePoint (K := AIRProtocolField p e) x.1)) →
+    quotientCommitmentMeasure components =
+      quotientCommitmentMeasure components'
+
+/-- Public commitment roots projected from the two staged private states. -/
+def airProtocol3OracleCommitmentsOfStates
+    {M d : ℕ}
+    {Q_F : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    (witnessState : AIRProtocol3WitnessCommitmentState
+      (p := p) (e := e) M Q_F Q_D)
+    (quotientState : AIRProtocol3QuotientCommitmentState
+      (p := p) (e := e) d Q_F Q_D) :
+    AIRProtocol3OracleCommitments M d :=
+  { witness_commitments := witnessState.commitments
+    quotient_commitments := quotientState.commitments }
+
+/-- Authentication paths selected in the order of the sampled queries. -/
+def airProtocol3AuthenticationPathsOfStates
+    {M d n_F n_D : ℕ}
+    {Q_F : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    (witnessState : AIRProtocol3WitnessCommitmentState
+      (p := p) (e := e) M Q_F Q_D)
+    (quotientState : AIRProtocol3QuotientCommitmentState
+      (p := p) (e := e) d Q_F Q_D)
+    (deepQueries : Fin n_F → Q_F)
+    (friQueries : Fin n_D → Q_D) :
+    AIRProtocol3AuthenticationPaths M d n_F n_D :=
+  { witness_deep := fun j => witnessState.deep_authentication (deepQueries j)
+    witness_shifted_deep := fun j =>
+      witnessState.shifted_deep_authentication (deepQueries j)
+    witness_fri := fun j => witnessState.fri_authentication (friQueries j)
+    quotient_deep := fun j => quotientState.deep_authentication (deepQueries j)
+    quotient_fri := fun j => quotientState.fri_authentication (friQueries j) }
 
 /-- Reconstruct a protocol-field AIR transcript from its `Qbar` witness-value
 oracle. -/
@@ -1981,6 +2126,96 @@ noncomputable def AIRPaperProtocol3Setup.reconstructedProtocolFieldTranscript
       (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData
         setup.environment)
       oracle
+
+/-- Query locations at which the simulator must realize quotient-component
+values. The two summands distinguish DEEP targets `z^d` from in-domain FRI
+targets. -/
+abbrev AIRProtocol3ComponentQueryIndex
+    (Q_F : Finset (AIRProtocolField p e))
+    (Q_D : Finset (ZMod p)) :=
+  Sum Q_F Q_D
+
+/-- Field point attached to one quotient-component query index. -/
+def airProtocol3ComponentQueryPoint
+    {M C : ℕ}
+    (air : AIRConstraintSystem p (AIRProtocolField p e) M C)
+    {Q_F : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)} :
+    AIRProtocol3ComponentQueryIndex (p := p) (e := e) Q_F Q_D →
+      AIRProtocolField p e
+  | Sum.inl z => z.1 ^ air.reducedDegree
+  | Sum.inr x => embedBasePoint (K := AIRProtocolField p e) x.1
+
+/-- Requested value of one quotient component at a simulator query index. -/
+def airProtocol3ComponentQueryValue
+    {M C : ℕ}
+    {air : AIRConstraintSystem p (AIRProtocolField p e) M C}
+    {Q_F : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    (transcript : AIRLayerTwoQueryTranscript
+      (AIRProtocolField p e) M air.reducedDegree Q_F Q_D)
+    (j : Fin air.reducedDegree) :
+    AIRProtocol3ComponentQueryIndex (p := p) (e := e) Q_F Q_D →
+      AIRProtocolField p e
+  | Sum.inl z => (transcript.deep_values z).quotient_values j
+  | Sum.inr x => (transcript.fri_values x).quotient_values j
+
+/-- Lagrange interpolation of the reconstructed quotient-component claims. -/
+noncomputable def airProtocol3InterpolatedComponents
+    {M C : ℕ}
+    (air : AIRConstraintSystem p (AIRProtocolField p e) M C)
+    {Q_F : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    (transcript : AIRLayerTwoQueryTranscript
+      (AIRProtocolField p e) M air.reducedDegree Q_F Q_D) :
+    Fin air.reducedDegree → Polynomial (AIRProtocolField p e) :=
+  fun j => Lagrange.interpolate Finset.univ
+    (airProtocol3ComponentQueryPoint air)
+    (airProtocol3ComponentQueryValue transcript j)
+
+/-- The simulator interpolant realizes every reconstructed component claim. -/
+lemma airProtocol3InterpolatedComponents_eval
+    {M C : ℕ}
+    (air : AIRConstraintSystem p (AIRProtocolField p e) M C)
+    {Q_F : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    (transcript : AIRLayerTwoQueryTranscript
+      (AIRProtocolField p e) M air.reducedDegree Q_F Q_D)
+    (h_points : Function.Injective
+      (airProtocol3ComponentQueryPoint
+        (Q_F := Q_F) (Q_D := Q_D) air))
+    (j : Fin air.reducedDegree)
+    (i : AIRProtocol3ComponentQueryIndex (p := p) (e := e) Q_F Q_D) :
+    (airProtocol3InterpolatedComponents air transcript j).eval
+        (airProtocol3ComponentQueryPoint air i) =
+      airProtocol3ComponentQueryValue transcript j i := by
+  exact Lagrange.eval_interpolate_at_node _ h_points.injOn (Finset.mem_univ i)
+
+/-- The simulator interpolants fit the Protocol 2 degree budget whenever the
+number of distinct component query locations fits that budget. -/
+lemma airProtocol3InterpolatedComponents_natDegree_lt
+    {M C : ℕ}
+    (air : AIRConstraintSystem p (AIRProtocolField p e) M C)
+    {H : Finset (ZMod p)}
+    {Q_F : Finset (AIRProtocolField p e)}
+    {Q_D : Finset (ZMod p)}
+    (transcript : AIRLayerTwoQueryTranscript
+      (AIRProtocolField p e) M air.reducedDegree Q_F Q_D)
+    (h_points : Function.Injective
+      (airProtocol3ComponentQueryPoint
+        (Q_F := Q_F) (Q_D := Q_D) air))
+    (h_capacity : Fintype.card
+        (AIRProtocol3ComponentQueryIndex (p := p) (e := e) Q_F Q_D) <
+      H.card + h)
+    (j : Fin air.reducedDegree) :
+    (airProtocol3InterpolatedComponents air transcript j).natDegree <
+      H.card + h := by
+  let component := airProtocol3InterpolatedComponents air transcript j
+  by_cases h_component : component = 0
+  · simp [component, h_component, Nat.zero_lt_of_lt h_capacity]
+  · rw [Polynomial.natDegree_lt_iff_degree_lt h_component]
+    exact (Lagrange.degree_interpolate_lt _ h_points.injOn).trans
+      (WithBot.coe_lt_coe.mpr h_capacity)
 
 /-- Honest quotient construction is required only for masked versions of the
 given valid witness. -/
@@ -2018,18 +2253,25 @@ structure AIRProtocol3SimulatorOracleState
   componentData : AIRProtocol3BoundedComponents
     (p := p) (e := e)
     (h := AIRProtocol3Protocol2Budget (p := p) (e := e) air n_F n_D) air H
-  h_reconstructs :
-    airProtocol3TranscriptOfOracles air g
-        (airProtocol3MaskedWitness H (fun _ => 0) r)
-        componentData.components Q_F Q_D =
-      setup.reconstructedProtocolFieldTranscript challenges
+  h_deep_reconstructs : ∀ z j,
+    (componentData.components j).eval (z.1 ^ air.reducedDegree) =
+      ((setup.reconstructedProtocolFieldTranscript challenges
         (qbarRandomizedWitnessOracle H
           (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData
             setup.environment).Qbar
-          (fun _ => 0) r)
+          (fun _ => 0) r)).deep_values z).quotient_values j
+  h_fri_reconstructs : ∀ x j,
+    (componentData.components j).eval
+        (embedBasePoint (K := AIRProtocolField p e) x.1) =
+      ((setup.reconstructedProtocolFieldTranscript challenges
+        (qbarRandomizedWitnessOracle H
+          (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData
+            setup.environment).Qbar
+          (fun _ => 0) r)).fri_values x).quotient_values j
 
-/-- A witness-free simulator component constructor. -/
-abbrev AIRProtocol3SimulatorOracleProvider
+/-- Construct the simulator's bounded quotient-component polynomials by
+Lagrange interpolation of the publicly reconstructed claims. -/
+noncomputable def airProtocol3SimulatorOracleStateOfInterpolation
     {M C n_F n_D : ℕ}
     {air : AIRConstraintSystem p (AIRProtocolField p e) M C}
     {H D : Finset (ZMod p)}
@@ -2039,11 +2281,39 @@ abbrev AIRProtocol3SimulatorOracleProvider
     (setup :
       AIRPaperProtocol3Setup
         (p := p) (e := e) (n_F := n_F) (n_D := n_D)
-        air H D g Q_F Q_D) :=
-  (r : AIRProtocol3RandomizerState (p := p) M
-    (AIRProtocol3MaskingBudget (p := p) (e := e) air n_F n_D)) →
-  (challenges : AIRChallenges (AIRProtocolField p e)) →
-    AIRProtocol3SimulatorOracleState setup r challenges
+        air H D g Q_F Q_D)
+    (h_points : Function.Injective
+      (airProtocol3ComponentQueryPoint
+        (Q_F := Q_F) (Q_D := Q_D) air))
+    (h_capacity : Fintype.card
+        (AIRProtocol3ComponentQueryIndex (p := p) (e := e) Q_F Q_D) <
+      H.card + AIRProtocol3Protocol2Budget (p := p) (e := e) air n_F n_D)
+    (r : AIRProtocol3RandomizerState (p := p) M
+      (AIRProtocol3MaskingBudget (p := p) (e := e) air n_F n_D))
+    (challenges : AIRChallenges (AIRProtocolField p e)) :
+    AIRProtocol3SimulatorOracleState setup r challenges := by
+  let oracle := qbarRandomizedWitnessOracle H
+    (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData
+      setup.environment).Qbar
+    (fun _ => 0) r
+  let transcript := setup.reconstructedProtocolFieldTranscript challenges oracle
+  let components := airProtocol3InterpolatedComponents air transcript
+  refine
+    { componentData :=
+        { components := components
+          h_component_degree := ?_ }
+      h_deep_reconstructs := ?_
+      h_fri_reconstructs := ?_ }
+  · intro j
+    exact airProtocol3InterpolatedComponents_natDegree_lt
+      (h := AIRProtocol3Protocol2Budget (p := p) (e := e) air n_F n_D)
+      air transcript h_points h_capacity j
+  · intro z j
+    exact airProtocol3InterpolatedComponents_eval air transcript h_points j
+      (Sum.inl z)
+  · intro x j
+    exact airProtocol3InterpolatedComponents_eval air transcript h_points j
+      (Sum.inr x)
 
 
 /-- Continue Protocol 3 from one retained oracle state and one bounded
@@ -2061,6 +2331,8 @@ noncomputable def airProtocol3FullViewContinuation
       (p := p) (e := e) air g Q_F Q_D)
     (decomp : Protocol2FRIDecomposition p e H.card
       (AIRProtocol3Protocol2Budget (p := p) (e := e) air n_F n_D))
+    (friContinuation : AIRProtocol3FRIContinuation
+      (p := p) (e := e) Q_D n_D)
     (w : Fin M → Polynomial (ZMod p))
     (componentProvider : AIRChallenges (AIRProtocolField p e) →
       AIRProtocol3BoundedComponents
@@ -2069,33 +2341,42 @@ noncomputable def airProtocol3FullViewContinuation
         air H) :
     Measure (AIRProtocol3FullVerifierView
       p e M air.reducedDegree n_F n_D Q_F Q_D) :=
-  airChallengeMeasure.bind fun challenges =>
-    let componentData := componentProvider challenges
-    let transcript := airProtocol3TranscriptOfOracles
-      air g w componentData.components Q_F Q_D
-    let commitments := commitmentInterface.commit w componentData.components
-    deepQueryMeasure.bind fun deepQueries =>
-      protocol2LambdaMeasure.bind fun lambda =>
-        let protocol2Data := airProtocol3Protocol2Data
-          (p := p) (e := e) (Q_D := Q_D)
-          air g w componentData.components deepQueries
-        (protocol2FRIViewProbabilityMeasure (H := H) Q_D
-            (protocol2OracleDeepQuotientBatchPart
-              (p := p) (e := e) lambda protocol2Data) decomp).bind
-          fun protocol2Transcript =>
-            Measure.map
-              (fun friQueries =>
-                { commitments := commitments
-                  verifier_coins :=
-                    { air_challenges := challenges
-                      deep_queries := deepQueries
-                      protocol2_lambda := lambda
-                      fri_queries := friQueries }
-                  query_and_quotient_values :=
-                    airProtocol3QueryOpenings transcript deepQueries friQueries
-                  protocol2_transcript :=
-                    airProtocol3Protocol2QueryView friQueries protocol2Transcript })
-              friQueryMeasure
+  (commitmentInterface.witnessCommitmentMeasure w).bind fun witnessState =>
+    airChallengeMeasure.bind fun challenges =>
+      let componentData := componentProvider challenges
+      let transcript := airProtocol3TranscriptOfOracles
+        air g w componentData.components Q_F Q_D
+      (commitmentInterface.quotientCommitmentMeasure
+          componentData.components).bind fun quotientState =>
+        deepQueryMeasure.bind fun deepQueries =>
+          protocol2LambdaMeasure.bind fun lambda =>
+            let protocol2Data := airProtocol3Protocol2Data
+              (p := p) (e := e) (Q_D := Q_D)
+              air g w componentData.components deepQueries
+            (protocol2FRIViewProbabilityMeasure (H := H) Q_D
+                (protocol2OracleDeepQuotientBatchPart
+                  (p := p) (e := e) lambda protocol2Data) decomp).bind
+              fun protocol2Transcript =>
+                (friContinuation.commitPhaseMeasure protocol2Transcript).bind
+                  fun friCommitPhase => Measure.map
+                  (fun friQueries =>
+                    { commitments := airProtocol3OracleCommitmentsOfStates
+                        witnessState quotientState
+                      authentication_paths :=
+                        airProtocol3AuthenticationPathsOfStates
+                          witnessState quotientState deepQueries friQueries
+                      verifier_coins :=
+                        { air_challenges := challenges
+                          deep_queries := deepQueries
+                          protocol2_lambda := lambda
+                          fri_queries := friQueries }
+                      query_and_quotient_values :=
+                        airProtocol3QueryOpenings transcript deepQueries friQueries
+                      protocol2_transcript :=
+                        airProtocol3Protocol2QueryView
+                          friContinuation friQueries protocol2Transcript
+                            friCommitPhase })
+                  friQueryMeasure
 
 /-- Equal AIR transcripts and bounded actual oracles give equal continuations
 after Protocol 2 decoupling. -/
@@ -2112,6 +2393,8 @@ lemma airProtocol3FullViewContinuation_eq_of_transcript_eq
       (p := p) (e := e) air g Q_F Q_D)
     (decomp : Protocol2FRIDecomposition p e H.card
       (AIRProtocol3Protocol2Budget (p := p) (e := e) air n_F n_D))
+    (friContinuation : AIRProtocol3FRIContinuation
+      (p := p) (e := e) Q_D n_D)
     (w w' : Fin M → Polynomial (ZMod p))
     (components components' : AIRChallenges (AIRProtocolField p e) →
       AIRProtocol3BoundedComponents
@@ -2136,15 +2419,48 @@ lemma airProtocol3FullViewContinuation_eq_of_transcript_eq
           (p := p) (e := e) (M := M) (d := air.reducedDegree)
           g deepQueries i j) :
     airProtocol3FullViewContinuation airChallengeMeasure deepQueryMeasure
-        protocol2LambdaMeasure friQueryMeasure commitmentInterface decomp w components =
+        protocol2LambdaMeasure friQueryMeasure commitmentInterface decomp
+        friContinuation w components =
       airProtocol3FullViewContinuation airChallengeMeasure deepQueryMeasure
-        protocol2LambdaMeasure friQueryMeasure commitmentInterface decomp w' components' := by
+        protocol2LambdaMeasure friQueryMeasure commitmentInterface decomp
+        friContinuation w' components' := by
+  classical
   unfold airProtocol3FullViewContinuation
+  have h_witness_view := h_transcript
+    ({ lambda := 0 } : AIRChallenges (AIRProtocolField p e))
+  have h_witness_commit := commitmentInterface.h_witness_hiding w w'
+    (by
+      intro z
+      exact congrArg (fun transcript =>
+        (transcript.deep_values z).witness_values) h_witness_view)
+    (by
+      intro z
+      exact congrArg (fun transcript =>
+        (transcript.deep_values z).shifted_witness_values) h_witness_view)
+    (by
+      intro x
+      exact congrArg (fun transcript =>
+        (transcript.fri_values x).witness_values) h_witness_view)
+  rw [h_witness_commit]
+  apply Measure.bind_congr_right
+  filter_upwards [] with witnessState
   apply Measure.bind_congr_right
   filter_upwards [] with challenges
   have h_view := h_transcript challenges
-  have h_commit := commitmentInterface.h_hiding
-    w w' (components challenges).components (components' challenges).components h_view
+  have h_quotient_commit := commitmentInterface.h_quotient_hiding
+      (components challenges).components (components' challenges).components
+    (by
+      intro z j
+      exact congrArg (fun transcript =>
+        (transcript.deep_values z).quotient_values j) h_view)
+    (by
+      intro x j
+      exact congrArg (fun transcript =>
+        (transcript.fri_values x).quotient_values j) h_view)
+  dsimp only
+  rw [h_quotient_commit]
+  apply Measure.bind_congr_right
+  filter_upwards [] with quotientState
   apply Measure.bind_congr_right
   filter_upwards [] with deepQueries
   apply Measure.bind_congr_right
@@ -2209,24 +2525,28 @@ lemma airProtocol3FullViewContinuation_eq_of_transcript_eq
       Measure (AIRProtocol3FullVerifierView
         p e M air.reducedDegree n_F n_D Q_F Q_D) :=
     fun protocol2Transcript =>
-      Measure.map
-        (fun friQueries =>
-          { commitments := commitmentInterface.commit
-              w (components challenges).components
-            verifier_coins :=
-              { air_challenges := challenges
-                deep_queries := deepQueries
-                protocol2_lambda := lambda
-                fri_queries := friQueries }
-            query_and_quotient_values := airProtocol3QueryOpenings
-              (airProtocol3TranscriptOfOracles
-                air g w (components challenges).components Q_F Q_D)
-              deepQueries friQueries
-            protocol2_transcript :=
-              airProtocol3Protocol2QueryView friQueries protocol2Transcript })
-        friQueryMeasure
+      (friContinuation.commitPhaseMeasure protocol2Transcript).bind
+        fun friCommitPhase => Measure.map
+          (fun friQueries =>
+            { commitments := airProtocol3OracleCommitmentsOfStates
+                witnessState quotientState
+              authentication_paths := airProtocol3AuthenticationPathsOfStates
+                witnessState quotientState deepQueries friQueries
+              verifier_coins :=
+                { air_challenges := challenges
+                  deep_queries := deepQueries
+                  protocol2_lambda := lambda
+                  fri_queries := friQueries }
+              query_and_quotient_values := airProtocol3QueryOpenings
+                (airProtocol3TranscriptOfOracles
+                  air g w (components challenges).components Q_F Q_D)
+                deepQueries friQueries
+              protocol2_transcript :=
+                airProtocol3Protocol2QueryView friContinuation friQueries
+                  protocol2Transcript friCommitPhase })
+          friQueryMeasure
   have h_bound := congrArg (fun μ => μ.bind continueProtocol2) h_protocol2'
-  simpa only [data, data', standardData', continueProtocol2, h_view, h_commit,
+  simpa only [data, data', standardData', continueProtocol2, h_view,
     airProtocol3Protocol2Data] using h_bound
 
 /-- Honest full-view law from a valid witness and its challenge-dependent AIR
@@ -2244,6 +2564,8 @@ noncomputable def airProtocol3FullHonestViewMeasure
       (p := p) (e := e) air g Q_F Q_D)
     (decomp : Protocol2FRIDecomposition p e H.card
       (AIRProtocol3Protocol2Budget (p := p) (e := e) air n_F n_D))
+    (friContinuation : AIRProtocol3FRIContinuation
+      (p := p) (e := e) Q_D n_D)
     (w : Fin M → Polynomial (ZMod p))
     (quotientProvider : AIRProtocol3HonestQuotientProvider
       (p := p) (e := e) (n_F := n_F) (n_D := n_D) air H g w) :
@@ -2253,6 +2575,7 @@ noncomputable def airProtocol3FullHonestViewMeasure
       (AIRProtocol3MaskingBudget (p := p) (e := e) air n_F n_D)).bind fun r =>
     airProtocol3FullViewContinuation airChallengeMeasure deepQueryMeasure
       protocol2LambdaMeasure friQueryMeasure commitmentInterface decomp
+      friContinuation
       (airProtocol3MaskedWitness H w r)
       (fun challenges =>
         { components := (quotientProvider r challenges).quotientWitness.components
@@ -2276,20 +2599,30 @@ noncomputable def airProtocol3FullSimulatorViewMeasure
       (p := p) (e := e) air g Q_F Q_D)
     (decomp : Protocol2FRIDecomposition p e H.card
       (AIRProtocol3Protocol2Budget (p := p) (e := e) air n_F n_D))
-    (simulatorProvider : AIRProtocol3SimulatorOracleProvider setup) :
+    (friContinuation : AIRProtocol3FRIContinuation
+      (p := p) (e := e) Q_D n_D)
+    (h_points : Function.Injective
+      (airProtocol3ComponentQueryPoint
+        (Q_F := Q_F) (Q_D := Q_D) air))
+    (h_capacity : Fintype.card
+        (AIRProtocol3ComponentQueryIndex (p := p) (e := e) Q_F Q_D) <
+      H.card + AIRProtocol3Protocol2Budget (p := p) (e := e) air n_F n_D) :
     Measure (AIRProtocol3FullVerifierView
       p e M air.reducedDegree n_F n_D Q_F Q_D) :=
   (airProtocol3RandomizerMeasure (p := p) M
       (AIRProtocol3MaskingBudget (p := p) (e := e) air n_F n_D)).bind fun r =>
     airProtocol3FullViewContinuation airChallengeMeasure deepQueryMeasure
       protocol2LambdaMeasure friQueryMeasure commitmentInterface decomp
+      friContinuation
       (airProtocol3MaskedWitness H (fun _ => 0) r)
-      (fun challenges => (simulatorProvider r challenges).componentData)
+      (fun challenges =>
+        (airProtocol3SimulatorOracleStateOfInterpolation
+          setup h_points h_capacity r challenges).componentData)
 
-/-- Full Theorem 6 view equality. Honest quotients are required only for the
-valid masked witness. Simulator components come from public reconstruction. -/
--- span: paper=thm:zk:air
-theorem theorem6_protocol3_hvzk
+/-- Fixed-query-set form of the full view equality. The public Theorem 6 entry
+point below samples a safe query realization and applies this result in each
+fiber. -/
+theorem theorem6_protocol3_fixed_query_hvzk
     {M C n_F n_D : ℕ}
     {air : AIRConstraintSystem p (AIRProtocolField p e) M C}
     {H D : Finset (ZMod p)} {g : ZMod p}
@@ -2304,7 +2637,14 @@ theorem theorem6_protocol3_hvzk
       (p := p) (e := e) air g Q_F Q_D)
     (decomp : Protocol2FRIDecomposition p e H.card
       (AIRProtocol3Protocol2Budget (p := p) (e := e) air n_F n_D))
-    (simulatorProvider : AIRProtocol3SimulatorOracleProvider setup)
+    (friContinuation : AIRProtocol3FRIContinuation
+      (p := p) (e := e) Q_D n_D)
+    (h_points : Function.Injective
+      (airProtocol3ComponentQueryPoint
+        (Q_F := Q_F) (Q_D := Q_D) air))
+    (h_capacity : Fintype.card
+        (AIRProtocol3ComponentQueryIndex (p := p) (e := e) Q_F Q_D) <
+      H.card + AIRProtocol3Protocol2Budget (p := p) (e := e) air n_F n_D)
     (w : Fin M → Polynomial (ZMod p))
     (quotientProvider : AIRProtocol3HonestQuotientProvider
       (p := p) (e := e) (n_F := n_F) (n_D := n_D) air H g w)
@@ -2331,10 +2671,10 @@ theorem theorem6_protocol3_hvzk
           g deepQueries i j) :
     airProtocol3FullSimulatorViewMeasure setup airChallengeMeasure
         deepQueryMeasure protocol2LambdaMeasure friQueryMeasure
-        commitmentInterface decomp simulatorProvider =
+        commitmentInterface decomp friContinuation h_points h_capacity =
       airProtocol3FullHonestViewMeasure airChallengeMeasure deepQueryMeasure
         protocol2LambdaMeasure friQueryMeasure commitmentInterface decomp
-        w quotientProvider := by
+        friContinuation w quotientProvider := by
   let h := AIRProtocol3MaskingBudget (p := p) (e := e) air n_F n_D
   let source := airProtocol3RandomizerMeasure (p := p) M h
   choose delta h_delta using fun i : Fin M =>
@@ -2351,17 +2691,24 @@ theorem theorem6_protocol3_hvzk
     source.bind (fun r =>
         airProtocol3FullViewContinuation airChallengeMeasure deepQueryMeasure
           protocol2LambdaMeasure friQueryMeasure commitmentInterface decomp
+          friContinuation
           (airProtocol3MaskedWitness H (fun _ => 0) r)
-          (fun challenges => (simulatorProvider r challenges).componentData)) =
+          (fun challenges =>
+            (airProtocol3SimulatorOracleStateOfInterpolation
+              setup h_points h_capacity r challenges).componentData)) =
       source.bind (fun r =>
         airProtocol3FullViewContinuation airChallengeMeasure deepQueryMeasure
           protocol2LambdaMeasure friQueryMeasure commitmentInterface decomp
+          friContinuation
           (airProtocol3MaskedWitness H (fun _ => 0) (T r))
-          (fun challenges => (simulatorProvider (T r) challenges).componentData)) :=
+          (fun challenges =>
+            (airProtocol3SimulatorOracleStateOfInterpolation
+              setup h_points h_capacity (T r) challenges).componentData)) :=
       measure_bind_comp_equiv_of_map_eq source T h_map _
     _ = source.bind (fun r =>
         airProtocol3FullViewContinuation airChallengeMeasure deepQueryMeasure
           protocol2LambdaMeasure friQueryMeasure commitmentInterface decomp
+          friContinuation
           (airProtocol3MaskedWitness H w r)
           (fun challenges =>
             { components := (quotientProvider r challenges).quotientWitness.components
@@ -2373,13 +2720,16 @@ theorem theorem6_protocol3_hvzk
       apply airProtocol3FullViewContinuation_eq_of_transcript_eq
         (p := p) (e := e) airChallengeMeasure deepQueryMeasure
         protocol2LambdaMeasure friQueryMeasure commitmentInterface decomp
+        friContinuation
         (airProtocol3MaskedWitness H w r)
         (airProtocol3MaskedWitness H (fun _ => 0) (T r))
         (fun challenges =>
           { components := (quotientProvider r challenges).quotientWitness.components
             h_component_degree :=
               (quotientProvider r challenges).h_component_degree })
-        (fun challenges => (simulatorProvider (T r) challenges).componentData)
+        (fun challenges =>
+          (airProtocol3SimulatorOracleStateOfInterpolation
+            setup h_points h_capacity (T r) challenges).componentData)
       · intro challenges
         let honestQw := (quotientProvider r challenges).quotientWitness
         have h_honest := reconstructLayerTwoTranscriptFromQbar_correct
@@ -2419,16 +2769,271 @@ theorem theorem6_protocol3_hvzk
           funext z i
           simp [qbarRandomizedWitnessOracle, airProtocol3MaskedWitness,
             witnessEvalAt]
-        have h_simulator := (simulatorProvider (T r) challenges).h_reconstructs
-        rw [h_zero_oracle] at h_simulator
-        exact (show airProtocol3TranscriptOfOracles air g
-            (airProtocol3MaskedWitness H w r) honestQw.components Q_F Q_D = _ from
-          h_honest'.symm.trans
-            (h_reconstruct.trans h_simulator.symm))
+        have h_target := h_honest'.symm.trans h_reconstruct
+        let simState := airProtocol3SimulatorOracleStateOfInterpolation
+          setup h_points h_capacity (T r) challenges
+        apply AIRLayerTwoQueryTranscript.ext
+        · funext z
+          apply AIRDeepQueryValues.ext
+          · let zbar :
+                (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData
+                  setup.environment).Qbar :=
+              ⟨z.1,
+                (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData
+                  setup.environment).h_deep_query_mem z.1
+                    (by
+                      rw [liftedProtocolQueries_self (p := p) (e := e)]
+                      exact z.2)⟩
+            exact congrFun h_qbar zbar
+          · let gzbar :
+                (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData
+                  setup.environment).Qbar :=
+              ⟨(embedBasePoint (K := AIRProtocolField p e) g) * z.1,
+                (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData
+                  setup.environment).h_deep_shifted_query_mem z.1
+                    (by
+                      rw [liftedProtocolQueries_self (p := p) (e := e)]
+                      exact z.2)⟩
+            exact congrFun h_qbar gzbar
+          · funext j
+            have h_value := congrArg
+              (fun transcript =>
+                (transcript.deep_values z).quotient_values j) h_target
+            have h_simulator := simState.h_deep_reconstructs z j
+            rw [h_zero_oracle] at h_simulator
+            exact h_value.trans h_simulator.symm
+        · funext x
+          apply AIRFRIQueryValues.ext
+          · let xbar :
+                (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData
+                  setup.environment).Qbar :=
+              ⟨embedBasePoint (K := AIRProtocolField p e) x.1,
+                (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData
+                  setup.environment).h_fri_query_mem x⟩
+            exact congrFun h_qbar xbar
+          · funext j
+            have h_value := congrArg
+              (fun transcript =>
+                (transcript.fri_values x).quotient_values j) h_target
+            have h_simulator := simState.h_fri_reconstructs x j
+            rw [h_zero_oracle] at h_simulator
+            exact h_value.trans h_simulator.symm
       · exact h_honest_degree r
       · exact h_simulator_degree (T r)
       · exact h_regime.2
       · exact h_qd_disjoint
+
+/-- One realized set of honest-verifier queries. Its supports contain exactly
+the points reached by the ordered query sequences, and its setup certifies that
+those supports lie in the full paper-safe domains. -/
+structure AIRProtocol3QueryRealization
+    {M C n_F n_D : ℕ}
+    (air : AIRConstraintSystem p (AIRProtocolField p e) M C)
+    (H D : Finset (ZMod p))
+    (g : ZMod p) where
+  Q_F : Finset (AIRProtocolField p e)
+  Q_D : Finset (ZMod p)
+  setup : AIRPaperProtocol3Setup
+    (p := p) (e := e) (n_F := n_F) (n_D := n_D)
+    air H D g Q_F Q_D
+  deep_queries : Fin n_F → Q_F
+  fri_queries : Fin n_D → Q_D
+  h_deep_support : Function.Surjective deep_queries
+  h_fri_support : Function.Surjective fri_queries
+  h_component_points : Function.Injective
+    (airProtocol3ComponentQueryPoint
+      (Q_F := Q_F) (Q_D := Q_D) air)
+  h_component_capacity : Fintype.card
+      (AIRProtocol3ComponentQueryIndex (p := p) (e := e) Q_F Q_D) <
+    H.card + AIRProtocol3Protocol2Budget (p := p) (e := e) air n_F n_D
+
+noncomputable instance airProtocol3QueryRealizationMeasurableSpace
+    {M C n_F n_D : ℕ}
+    {air : AIRConstraintSystem p (AIRProtocolField p e) M C}
+    {H D : Finset (ZMod p)} {g : ZMod p} :
+    MeasurableSpace (AIRProtocol3QueryRealization
+      (p := p) (e := e) (n_F := n_F) (n_D := n_D) air H D g) :=
+  ⊤
+
+instance airProtocol3QueryRealizationDiscreteMeasurableSpace
+    {M C n_F n_D : ℕ}
+    {air : AIRConstraintSystem p (AIRProtocolField p e) M C}
+    {H D : Finset (ZMod p)} {g : ZMod p} :
+    DiscreteMeasurableSpace (AIRProtocol3QueryRealization
+      (p := p) (e := e) (n_F := n_F) (n_D := n_D) air H D g) where
+  forall_measurableSet _ := MeasurableSpace.measurableSet_top
+
+/-- Full verifier view with the sampled safe query realization retained as the
+outer component. -/
+abbrev AIRProtocol3SampledFullVerifierView
+    {M C n_F n_D : ℕ}
+    (air : AIRConstraintSystem p (AIRProtocolField p e) M C)
+    (H D : Finset (ZMod p))
+    (g : ZMod p) :=
+  (q : AIRProtocol3QueryRealization
+    (p := p) (e := e) (n_F := n_F) (n_D := n_D) air H D g) ×'
+    AIRProtocol3FullVerifierView
+      p e M air.reducedDegree n_F n_D q.Q_F q.Q_D
+
+/-- Attach a fixed query realization to its dependent verifier view. -/
+def airProtocol3AttachQueryRealization
+    {M C n_F n_D : ℕ}
+    {air : AIRConstraintSystem p (AIRProtocolField p e) M C}
+    {H D : Finset (ZMod p)} {g : ZMod p}
+    (q : AIRProtocol3QueryRealization
+      (p := p) (e := e) (n_F := n_F) (n_D := n_D) air H D g)
+    (view : AIRProtocol3FullVerifierView
+      p e M air.reducedDegree n_F n_D q.Q_F q.Q_D) :
+    AIRProtocol3SampledFullVerifierView
+      (p := p) (e := e) (n_F := n_F) (n_D := n_D) air H D g :=
+  ⟨q, view⟩
+
+noncomputable instance airProtocol3SampledFullVerifierViewMeasurableSpace
+    {M C n_F n_D : ℕ}
+    {air : AIRConstraintSystem p (AIRProtocolField p e) M C}
+    {H D : Finset (ZMod p)} {g : ZMod p} :
+    MeasurableSpace (AIRProtocol3SampledFullVerifierView
+      (p := p) (e := e) (n_F := n_F) (n_D := n_D) air H D g) :=
+  ⊤
+
+instance airProtocol3SampledFullVerifierViewDiscreteMeasurableSpace
+    {M C n_F n_D : ℕ}
+    {air : AIRConstraintSystem p (AIRProtocolField p e) M C}
+    {H D : Finset (ZMod p)} {g : ZMod p} :
+    DiscreteMeasurableSpace (AIRProtocol3SampledFullVerifierView
+      (p := p) (e := e) (n_F := n_F) (n_D := n_D) air H D g) where
+  forall_measurableSet _ := MeasurableSpace.measurableSet_top
+
+/-- Honest full-view law with the safe DEEP and FRI query points sampled inside
+the measure. -/
+noncomputable def airProtocol3SampledHonestViewMeasure
+    {M C n_F n_D : ℕ}
+    {air : AIRConstraintSystem p (AIRProtocolField p e) M C}
+    {H D : Finset (ZMod p)} {g : ZMod p}
+    (queryMeasure : Measure (AIRProtocol3QueryRealization
+      (p := p) (e := e) (n_F := n_F) (n_D := n_D) air H D g))
+    (airChallengeMeasure : Measure (AIRChallenges (AIRProtocolField p e)))
+    (protocol2LambdaMeasure : Measure (GaloisField p e))
+    (commitmentInterface : ∀ q : AIRProtocol3QueryRealization
+      (p := p) (e := e) (n_F := n_F) (n_D := n_D) air H D g,
+      AIRProtocol3CommitmentInterface
+      (p := p) (e := e) air g q.Q_F q.Q_D)
+    (decomp : Protocol2FRIDecomposition p e H.card
+      (AIRProtocol3Protocol2Budget (p := p) (e := e) air n_F n_D))
+    (friContinuation : ∀ q : AIRProtocol3QueryRealization
+      (p := p) (e := e) (n_F := n_F) (n_D := n_D) air H D g,
+      AIRProtocol3FRIContinuation
+      (p := p) (e := e) q.Q_D n_D)
+    (w : Fin M → Polynomial (ZMod p))
+    (quotientProvider : AIRProtocol3HonestQuotientProvider
+      (p := p) (e := e) (n_F := n_F) (n_D := n_D) air H g w) :
+    Measure (AIRProtocol3SampledFullVerifierView
+      (p := p) (e := e) (n_F := n_F) (n_D := n_D) air H D g) :=
+  queryMeasure.bind fun q =>
+    Measure.map (airProtocol3AttachQueryRealization q)
+      (airProtocol3FullHonestViewMeasure airChallengeMeasure
+        (Measure.dirac q.deep_queries) protocol2LambdaMeasure
+        (Measure.dirac q.fri_queries) (commitmentInterface q) decomp
+        (friContinuation q) w quotientProvider)
+
+/-- Witness-free full-view simulator with the same internal query sampler as
+the honest verifier. -/
+noncomputable def airProtocol3SampledSimulatorViewMeasure
+    {M C n_F n_D : ℕ}
+    {air : AIRConstraintSystem p (AIRProtocolField p e) M C}
+    {H D : Finset (ZMod p)} {g : ZMod p}
+    (queryMeasure : Measure (AIRProtocol3QueryRealization
+      (p := p) (e := e) (n_F := n_F) (n_D := n_D) air H D g))
+    (airChallengeMeasure : Measure (AIRChallenges (AIRProtocolField p e)))
+    (protocol2LambdaMeasure : Measure (GaloisField p e))
+    (commitmentInterface : ∀ q : AIRProtocol3QueryRealization
+      (p := p) (e := e) (n_F := n_F) (n_D := n_D) air H D g,
+      AIRProtocol3CommitmentInterface
+      (p := p) (e := e) air g q.Q_F q.Q_D)
+    (decomp : Protocol2FRIDecomposition p e H.card
+      (AIRProtocol3Protocol2Budget (p := p) (e := e) air n_F n_D))
+    (friContinuation : ∀ q : AIRProtocol3QueryRealization
+      (p := p) (e := e) (n_F := n_F) (n_D := n_D) air H D g,
+      AIRProtocol3FRIContinuation
+      (p := p) (e := e) q.Q_D n_D) :
+    Measure (AIRProtocol3SampledFullVerifierView
+      (p := p) (e := e) (n_F := n_F) (n_D := n_D) air H D g) :=
+  queryMeasure.bind fun q =>
+    Measure.map (airProtocol3AttachQueryRealization q)
+      (airProtocol3FullSimulatorViewMeasure q.setup airChallengeMeasure
+        (Measure.dirac q.deep_queries) protocol2LambdaMeasure
+        (Measure.dirac q.fri_queries) (commitmentInterface q) decomp
+        (friContinuation q) q.h_component_points q.h_component_capacity)
+
+/-- Full Theorem 6 view equality. The outer measure samples the actual safe
+DEEP and FRI query realizations. Each simulator fiber constructs its quotient
+components by interpolation and then runs the authenticated commitment and FRI
+continuations used by the honest execution. -/
+-- span: paper=thm:zk:air
+theorem theorem6_protocol3_hvzk
+    {M C n_F n_D : ℕ}
+    {air : AIRConstraintSystem p (AIRProtocolField p e) M C}
+    {H D : Finset (ZMod p)} {g : ZMod p}
+    (queryMeasure : Measure (AIRProtocol3QueryRealization
+      (p := p) (e := e) (n_F := n_F) (n_D := n_D) air H D g))
+    (airChallengeMeasure : Measure (AIRChallenges (AIRProtocolField p e)))
+    (protocol2LambdaMeasure : Measure (GaloisField p e))
+    (commitmentInterface : ∀ q : AIRProtocol3QueryRealization
+      (p := p) (e := e) (n_F := n_F) (n_D := n_D) air H D g,
+      AIRProtocol3CommitmentInterface
+      (p := p) (e := e) air g q.Q_F q.Q_D)
+    (decomp : Protocol2FRIDecomposition p e H.card
+      (AIRProtocol3Protocol2Budget (p := p) (e := e) air n_F n_D))
+    (friContinuation : ∀ q : AIRProtocol3QueryRealization
+      (p := p) (e := e) (n_F := n_F) (n_D := n_D) air H D g,
+      AIRProtocol3FRIContinuation
+      (p := p) (e := e) q.Q_D n_D)
+    (w : Fin M → Polynomial (ZMod p))
+    (quotientProvider : AIRProtocol3HonestQuotientProvider
+      (p := p) (e := e) (n_F := n_F) (n_D := n_D) air H g w)
+    (h_upper : AIRProtocol3MaskingBudget (p := p) (e := e) air n_F n_D ≤ H.card)
+    (h_honest_degree : ∀
+      (r : AIRProtocol3RandomizerState (p := p) M
+        (AIRProtocol3MaskingBudget (p := p) (e := e) air n_F n_D))
+      (i : Fin M),
+      (airProtocol3MaskedWitness H w r i).natDegree <
+        H.card + AIRProtocol3Protocol2Budget (p := p) (e := e) air n_F n_D)
+    (h_simulator_degree : ∀
+      (r : AIRProtocol3RandomizerState (p := p) M
+        (AIRProtocol3MaskingBudget (p := p) (e := e) air n_F n_D))
+      (i : Fin M),
+      (airProtocol3MaskedWitness H (fun _ => 0) r i).natDegree <
+        H.card + AIRProtocol3Protocol2Budget (p := p) (e := e) air n_F n_D)
+    (h_budget_pos :
+      2 ≤ H.card + AIRProtocol3Protocol2Budget (p := p) (e := e) air n_F n_D)
+    (h_qd_disjoint : ∀ q : AIRProtocol3QueryRealization
+        (p := p) (e := e) (n_F := n_F) (n_D := n_D) air H D g,
+      ∀ (deepQueries : Fin n_F → q.Q_F) (x : q.Q_D)
+        (i : Fin (M + (M + air.reducedDegree))) (j : Fin n_F),
+      algebraMap (ZMod p) (GaloisField p e) x.1 ≠
+        airProtocol3Protocol2Points
+          (p := p) (e := e) (M := M) (d := air.reducedDegree)
+          g deepQueries i j) :
+    airProtocol3SampledSimulatorViewMeasure queryMeasure airChallengeMeasure
+        protocol2LambdaMeasure commitmentInterface decomp friContinuation =
+      airProtocol3SampledHonestViewMeasure queryMeasure airChallengeMeasure
+        protocol2LambdaMeasure commitmentInterface decomp friContinuation
+        w quotientProvider := by
+  unfold airProtocol3SampledSimulatorViewMeasure
+    airProtocol3SampledHonestViewMeasure
+  apply Measure.bind_congr_right
+  filter_upwards [] with q
+  have h_fixed := theorem6_protocol3_fixed_query_hvzk q.setup airChallengeMeasure
+    (Measure.dirac q.deep_queries) protocol2LambdaMeasure
+    (Measure.dirac q.fri_queries) (commitmentInterface q) decomp
+    (friContinuation q) q.h_component_points q.h_component_capacity w
+    quotientProvider h_upper h_honest_degree h_simulator_degree h_budget_pos
+    (h_qd_disjoint q)
+  exact congrArg
+    (fun μ : Measure (AIRProtocol3FullVerifierView
+        p e M air.reducedDegree n_F n_D q.Q_F q.Q_D) =>
+      Measure.map (airProtocol3AttachQueryRealization q) μ)
+    h_fixed
 
 /-! ## Conditional Projection Theorems: Enriched Model Recovers Witness-Only Model
 

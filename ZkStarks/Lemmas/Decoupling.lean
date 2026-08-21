@@ -1821,22 +1821,23 @@ variable {hdeg : ℕ}
 variable {M : ℕ}
 variable {Q_D : Finset (ZMod p)}
 
-/-! ### The Protocol 2 FRI verifier view
+/-! ### The Protocol 2 pre-FRI decomposition view
 
 Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]) continues from the
 batched polynomial `h(X) = R(X) + batchPart` with the decomposition
 `h(X) = h_0(X) + X^{h-1} · h_1(X)` and a FRI interaction on
-`h_0(X), h_1(X)`. We model the verifier's view as the opened mask values
-`R(z)|_{z ∈ Q_D}` together with the two FRI component messages `h_0, h_1`.
+`h_0(X), h_1(X)`. This section records the opened mask values and the two
+component polynomials at the handoff to the interactive FRI continuation.
 
 The FRI layer is entirely deterministic given the batched polynomial `h(X)`:
 any admissible decomposition of `h(X)` into `h_0, h_1` (the paper notes the
 decomposition is not unique, but any choice is admissible) yields the same
-view law for two witness families whose pre-FRI transcripts agree. Hence the
-full verifier view is witness-independent. -/
+pre-FRI law for two witness families whose mask-and-batch transcripts agree.
+`AIRProtocol3FRIContinuation` supplies the later commitments, folding coins,
+authenticated openings, and final message in the Theorem 6 view. -/
 
-/-- The Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]) FRI verifier
-view: the opened mask values on `Q_D` and the two FRI component messages
+/-- The Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]) pre-FRI
+decomposition state: the opened mask values on `Q_D` and the two components
 `h_0(X), h_1(X) ∈ F[X]^{< |H|}`. -/
 -- span: paper=prot:batchFRI
 structure Protocol2FRIView
@@ -1869,6 +1870,8 @@ such deterministic choice together with its identity and degree bounds. -/
 structure Protocol2FRIDecomposition
     (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
     (traceSize hdeg : ℕ) where
+  /-- The shifted second component starts no later than the end of the first. -/
+  h_shift_le : hdeg - 1 ≤ traceSize
   /-- The first component `h_0(X)` extracted from a batched polynomial. -/
   h0 : Polynomial (GaloisField p e) → Polynomial (GaloisField p e)
   /-- The second component `h_1(X)` extracted from a batched polynomial. -/
@@ -1879,10 +1882,12 @@ structure Protocol2FRIDecomposition
       h = h0 h + Polynomial.X ^ (hdeg - 1) * h1 h
   /-- Every emitted first FRI component has degree below the trace size. -/
   h_h0_degree : ∀ h : Polynomial (GaloisField p e),
-    (h0 h).natDegree < traceSize
+    h.natDegree < traceSize + hdeg - 1 →
+      (h0 h).natDegree < traceSize
   /-- Every emitted second FRI component has degree below the trace size. -/
   h_h1_degree : ∀ h : Polynomial (GaloisField p e),
-    (h1 h).natDegree < traceSize
+    h.natDegree < traceSize + hdeg - 1 →
+      (h1 h).natDegree < traceSize
 
 /-- The deterministic Protocol 2 (FRI batch evaluation proof with zk [BSCR+19])
 transcript map: from the pre-FRI mask+batch transcript to the FRI verifier
@@ -1920,13 +1925,11 @@ def protocol2FRIViewProbabilityMeasure
     (paperMaskBatchTranscriptProbabilityMeasure
       (p := p) (e := e) (H := H) (hdeg := hdeg) Q_D batchPart)
 
-/-- Full-verifier-view form of Protocol 2 (FRI batch evaluation proof with zk [BSCR+19])
-Lemma 2 (Decoupling Lemma), counting version.
+/-- Pre-FRI decomposition form of Protocol 2 Lemma 2, counting version.
 
 The difference polynomial and its degree bound are derived from the protocol
 inputs by `protocol2BatchDifferenceCertificate`, and the transcript map is the
-concrete Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]) FRI view
-rather than an arbitrary map. -/
+concrete Protocol 2 decomposition state used before the FRI continuation. -/
 theorem protocol2FRIViewMeasure_eq_of_protocol2_inputs
     {m M : ℕ}
     {points : Fin m → GaloisField p e}
@@ -1957,8 +1960,8 @@ theorem protocol2FRIViewMeasure_eq_of_protocol2_inputs
     (p := p) (e := e) (H := H) (hdeg := hdeg) (Q_D := Q_D)
     lambda data data' h_w_deg h_w_deg' h_budget_pos h_qd_disjoint h_qd_witness_eval]
 
-/-- Full-verifier-view form of Protocol 2 (FRI batch evaluation proof with zk [BSCR+19])
-Lemma 2 (Decoupling Lemma), normalized probability version. -/
+/-- Pre-FRI decomposition form of Protocol 2 Lemma 2, normalized probability
+version. -/
 -- span: paper=lem:decoupling
 theorem protocol2FRIViewProbabilityMeasure_eq_of_protocol2_inputs
     {m M : ℕ}

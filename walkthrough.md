@@ -19,7 +19,7 @@ rg -n "def paperFacingEntryPoints|theorem theorem4_protocol1_toy_iop_hvzk|theore
 ```output
 ZkStarks.lean:71:def paperFacingEntryPoints : List String :=
 ZkStarks/Lemmas/Lagrange.lean:5315:theorem theorem8_lagrange_modeled_hvzk
-ZkStarks/Theorems/AIRZK.lean:2292:theorem theorem6_protocol3_hvzk
+ZkStarks/Theorems/AIRZK.lean:2974:theorem theorem6_protocol3_hvzk
 ZkStarks/Theorems/ToyZK.lean:732:theorem theorem4_protocol1_toy_iop_hvzk
 ```
 
@@ -680,35 +680,38 @@ structure AIRProtocol3VerifierCoins where
 
 structure AIRProtocol3FullVerifierView where
   commitments : AIRProtocol3OracleCommitments M d
+  authentication_paths : AIRProtocol3AuthenticationPaths M d n_F n_D
   verifier_coins : AIRProtocol3VerifierCoins p e Q_F Q_D n_F n_D
   query_and_quotient_values : AIRProtocol3QueryOpenings p e M d n_F n_D
-  protocol2_transcript : AIRProtocol3Protocol2View p e Q_D n_D
+  protocol2_transcript : AIRProtocol3Protocol2View p e n_D
 ```
 
-The complete randomizer state is sampled before the AIR challenge. The honest execution retains the resulting witness polynomials, then constructs quotient data indexed by those exact polynomials. The abstract commitment interface consumes the complete witness and quotient polynomial families. Its ideal hiding law records the commitment-layer assumption used by the information-theoretic proof.
+The complete randomizer state is sampled before the AIR challenge. The honest execution retains the resulting witness polynomials, then constructs quotient data indexed by those exact polynomials. The randomized commitment interface has separate witness and quotient stages. It consumes complete polynomial families and returns roots together with authentication paths for later openings.
 
-Protocol 2 receives extension-field oracle polynomials directly. Its degree budget is `ceil((d + 1) * h / d)`, separate from the AIR masking budget `h`. Each decomposition component is constrained to have degree below the trace size. The honest provider supplies quotient witnesses only for the selected valid masked witness. The simulator instead supplies bounded component polynomials reconstructed from public query state, so it does not assume a global AIR quotient identity.
+Protocol 2 receives extension-field oracle polynomials directly. Its degree budget is `ceil((d + 1) * h / d)`, separate from the AIR masking budget `h`. Each admissible decomposition component has degree below the trace size, and the decomposition records that its shift fits the trace size. The FRI continuation includes the mask and component commitments, folding challenges, round commitments, final polynomial, ordered openings, and authentication paths.
+
+The public theorem samples a safe query realization inside the view measure. Its supports are exactly the points reached by the ordered query sequences. For each realization, the simulator reconstructs the public quotient claims and Lagrange-interpolates bounded component polynomials. It does not receive a witness or a quotient-component provider.
 
 ```lean
 theorem theorem6_protocol3_hvzk (...) :
-    airProtocol3FullSimulatorViewMeasure
-        setup airChallengeMeasure deepQueryMeasure protocol2LambdaMeasure
-        friQueryMeasure commitmentInterface decomp simulatorProvider =
-      airProtocol3FullHonestViewMeasure
-        airChallengeMeasure deepQueryMeasure protocol2LambdaMeasure
-        friQueryMeasure commitmentInterface decomp w quotientProvider
+    airProtocol3SampledSimulatorViewMeasure
+        queryMeasure airChallengeMeasure protocol2LambdaMeasure
+        commitmentInterface decomp friContinuation =
+      airProtocol3SampledHonestViewMeasure
+        queryMeasure airChallengeMeasure protocol2LambdaMeasure
+        commitmentInterface decomp friContinuation w quotientProvider
 ```
 
 ```bash
-rg -n "structure AIRPaperProtocol3Setup|structure AIRProtocol3VerifierCoins|structure AIRProtocol3FullVerifierView|def airProtocol3FullSimulatorViewMeasure|theorem theorem6_protocol3_hvzk" ZkStarks/Theorems/AIRZK.lean
+rg -n "structure AIRPaperProtocol3Setup|structure AIRProtocol3VerifierCoins|structure AIRProtocol3FullVerifierView|def airProtocol3SampledSimulatorViewMeasure|theorem theorem6_protocol3_hvzk" ZkStarks/Theorems/AIRZK.lean
 ```
 
 ```output
 1378:structure AIRPaperProtocol3Setup
-1483:structure AIRProtocol3VerifierCoins
-1513:structure AIRProtocol3FullVerifierView
-2264:noncomputable def airProtocol3FullSimulatorViewMeasure
-2292:theorem theorem6_protocol3_hvzk
+1537:structure AIRProtocol3VerifierCoins
+1581:structure AIRProtocol3FullVerifierView
+2942:noncomputable def airProtocol3SampledSimulatorViewMeasure
+2974:theorem theorem6_protocol3_hvzk
 ```
 
 The narrower `theorem6_protocol3_modeled_layer_two_hvzk` remains available for callers that only need the fixed-challenge Layer 2 result.
@@ -996,7 +999,7 @@ rg -n "theorem theorem4_protocol1_toy_iop_hvzk|theorem theorem6_protocol3_hvzk|t
 ```output
 ZkStarks/Lemmas/Decoupling.lean:1203:theorem deterministic_simulator_correct_of_pretranscript_eq
 ZkStarks/Lemmas/Lagrange.lean:5315:theorem theorem8_lagrange_modeled_hvzk
-ZkStarks/Theorems/AIRZK.lean:2292:theorem theorem6_protocol3_hvzk
+ZkStarks/Theorems/AIRZK.lean:2974:theorem theorem6_protocol3_hvzk
 ZkStarks/Theorems/ToyZK.lean:732:theorem theorem4_protocol1_toy_iop_hvzk
 ```
 
