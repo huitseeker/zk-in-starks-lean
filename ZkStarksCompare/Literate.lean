@@ -1279,7 +1279,7 @@ ZkStarks.theorem6_protocol3_hvzk {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : 
   (queryMeasure : MeasureTheory.Measure (ZkStarks.AIRProtocol3QueryRealization air H D g))
   (airChallengeMeasure : MeasureTheory.Measure (ZkStarks.AIRChallenges (ZkStarks.AIRProtocolField p e)))
   (protocol2LambdaMeasure : MeasureTheory.Measure (GaloisField p e))
-  (friSchedule : ZkStarks.AIRProtocol3FRISchedule p e H.card)
+  (friSchedule : ZkStarks.AIRProtocol3FRISchedule p e H.card D)
   (friFoldingChallengeMeasure : MeasureTheory.Measure (ZkStarks.AIRProtocol3FRIChallenges p e friSchedule.rounds))
   (decomp : ZkStarks.Protocol2FRIDecomposition p e H.card (ZkStarks.AIRProtocol3Protocol2Budget air n_F n_D))
   (h_protocol2_budget : ZkStarks.AIRProtocol3Protocol2Budget air n_F n_D - 1 ≤ H.card) (w : Fin M → Polynomial (ZMod p))
