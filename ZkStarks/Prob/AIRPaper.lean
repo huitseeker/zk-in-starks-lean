@@ -1431,6 +1431,15 @@ structure AIRQuotientMeasureInterfaceOver
     (M d : ℕ)
     (Q_F : Finset K)
     (Q_D : Finset (ZMod p)) where
+  /-- The full semantic Layer 2 transcript law, including every DEEP and FRI
+  witness and quotient opening. -/
+  μ_transcript :
+    (w : Fin M → Polynomial (ZMod p)) →
+      Measure (AIRLayerTwoQueryTranscript K M d Q_F Q_D)
+  /-- The full semantic Layer 2 transcript law is witness-independent. -/
+  h_transcript_witness_independent :
+    ∀ (w w' : Fin M → Polynomial (ZMod p)),
+      μ_transcript w = μ_transcript w'
   μ_quotient :
     ∀ [MeasurableSpace (AIRQuotientEvaluationSpaceOver K d Q_D)],
       (w : Fin M → Polynomial (ZMod p)) →
@@ -1457,6 +1466,18 @@ def airPaperAIRQuotientMeasureInterfaceOver
     (bar_interface : AIRQbarWitnessMeasureInterface (K := K) (air := air) (H := H)
       (g := g) (Q_F := Q_F) (Q_D := Q_D) data) :
     AIRQuotientMeasureInterfaceOver K M air.reducedDegree Q_F Q_D where
+  μ_transcript := by
+    intro w
+    exact
+      airPaperLayerTwoJointMeasure
+        (K := K) (air := air) (H := H) (g := g)
+        challenges data bar_interface w
+  h_transcript_witness_independent := by
+    intro w w'
+    exact
+      airPaperLayerTwoJointMeasure_witness_independent
+        (K := K) (air := air) (H := H) (g := g)
+        challenges data bar_interface w w'
   μ_quotient := by
     intro _inst w
     exact
