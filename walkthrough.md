@@ -669,28 +669,32 @@ structure AIRPaperProtocol3Setup
     AIRPaperQuerySetSetup Ksplit air H D g fieldSetup Q_F_base Q_D n_F n_D
 ```
 
-The verifier coins record both challenge rounds and the ordered DEEP and FRI queries. The full view also carries the linked oracle commitments, the complete semantic AIR query transcript, and the Protocol 2 FRI transcript.
+The verifier coins record both challenge rounds and the ordered DEEP and FRI queries. The full view carries commitments derived from the complete support oracle before each query stage. It exposes only the openings selected by the ordered queries.
 
 ```lean
 structure AIRProtocol3VerifierCoins where
-  air_challenges : AIRChallenges K
+  air_challenges : AIRChallenges (AIRProtocolField p e)
   deep_queries : Fin n_F → Q_F
   protocol2_lambda : GaloisField p e
   fri_queries : Fin n_D → Q_D
 
 structure AIRProtocol3FullVerifierView where
-  air_view : AIRProtocol3AIRView p e K M d n_F n_D Q_F Q_D
-  protocol2_transcript : Protocol2FRIView p e Q_D
+  commitments : AIRProtocol3OracleCommitments M d
+  verifier_coins : AIRProtocol3VerifierCoins p e Q_F Q_D n_F n_D
+  query_and_quotient_values : AIRProtocol3QueryOpenings p e M d n_F n_D
+  protocol2_transcript : AIRProtocol3Protocol2View p e Q_D n_D
 ```
 
-Protocol 2 is bound as a continuation of the sampled AIR view. Its transcript therefore remains correlated with the commitments and every sampled challenge. The same value also carries the queries and their openings. The simulator uses the zero-witness AIR law and has no witness parameter.
+The committed support oracle is sampled before the AIR challenge. The quotient commitment is then derived before the DEEP queries. Protocol 2 uses the sampled batching challenge in `protocol2DeepQuotientBatchPart`, and its openings are projected through the sampled FRI queries. The simulator uses the zero-witness AIR law and has no witness parameter.
 
 ```lean
 theorem theorem6_protocol3_hvzk (...) :
     airProtocol3FullSimulatorViewMeasure
-        setup verifierCoins commitments batchPart decomp =
+        setup airChallengeMeasure deepQueryMeasure protocol2LambdaMeasure
+        friQueryMeasure witnessCommitments quotientCommitments protocol2Inputs decomp =
       airProtocol3FullHonestViewMeasure
-        setup verifierCoins commitments w batchPart decomp
+        setup airChallengeMeasure deepQueryMeasure protocol2LambdaMeasure
+        friQueryMeasure witnessCommitments quotientCommitments protocol2Inputs decomp w
 ```
 
 ```bash
@@ -699,10 +703,10 @@ rg -n "structure AIRPaperProtocol3Setup|structure AIRProtocol3VerifierCoins|stru
 
 ```output
 1378:structure AIRPaperProtocol3Setup
-1444:structure AIRProtocol3VerifierCoins
-1497:structure AIRProtocol3FullVerifierView
-1644:noncomputable def airProtocol3FullSimulatorViewMeasure
-1686:theorem theorem6_protocol3_hvzk
+1674:structure AIRProtocol3VerifierCoins
+1704:structure AIRProtocol3FullVerifierView
+1876:noncomputable def airProtocol3FullSimulatorViewMeasure
+1931:theorem theorem6_protocol3_hvzk
 ```
 
 The narrower `theorem6_protocol3_modeled_layer_two_hvzk` remains available for callers that only need the fixed-challenge Layer 2 result.

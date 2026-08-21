@@ -1273,29 +1273,26 @@ Lean statement:
 ```
 
 ```leanOutput lean_output_18_1
-ZkStarks.theorem6_protocol3_hvzk.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {Ksplit : Type u_1}
-  [Field Ksplit] [DecidableEq Ksplit] [Algebra (ZMod p) Ksplit] [Algebra.IsIntegral (ZMod p) Ksplit]
-  [FiniteDimensional (ZMod p) Ksplit] [Algebra (ZkStarks.AIRProtocolField p e) Ksplit]
-  [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit] {M C n_F n_D h : ℕ}
-  {air : ZkStarks.AIRConstraintSystem p Ksplit M C} {H D : Finset (ZMod p)} {g : ZMod p}
-  {Q_F_base : Finset (ZkStarks.AIRProtocolField p e)} {Q_D : Finset (ZMod p)}
-  (setup : ZkStarks.AIRPaperProtocol3Setup air H D g Q_F_base Q_D)
-  (verifierCoins :
-    MeasureTheory.Measure
-      (ZkStarks.AIRProtocol3VerifierCoins p e Ksplit (ZkStarks.liftedProtocolQueries Ksplit Q_F_base) Q_D n_F n_D))
-  (commitments :
-    ZkStarks.AIRLayerTwoQueryTranscript Ksplit M air.reducedDegree (ZkStarks.liftedProtocolQueries Ksplit Q_F_base)
-        Q_D →
-      ZkStarks.AIRProtocol3OracleCommitments M air.reducedDegree)
-  (w : Fin M → Polynomial (ZMod p))
-  (batchPart :
-    ZkStarks.AIRProtocol3AIRView p e Ksplit M air.reducedDegree n_F n_D (ZkStarks.liftedProtocolQueries Ksplit Q_F_base)
-        Q_D →
-      Polynomial (GaloisField p e))
-  (decomp : ZkStarks.Protocol2FRIDecomposition p e h)
-  (_h_upper : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ H.card) :
-  ZkStarks.airProtocol3FullSimulatorViewMeasure setup verifierCoins commitments batchPart decomp =
-    ZkStarks.airProtocol3FullHonestViewMeasure setup verifierCoins commitments w batchPart decomp
+ZkStarks.theorem6_protocol3_hvzk {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {M C n_F n_D hdeg : ℕ}
+  {air : ZkStarks.AIRConstraintSystem p (ZkStarks.AIRProtocolField p e) M C} {H D : Finset (ZMod p)} {g : ZMod p}
+  {Q_F : Finset (ZkStarks.AIRProtocolField p e)} {Q_D : Finset (ZMod p)}
+  (setup : ZkStarks.AIRPaperProtocol3Setup air H D g Q_F Q_D)
+  (airChallengeMeasure : MeasureTheory.Measure (ZkStarks.AIRChallenges (ZkStarks.AIRProtocolField p e)))
+  (deepQueryMeasure : MeasureTheory.Measure (Fin n_F → { x // x ∈ Q_F }))
+  (protocol2LambdaMeasure : MeasureTheory.Measure (GaloisField p e))
+  (friQueryMeasure : MeasureTheory.Measure (Fin n_D → { x // x ∈ Q_D }))
+  (witnessCommitments : setup.OracleState → Fin M → ZkStarks.MerkleRoot)
+  (quotientCommitments :
+    setup.OracleState →
+      ZkStarks.AIRChallenges (ZkStarks.AIRProtocolField p e) →
+        ZkStarks.AIRLayerTwoQueryTranscript (ZkStarks.AIRProtocolField p e) M air.reducedDegree Q_F Q_D →
+          Fin air.reducedDegree → ZkStarks.MerkleRoot)
+  (protocol2Inputs : ZkStarks.AIRProtocol3Protocol2InputBuilder setup)
+  (decomp : ZkStarks.Protocol2FRIDecomposition p e hdeg) (w : Fin M → Polynomial (ZMod p)) :
+  ZkStarks.airProtocol3FullSimulatorViewMeasure setup airChallengeMeasure deepQueryMeasure protocol2LambdaMeasure
+      friQueryMeasure witnessCommitments quotientCommitments protocol2Inputs decomp =
+    ZkStarks.airProtocol3FullHonestViewMeasure setup airChallengeMeasure deepQueryMeasure protocol2LambdaMeasure
+      friQueryMeasure witnessCommitments quotientCommitments protocol2Inputs decomp w
 ```
 
 Lean context:
@@ -1310,32 +1307,31 @@ ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1)
 ```
 
 ```lean -show (name := lean_context_18_2)
-#check ZkStarks.AIRProtocolField
+#check ZkStarks.AIRChallenges
 ```
 
 ```leanOutput lean_context_18_2
-ZkStarks.AIRProtocolField (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] : Type
+ZkStarks.AIRChallenges.{u_1} (K : Type u_1) : Type u_1
 ```
 
 ```lean -show (name := lean_context_18_3)
-#check ZkStarks.AIRPaperProtocol3Setup
+#check ZkStarks.AIRProtocolField
 ```
 
 ```leanOutput lean_context_18_3
+ZkStarks.AIRProtocolField (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] : Type
+```
+
+```lean -show (name := lean_context_18_4)
+#check ZkStarks.AIRPaperProtocol3Setup
+```
+
+```leanOutput lean_context_18_4
 ZkStarks.AIRPaperProtocol3Setup.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {Ksplit : Type u_1}
   [Field Ksplit] [DecidableEq Ksplit] [Algebra (ZMod p) Ksplit] [Algebra (ZkStarks.AIRProtocolField p e) Ksplit]
   [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit] {M C n_F n_D : ℕ}
   (air : ZkStarks.AIRConstraintSystem p Ksplit M C) (H D : Finset (ZMod p)) (g : ZMod p)
   (Q_F_base : Finset (ZkStarks.AIRProtocolField p e)) (Q_D : Finset (ZMod p)) : Type u_1
-```
-
-```lean -show (name := lean_context_18_4)
-#check ZkStarks.AIRProtocol3VerifierCoins
-```
-
-```leanOutput lean_context_18_4
-ZkStarks.AIRProtocol3VerifierCoins.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (K : Type u_1)
-  (Q_F : Finset K) (Q_D : Finset (ZMod p)) (n_F n_D : ℕ) : Type u_1
 ```
 
 # 19. Lemma 4 (Canonical decomposition evaluation)
