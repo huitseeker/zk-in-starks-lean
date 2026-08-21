@@ -1581,10 +1581,14 @@ structure AIRProtocol3FRISchedule
   rounds : ℕ
   h_rounds_pos : 0 < rounds
   domains : ℕ → Finset (GaloisField p e)
-  h_initial : ∀ x : D,
-    algebraMap (ZMod p) (GaloisField p e) x.1 ∈ domains 0
+  h_domain_zero : domains 0 = D.image (algebraMap (ZMod p) (GaloisField p e))
   h_neg : ∀ i, i < rounds → ∀ x ∈ domains i, -x ∈ domains i
-  h_square : ∀ i, i + 1 < rounds → ∀ x ∈ domains i, x ^ 2 ∈ domains (i + 1)
+  h_domain_succ : ∀ i, i + 1 < rounds →
+    domains (i + 1) = (domains i).image fun x => x ^ 2
+  h_fiber_card : ∀ i, i + 1 < rounds → ∀ y ∈ domains (i + 1),
+    ((domains i).filter fun x => x ^ 2 = y).card = 2
+  h_card_halves : ∀ i, i + 1 < rounds →
+    (domains i).card = 2 * (domains (i + 1)).card
   h_reduction : traceSize ≤ 2 ^ (rounds - 1)
   h_round_degree : ∀ {Q_D : Finset (ZMod p)}
       (transcript : Protocol2FRIView p e Q_D)
@@ -1601,6 +1605,28 @@ structure AIRProtocol3FRISchedule
     transcript.h1.natDegree < traceSize →
     ((airProtocol3FRIRoundPolynomials transcript h_rounds_pos challenges).getLastD
         0).natDegree < 1
+
+/-- Every point of the paper's evaluation domain belongs to the exact first
+FRI domain. -/
+lemma AIRProtocol3FRISchedule.initial_mem
+    {D : Finset (ZMod p)}
+    (schedule : AIRProtocol3FRISchedule p e traceSize D)
+    (x : D) :
+    algebraMap (ZMod p) (GaloisField p e) x.1 ∈ schedule.domains 0 := by
+  rw [schedule.h_domain_zero]
+  exact Finset.mem_image.mpr ⟨x.1, x.2, rfl⟩
+
+/-- Squaring a point in one FRI domain lands in the exact successor domain. -/
+lemma AIRProtocol3FRISchedule.square_mem
+    {D : Finset (ZMod p)}
+    (schedule : AIRProtocol3FRISchedule p e traceSize D)
+    (i : ℕ)
+    (h_next : i + 1 < schedule.rounds)
+    (x : GaloisField p e)
+    (h_x : x ∈ schedule.domains i) :
+    x ^ 2 ∈ schedule.domains (i + 1) := by
+  rw [schedule.h_domain_succ i h_next]
+  exact Finset.mem_image.mpr ⟨x, h_x, rfl⟩
 
 /-- Query path for the later folds. Each step opens the current polynomial at
 `x` and `-x` in its current domain, then the next polynomial at `x²` in the
@@ -1625,7 +1651,7 @@ def airProtocol3FRIQueryPath
         simp only [List.length_cons] at h_bound
         omega
       have h_negative := schedule.h_neg round h_round point h_point
-      have h_next_point := schedule.h_square round h_next point h_point
+      have h_next_point := schedule.square_mem round h_next point h_point
       { round := round
         current_domain := schedule.domains round
         next_domain := schedule.domains (round + 1)
@@ -2071,7 +2097,7 @@ def airProtocol3Protocol2QueryView
           (algebraMap (ZMod p) (GaloisField p e) (queries j).1)
         fold_query_path := fun j => airProtocol3FRIQueryPath schedule firstRound
           (algebraMap (ZMod p) (GaloisField p e) (queries j).1) 0
-          (schedule.h_initial
+          (schedule.initial_mem
             ⟨(queries j).1, h_QD_subset_D (queries j).2⟩)
           challengeList.tail (by
             dsimp only [challengeList]
