@@ -1833,8 +1833,8 @@ The FRI handoff is entirely deterministic given the batched polynomial `h(X)`:
 any admissible decomposition of `h(X)` into `h_0, h_1` (the paper notes the
 decomposition is not unique, but any choice is admissible) yields the same law
 for two witness families whose mask-and-batch transcripts agree. The Theorem 6
-pure-IOP view projects these retained components through the ordered FRI query
-sequence; it does not claim an IOP-to-Merkle compilation. -/
+pure-IOP view folds these retained components and projects every round through
+the ordered FRI query sequence. It does not claim an IOP-to-Merkle compilation. -/
 
 /-- The Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]) pre-FRI
 decomposition state: the opened mask values on `Q_D` and the two components

@@ -687,17 +687,18 @@ structure AIRProtocol3FullVerifierView where
 
 The complete randomizer state is sampled before the AIR challenge. The honest execution retains the resulting witness polynomials, then constructs quotient data indexed by those exact polynomials. The oracle-submission markers separate the witness, quotient, mask, and Protocol 2 component stages without adding a cryptographic commitment assumption to the paper's IOP theorem.
 
-Protocol 2 receives extension-field oracle polynomials directly. Its degree budget is `ceil((d + 1) * h / d)`, separate from the AIR masking budget `h`. The complete mask is sampled before the batching challenge. Each admissible decomposition component has degree below the trace size, and the view evaluates those retained components at the ordered FRI queries.
+Protocol 2 receives extension-field oracle polynomials directly. Its degree budget is `ceil((d + 1) * h / d)`, separate from the AIR masking budget `h`. The public theorem states the bound needed for its two-component decomposition. The complete mask is sampled before the batching challenge. The view records the folding challenges, round-oracle submissions, final polynomial, and values opened at ordered FRI queries.
 
 The public theorem samples a safe query realization inside the view measure. Its supports are exactly the points reached by the ordered query sequences. For each realization, the simulator reconstructs the public quotient claims and Lagrange-interpolates bounded component polynomials. It does not receive a witness or a quotient-component provider.
 
 ```lean
 theorem theorem6_protocol3_hvzk (...) :
     airProtocol3SampledSimulatorViewMeasure
-        queryMeasure airChallengeMeasure protocol2LambdaMeasure decomp =
+        queryMeasure airChallengeMeasure protocol2LambdaMeasure
+        friFoldingChallengeMeasure decomp =
       airProtocol3SampledHonestViewMeasure
-        queryMeasure airChallengeMeasure protocol2LambdaMeasure decomp
-        w quotientProvider
+        queryMeasure airChallengeMeasure protocol2LambdaMeasure
+        friFoldingChallengeMeasure decomp w quotientProvider
 ```
 
 ```bash
