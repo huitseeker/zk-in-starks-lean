@@ -19,7 +19,7 @@ rg -n "def paperFacingEntryPoints|theorem theorem4_protocol1_toy_iop_hvzk|theore
 ```output
 ZkStarks.lean:71:def paperFacingEntryPoints : List String :=
 ZkStarks/Lemmas/Lagrange.lean:5315:theorem theorem8_lagrange_modeled_hvzk
-ZkStarks/Theorems/AIRZK.lean:2974:theorem theorem6_protocol3_hvzk
+ZkStarks/Theorems/AIRZK.lean:3190:theorem theorem6_protocol3_hvzk
 ZkStarks/Theorems/ToyZK.lean:732:theorem theorem4_protocol1_toy_iop_hvzk
 ```
 
@@ -254,9 +254,9 @@ rg -n "structure QuerySet'|lemma qF_card_mul_le_h|theorem lemma1_extension_field
 ```output
 100:structure QuerySet' (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
 157:lemma qF_card_mul_le_h
-203:theorem lemma1_extension_field_evaluation
-332:def jointRandomizedWitnessEvaluationMeasure
-347:def jointRandomizedWitnessEvaluationProbabilityMeasure
+204:theorem lemma1_extension_field_evaluation
+333:def jointRandomizedWitnessEvaluationMeasure
+348:def jointRandomizedWitnessEvaluationProbabilityMeasure
 ```
 
 ## Lemma 2 (Decoupling Lemma) and Protocol 2
@@ -343,14 +343,14 @@ rg -n "abbrev MaskPolynomialSource|structure MaskBatchTranscript|def paperMaskBa
 ```
 
 ```output
-456:abbrev MaskPolynomialSource (p : ℕ) [Fact p.Prime]
-466:structure MaskBatchTranscript
-768:def paperMaskBatchTranscriptMap
-777:def paperMaskBatchTranscriptMeasure
-787:def paperMaskBatchTranscriptProbabilityMeasure
-807:structure Protocol2DeepQuotientData
-826:def protocol2DeepQuotientBatchPart
-1203:theorem deterministic_simulator_correct_of_pretranscript_eq
+457:abbrev MaskPolynomialSource (p : ℕ) [Fact p.Prime]
+468:structure MaskBatchTranscript
+772:def paperMaskBatchTranscriptMap
+781:def paperMaskBatchTranscriptMeasure
+791:def paperMaskBatchTranscriptProbabilityMeasure
+812:structure Protocol2DeepQuotientData
+1009:def protocol2DeepQuotientBatchPart
+1625:theorem deterministic_simulator_correct_of_pretranscript_eq
 ```
 
 ## Protocol 1 (Toy IOP using FRI) and Theorem 4
@@ -407,10 +407,10 @@ rg -n "def honestTranscriptMeasure|def simulatorTranscriptMeasure|structure ToyF
 ```
 
 ```output
-242:def honestTranscriptMeasure
-265:def simulatorTranscriptMeasure
-476:structure ToyFullWitnessProtocolZK
-610:theorem theorem4_protocol1_toy_iop_hvzk
+243:def honestTranscriptMeasure
+267:def simulatorTranscriptMeasure
+479:structure ToyFullWitnessProtocolZK
+732:theorem theorem4_protocol1_toy_iop_hvzk
 ```
 
 ## Protocol 3 semantic transcript
@@ -501,12 +501,12 @@ rg -n "structure AIRDeepQueryValues|structure AIRFRIQueryValues|structure AIRLay
 ```
 
 ```output
-259:structure AIRDeepQueryValues (K : Type*) [Field K] (M d : ℕ) where
-278:structure AIRFRIQueryValues (K : Type*) [Field K] (M d : ℕ) where
-295:structure AIRLayerTwoQueryTranscript
-638:structure AIRTranscriptDeterminedByBarWitnessValues
-666:structure AIRBarQueryEnvironment
-693:structure AIRPaperQueryEnvironment
+261:structure AIRDeepQueryValues (K : Type*) [Field K] (M d : ℕ) where
+280:structure AIRFRIQueryValues (K : Type*) [Field K] (M d : ℕ) where
+297:structure AIRLayerTwoQueryTranscript
+640:structure AIRTranscriptDeterminedByBarWitnessValues
+668:structure AIRBarQueryEnvironment
+695:structure AIRPaperQueryEnvironment
 ```
 
 ## Protocol 3 paper field and query packages
@@ -566,10 +566,10 @@ rg -n "structure AIRPaperFieldSetup|structure AIRPaperQuerySetSetup|def airDeepF
 ```
 
 ```output
-3872:structure AIRPaperFieldSetup
-4192:def airDeepFullQueryDomain
-4211:def airFRIFullQueryDomain
-4622:structure AIRPaperQuerySetSetup
+3874:structure AIRPaperFieldSetup
+4194:def airDeepFullQueryDomain
+4213:def airFRIFullQueryDomain
+4624:structure AIRPaperQuerySetSetup
 ```
 
 ## Protocol 3 measure layer and Lemma 3 (Quotient components)
@@ -643,12 +643,12 @@ rg -n "structure AIRLayerTwoQuotientTranscript|def airPaperLayerTwoJointMeasure|
 ```
 
 ```output
-65:structure AIRLayerTwoQuotientTranscript
-1147:def airPaperLayerTwoJointMeasure
-1162:def airPaperLayerTwoQuotientMeasure
-1177:theorem airPaperLayerTwoJointMeasure_witness_independent
-1361:structure AIRLayerTwoImplementationOver
-1578:noncomputable def airPaperLayerTwoImplementationOverOfPaperSetupsExactBudget
+66:structure AIRLayerTwoQuotientTranscript
+1283:def airPaperLayerTwoJointMeasure
+1298:def airPaperLayerTwoQuotientMeasure
+1314:theorem airPaperLayerTwoJointMeasure_witness_independent
+1498:structure AIRLayerTwoImplementationOver
+1718:noncomputable def airPaperLayerTwoImplementationOverOfPaperSetupsExactBudget
 ```
 
 ## Protocol 3 Theorem 6 wrapper
@@ -706,11 +706,11 @@ rg -n "structure AIRPaperProtocol3Setup|structure AIRProtocol3VerifierCoins|stru
 ```
 
 ```output
-1378:structure AIRPaperProtocol3Setup
-1537:structure AIRProtocol3VerifierCoins
-1581:structure AIRProtocol3FullVerifierView
-2942:noncomputable def airProtocol3SampledSimulatorViewMeasure
-2974:theorem theorem6_protocol3_hvzk
+1377:structure AIRPaperProtocol3Setup
+1485:structure AIRProtocol3VerifierCoins
+1700:structure AIRProtocol3FullVerifierView
+3160:noncomputable def airProtocol3SampledSimulatorViewMeasure
+3190:theorem theorem6_protocol3_hvzk
 ```
 
 The narrower `theorem6_protocol3_modeled_layer_two_hvzk` remains available for callers that only need the fixed-challenge Layer 2 result.
@@ -862,10 +862,10 @@ rg -n "def CanonicalQuotientSpace|structure JointCanonicalSpace|structure Canoni
 ZkStarks/Lemmas/Canonical.lean:128:def CanonicalQuotientSpace (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
 ZkStarks/Lemmas/Canonical.lean:136:structure JointCanonicalSpace (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
 ZkStarks/Lemmas/Canonical.lean:166:structure CanonicalQuotientMeasureInterface
-ZkStarks/Prob/Canonical.lean:460:def canonicalNormalizedRandomizerQuotientMeasureInterface
-ZkStarks/Prob/Canonical.lean:515:def canonicalNormalizedRandomizerMarginalCompatibility
-ZkStarks/Theorems/CanonicalZK.lean:1006:def canonical_normalized_randomizer_layer_two_implementation
-ZkStarks/Theorems/CanonicalZK.lean:1040:def canonical_instantiate_normalized_randomizer_layer_two
+ZkStarks/Prob/Canonical.lean:462:def canonicalNormalizedRandomizerQuotientMeasureInterface
+ZkStarks/Prob/Canonical.lean:517:def canonicalNormalizedRandomizerMarginalCompatibility
+ZkStarks/Theorems/CanonicalZK.lean:1007:def canonical_normalized_randomizer_layer_two_implementation
+ZkStarks/Theorems/CanonicalZK.lean:1042:def canonical_instantiate_normalized_randomizer_layer_two
 ```
 
 ## Lemma 5 and Theorem 8 through Lagrange decomposition
@@ -967,10 +967,10 @@ rg -n "structure LagrangePaperQuotientDecompositionFacts|structure LagrangeFullL
 
 ```output
 2133:structure LagrangePaperQuotientDecompositionFacts
-3344:structure LagrangeFullLayerTwoTranscript
-3383:structure LagrangeFullLayerTwoPolynomialSource
-4481:structure LagrangeFullProtocolZK
-5311:theorem theorem8_lagrange_modeled_hvzk
+3345:structure LagrangeFullLayerTwoTranscript
+3384:structure LagrangeFullLayerTwoPolynomialSource
+4484:structure LagrangeFullProtocolZK
+5315:theorem theorem8_lagrange_modeled_hvzk
 ```
 
 ## Main paper theorem composition
@@ -996,9 +996,9 @@ rg -n "theorem theorem4_protocol1_toy_iop_hvzk|theorem theorem6_protocol3_hvzk|t
 ```
 
 ```output
-ZkStarks/Lemmas/Decoupling.lean:1203:theorem deterministic_simulator_correct_of_pretranscript_eq
+ZkStarks/Lemmas/Decoupling.lean:1625:theorem deterministic_simulator_correct_of_pretranscript_eq
 ZkStarks/Lemmas/Lagrange.lean:5315:theorem theorem8_lagrange_modeled_hvzk
-ZkStarks/Theorems/AIRZK.lean:2974:theorem theorem6_protocol3_hvzk
+ZkStarks/Theorems/AIRZK.lean:3190:theorem theorem6_protocol3_hvzk
 ZkStarks/Theorems/ToyZK.lean:732:theorem theorem4_protocol1_toy_iop_hvzk
 ```
 
