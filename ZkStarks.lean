@@ -70,7 +70,7 @@ namespace ZkStarks
 /-- Primary paper-facing theorem aliases for audit navigation. -/
 def paperFacingEntryPoints : List String :=
   [ "ZkStarks.theorem4_protocol1_toy_iop_hvzk",
-    "ZkStarks.theorem6_protocol3_modeled_layer_two_hvzk",
+    "ZkStarks.theorem6_protocol3_hvzk",
     "ZkStarks.theorem8_lagrange_modeled_hvzk" ]
 
 end ZkStarks

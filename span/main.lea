@@ -223,9 +223,9 @@
       "title": "Theorem 6 (AIR DEEP-ALI HVZK)",
       "paper_ids": ["thm:zk:air"],
       "lean_decls": [
-        "ZkStarks.theorem6_protocol3_modeled_layer_two_hvzk"
+        "ZkStarks.theorem6_protocol3_hvzk"
       ],
-      "note": "This is the modeled Layer 2 paper-facing theorem alias."
+      "note": "This is the full linked verifier-view theorem for Protocol 3 followed by Protocol 2."
     },
     {
       "id": "align:lemma4-canonical-decomposition",

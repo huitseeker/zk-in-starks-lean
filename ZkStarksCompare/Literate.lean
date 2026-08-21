@@ -1260,7 +1260,7 @@ ZkStarks.AIRQbarWitnessMeasureInterface.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K 
 
 Comparison note:
 
-This is the modeled Layer 2 paper-facing theorem alias.
+This is the full linked verifier-view theorem for Protocol 3 followed by Protocol 2.
 
 Paper statement:
 
@@ -1269,19 +1269,33 @@ The IOP from Protocol prot:deep\_ali is perfect honest-verifier zero-knowledge.
 Lean statement:
 
 ```lean -show (name := lean_output_18_1)
-#check ZkStarks.theorem6_protocol3_modeled_layer_two_hvzk
+#check ZkStarks.theorem6_protocol3_hvzk
 ```
 
 ```leanOutput lean_output_18_1
-ZkStarks.theorem6_protocol3_modeled_layer_two_hvzk.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)]
-  {Ksplit : Type u_1} [Field Ksplit] [DecidableEq Ksplit] [Algebra (ZMod p) Ksplit] [Algebra.IsIntegral (ZMod p) Ksplit]
+ZkStarks.theorem6_protocol3_hvzk.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {Ksplit : Type u_1}
+  [Field Ksplit] [DecidableEq Ksplit] [Algebra (ZMod p) Ksplit] [Algebra.IsIntegral (ZMod p) Ksplit]
   [FiniteDimensional (ZMod p) Ksplit] [Algebra (ZkStarks.AIRProtocolField p e) Ksplit]
-  [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit] {M C n_F n_D : ℕ}
+  [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit] {M C n_F n_D h : ℕ}
   {air : ZkStarks.AIRConstraintSystem p Ksplit M C} {H D : Finset (ZMod p)} {g : ZMod p}
   {Q_F_base : Finset (ZkStarks.AIRProtocolField p e)} {Q_D : Finset (ZMod p)}
-  (inputs : ZkStarks.AIRPaperProtocol3ProofInputs air H D g Q_F_base Q_D)
+  (setup : ZkStarks.AIRPaperProtocol3Setup air H D g Q_F_base Q_D)
+  (verifierCoins :
+    MeasureTheory.Measure
+      (ZkStarks.AIRProtocol3VerifierCoins p e Ksplit (ZkStarks.liftedProtocolQueries Ksplit Q_F_base) Q_D n_F n_D))
+  (commitments :
+    ZkStarks.AIRLayerTwoQueryTranscript Ksplit M air.reducedDegree (ZkStarks.liftedProtocolQueries Ksplit Q_F_base)
+        Q_D →
+      ZkStarks.AIRProtocol3OracleCommitments M air.reducedDegree)
+  (w : Fin M → Polynomial (ZMod p))
+  (batchPart :
+    ZkStarks.AIRProtocol3AIRView p e Ksplit M air.reducedDegree n_F n_D (ZkStarks.liftedProtocolQueries Ksplit Q_F_base)
+        Q_D →
+      Polynomial (GaloisField p e))
+  (decomp : ZkStarks.Protocol2FRIDecomposition p e h)
   (_h_upper : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ H.card) :
-  ZkStarks.AIRPaperLayerTwoZKOver inputs.implementation
+  ZkStarks.airProtocol3FullSimulatorViewMeasure setup verifierCoins commitments batchPart decomp =
+    ZkStarks.airProtocol3FullHonestViewMeasure setup verifierCoins commitments w batchPart decomp
 ```
 
 Lean context:
@@ -1304,14 +1318,24 @@ ZkStarks.AIRProtocolField (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)
 ```
 
 ```lean -show (name := lean_context_18_3)
-#check ZkStarks.AIRPaperLayerTwoZKOver
+#check ZkStarks.AIRPaperProtocol3Setup
 ```
 
 ```leanOutput lean_context_18_3
-ZkStarks.AIRPaperLayerTwoZKOver.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] {M d : ℕ} {Q_F : Finset K}
-  {Q_D : Finset (ZMod p)} [MeasurableSpace (ZkStarks.AIRQuotientEvaluationSpaceOver K d Q_D)]
-  [MeasurableSpace (ZkStarks.AIRJointWitnessQuotientSpaceOver K M d Q_F Q_D)]
-  (impl : ZkStarks.AIRLayerTwoImplementationOver K M d Q_F Q_D) : Prop
+ZkStarks.AIRPaperProtocol3Setup.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {Ksplit : Type u_1}
+  [Field Ksplit] [DecidableEq Ksplit] [Algebra (ZMod p) Ksplit] [Algebra (ZkStarks.AIRProtocolField p e) Ksplit]
+  [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit] {M C n_F n_D : ℕ}
+  (air : ZkStarks.AIRConstraintSystem p Ksplit M C) (H D : Finset (ZMod p)) (g : ZMod p)
+  (Q_F_base : Finset (ZkStarks.AIRProtocolField p e)) (Q_D : Finset (ZMod p)) : Type u_1
+```
+
+```lean -show (name := lean_context_18_4)
+#check ZkStarks.AIRProtocol3VerifierCoins
+```
+
+```leanOutput lean_context_18_4
+ZkStarks.AIRProtocol3VerifierCoins.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (K : Type u_1)
+  (Q_F : Finset K) (Q_D : Finset (ZMod p)) (n_F n_D : ℕ) : Type u_1
 ```
 
 # 19. Lemma 4 (Canonical decomposition evaluation)

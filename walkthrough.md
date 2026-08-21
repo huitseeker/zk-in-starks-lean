@@ -3,27 +3,27 @@
 *2026-04-19T17:23:34Z by Showboat 0.6.1*
 <!-- showboat-id: 636d9a57-d75b-455d-b541-4dbb8405def1 -->
 
-This walkthrough is for auditing the Lean formalization against Haböck and Kindi, **"A note on adding zero-knowledge to STARK"**. It is intentionally linear and paper-facing: it starts at the root module, follows the paper items in order, and points to the exact Lean declarations that carry each protocol, lemma, theorem, and proof-engineering bridge.
+This walkthrough supports an audit of the Lean formalization against Haböck and Kindi, **"A note on adding zero-knowledge to STARK"**. It starts at the root module and follows the paper in order. Each section identifies the Lean declarations behind the relevant result and its proof-engineering bridge.
 
 Two conventions keep this useful for an auditor:
 
-- Lean snippets show declarations, fields, and theorem statements only. Proof terms and tactic bodies are deliberately omitted; the Lean type checker is the source of trust for proofs.
+- Lean snippets show declarations and theorem statements. Structure fields appear when they clarify an interface. Proof terms and tactic bodies are omitted because the Lean type checker is the source of trust for proofs.
 - Every Lean snippet is fenced as `lean` for syntax highlighting. Showboat command blocks are used only for reproducible navigation and verification output.
 
-The local terminology bridge from the README is important: `Layer 1` means the witness-evaluation transcript part from Lemma 1 (Extension field evaluation); `Layer 2` means the witness-plus-quotient queried transcript for Protocol 3 (IOP for AIR using DEEP-ALI), including Lemma 3 (Quotient components); `Layer 3` means deterministic FRI/batching transcript maps associated with Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]). A `pushforward` theorem is the measure-theoretic form of the paper's distribution-equality step through a deterministic transcript map.
+The local terminology bridge from the README is important. `Layer 1` means the witness-evaluation transcript from Lemma 1 (Extension field evaluation). `Layer 2` means the witness-plus-quotient queried transcript for Protocol 3 (IOP for AIR using DEEP-ALI), including Lemma 3 (Quotient components). `Layer 3` covers deterministic FRI and batching transcript maps associated with Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]). A `pushforward` theorem is the measure-theoretic form of the paper's distribution-equality step through a deterministic transcript map.
 
 ```bash
-rg -n "def paperFacingEntryPoints|theorem theorem4_protocol1_toy_iop_hvzk|theorem theorem6_protocol3_modeled_layer_two_hvzk|theorem theorem8_lagrange_modeled_hvzk" ZkStarks.lean ZkStarks/Theorems/ToyZK.lean ZkStarks/Theorems/AIRZK.lean ZkStarks/Lemmas/Lagrange.lean | sort
+rg -n "def paperFacingEntryPoints|theorem theorem4_protocol1_toy_iop_hvzk|theorem theorem6_protocol3_hvzk|theorem theorem8_lagrange_modeled_hvzk" ZkStarks.lean ZkStarks/Theorems/ToyZK.lean ZkStarks/Theorems/AIRZK.lean ZkStarks/Lemmas/Lagrange.lean | sort
 ```
 
 ```output
-ZkStarks.lean:69:def paperFacingEntryPoints : List String :=
-ZkStarks/Lemmas/Lagrange.lean:5311:theorem theorem8_lagrange_modeled_hvzk
-ZkStarks/Theorems/AIRZK.lean:1328:theorem theorem6_protocol3_modeled_layer_two_hvzk
-ZkStarks/Theorems/ToyZK.lean:610:theorem theorem4_protocol1_toy_iop_hvzk
+ZkStarks.lean:71:def paperFacingEntryPoints : List String :=
+ZkStarks/Lemmas/Lagrange.lean:5315:theorem theorem8_lagrange_modeled_hvzk
+ZkStarks/Theorems/AIRZK.lean:1686:theorem theorem6_protocol3_hvzk
+ZkStarks/Theorems/ToyZK.lean:732:theorem theorem4_protocol1_toy_iop_hvzk
 ```
 
-## 1. Root Module and Audit Spine
+## Root module and audit spine
 
 The root module imports the complete paper-facing surface and exposes the three short theorem aliases an auditor should eventually reach.
 
@@ -43,7 +43,7 @@ import ZkStarks.Theorems.CanonicalZK
 /-- Primary paper-facing theorem aliases for audit navigation. -/
 def paperFacingEntryPoints : List String :=
   [ "ZkStarks.theorem4_protocol1_toy_iop_hvzk",
-    "ZkStarks.theorem6_protocol3_modeled_layer_two_hvzk",
+    "ZkStarks.theorem6_protocol3_hvzk",
     "ZkStarks.theorem8_lagrange_modeled_hvzk" ]
 ```
 
@@ -52,8 +52,8 @@ The linear dependency story is:
 1. `Prob/Uniform.lean` and `Lemmas/Evaluation.lean` formalize Lemma 1 (Extension field evaluation).
 2. `Lemmas/Decoupling.lean` formalizes Lemma 2 (Decoupling Lemma) and the deterministic transcript transport used for Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]).
 3. `Theorems/ToyZK.lean` packages Protocol 1 (Toy IOP using FRI) and Theorem 4.
-4. `Lemmas/AIRSemantics.lean`, `Prob/AIRPaper.lean`, `Lemmas/AIR.lean`, and `Theorems/AIRZK.lean` package Protocol 3 (IOP for AIR using DEEP-ALI), Lemma 3 (Quotient components), and Theorem 6.
-5. `Lemmas/Canonical.lean`, `Prob/Canonical.lean`, and `Theorems/CanonicalZK.lean` give the canonical decomposition path.
+4. Four AIR files package Protocol 3 (IOP for AIR using DEEP-ALI) and carry Lemma 3 (Quotient components) through Theorem 6. They are `Lemmas/AIRSemantics.lean`, `Prob/AIRPaper.lean`, `Lemmas/AIR.lean`, and `Theorems/AIRZK.lean`.
+5. The canonical decomposition path runs through `Lemmas/Canonical.lean` and `Prob/Canonical.lean` before reaching `Theorems/CanonicalZK.lean`.
 6. `Lemmas/Lagrange.lean` packages Lemma 5 and Theorem 8.
 
 ```bash
@@ -82,7 +82,7 @@ ZkStarks/Theorems/CanonicalZK.lean
 ZkStarks/Theorems/ToyZK.lean
 ```
 
-## 2. Probability Infrastructure for Lemma 1 (Extension Field Evaluation)
+## Probability infrastructure for Lemma 1 (Extension field evaluation)
 
 `ZkStarks.Prob.Uniform` supplies the finite polynomial randomizer law and the corrected range-valued evaluation law. The important audit point is that the paper's randomizer has base-field coefficients, so evaluation is uniform on the image/range of the evaluation map, not necessarily on the whole ambient function space.
 
@@ -172,7 +172,7 @@ rg -n "def PolynomialsDegreeLt|def uniformPolynomialMeasure|def uniformPolynomia
 870:def randomizedWitnessEvaluationProbabilityMeasure
 ```
 
-## 3. Lemma 1 (Extension Field Evaluation)
+## Lemma 1 (Extension field evaluation)
 
 `ZkStarks.Lemmas.Evaluation` adds the paper's query-set shape and packages the Lemma 1 conclusions. The query set has extension-field queries `Q_F`, base-field queries `Q_D`, cardinality bounds, and trace-domain avoidance.
 
@@ -259,7 +259,7 @@ rg -n "structure QuerySet'|lemma qF_card_mul_le_h|theorem lemma1_extension_field
 347:def jointRandomizedWitnessEvaluationProbabilityMeasure
 ```
 
-## 4. Lemma 2 (Decoupling Lemma) and Protocol 2 (FRI Batch Evaluation Proof with zk [BSCR+19])
+## Lemma 2 (Decoupling Lemma) and Protocol 2
 
 `ZkStarks.Lemmas.Decoupling` formalizes the masking argument used by Protocol 2. The paper samples a mask polynomial `R`; Lean represents that source law and the pre-FRI transcript as explicit measures.
 
@@ -353,7 +353,7 @@ rg -n "abbrev MaskPolynomialSource|structure MaskBatchTranscript|def paperMaskBa
 1203:theorem deterministic_simulator_correct_of_pretranscript_eq
 ```
 
-## 5. Protocol 1 (Toy IOP Using FRI) and Theorem 4
+## Protocol 1 (Toy IOP using FRI) and Theorem 4
 
 `ZkStarks.Theorems.ToyZK` is the smallest full protocol wrapper. It has a baseline witness-query theorem and a strengthened paper-facing witness-query theorem that includes both `Q_F` and embedded `Q_D`.
 
@@ -413,7 +413,7 @@ rg -n "def honestTranscriptMeasure|def simulatorTranscriptMeasure|structure ToyF
 610:theorem theorem4_protocol1_toy_iop_hvzk
 ```
 
-## 6. Protocol 3 (IOP for AIR Using DEEP-ALI): Semantic Transcript
+## Protocol 3 semantic transcript
 
 `ZkStarks.Lemmas.AIRSemantics` defines the semantic transcript that Protocol 3 queries before the FRI/batching layer. It keeps the paper generic over the selected finite field `K`.
 
@@ -460,7 +460,7 @@ structure AIRTranscriptDeterminedByBarWitnessValues
       layerTwoQueryTranscriptMap air H g w challenges qw Q_F Q_D
 ```
 
-The paper's `Q₁`, `Q₂`, `Q₃`, and `Qbar` construction is packaged separately from any concrete sampler.
+The paper's construction of `Q₁` through `Q₃` and `Qbar` is packaged separately from any concrete sampler.
 
 ```lean
 /-- The paper's enlarged query environment for AIR Lemma 3. -/
@@ -509,7 +509,7 @@ rg -n "structure AIRDeepQueryValues|structure AIRFRIQueryValues|structure AIRLay
 693:structure AIRPaperQueryEnvironment
 ```
 
-## 7. Protocol 3 Paper Field and Query Packages
+## Protocol 3 paper field and query packages
 
 The paper does not pick production parameters; it quantifies over a suitable field and safe query sets. Lean mirrors that choice with packages, not concrete instantiations.
 
@@ -559,7 +559,7 @@ structure AIRPaperQuerySetSetup
       (fieldSetup.toGlobalRootProvider.rootBase)
 ```
 
-These packages should be read as the Lean version of the paper's quantified hypotheses over `K`, `ζ`, `D`, `Q_F`, and `Q_D`. They are intentionally not a concrete sampler, hash function, VM, or parameter set.
+These packages are the Lean version of the paper's quantified hypotheses over `K` and `ζ`, together with the domain and query sets. Concrete samplers and deployment parameters remain outside their scope.
 
 ```bash
 rg -n "structure AIRPaperFieldSetup|structure AIRPaperQuerySetSetup|def airDeepFullQueryDomain|def airFRIFullQueryDomain" ZkStarks/Lemmas/AIRSemantics.lean
@@ -572,7 +572,7 @@ rg -n "structure AIRPaperFieldSetup|structure AIRPaperQuerySetSetup|def airDeepF
 4622:structure AIRPaperQuerySetSetup
 ```
 
-## 8. Protocol 3 Measure Layer and Lemma 3 (Quotient Components)
+## Protocol 3 measure layer and Lemma 3 (Quotient components)
 
 `ZkStarks.Prob.AIRPaper` turns the semantic reconstruction theorem into measures. The source law is the randomized witness-value law on `Qbar`; the full Protocol 3 queried transcript law is its deterministic image under reconstruction.
 
@@ -651,13 +651,13 @@ rg -n "structure AIRLayerTwoQuotientTranscript|def airPaperLayerTwoJointMeasure|
 1578:noncomputable def airPaperLayerTwoImplementationOverOfPaperSetupsExactBudget
 ```
 
-## 9. Protocol 3 Theorem 6 Wrapper
+## Protocol 3 Theorem 6 wrapper
 
-`ZkStarks.Theorems.AIRZK` provides the theorem-level packaging. The public theorem takes one bundled input object containing the paper's field setup, query setup, and challenges.
+`ZkStarks.Theorems.AIRZK` provides the theorem-level packaging. The field and safe query supports are fixed by the paper setup. The verifier challenge and the ordered query samples are drawn inside the view measure.
 
 ```lean
-/-- One-bundle paper inputs for Theorem 6. -/
-structure AIRPaperProtocol3ProofInputs
+/-- Paper inputs for Theorem 6, excluding sampled verifier coins. -/
+structure AIRPaperProtocol3Setup
     (air : AIRConstraintSystem p Ksplit M C)
     (H : Finset (ZMod p))
     (D : Finset (ZMod p))
@@ -667,53 +667,49 @@ structure AIRPaperProtocol3ProofInputs
   fieldSetup : AIRPaperFieldSetup Ksplit air D
   querySetup :
     AIRPaperQuerySetSetup Ksplit air H D g fieldSetup Q_F_base Q_D n_F n_D
-  challenges : AIRChallenges Ksplit
-
-/-- The concrete Layer 2 implementation induced by bundled Protocol 3 inputs. -/
-def AIRPaperProtocol3ProofInputs.implementation
-    (inputs : AIRPaperProtocol3ProofInputs air H D g Q_F_base Q_D) :
-    AIRLayerTwoImplementationOver Ksplit M air.reducedDegree
-      (liftedProtocolQueries Ksplit Q_F_base) Q_D
 ```
 
-The theorem result is a distribution-equality package for the paper-shaped Protocol 3 transcript.
+The verifier coins record both challenge rounds and the ordered DEEP and FRI queries. The full view also carries the linked oracle commitments, the complete semantic AIR query transcript, and the Protocol 2 FRI transcript.
 
 ```lean
-/-- Generic theorem-level package for Protocol 3. -/
-structure AIRPaperLayerTwoZKOver
-    (impl : AIRLayerTwoImplementationOver K M d Q_F Q_D) where
-  h_quotient_witness_independent :
-    ∀ (w w' : Fin M → Polynomial (ZMod p)),
-      impl.h_interface.μ_quotient w = impl.h_interface.μ_quotient w'
-  h_joint_witness_independent :
-    ∀ (w w' : Fin M → Polynomial (ZMod p)),
-      impl.h_interface.μ_joint w = impl.h_interface.μ_joint w'
+structure AIRProtocol3VerifierCoins where
+  air_challenges : AIRChallenges K
+  deep_queries : Fin n_F → Q_F
+  protocol2_lambda : GaloisField p e
+  fri_queries : Fin n_D → Q_D
+
+structure AIRProtocol3FullVerifierView where
+  air_view : AIRProtocol3AIRView p e K M d n_F n_D Q_F Q_D
+  protocol2_transcript : Protocol2FRIView p e Q_D
 ```
 
-The audit endpoint for Theorem 6 is the paper-numbered alias below. It is named `modeled_layer_two` because it proves the paper's witness-plus-quotient queried transcript distribution equality; deterministic Protocol 2/FRI transcript maps are handled by the Lemma 2 pushforward theorem.
+Protocol 2 is bound as a continuation of the sampled AIR view. Its transcript therefore remains correlated with the commitments and every sampled challenge. The same value also carries the queries and their openings. The simulator uses the zero-witness AIR law and has no witness parameter.
 
 ```lean
-/-- Public paper-numbered alias for Theorem 6. -/
-theorem theorem6_protocol3_modeled_layer_two_hvzk
-    (inputs : AIRPaperProtocol3ProofInputs air H D g Q_F_base Q_D) :
-    AIRPaperLayerTwoZKOver
-      (AIRPaperProtocol3ProofInputs.implementation inputs)
+theorem theorem6_protocol3_hvzk (...) :
+    airProtocol3FullSimulatorViewMeasure
+        setup verifierCoins commitments batchPart decomp =
+      airProtocol3FullHonestViewMeasure
+        setup verifierCoins commitments w batchPart decomp
 ```
 
 ```bash
-rg -n "structure AIRPaperProtocol3ProofInputs|def AIRPaperProtocol3ProofInputs.implementation|structure AIRPaperLayerTwoZKOver|theorem theorem6_protocol3_modeled_layer_two_hvzk" ZkStarks/Theorems/AIRZK.lean
+rg -n "structure AIRPaperProtocol3Setup|structure AIRProtocol3VerifierCoins|structure AIRProtocol3FullVerifierView|def airProtocol3FullSimulatorViewMeasure|theorem theorem6_protocol3_hvzk" ZkStarks/Theorems/AIRZK.lean
 ```
 
 ```output
-1048:structure AIRPaperLayerTwoZKOver
-1239:structure AIRPaperProtocol3ProofInputs
-1264:def AIRPaperProtocol3ProofInputs.implementation
-1328:theorem theorem6_protocol3_modeled_layer_two_hvzk
+1378:structure AIRPaperProtocol3Setup
+1444:structure AIRProtocol3VerifierCoins
+1497:structure AIRProtocol3FullVerifierView
+1644:noncomputable def airProtocol3FullSimulatorViewMeasure
+1686:theorem theorem6_protocol3_hvzk
 ```
 
-## 10. Compatibility Adapter for AIR Quotient Measures
+The narrower `theorem6_protocol3_modeled_layer_two_hvzk` remains available for callers that only need the fixed-challenge Layer 2 result.
 
-`ZkStarks.Lemmas.AIR` contains an older theorem-wrapper interface over `GaloisField p e`. It is not the primary paper path; it is a compatibility surface that can consume the paper-shaped law after specialization.
+## Compatibility adapter for AIR quotient measures
+
+`ZkStarks.Lemmas.AIR` contains an older theorem-wrapper interface over `GaloisField p e`. This compatibility surface can consume the paper-shaped law after specialization.
 
 ```lean
 /-- Compatibility interface for AIR quotient-evaluation measures. -/
@@ -776,7 +772,7 @@ rg -n "structure AIRQuotientMeasureInterface|structure AIRWitnessQuotientZK|theo
 372:theorem air_witness_quotient_zk
 ```
 
-## 11. Canonical Decomposition Path
+## Canonical decomposition path
 
 The canonical decomposition path is parallel to the AIR compatibility path, but has a concrete normalized quotient-randomizer law in `ZkStarks.Prob.Canonical`.
 
@@ -864,7 +860,7 @@ ZkStarks/Theorems/CanonicalZK.lean:1006:def canonical_normalized_randomizer_laye
 ZkStarks/Theorems/CanonicalZK.lean:1040:def canonical_instantiate_normalized_randomizer_layer_two
 ```
 
-## 12. Lemma 5 and Theorem 8: Lagrange Decomposition Path
+## Lemma 5 and Theorem 8 through Lagrange decomposition
 
 `ZkStarks.Lemmas.Lagrange` handles the Lagrange decomposition route. The paper-level package records selector/coset assumptions and the decomposition identity `q = Σᵢ Lᵢ qᵢ`.
 
@@ -969,7 +965,7 @@ rg -n "structure LagrangePaperQuotientDecompositionFacts|structure LagrangeFullL
 5311:theorem theorem8_lagrange_modeled_hvzk
 ```
 
-## 13. How the Main Paper Theorems Compose
+## Main paper theorem composition
 
 The key composition pattern is the same throughout the repository:
 
@@ -983,22 +979,22 @@ The theorem aliases are intentionally short. They are not separate mathematical 
 ```lean
 def paperFacingEntryPoints : List String :=
   [ "ZkStarks.theorem4_protocol1_toy_iop_hvzk",
-    "ZkStarks.theorem6_protocol3_modeled_layer_two_hvzk",
+    "ZkStarks.theorem6_protocol3_hvzk",
     "ZkStarks.theorem8_lagrange_modeled_hvzk" ]
 ```
 
 ```bash
-rg -n "theorem theorem4_protocol1_toy_iop_hvzk|theorem theorem6_protocol3_modeled_layer_two_hvzk|theorem theorem8_lagrange_modeled_hvzk|theorem deterministic_simulator_correct_of_pretranscript_eq" ZkStarks/Theorems/ToyZK.lean ZkStarks/Theorems/AIRZK.lean ZkStarks/Lemmas/Lagrange.lean ZkStarks/Lemmas/Decoupling.lean | sort
+rg -n "theorem theorem4_protocol1_toy_iop_hvzk|theorem theorem6_protocol3_hvzk|theorem theorem8_lagrange_modeled_hvzk|theorem deterministic_simulator_correct_of_pretranscript_eq" ZkStarks/Theorems/ToyZK.lean ZkStarks/Theorems/AIRZK.lean ZkStarks/Lemmas/Lagrange.lean ZkStarks/Lemmas/Decoupling.lean | sort
 ```
 
 ```output
 ZkStarks/Lemmas/Decoupling.lean:1203:theorem deterministic_simulator_correct_of_pretranscript_eq
-ZkStarks/Lemmas/Lagrange.lean:5311:theorem theorem8_lagrange_modeled_hvzk
-ZkStarks/Theorems/AIRZK.lean:1328:theorem theorem6_protocol3_modeled_layer_two_hvzk
-ZkStarks/Theorems/ToyZK.lean:610:theorem theorem4_protocol1_toy_iop_hvzk
+ZkStarks/Lemmas/Lagrange.lean:5315:theorem theorem8_lagrange_modeled_hvzk
+ZkStarks/Theorems/AIRZK.lean:1686:theorem theorem6_protocol3_hvzk
+ZkStarks/Theorems/ToyZK.lean:732:theorem theorem4_protocol1_toy_iop_hvzk
 ```
 
-## 14. Audit Checks
+## Audit checks
 
 The walkthrough avoids proof bodies by construction: the Lean snippets above are declaration sketches only. The repository itself is checked by Lean, and the command below is the reproducible build check for the paper-facing import surface.
 

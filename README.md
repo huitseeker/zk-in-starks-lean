@@ -20,7 +20,7 @@ The main paper-facing declarations are:
 | Lemma 2 (Decoupling Lemma) / Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]) | `ZkStarks.Lemmas.Decoupling` | Mask source law, batch transcript pushforward, bounded-difference source translation, and deterministic transcript pushforward. |
 | Protocol 1 (Toy IOP using FRI) / Theorem 4 | `theorem4_protocol1_toy_iop_hvzk` in `ZkStarks.Theorems.ToyZK` | Perfect HVZK for the modeled Protocol 1 witness-query transcript. |
 | Protocol 3 (IOP for AIR using DEEP-ALI) / Lemma 3 (Quotient components) | `ZkStarks.Lemmas.AIR`, `ZkStarks.Lemmas.AIRSemantics`, `ZkStarks.Prob.AIRPaper` | Paper-shaped AIR semantics, `Qbar` reconstruction, quotient transcript maps, and Layer 2 measure pushforwards over the paper's abstract field setup. |
-| Protocol 3 (IOP for AIR using DEEP-ALI) / Theorem 6 | `theorem6_protocol3_modeled_layer_two_hvzk` in `ZkStarks.Theorems.AIRZK` | Paper-facing modeled Layer 2 theorem through `AIRPaperProtocol3ProofInputs`. |
+| Protocol 3 (IOP for AIR using DEEP-ALI) / Theorem 6 | `theorem6_protocol3_hvzk` in `ZkStarks.Theorems.AIRZK` | Full linked verifier view with commitments, sampled challenges and queries, witness and quotient openings, and the Protocol 2 transcript. |
 | Canonical decomposition theorem path | `ZkStarks.Lemmas.Canonical`, `ZkStarks.Prob.Canonical`, `ZkStarks.Theorems.CanonicalZK` | Concrete normalized canonical quotient-randomizer law and wrapper theorem. |
 | Lemma 5 / Theorem 8 | `theorem8_lagrange_modeled_hvzk` in `ZkStarks.Lemmas.Lagrange` | Paper-facing Lagrange path for the modeled DEEP, shifted-DEEP, and base-domain FRI query fields. |
 
