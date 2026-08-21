@@ -1279,11 +1279,7 @@ ZkStarks.theorem6_protocol3_hvzk {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : 
   (queryMeasure : MeasureTheory.Measure (ZkStarks.AIRProtocol3QueryRealization air H D g))
   (airChallengeMeasure : MeasureTheory.Measure (ZkStarks.AIRChallenges (ZkStarks.AIRProtocolField p e)))
   (protocol2LambdaMeasure : MeasureTheory.Measure (GaloisField p e))
-  (commitmentInterface :
-    (q : ZkStarks.AIRProtocol3QueryRealization air H D g) → ZkStarks.AIRProtocol3CommitmentInterface air g q.Q_F q.Q_D)
   (decomp : ZkStarks.Protocol2FRIDecomposition p e H.card (ZkStarks.AIRProtocol3Protocol2Budget air n_F n_D))
-  (friContinuation :
-    (q : ZkStarks.AIRProtocol3QueryRealization air H D g) → ZkStarks.AIRProtocol3FRIContinuation q.Q_D n_D)
   (w : Fin M → Polynomial (ZMod p)) (quotientProvider : ZkStarks.AIRProtocol3HonestQuotientProvider air H g w)
   (h_upper : ZkStarks.AIRProtocol3MaskingBudget air n_F n_D ≤ H.card)
   (h_honest_degree :
@@ -1299,10 +1295,9 @@ ZkStarks.theorem6_protocol3_hvzk {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : 
     ∀ (q : ZkStarks.AIRProtocol3QueryRealization air H D g) (deepQueries : Fin n_F → { x // x ∈ q.Q_F })
       (x : { x // x ∈ q.Q_D }) (i : Fin (M + (M + air.reducedDegree))) (j : Fin n_F),
       (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ ZkStarks.airProtocol3Protocol2Points g deepQueries i j) :
-  ZkStarks.airProtocol3SampledSimulatorViewMeasure queryMeasure airChallengeMeasure protocol2LambdaMeasure
-      commitmentInterface decomp friContinuation =
-    ZkStarks.airProtocol3SampledHonestViewMeasure queryMeasure airChallengeMeasure protocol2LambdaMeasure
-      commitmentInterface decomp friContinuation w quotientProvider
+  ZkStarks.airProtocol3SampledSimulatorViewMeasure queryMeasure airChallengeMeasure protocol2LambdaMeasure decomp =
+    ZkStarks.airProtocol3SampledHonestViewMeasure queryMeasure airChallengeMeasure protocol2LambdaMeasure decomp w
+      quotientProvider
 ```
 
 Lean context:

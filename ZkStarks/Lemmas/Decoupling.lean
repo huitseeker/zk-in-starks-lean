@@ -1829,12 +1829,12 @@ batched polynomial `h(X) = R(X) + batchPart` with the decomposition
 `h_0(X), h_1(X)`. This section records the opened mask values and the two
 component polynomials at the handoff to the interactive FRI continuation.
 
-The FRI layer is entirely deterministic given the batched polynomial `h(X)`:
+The FRI handoff is entirely deterministic given the batched polynomial `h(X)`:
 any admissible decomposition of `h(X)` into `h_0, h_1` (the paper notes the
-decomposition is not unique, but any choice is admissible) yields the same
-pre-FRI law for two witness families whose mask-and-batch transcripts agree.
-`AIRProtocol3FRIContinuation` supplies the later commitments, folding coins,
-authenticated openings, and final message in the Theorem 6 view. -/
+decomposition is not unique, but any choice is admissible) yields the same law
+for two witness families whose mask-and-batch transcripts agree. The Theorem 6
+pure-IOP view projects these retained components through the ordered FRI query
+sequence; it does not claim an IOP-to-Merkle compilation. -/
 
 /-- The Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]) pre-FRI
 decomposition state: the opened mask values on `Q_D` and the two components

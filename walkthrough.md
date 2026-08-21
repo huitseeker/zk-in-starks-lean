@@ -669,7 +669,7 @@ structure AIRPaperProtocol3Setup
     AIRPaperQuerySetSetup Ksplit air H D g fieldSetup Q_F_base Q_D n_F n_D
 ```
 
-The verifier coins record both challenge rounds and the ordered DEEP and FRI queries. The full view carries commitments derived from the complete support oracle before each query stage. It exposes only the openings selected by the ordered queries.
+The verifier coins record both challenge rounds and the ordered DEEP and FRI queries. The full view is a pure-IOP view. Its commitment field records the four oracle-submission stages and does not model hashes or authentication paths. It exposes only the values selected by the ordered queries.
 
 ```lean
 structure AIRProtocol3VerifierCoins where
@@ -679,27 +679,25 @@ structure AIRProtocol3VerifierCoins where
   fri_queries : Fin n_D → Q_D
 
 structure AIRProtocol3FullVerifierView where
-  commitments : AIRProtocol3OracleCommitments M d
-  authentication_paths : AIRProtocol3AuthenticationPaths M d n_F n_D
+  commitments : AIRProtocol3IOPCommitments M d
   verifier_coins : AIRProtocol3VerifierCoins p e Q_F Q_D n_F n_D
   query_and_quotient_values : AIRProtocol3QueryOpenings p e M d n_F n_D
   protocol2_transcript : AIRProtocol3Protocol2View p e n_D
 ```
 
-The complete randomizer state is sampled before the AIR challenge. The honest execution retains the resulting witness polynomials, then constructs quotient data indexed by those exact polynomials. The randomized commitment interface has separate witness and quotient stages. It consumes complete polynomial families and returns roots together with authentication paths for later openings.
+The complete randomizer state is sampled before the AIR challenge. The honest execution retains the resulting witness polynomials, then constructs quotient data indexed by those exact polynomials. The oracle-submission markers separate the witness, quotient, mask, and Protocol 2 component stages without adding a cryptographic commitment assumption to the paper's IOP theorem.
 
-Protocol 2 receives extension-field oracle polynomials directly. Its degree budget is `ceil((d + 1) * h / d)`, separate from the AIR masking budget `h`. Each admissible decomposition component has degree below the trace size, and the decomposition records that its shift fits the trace size. The FRI continuation includes the mask and component commitments, folding challenges, round commitments, final polynomial, ordered openings, and authentication paths.
+Protocol 2 receives extension-field oracle polynomials directly. Its degree budget is `ceil((d + 1) * h / d)`, separate from the AIR masking budget `h`. The complete mask is sampled before the batching challenge. Each admissible decomposition component has degree below the trace size, and the view evaluates those retained components at the ordered FRI queries.
 
 The public theorem samples a safe query realization inside the view measure. Its supports are exactly the points reached by the ordered query sequences. For each realization, the simulator reconstructs the public quotient claims and Lagrange-interpolates bounded component polynomials. It does not receive a witness or a quotient-component provider.
 
 ```lean
 theorem theorem6_protocol3_hvzk (...) :
     airProtocol3SampledSimulatorViewMeasure
-        queryMeasure airChallengeMeasure protocol2LambdaMeasure
-        commitmentInterface decomp friContinuation =
+        queryMeasure airChallengeMeasure protocol2LambdaMeasure decomp =
       airProtocol3SampledHonestViewMeasure
-        queryMeasure airChallengeMeasure protocol2LambdaMeasure
-        commitmentInterface decomp friContinuation w quotientProvider
+        queryMeasure airChallengeMeasure protocol2LambdaMeasure decomp
+        w quotientProvider
 ```
 
 ```bash
