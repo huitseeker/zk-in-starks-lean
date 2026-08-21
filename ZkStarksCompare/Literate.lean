@@ -681,7 +681,8 @@ ZkStarks.theorem4_protocol1_toy_iop_hvzk {M p : ℕ} [Fact (Nat.Prime p)] {e : �
   (h_bound : e * n_F + n_D ≤ hdeg) (w : Fin M → Polynomial (ZMod p)) (lambda : GaloisField p e)
   (data : ZkStarks.Protocol2DeepQuotientData points values w_hat)
   (data' : ZkStarks.Protocol2DeepQuotientData points values w_hat')
-  (decomp : ZkStarks.Protocol2FRIDecomposition p e hdeg) (h_w_deg : ∀ (i : Fin M), (w_hat i).natDegree < H.card + hdeg)
+  (decomp : ZkStarks.Protocol2FRIDecomposition p e H.card hdeg)
+  (h_w_deg : ∀ (i : Fin M), (w_hat i).natDegree < H.card + hdeg)
   (h_w_deg' : ∀ (i : Fin M), (w_hat' i).natDegree < H.card + hdeg) (h_budget_pos : 2 ≤ H.card + hdeg)
   (h_qd_disjoint : ∀ (x : { x // x ∈ qs.Q_D }) (j : Fin m), (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ points j)
   (h_qd_witness_eval :
@@ -1281,25 +1282,28 @@ ZkStarks.theorem6_protocol3_hvzk {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : 
   (deepQueryMeasure : MeasureTheory.Measure (Fin n_F → { x // x ∈ Q_F }))
   (protocol2LambdaMeasure : MeasureTheory.Measure (GaloisField p e))
   (friQueryMeasure : MeasureTheory.Measure (Fin n_D → { x // x ∈ Q_D }))
-  (quotientProvider : ZkStarks.AIRProtocol3QuotientOracleProvider air H g)
-  (decomp : ZkStarks.Protocol2FRIDecomposition p e (ZkStarks.AIRProtocol3MaskingBudget air n_F n_D))
-  (w : Fin M → Polynomial (ZMod p)) (h_upper : ZkStarks.AIRProtocol3MaskingBudget air n_F n_D ≤ H.card)
+  (commitmentInterface : ZkStarks.AIRProtocol3CommitmentInterface air g Q_F Q_D)
+  (decomp : ZkStarks.Protocol2FRIDecomposition p e H.card (ZkStarks.AIRProtocol3Protocol2Budget air n_F n_D))
+  (simulatorProvider : ZkStarks.AIRProtocol3SimulatorOracleProvider setup) (w : Fin M → Polynomial (ZMod p))
+  (quotientProvider : ZkStarks.AIRProtocol3HonestQuotientProvider air H g w)
+  (h_upper : ZkStarks.AIRProtocol3MaskingBudget air n_F n_D ≤ H.card)
   (h_honest_degree :
     ∀ (r : ZkStarks.AIRProtocol3RandomizerState M (ZkStarks.AIRProtocol3MaskingBudget air n_F n_D)) (i : Fin M),
-      (ZkStarks.airProtocol3MaskedWitness H w r i).natDegree < H.card + ZkStarks.AIRProtocol3MaskingBudget air n_F n_D)
+      (ZkStarks.airProtocol3MaskedWitness H w r i).natDegree <
+        H.card + ZkStarks.AIRProtocol3Protocol2Budget air n_F n_D)
   (h_simulator_degree :
     ∀ (r : ZkStarks.AIRProtocol3RandomizerState M (ZkStarks.AIRProtocol3MaskingBudget air n_F n_D)) (i : Fin M),
       (ZkStarks.airProtocol3MaskedWitness H (fun x => 0) r i).natDegree <
-        H.card + ZkStarks.AIRProtocol3MaskingBudget air n_F n_D)
-  (h_budget_pos : 2 ≤ H.card + ZkStarks.AIRProtocol3MaskingBudget air n_F n_D)
+        H.card + ZkStarks.AIRProtocol3Protocol2Budget air n_F n_D)
+  (h_budget_pos : 2 ≤ H.card + ZkStarks.AIRProtocol3Protocol2Budget air n_F n_D)
   (h_qd_disjoint :
     ∀ (deepQueries : Fin n_F → { x // x ∈ Q_F }) (x : { x // x ∈ Q_D }) (i : Fin (M + (M + air.reducedDegree)))
       (j : Fin n_F),
       (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ ZkStarks.airProtocol3Protocol2Points g deepQueries i j) :
   ZkStarks.airProtocol3FullSimulatorViewMeasure setup airChallengeMeasure deepQueryMeasure protocol2LambdaMeasure
-      friQueryMeasure quotientProvider decomp =
-    ZkStarks.airProtocol3FullHonestViewMeasure setup airChallengeMeasure deepQueryMeasure protocol2LambdaMeasure
-      friQueryMeasure quotientProvider decomp w
+      friQueryMeasure commitmentInterface decomp simulatorProvider =
+    ZkStarks.airProtocol3FullHonestViewMeasure airChallengeMeasure deepQueryMeasure protocol2LambdaMeasure
+      friQueryMeasure commitmentInterface decomp w quotientProvider
 ```
 
 Lean context:

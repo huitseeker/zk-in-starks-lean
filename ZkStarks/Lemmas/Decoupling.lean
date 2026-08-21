@@ -1860,28 +1860,36 @@ noncomputable instance protocol2FRIViewDiscreteMeasurableSpace
   forall_measurableSet _ := MeasurableSpace.measurableSet_top
 
 /-- A deterministic Protocol 2 (FRI batch evaluation proof with zk [BSCR+19])
-FRI decomposition: from the batched polynomial `h(X)`, produce the component
-messages `h_0(X), h_1(X)` subject to `h(X) = h_0(X) + X^{h-1} · h_1(X)`.
+FRI decomposition. For every input below the Protocol 2 degree bound, the
+components satisfy `h(X) = h_0(X) + X^{h-1} · h_1(X)`. Every component emitted
+by the interface has degree below the trace size.
 
-The paper allows any admissible decomposition; this structure packages one
-such deterministic choice together with its defining identity. -/
+The paper allows any admissible decomposition. This structure packages one
+such deterministic choice together with its identity and degree bounds. -/
 structure Protocol2FRIDecomposition
     (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
-    (hdeg : ℕ) where
+    (traceSize hdeg : ℕ) where
   /-- The first component `h_0(X)` extracted from a batched polynomial. -/
   h0 : Polynomial (GaloisField p e) → Polynomial (GaloisField p e)
   /-- The second component `h_1(X)` extracted from a batched polynomial. -/
   h1 : Polynomial (GaloisField p e) → Polynomial (GaloisField p e)
   /-- The decomposition identity `h(X) = h_0(X) + X^{hdeg-1} · h_1(X)`. -/
   h_decomp : ∀ h : Polynomial (GaloisField p e),
-    h = h0 h + Polynomial.X ^ (hdeg - 1) * h1 h
+    h.natDegree < traceSize + hdeg - 1 →
+      h = h0 h + Polynomial.X ^ (hdeg - 1) * h1 h
+  /-- Every emitted first FRI component has degree below the trace size. -/
+  h_h0_degree : ∀ h : Polynomial (GaloisField p e),
+    (h0 h).natDegree < traceSize
+  /-- Every emitted second FRI component has degree below the trace size. -/
+  h_h1_degree : ∀ h : Polynomial (GaloisField p e),
+    (h1 h).natDegree < traceSize
 
 /-- The deterministic Protocol 2 (FRI batch evaluation proof with zk [BSCR+19])
 transcript map: from the pre-FRI mask+batch transcript to the FRI verifier
 view, using a fixed FRI decomposition. -/
 def protocol2FRITranscriptMap
     (Q_D : Finset (ZMod p))
-    (decomp : Protocol2FRIDecomposition p e hdeg) :
+    (decomp : Protocol2FRIDecomposition p e H.card hdeg) :
     MaskBatchTranscript p e Q_D → Protocol2FRIView p e Q_D :=
   fun t =>
     { mask_evals := t.mask_evals
@@ -1893,7 +1901,7 @@ verifier-view law induced by the mask source. -/
 def protocol2FRIViewMeasure
     (Q_D : Finset (ZMod p))
     (batchPart : Polynomial (GaloisField p e))
-    (decomp : Protocol2FRIDecomposition p e hdeg) :
+    (decomp : Protocol2FRIDecomposition p e H.card hdeg) :
     Measure (Protocol2FRIView p e Q_D) :=
   Measure.map
     (protocol2FRITranscriptMap (p := p) (e := e) (hdeg := hdeg) Q_D decomp)
@@ -1905,7 +1913,7 @@ verifier-view law induced by the mask source. -/
 def protocol2FRIViewProbabilityMeasure
     (Q_D : Finset (ZMod p))
     (batchPart : Polynomial (GaloisField p e))
-    (decomp : Protocol2FRIDecomposition p e hdeg) :
+    (decomp : Protocol2FRIDecomposition p e H.card hdeg) :
     Measure (Protocol2FRIView p e Q_D) :=
   Measure.map
     (protocol2FRITranscriptMap (p := p) (e := e) (hdeg := hdeg) Q_D decomp)
@@ -1929,7 +1937,7 @@ theorem protocol2FRIViewMeasure_eq_of_protocol2_inputs
       (p := p) (e := e) (m := m) (M := M) points values w_hat)
     (data' : Protocol2DeepQuotientData
       (p := p) (e := e) (m := m) (M := M) points values w_hat')
-    (decomp : Protocol2FRIDecomposition p e hdeg)
+    (decomp : Protocol2FRIDecomposition p e H.card hdeg)
     (h_w_deg : ∀ i, (w_hat i).natDegree < H.card + hdeg)
     (h_w_deg' : ∀ i, (w_hat' i).natDegree < H.card + hdeg)
     (h_budget_pos : 2 ≤ H.card + hdeg)
@@ -1962,7 +1970,7 @@ theorem protocol2FRIViewProbabilityMeasure_eq_of_protocol2_inputs
       (p := p) (e := e) (m := m) (M := M) points values w_hat)
     (data' : Protocol2DeepQuotientData
       (p := p) (e := e) (m := m) (M := M) points values w_hat')
-    (decomp : Protocol2FRIDecomposition p e hdeg)
+    (decomp : Protocol2FRIDecomposition p e H.card hdeg)
     (h_w_deg : ∀ i, (w_hat i).natDegree < H.card + hdeg)
     (h_w_deg' : ∀ i, (w_hat' i).natDegree < H.card + hdeg)
     (h_budget_pos : 2 ≤ H.card + hdeg)
@@ -1994,7 +2002,7 @@ theorem protocol2FRIViewProbabilityMeasure_eq_of_oracle_inputs
       (p := p) (e := e) points values oracles)
     (data' : Protocol2OracleDeepQuotientData
       (p := p) (e := e) points values oracles')
-    (decomp : Protocol2FRIDecomposition p e hdeg)
+    (decomp : Protocol2FRIDecomposition p e H.card hdeg)
     (h_degree : ∀ i, (oracles i).natDegree < H.card + hdeg)
     (h_degree' : ∀ i, (oracles' i).natDegree < H.card + hdeg)
     (h_budget_pos : 2 ≤ H.card + hdeg)

@@ -687,7 +687,7 @@ def protocol1FullHonestViewMeasure
     (w : Fin M → Polynomial (ZMod p))
     (lambda : GaloisField p e)
     (batchPart : Polynomial (GaloisField p e))
-    (decomp : Protocol2FRIDecomposition p e hdeg)
+    (decomp : Protocol2FRIDecomposition p e H.card hdeg)
     [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [MeasurableSpace (EvaluationSpace (toyWitnessQuerySet qs))]
@@ -707,7 +707,7 @@ def protocol1FullSimulatorViewMeasure
     (qs : QuerySet' p e H hdeg n_F n_D)
     (lambda : GaloisField p e)
     (batchPart : Polynomial (GaloisField p e))
-    (decomp : Protocol2FRIDecomposition p e hdeg)
+    (decomp : Protocol2FRIDecomposition p e H.card hdeg)
     [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [MeasurableSpace (EvaluationSpace (toyWitnessQuerySet qs))]
@@ -744,7 +744,7 @@ theorem theorem4_protocol1_toy_iop_hvzk
       (p := p) (e := e) (m := m) (M := M) points values w_hat)
     (data' : Protocol2DeepQuotientData
       (p := p) (e := e) (m := m) (M := M) points values w_hat')
-    (decomp : Protocol2FRIDecomposition p e hdeg)
+    (decomp : Protocol2FRIDecomposition p e H.card hdeg)
     (h_w_deg : ∀ i, (w_hat i).natDegree < H.card + hdeg)
     (h_w_deg' : ∀ i, (w_hat' i).natDegree < H.card + hdeg)
     (h_budget_pos : 2 ≤ H.card + hdeg)
