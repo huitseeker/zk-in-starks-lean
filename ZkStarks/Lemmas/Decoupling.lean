@@ -822,6 +822,184 @@ structure Protocol2DeepQuotientData
       (w_hat i).map (algebraMap (ZMod p) (GaloisField p e)) -
         Polynomial.C (values i j)
 
+/-- Protocol 2 DEEP quotients for extension-field oracle polynomials. Each
+oracle has its own claimed point at each query index. -/
+structure Protocol2OracleDeepQuotientData
+    {N m : ℕ}
+    (points : Fin N → Fin m → GaloisField p e)
+    (values : Fin N → Fin m → GaloisField p e)
+    (oracles : Fin N → Polynomial (GaloisField p e)) where
+  quotients : Fin N → Fin m → Polynomial (GaloisField p e)
+  h_quotient : ∀ i j,
+    (Polynomial.X - Polynomial.C (points i j)) * quotients i j =
+      oracles i - Polynomial.C (values i j)
+
+/-- The Protocol 2 batch part for extension-field oracles with per-oracle
+claim points. -/
+def protocol2OracleDeepQuotientBatchPart
+    {N m : ℕ}
+    {points : Fin N → Fin m → GaloisField p e}
+    {values : Fin N → Fin m → GaloisField p e}
+    {oracles : Fin N → Polynomial (GaloisField p e)}
+    (lambda : GaloisField p e)
+    (data : Protocol2OracleDeepQuotientData
+      (p := p) (e := e) points values oracles) :
+    Polynomial (GaloisField p e) :=
+  ∑ i : Fin N,
+    (lambda ^ (m * i.1)) •
+      (∑ j : Fin m, (lambda ^ (j.1 + 1)) • data.quotients i j)
+
+/-- Build the DEEP quotient data directly from oracle polynomials and correct
+claimed evaluations. -/
+noncomputable def protocol2OracleDeepQuotientDataOfValues
+    {N m : ℕ}
+    (points : Fin N → Fin m → GaloisField p e)
+    (values : Fin N → Fin m → GaloisField p e)
+    (oracles : Fin N → Polynomial (GaloisField p e))
+    (h_values : ∀ i j, (oracles i).eval (points i j) = values i j) :
+    Protocol2OracleDeepQuotientData
+      (p := p) (e := e) points values oracles where
+  quotients := fun i j =>
+    (oracles i - Polynomial.C (values i j)) /ₘ
+      (Polynomial.X - Polynomial.C (points i j))
+  h_quotient := by
+    intro i j
+    apply Polynomial.mul_divByMonic_eq_iff_isRoot.mpr
+    simp [Polynomial.IsRoot.def, h_values i j]
+
+omit he in
+/-- Two Protocol 2 oracle families that agree at an FRI point have equal DEEP
+quotients there when the FRI point differs from the claimed point. -/
+lemma protocol2OracleDeepQuotient_eval_eq
+    {N m : ℕ}
+    {points : Fin N → Fin m → GaloisField p e}
+    {values : Fin N → Fin m → GaloisField p e}
+    {oracles oracles' : Fin N → Polynomial (GaloisField p e)}
+    (data : Protocol2OracleDeepQuotientData
+      (p := p) (e := e) points values oracles)
+    (data' : Protocol2OracleDeepQuotientData
+      (p := p) (e := e) points values oracles')
+    (i : Fin N) (j : Fin m) (x : GaloisField p e)
+    (h_x_ne : x ≠ points i j)
+    (h_eval : (oracles i).eval x = (oracles' i).eval x) :
+    (data.quotients i j).eval x = (data'.quotients i j).eval x := by
+  have h1 := congrArg (fun P : Polynomial (GaloisField p e) => P.eval x)
+    (data.h_quotient i j)
+  have h2 := congrArg (fun P : Polynomial (GaloisField p e) => P.eval x)
+    (data'.h_quotient i j)
+  have hden : x - points i j ≠ 0 := sub_ne_zero.mpr h_x_ne
+  apply mul_left_cancel₀ hden
+  calc
+    (x - points i j) * (data.quotients i j).eval x =
+        (oracles i).eval x - values i j := by
+      simpa [Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_C,
+        Polynomial.eval_X, mul_comm, mul_left_comm, mul_assoc] using h1
+    _ = (oracles' i).eval x - values i j := by rw [h_eval]
+    _ = (x - points i j) * (data'.quotients i j).eval x := by
+      simpa [Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_C,
+        Polynomial.eval_X, mul_comm, mul_left_comm, mul_assoc] using h2.symm
+
+omit he in
+/-- Per-oracle point batching preserves agreement at every FRI query. -/
+lemma protocol2OracleDeepQuotientBatchPart_eval_eq
+    {N m : ℕ}
+    {points : Fin N → Fin m → GaloisField p e}
+    {values : Fin N → Fin m → GaloisField p e}
+    {oracles oracles' : Fin N → Polynomial (GaloisField p e)}
+    (lambda : GaloisField p e)
+    (data : Protocol2OracleDeepQuotientData
+      (p := p) (e := e) points values oracles)
+    (data' : Protocol2OracleDeepQuotientData
+      (p := p) (e := e) points values oracles')
+    (h_qd_disjoint : ∀ x : Q_D, ∀ i : Fin N, ∀ j : Fin m,
+      algebraMap (ZMod p) (GaloisField p e) x.1 ≠ points i j)
+    (h_qd_agreement : ∀ i : Fin N, ∀ x : Q_D,
+      (oracles i).eval (algebraMap (ZMod p) (GaloisField p e) x.1) =
+        (oracles' i).eval (algebraMap (ZMod p) (GaloisField p e) x.1))
+    (x : Q_D) :
+    (protocol2OracleDeepQuotientBatchPart
+        (p := p) (e := e) lambda data).eval
+          (algebraMap (ZMod p) (GaloisField p e) x.1) =
+      (protocol2OracleDeepQuotientBatchPart
+        (p := p) (e := e) lambda data').eval
+          (algebraMap (ZMod p) (GaloisField p e) x.1) := by
+  simp [protocol2OracleDeepQuotientBatchPart, Polynomial.eval_finset_sum,
+    Polynomial.eval_smul]
+  apply Finset.sum_congr rfl
+  intro i _
+  congr 1
+  apply Finset.sum_congr rfl
+  intro j _
+  congr 1
+  exact protocol2OracleDeepQuotient_eval_eq data data' i j _
+    (h_qd_disjoint x i j) (h_qd_agreement i x)
+
+omit he in
+/-- Degree bound for one per-oracle extension-field DEEP quotient. -/
+lemma protocol2OracleDeepQuotient_natDegree_lt
+    {N m : ℕ}
+    {points : Fin N → Fin m → GaloisField p e}
+    {values : Fin N → Fin m → GaloisField p e}
+    {oracles : Fin N → Polynomial (GaloisField p e)}
+    (data : Protocol2OracleDeepQuotientData
+      (p := p) (e := e) points values oracles)
+    (h_degree : ∀ i, (oracles i).natDegree < H.card + hdeg)
+    (h_budget_pos : 2 ≤ H.card + hdeg)
+    (i : Fin N) (j : Fin m) :
+    (data.quotients i j).natDegree < H.card + hdeg - 1 := by
+  have h_rhs_lt : (oracles i - C (values i j)).natDegree < H.card + hdeg := by
+    have hC : (C (values i j) : Polynomial (GaloisField p e)).natDegree ≤ 0 :=
+      (natDegree_C (values i j)).le
+    have hle := natDegree_sub_le (oracles i) (C (values i j))
+    exact lt_of_le_of_lt
+      (hle.trans (max_le (le_refl _) (hC.trans (Nat.zero_le _))))
+      (h_degree i)
+  have h_XC : (X - C (points i j) :
+      Polynomial (GaloisField p e)).natDegree = 1 := natDegree_X_sub_C _
+  have h_XC_ne : (X - C (points i j) :
+      Polynomial (GaloisField p e)) ≠ 0 := X_sub_C_ne_zero _
+  by_cases hq0 : data.quotients i j = 0
+  · rw [hq0, natDegree_zero]
+    exact Nat.sub_pos_iff_lt.mpr h_budget_pos
+  · have h_mul := congrArg natDegree (data.h_quotient i j)
+    rw [natDegree_mul h_XC_ne hq0, h_XC] at h_mul
+    have h1 : (data.quotients i j).natDegree + 1 < H.card + hdeg := by
+      rw [add_comm]
+      exact h_mul ▸ h_rhs_lt
+    omega
+
+omit he in
+/-- Degree bound for the per-oracle extension-field Protocol 2 batch. -/
+lemma protocol2OracleDeepQuotientBatchPart_natDegree_lt
+    {N m : ℕ}
+    {points : Fin N → Fin m → GaloisField p e}
+    {values : Fin N → Fin m → GaloisField p e}
+    {oracles : Fin N → Polynomial (GaloisField p e)}
+    (lambda : GaloisField p e)
+    (data : Protocol2OracleDeepQuotientData
+      (p := p) (e := e) points values oracles)
+    (h_degree : ∀ i, (oracles i).natDegree < H.card + hdeg)
+    (h_budget_pos : 2 ≤ H.card + hdeg) :
+    (protocol2OracleDeepQuotientBatchPart
+      (p := p) (e := e) lambda data).natDegree < H.card + hdeg - 1 := by
+  have hpos : 0 < H.card + hdeg - 1 := Nat.sub_pos_iff_lt.mpr h_budget_pos
+  rw [protocol2OracleDeepQuotientBatchPart]
+  apply lt_of_le_of_lt (natDegree_sum_le _ _)
+  rw [Finset.fold_max_lt]
+  refine ⟨hpos, ?_⟩
+  intro i _
+  rw [Function.comp_apply]
+  apply lt_of_le_of_lt (natDegree_smul_le _ _)
+  apply lt_of_le_of_lt (natDegree_sum_le _ _)
+  rw [Finset.fold_max_lt]
+  refine ⟨hpos, ?_⟩
+  intro j _
+  rw [Function.comp_apply]
+  apply lt_of_le_of_lt (natDegree_smul_le _ _)
+  exact protocol2OracleDeepQuotient_natDegree_lt
+    (p := p) (e := e) (H := H) (hdeg := hdeg)
+    data h_degree h_budget_pos i j
+
 /-- Deterministic witness-dependent batch part in Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]),
 excluding the mask polynomial `R`.
 
@@ -1803,6 +1981,67 @@ theorem protocol2FRIViewProbabilityMeasure_eq_of_protocol2_inputs
   rw [paperMaskBatchTranscriptProbabilityMeasure_eq_of_protocol2_inputs
     (p := p) (e := e) (H := H) (hdeg := hdeg) (Q_D := Q_D)
     lambda data data' h_w_deg h_w_deg' h_budget_pos h_qd_disjoint h_qd_witness_eval]
+
+/-- Protocol 2 decoupling for extension-field oracle polynomials with
+per-oracle DEEP points. -/
+theorem protocol2FRIViewProbabilityMeasure_eq_of_oracle_inputs
+    {N m : ℕ}
+    {points : Fin N → Fin m → GaloisField p e}
+    {values : Fin N → Fin m → GaloisField p e}
+    {oracles oracles' : Fin N → Polynomial (GaloisField p e)}
+    (lambda : GaloisField p e)
+    (data : Protocol2OracleDeepQuotientData
+      (p := p) (e := e) points values oracles)
+    (data' : Protocol2OracleDeepQuotientData
+      (p := p) (e := e) points values oracles')
+    (decomp : Protocol2FRIDecomposition p e hdeg)
+    (h_degree : ∀ i, (oracles i).natDegree < H.card + hdeg)
+    (h_degree' : ∀ i, (oracles' i).natDegree < H.card + hdeg)
+    (h_budget_pos : 2 ≤ H.card + hdeg)
+    (h_qd_disjoint : ∀ x : Q_D, ∀ i : Fin N, ∀ j : Fin m,
+      algebraMap (ZMod p) (GaloisField p e) x.1 ≠ points i j)
+    (h_qd_agreement : ∀ i : Fin N, ∀ x : Q_D,
+      (oracles i).eval (algebraMap (ZMod p) (GaloisField p e) x.1) =
+        (oracles' i).eval (algebraMap (ZMod p) (GaloisField p e) x.1)) :
+    protocol2FRIViewProbabilityMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
+        Q_D (protocol2OracleDeepQuotientBatchPart
+          (p := p) (e := e) lambda data) decomp =
+      protocol2FRIViewProbabilityMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
+        Q_D (protocol2OracleDeepQuotientBatchPart
+          (p := p) (e := e) lambda data') decomp := by
+  let batch := protocol2OracleDeepQuotientBatchPart
+    (p := p) (e := e) lambda data
+  let batch' := protocol2OracleDeepQuotientBatchPart
+    (p := p) (e := e) lambda data'
+  have h_batch : batch.natDegree < H.card + hdeg - 1 :=
+    protocol2OracleDeepQuotientBatchPart_natDegree_lt
+      (p := p) (e := e) (H := H) (hdeg := hdeg)
+      lambda data h_degree h_budget_pos
+  have h_batch' : batch'.natDegree < H.card + hdeg - 1 :=
+    protocol2OracleDeepQuotientBatchPart_natDegree_lt
+      (p := p) (e := e) (H := H) (hdeg := hdeg)
+      lambda data' h_degree' h_budget_pos
+  let delta : ExtensionMaskPolynomialSource p e (H.card + hdeg - 1) :=
+    ⟨batch - batch', by
+      apply mem_extensionMaskPolynomialSource_of_natDegree_lt
+      apply natDegree_sub_lt_of_mem_degreeLT
+        (Nat.sub_pos_iff_lt.mpr h_budget_pos)
+      · exact mem_extensionMaskPolynomialSource_of_natDegree_lt batch h_batch
+      · exact mem_extensionMaskPolynomialSource_of_natDegree_lt batch' h_batch'⟩
+  unfold protocol2FRIViewProbabilityMeasure
+  apply congrArg (Measure.map
+    (protocol2FRITranscriptMap (p := p) (e := e) (hdeg := hdeg) Q_D decomp))
+  refine paperMaskBatchTranscriptProbabilityMeasure_eq_of_bounded_vanishing_difference
+    (p := p) (e := e) (H := H) (hdeg := hdeg)
+    Q_D batch batch' delta rfl ?_
+  intro x
+  change (batch - batch').eval
+      (algebraMap (ZMod p) (GaloisField p e) x.1) = 0
+  rw [Polynomial.eval_sub]
+  apply sub_eq_zero.mpr
+  exact protocol2OracleDeepQuotientBatchPart_eval_eq
+    (p := p) (e := e) (Q_D := Q_D) lambda data data'
+    h_qd_disjoint h_qd_agreement x
 
 end Protocol2FRIView
 

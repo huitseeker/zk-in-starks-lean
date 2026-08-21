@@ -19,7 +19,7 @@ rg -n "def paperFacingEntryPoints|theorem theorem4_protocol1_toy_iop_hvzk|theore
 ```output
 ZkStarks.lean:71:def paperFacingEntryPoints : List String :=
 ZkStarks/Lemmas/Lagrange.lean:5315:theorem theorem8_lagrange_modeled_hvzk
-ZkStarks/Theorems/AIRZK.lean:1686:theorem theorem6_protocol3_hvzk
+ZkStarks/Theorems/AIRZK.lean:2221:theorem theorem6_protocol3_hvzk
 ZkStarks/Theorems/ToyZK.lean:732:theorem theorem4_protocol1_toy_iop_hvzk
 ```
 
@@ -685,16 +685,18 @@ structure AIRProtocol3FullVerifierView where
   protocol2_transcript : AIRProtocol3Protocol2View p e Q_D n_D
 ```
 
-The committed support oracle is sampled before the AIR challenge. The quotient commitment is then derived before the DEEP queries. Protocol 2 uses the sampled batching challenge in `protocol2DeepQuotientBatchPart`, and its openings are projected through the sampled FRI queries. The simulator uses the zero-witness AIR law and has no witness parameter.
+The complete randomizer state is sampled before the AIR challenge. The execution retains the resulting witness polynomials, then constructs quotient data indexed by those exact polynomials. Witness commitments precede the AIR challenge, while quotient commitments precede the DEEP queries. Because `MerkleRoot` is opaque in this information-theoretic model, both commitment functions are the fixed perfectly hiding placeholder.
+
+Protocol 2 receives extension-field oracle polynomials directly. Its per-oracle points pair ordinary witness claims with `z`, shifted claims with `g * z`, and quotient-component claims with `z ^ d`. The sampled batching challenge is used by `protocol2OracleDeepQuotientBatchPart`, and ordered FRI samples select the exposed openings. The simulator starts from the zero witness and has no witness argument.
 
 ```lean
 theorem theorem6_protocol3_hvzk (...) :
     airProtocol3FullSimulatorViewMeasure
         setup airChallengeMeasure deepQueryMeasure protocol2LambdaMeasure
-        friQueryMeasure witnessCommitments quotientCommitments protocol2Inputs decomp =
+        friQueryMeasure quotientProvider decomp =
       airProtocol3FullHonestViewMeasure
         setup airChallengeMeasure deepQueryMeasure protocol2LambdaMeasure
-        friQueryMeasure witnessCommitments quotientCommitments protocol2Inputs decomp w
+        friQueryMeasure quotientProvider decomp w
 ```
 
 ```bash
@@ -703,10 +705,10 @@ rg -n "structure AIRPaperProtocol3Setup|structure AIRProtocol3VerifierCoins|stru
 
 ```output
 1378:structure AIRPaperProtocol3Setup
-1674:structure AIRProtocol3VerifierCoins
-1704:structure AIRProtocol3FullVerifierView
-1876:noncomputable def airProtocol3FullSimulatorViewMeasure
-1931:theorem theorem6_protocol3_hvzk
+1483:structure AIRProtocol3VerifierCoins
+1513:structure AIRProtocol3FullVerifierView
+2015:noncomputable def airProtocol3FullSimulatorViewMeasure
+2221:theorem theorem6_protocol3_hvzk
 ```
 
 The narrower `theorem6_protocol3_modeled_layer_two_hvzk` remains available for callers that only need the fixed-challenge Layer 2 result.
@@ -994,7 +996,7 @@ rg -n "theorem theorem4_protocol1_toy_iop_hvzk|theorem theorem6_protocol3_hvzk|t
 ```output
 ZkStarks/Lemmas/Decoupling.lean:1203:theorem deterministic_simulator_correct_of_pretranscript_eq
 ZkStarks/Lemmas/Lagrange.lean:5315:theorem theorem8_lagrange_modeled_hvzk
-ZkStarks/Theorems/AIRZK.lean:1686:theorem theorem6_protocol3_hvzk
+ZkStarks/Theorems/AIRZK.lean:2221:theorem theorem6_protocol3_hvzk
 ZkStarks/Theorems/ToyZK.lean:732:theorem theorem4_protocol1_toy_iop_hvzk
 ```
 
