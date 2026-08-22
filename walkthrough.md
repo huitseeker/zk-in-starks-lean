@@ -18,7 +18,7 @@ rg -n "def paperFacingEntryPoints|theorem theorem4_protocol1_toy_iop_hvzk|theore
 
 ```output
 ZkStarks.lean:71:def paperFacingEntryPoints : List String :=
-ZkStarks/Lemmas/Lagrange.lean:5430:theorem theorem8_lagrange_modeled_hvzk
+ZkStarks/Lemmas/Lagrange.lean:5539:theorem theorem8_lagrange_modeled_hvzk
 ZkStarks/Theorems/AIRZK.lean:1686:theorem theorem6_protocol3_hvzk
 ZkStarks/Theorems/ToyZK.lean:732:theorem theorem4_protocol1_toy_iop_hvzk
 ```
@@ -895,15 +895,22 @@ structure LagrangeFullLayerTwoTranscript
   fri_witness_values : Fin M → Q_D → GaloisField p e
   fri_quotient_values : Fin d → Q_D → GaloisField p e
 
-/-- Polynomial source for the full queried Lagrange transcript. -/
-structure LagrangeFullLayerTwoPolynomialSource
-    (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
-    (M d : ℕ) where
-  witness_polys : Fin M → Polynomial (ZMod p)
-  quotient_components : Fin d → Polynomial (GaloisField p e)
+/-- A fixed challenge and quotient rule derived from one witness sample. -/
+structure LagrangeCoupledQuotientDerivation
+    {M d : ℕ} {Q_all : Finset (GaloisField p e)} where
+  challenge : GaloisField p e
+  quotient : GaloisField p e → JointEvaluationSpace p e Q_all M →
+    Polynomial (GaloisField p e)
+  components : GaloisField p e → JointEvaluationSpace p e Q_all M →
+    Fin d → Polynomial (GaloisField p e)
+
+/-- One source sample shared by the witness and quotient transcript fields. -/
+abbrev LagrangeCoupledLayerTwoSource ... :=
+  JointEvaluationSpace p e Q_all M ×
+    (Fin (d - 1) → LagrangeRandomizerPolynomial p e h_p)
 ```
 
-The public theorem package combines the witness-layer result with the full projected transcript equality.
+The full law derives quotient components from the witness half of this source. The simulator and honest prover use the same challenge and derivation rule, so the proof preserves their joint distribution instead of combining separate marginals.
 
 ```lean
 /-- Strengthened public Theorem 8 package for the modeled full queried transcript. -/
@@ -918,6 +925,7 @@ structure LagrangeFullProtocolZK
     (h_component_bound : n_F + n_D ≤ h_p)
     (g : GaloisField p e)
     (Q_all Q_quot : Finset (GaloisField p e))
+    (derivation : LagrangeCoupledQuotientDerivation ...)
     ... where
   h_witness_layer :
     LagrangeProtocolZK p e H h M d n_F n_D qs h_bound
@@ -942,6 +950,7 @@ theorem theorem8_lagrange_modeled_hvzk
     (h_witness_bound : 2 * (e * n_F + n_D) ≤ h)
     (h_trace_bound : h ≤ H.card)
     (g : GaloisField p e)
+    (derivation : LagrangeCoupledQuotientDerivation ...)
     (q : Polynomial (GaloisField p e))
     (components : Fin d → Polynomial (GaloisField p e))
     (randomizers : Fin (d - 1) → Polynomial (GaloisField p e))
@@ -956,15 +965,15 @@ theorem theorem8_lagrange_modeled_hvzk
 ```
 
 ```bash
-rg -n "structure LagrangePaperQuotientDecompositionFacts|structure LagrangeFullLayerTwoTranscript|structure LagrangeFullLayerTwoPolynomialSource|structure LagrangeFullProtocolZK|theorem theorem8_lagrange_modeled_hvzk" ZkStarks/Lemmas/Lagrange.lean
+rg -n "structure LagrangePaperQuotientDecompositionFacts|structure LagrangeFullLayerTwoTranscript|structure LagrangeCoupledQuotientDerivation|structure LagrangeFullProtocolZK|theorem theorem8_lagrange_modeled_hvzk" ZkStarks/Lemmas/Lagrange.lean
 ```
 
 ```output
 2136:structure LagrangePaperQuotientDecompositionFacts
-3347:structure LagrangeFullLayerTwoTranscript
-3386:structure LagrangeFullLayerTwoPolynomialSource
-4586:structure LagrangeFullProtocolZK
-5430:theorem theorem8_lagrange_modeled_hvzk
+3345:structure LagrangeFullLayerTwoTranscript
+3933:structure LagrangeCoupledQuotientDerivation
+4642:structure LagrangeFullProtocolZK
+5539:theorem theorem8_lagrange_modeled_hvzk
 ```
 
 ## Main paper theorem composition
@@ -991,7 +1000,7 @@ rg -n "theorem theorem4_protocol1_toy_iop_hvzk|theorem theorem6_protocol3_hvzk|t
 
 ```output
 ZkStarks/Lemmas/Decoupling.lean:1203:theorem deterministic_simulator_correct_of_pretranscript_eq
-ZkStarks/Lemmas/Lagrange.lean:5430:theorem theorem8_lagrange_modeled_hvzk
+ZkStarks/Lemmas/Lagrange.lean:5539:theorem theorem8_lagrange_modeled_hvzk
 ZkStarks/Theorems/AIRZK.lean:1686:theorem theorem6_protocol3_hvzk
 ZkStarks/Theorems/ToyZK.lean:732:theorem theorem4_protocol1_toy_iop_hvzk
 ```

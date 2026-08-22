@@ -3333,13 +3333,11 @@ theorem lagrangeLayerTwoProbabilityMeasure_eq_of_randomized_components
 
 /-! ### Full Lagrange Transcript Shape
 
-The product transcript above is the currently proved measure path. The paper's
-Lemma 5 / Theorem 8 transcript also contains shifted witness evaluations at
-DEEP queries and quotient values on both the DEEP and FRI query sets. The
-following types and pushforward theorem make that full shape explicit without
-asserting new uniformity facts: once a source law for the full transcript is
-proved witness-independent, deterministic pushforward immediately gives the
-full transcript distribution equality.
+The product transcript above records the older separate-marginal compatibility
+path. The full Lemma 5 / Theorem 8 law below instead samples one witness vector
+and derives its quotient components with the verifier challenge. The following
+types also include shifted witness evaluations at DEEP queries and quotient
+values on both the DEEP and FRI query sets.
 -/
 
 /-- Full queried transcript shape for the Lagrange version of Lemma 5 /
@@ -3379,10 +3377,10 @@ noncomputable instance lagrangeFullLayerTwoTranscriptDiscreteMeasurableSpace
 /-- Polynomial source for the full queried Lagrange transcript in Lemma 5 /
 Theorem 8.
 
-This stays at the paper's level of abstraction: a source sample consists of the
-already-randomized witness polynomials and Lagrange quotient component
-polynomials. The transcript map below deterministically evaluates these
-polynomials at the DEEP, shifted DEEP, and base-domain FRI query points. -/
+This generic container records already-randomized witness and quotient
+polynomials for deterministic transcript projections. It is not the source law
+used by the full simulator theorem, because its two fields do not enforce the
+Protocol 3 witness/quotient link. -/
 structure LagrangeFullLayerTwoPolynomialSource
     (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
     (M d : ℕ) where
@@ -3901,10 +3899,9 @@ def projectLagrangeFullTranscriptToQuotient
   deep_quotient_values := t.deep_quotient_values
   fri_quotient_values := t.fri_quotient_values
 
-/-- Assemble the full queried Lemma 5 / Theorem 8 transcript from independent
-enlarged witness and quotient evaluation vectors. This is the deterministic
-map used after Lemma 1 (Extension field evaluation) handles witness values and
-selector randomization handles quotient components. -/
+/-- Assemble the full queried Lemma 5 / Theorem 8 transcript from enlarged
+witness and quotient evaluation vectors. Whether those vectors are coupled is
+determined by the source map that produces the pair. -/
 def assembleLagrangeFullLayerTwoTranscript
     {M d : ℕ}
     {g : GaloisField p e}
@@ -3926,6 +3923,97 @@ def assembleLagrangeFullLayerTwoTranscript
     deep_quotient_values := quotient.deep_quotient_values
     fri_witness_values := witness.fri_witness_values
     fri_quotient_values := quotient.fri_quotient_values }
+
+/-- A deterministic Protocol 3 quotient rule for the Lagrange path.
+
+For one verifier challenge and one sampled randomized-witness evaluation
+vector, the rule computes the quotient polynomial and all of its Lagrange
+components. The decomposition proof makes the quotient/component link part of
+the interface instead of accepting an unrelated component family. -/
+structure LagrangeCoupledQuotientDerivation
+    {M d : ℕ}
+    {Q_all : Finset (GaloisField p e)} where
+  challenge : GaloisField p e
+  selectors : Fin d → Polynomial (GaloisField p e)
+  vanishing_polys : Fin d → Polynomial (ZMod p)
+  selector_constants : Fin d → ZMod p
+  h_selector_identities :
+    LagrangePaperSelectorIdentities
+      (p := p) (e := e) selectors vanishing_polys selector_constants
+  quotient : GaloisField p e → JointEvaluationSpace p e Q_all M →
+    Polynomial (GaloisField p e)
+  components : GaloisField p e → JointEvaluationSpace p e Q_all M →
+    Fin d → Polynomial (GaloisField p e)
+  h_decomposition : ∀ witnessSample,
+    quotient challenge witnessSample =
+      ∑ i : Fin d, selectors i * components challenge witnessSample i
+
+/-- The one source sample used by the coupled full Lagrange law: randomized
+witness evaluations together with the independent selector randomizers. The
+quotient components are not sampled here; they are derived from the witness
+sample and verifier challenge. -/
+abbrev LagrangeCoupledLayerTwoSource
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
+    (M d h_p : ℕ) (Q_all : Finset (GaloisField p e)) : Type :=
+  JointEvaluationSpace p e Q_all M ×
+    (Fin (d - 1) → LagrangeRandomizerPolynomial p e h_p)
+
+/-- Evaluate the coupled Lagrange source. The witness evaluation vector is
+reused both in the witness transcript and in the quotient-component
+derivation. -/
+def lagrangeCoupledLayerTwoEvaluationMap
+    {h_p M d : ℕ}
+    {Q_all Q_quot : Finset (GaloisField p e)}
+    (derivation :
+      LagrangeCoupledQuotientDerivation
+        (p := p) (e := e) (M := M) (d := d) (Q_all := Q_all))
+    (source : LagrangeCoupledLayerTwoSource p e M d h_p Q_all) :
+    JointEvaluationSpace p e Q_all M ×
+      LagrangeQuotientEvaluationSpace p e d Q_quot :=
+  (source.1,
+    lagrangeSelectorRandomizedQuotientEvaluationMap
+      (p := p) (e := e) (hdeg := h_p) (d := d) (Q := Q_quot)
+      (derivation.components derivation.challenge source.1)
+      derivation.vanishing_polys derivation.selector_constants source.2)
+
+/-- Map one coupled source sample to the full queried transcript. -/
+def lagrangeCoupledFullLayerTwoTranscriptMap
+    {h_p M d : ℕ}
+    {g : GaloisField p e}
+    {Q_F Q_all Q_quot : Finset (GaloisField p e)}
+    {Q_D : Finset (ZMod p)}
+    (witnessEmbed : LagrangeFullWitnessQueryEmbedding p e g Q_F Q_all Q_D)
+    (quotientEmbed : LagrangeFullQuotientQueryEmbedding p e Q_F Q_quot Q_D)
+    (derivation :
+      LagrangeCoupledQuotientDerivation
+        (p := p) (e := e) (M := M) (d := d) (Q_all := Q_all))
+    (source : LagrangeCoupledLayerTwoSource p e M d h_p Q_all) :
+    LagrangeFullLayerTwoTranscript p e M d Q_F Q_D :=
+  assembleLagrangeFullLayerTwoTranscript
+    (p := p) (e := e) witnessEmbed quotientEmbed
+    (lagrangeCoupledLayerTwoEvaluationMap
+      (p := p) (e := e) (Q_quot := Q_quot)
+      derivation source)
+
+/-- Source probability law for the coupled full Lagrange transcript. Witness
+evaluations and selector randomizers are sampled independently, but quotient
+components are subsequently computed from the witness half of this same
+sample. -/
+def lagrangeCoupledLayerTwoSourceProbabilityMeasure
+    {H : Finset (ZMod p)}
+    {h h_p M d : ℕ}
+    {Q_all : Finset (GaloisField p e)}
+    (w : Fin M → Polynomial (ZMod p))
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q_all)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q_all)]
+    [MeasurableSpace (Fin (d - 1) → LagrangeRandomizerPolynomial p e h_p)] :
+    Measure (LagrangeCoupledLayerTwoSource p e M d h_p Q_all) :=
+  Measure.prod
+    (jointRandomizedWitnessEvaluationProbabilityMeasure H w Q_all h)
+    (lagrangeSelectorRandomizerProbabilityMeasure
+      (p := p) (e := e) (hdeg := h_p) (d := d))
 
 /-- Deterministic full queried transcript map for Lemma 5 / Theorem 8. -/
 def lagrangeFullLayerTwoTranscriptMap
@@ -4108,16 +4196,15 @@ theorem lagrangeFullQuotientProjectionProbabilityMeasure_eq_of_randomized_compon
         (components.decomposition_preserved selectors identities final h_final)
         identities))
 
-/-- Full projected Lemma 5 / Theorem 8 transcript equality for the modeled
-DEEP+shifted-DEEP+FRI query fields.
+/-- Full projected Lemma 5 / Theorem 8 joint-law equality for the modeled
+DEEP, shifted-DEEP, and FRI query fields.
 
-The left side is the simulator law: zero witnesses with the randomized quotient
-component family. The right side is the honest law: arbitrary witnesses with the
-original quotient component family. The proof is exactly the paper split:
-Lemma 1 (Extension field evaluation) proves the witness product law equal, and
-selector-source translation proves the quotient product law equal; deterministic
-pushforward assembles the queried transcript. -/
-theorem lagrangeFullLayerTwoProjectedProbabilityMeasure_eq_of_randomized_components
+Both sides sample one randomized-witness evaluation vector. The fixed verifier
+challenge and `derivation` compute the quotient and its components from that
+same vector, after which selector randomizers are applied. Lemma 1 changes only
+the underlying witness law; deterministic pushforward preserves the resulting
+witness/quotient correlation. -/
+theorem lagrangeFullLayerTwoProjectedProbabilityMeasure_eq_of_coupled_derivation
     {H : Finset (ZMod p)}
     {h h_p M d : ℕ}
     {g : GaloisField p e}
@@ -4126,8 +4213,9 @@ theorem lagrangeFullLayerTwoProjectedProbabilityMeasure_eq_of_randomized_compone
     (witnessEmbed : LagrangeFullWitnessQueryEmbedding p e g Q_F Q_all Q_D)
     (quotientEmbed : LagrangeFullQuotientQueryEmbedding p e Q_F Q_quot Q_D)
     (w : Fin M → Polynomial (ZMod p))
-    (selectors : Fin d → Polynomial (GaloisField p e))
-    (components : RandomizedLagrangeComponents p e H h_p d)
+    (derivation :
+      LagrangeCoupledQuotientDerivation
+        (p := p) (e := e) (M := M) (d := d) (Q_all := Q_all))
     [MeasurableSpace (PolynomialsDegreeLt p h)]
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
     [MeasurableSpace (EvaluationSpace Q_all)]
@@ -4140,60 +4228,33 @@ theorem lagrangeFullLayerTwoProjectedProbabilityMeasure_eq_of_randomized_compone
     [MeasurableSpace (LagrangeFullLayerTwoTranscript p e M d Q_F Q_D)]
     (h_reduce : EvaluationRangeDegreeReduction Q_all h)
     (h_disjoint : ∀ q ∈ Q_all,
-      q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
-    (final : Fin d)
-    (h_final : ¬ final.val < d - 1)
-    (identities :
-      LagrangePaperSelectorIdentities
-        (p := p) (e := e) (d := d)
-        selectors components.vanishing_polys components.selector_constants) :
-    Measure.map (assembleLagrangeFullLayerTwoTranscript
-        (p := p) (e := e) (M := M) (d := d)
-        witnessEmbed quotientEmbed)
-        (Measure.prod
-          (jointRandomizedWitnessEvaluationProbabilityMeasure H (fun _ => 0) Q_all h)
-          (lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
-            (p := p) (e := e) (hdeg := h_p) (d := d) (Q := Q_quot)
-            components.randomized_components components.vanishing_polys
-            components.selector_constants)) =
-      Measure.map (assembleLagrangeFullLayerTwoTranscript
-        (p := p) (e := e) (M := M) (d := d)
-        witnessEmbed quotientEmbed)
-        (Measure.prod
-          (jointRandomizedWitnessEvaluationProbabilityMeasure H w Q_all h)
-          (lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
-            (p := p) (e := e) (hdeg := h_p) (d := d) (Q := Q_quot)
-            components.original_components components.vanishing_polys
-            components.selector_constants)) := by
+      q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
+    Measure.map
+        (lagrangeCoupledFullLayerTwoTranscriptMap
+          (p := p) (e := e) witnessEmbed quotientEmbed derivation)
+        (lagrangeCoupledLayerTwoSourceProbabilityMeasure
+          (p := p) (e := e) (H := H) (h := h) (h_p := h_p) (d := d)
+          (Q_all := Q_all) (fun _ => 0)) =
+      Measure.map
+        (lagrangeCoupledFullLayerTwoTranscriptMap
+          (p := p) (e := e) witnessEmbed quotientEmbed derivation)
+        (lagrangeCoupledLayerTwoSourceProbabilityMeasure
+          (p := p) (e := e) (H := H) (h := h) (h_p := h_p) (d := d)
+          (Q_all := Q_all) w) := by
   have h_witness :
       jointRandomizedWitnessEvaluationProbabilityMeasure H (fun _ => 0) Q_all h =
         jointRandomizedWitnessEvaluationProbabilityMeasure H w Q_all h :=
     jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_degreeReduction
       H (fun _ => 0) w Q_all h h_reduce h_disjoint
-  have h_quotient :
-      lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
-          (p := p) (e := e) (hdeg := h_p) (d := d) (Q := Q_quot)
-          components.randomized_components components.vanishing_polys
-          components.selector_constants =
-        lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
-          (p := p) (e := e) (hdeg := h_p) (d := d) (Q := Q_quot)
-          components.original_components components.vanishing_polys
-          components.selector_constants :=
-    lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure_eq_of_polynomial_corrections
-      (p := p) (e := e) (hdeg := h_p) (d := d) (Q := Q_quot)
-      components.randomized_components components.original_components
-      components.vanishing_polys components.selector_constants
-      (components.toPolynomialCorrectionsOfDecomposition
-        (p := p) (e := e) (selectors := selectors)
-        (components.decomposition_preserved selectors identities final h_final)
-        identities)
-  rw [h_witness, h_quotient]
+  unfold lagrangeCoupledLayerTwoSourceProbabilityMeasure
+  rw [h_witness]
 
 /-- Simulator-side projected full transcript law for Lemma 5 / Theorem 8.
 
-This is the explicit probability measure in which the simulator uses zero
-witness polynomials and the randomized Lagrange quotient components from the
-paper. -/
+It uses zero witness polynomials only to select the witness-randomizer source
+law. The quotient components are computed by the same challenge-dependent
+derivation used by the honest prover, so this definition accepts no component
+family derived from the original witness. -/
 def lagrangeFullLayerTwoSimulatorProjectedProbabilityMeasure
     {H : Finset (ZMod p)}
     {h h_p M d : ℕ}
@@ -4202,7 +4263,9 @@ def lagrangeFullLayerTwoSimulatorProjectedProbabilityMeasure
     {Q_D : Finset (ZMod p)}
     (witnessEmbed : LagrangeFullWitnessQueryEmbedding p e g Q_F Q_all Q_D)
     (quotientEmbed : LagrangeFullQuotientQueryEmbedding p e Q_F Q_quot Q_D)
-    (components : RandomizedLagrangeComponents p e H h_p d)
+    (derivation :
+      LagrangeCoupledQuotientDerivation
+        (p := p) (e := e) (M := M) (d := d) (Q_all := Q_all))
     [MeasurableSpace (PolynomialsDegreeLt p h)]
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
     [MeasurableSpace (EvaluationSpace Q_all)]
@@ -4212,20 +4275,18 @@ def lagrangeFullLayerTwoSimulatorProjectedProbabilityMeasure
     [MeasurableSpace (LagrangeQuotientEvaluationSpace p e d Q_quot)]
     [MeasurableSpace (LagrangeFullLayerTwoTranscript p e M d Q_F Q_D)] :
     Measure (LagrangeFullLayerTwoTranscript p e M d Q_F Q_D) :=
-  Measure.map (assembleLagrangeFullLayerTwoTranscript
-      (p := p) (e := e) (M := M) (d := d)
-      witnessEmbed quotientEmbed)
-    (Measure.prod
-      (jointRandomizedWitnessEvaluationProbabilityMeasure H (fun _ => 0) Q_all h)
-      (lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
-        (p := p) (e := e) (hdeg := h_p) (d := d) (Q := Q_quot)
-        components.randomized_components components.vanishing_polys
-        components.selector_constants))
+  Measure.map
+    (lagrangeCoupledFullLayerTwoTranscriptMap
+      (p := p) (e := e) witnessEmbed quotientEmbed derivation)
+    (lagrangeCoupledLayerTwoSourceProbabilityMeasure
+      (p := p) (e := e) (H := H) (h := h) (h_p := h_p) (d := d)
+      (Q_all := Q_all) (fun _ => 0))
 
 /-- Honest-side projected full transcript law for Lemma 5 / Theorem 8.
 
-This is the explicit probability measure in which the honest prover uses
-arbitrary witness polynomials and the original Lagrange quotient components. -/
+The honest prover samples the randomized witness once. Its quotient and
+component polynomials are computed from that sample and the fixed verifier
+challenge before the selector randomizers are evaluated. -/
 def lagrangeFullLayerTwoHonestProjectedProbabilityMeasure
     {H : Finset (ZMod p)}
     {h h_p M d : ℕ}
@@ -4235,7 +4296,9 @@ def lagrangeFullLayerTwoHonestProjectedProbabilityMeasure
     (witnessEmbed : LagrangeFullWitnessQueryEmbedding p e g Q_F Q_all Q_D)
     (quotientEmbed : LagrangeFullQuotientQueryEmbedding p e Q_F Q_quot Q_D)
     (w : Fin M → Polynomial (ZMod p))
-    (components : RandomizedLagrangeComponents p e H h_p d)
+    (derivation :
+      LagrangeCoupledQuotientDerivation
+        (p := p) (e := e) (M := M) (d := d) (Q_all := Q_all))
     [MeasurableSpace (PolynomialsDegreeLt p h)]
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
     [MeasurableSpace (EvaluationSpace Q_all)]
@@ -4245,15 +4308,12 @@ def lagrangeFullLayerTwoHonestProjectedProbabilityMeasure
     [MeasurableSpace (LagrangeQuotientEvaluationSpace p e d Q_quot)]
     [MeasurableSpace (LagrangeFullLayerTwoTranscript p e M d Q_F Q_D)] :
     Measure (LagrangeFullLayerTwoTranscript p e M d Q_F Q_D) :=
-  Measure.map (assembleLagrangeFullLayerTwoTranscript
-      (p := p) (e := e) (M := M) (d := d)
-      witnessEmbed quotientEmbed)
-    (Measure.prod
-      (jointRandomizedWitnessEvaluationProbabilityMeasure H w Q_all h)
-      (lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
-        (p := p) (e := e) (hdeg := h_p) (d := d) (Q := Q_quot)
-        components.original_components components.vanishing_polys
-        components.selector_constants))
+  Measure.map
+    (lagrangeCoupledFullLayerTwoTranscriptMap
+      (p := p) (e := e) witnessEmbed quotientEmbed derivation)
+    (lagrangeCoupledLayerTwoSourceProbabilityMeasure
+      (p := p) (e := e) (H := H) (h := h) (h_p := h_p) (d := d)
+      (Q_all := Q_all) w)
 
 /-- Named simulator-correctness theorem for the explicit projected full
 Lemma 5 / Theorem 8 transcript measures. -/
@@ -4267,8 +4327,9 @@ theorem lagrangeFullLayerTwoProjectedProbabilityMeasure_simulator_correct
     (witnessEmbed : LagrangeFullWitnessQueryEmbedding p e g Q_F Q_all Q_D)
     (quotientEmbed : LagrangeFullQuotientQueryEmbedding p e Q_F Q_quot Q_D)
     (w : Fin M → Polynomial (ZMod p))
-    (selectors : Fin d → Polynomial (GaloisField p e))
-    (components : RandomizedLagrangeComponents p e H h_p d)
+    (derivation :
+      LagrangeCoupledQuotientDerivation
+        (p := p) (e := e) (M := M) (d := d) (Q_all := Q_all))
     [MeasurableSpace (PolynomialsDegreeLt p h)]
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
     [MeasurableSpace (EvaluationSpace Q_all)]
@@ -4281,23 +4342,16 @@ theorem lagrangeFullLayerTwoProjectedProbabilityMeasure_simulator_correct
     [MeasurableSpace (LagrangeFullLayerTwoTranscript p e M d Q_F Q_D)]
     (h_reduce : EvaluationRangeDegreeReduction Q_all h)
     (h_disjoint : ∀ q ∈ Q_all,
-      q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
-    (final : Fin d)
-    (h_final : ¬ final.val < d - 1)
-    (identities :
-      LagrangePaperSelectorIdentities
-        (p := p) (e := e) (d := d)
-        selectors components.vanishing_polys components.selector_constants) :
+      q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
     lagrangeFullLayerTwoSimulatorProjectedProbabilityMeasure
-        (p := p) (e := e) (h := h) (h_p := h_p) (M := M)
-        witnessEmbed quotientEmbed components =
+        (p := p) (e := e) (H := H) (h := h) (h_p := h_p) (M := M)
+        witnessEmbed quotientEmbed derivation =
       lagrangeFullLayerTwoHonestProjectedProbabilityMeasure
-        (p := p) (e := e) (h := h) (h_p := h_p) (M := M)
-        witnessEmbed quotientEmbed w components := by
-  exact lagrangeFullLayerTwoProjectedProbabilityMeasure_eq_of_randomized_components
-      (p := p) (e := e) (h := h) (h_p := h_p)
-      witnessEmbed quotientEmbed w selectors components
-    h_reduce h_disjoint final h_final identities
+        (p := p) (e := e) (H := H) (h := h) (h_p := h_p) (M := M)
+        witnessEmbed quotientEmbed w derivation := by
+  exact lagrangeFullLayerTwoProjectedProbabilityMeasure_eq_of_coupled_derivation
+      (p := p) (e := e) (H := H) (h := h) (h_p := h_p)
+      witnessEmbed quotientEmbed w derivation h_reduce h_disjoint
 
 /-- Source-law pushforward for the full queried Lagrange transcript. -/
 def lagrangeFullLayerTwoTranscriptMeasure
@@ -4580,9 +4634,11 @@ Lagrange transcript.
 
 This packages the lemma-level projected theorem. It keeps the witness-layer
 `LagrangeProtocolZK` result and additionally exposes simulator correctness for
-the modeled DEEP, shifted-DEEP, and base-domain FRI query fields. The public
-paper-facing constructor is `theorem8_lagrange_modeled_hvzk`; the more generic
-constructors below remain adapters for custom query environments. -/
+the modeled DEEP, shifted-DEEP, and base-domain FRI query fields. Its
+`derivation` computes the quotient and component polynomials from the sampled
+witness vector and one verifier challenge. The public paper-facing constructor
+is `theorem8_lagrange_modeled_hvzk`; the more generic constructors below remain
+adapters for custom query environments. -/
 structure LagrangeFullProtocolZK
     (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -4599,6 +4655,9 @@ structure LagrangeFullProtocolZK
     (quotientEmbed :
       LagrangeFullQuotientQueryEmbedding p e qs.Q_F Q_quot qs.Q_D)
     (selectors : Fin d → Polynomial (GaloisField p e))
+    (derivation :
+      LagrangeCoupledQuotientDerivation
+        (p := p) (e := e) (M := M) (d := d) (Q_all := Q_all))
     (components : RandomizedLagrangeComponents p e H h_p d)
     (h_reduce : EvaluationRangeDegreeReduction Q_all h)
     (h_disjoint : ∀ q ∈ Q_all,
@@ -4625,11 +4684,11 @@ structure LagrangeFullProtocolZK
     [MeasurableSpace (LagrangeQuotientEvaluationSpace p e d Q_quot)]
     [MeasurableSpace (LagrangeFullLayerTwoTranscript p e M d qs.Q_F qs.Q_D)],
     lagrangeFullLayerTwoSimulatorProjectedProbabilityMeasure
-        (p := p) (e := e) (h := h) (h_p := h_p) (M := M)
-        witnessEmbed quotientEmbed components =
+        (p := p) (e := e) (H := H) (h := h) (h_p := h_p) (M := M)
+        witnessEmbed quotientEmbed derivation =
       lagrangeFullLayerTwoHonestProjectedProbabilityMeasure
-        (p := p) (e := e) (h := h) (h_p := h_p) (M := M)
-        witnessEmbed quotientEmbed w components
+        (p := p) (e := e) (H := H) (h := h) (h_p := h_p) (M := M)
+        witnessEmbed quotientEmbed w derivation
 
 /-- Theorem 8 witness-layer result for the Lagrange decomposition.
 
@@ -4705,6 +4764,9 @@ theorem lagrange_full_protocol_zk
     (quotientEmbed :
       LagrangeFullQuotientQueryEmbedding p e qs.Q_F Q_quot qs.Q_D)
     (selectors : Fin d → Polynomial (GaloisField p e))
+    (derivation :
+      LagrangeCoupledQuotientDerivation
+        (p := p) (e := e) (M := M) (d := d) (Q_all := Q_all))
     (components : RandomizedLagrangeComponents p e H h_p d)
     (h_reduce : EvaluationRangeDegreeReduction Q_all h)
     (h_disjoint : ∀ q ∈ Q_all,
@@ -4716,7 +4778,7 @@ theorem lagrange_full_protocol_zk
         selectors components.vanishing_polys components.selector_constants) :
     LagrangeFullProtocolZK
       p e H h h_p M d n_F n_D qs h_bound h_component_bound g Q_all Q_quot
-      witnessEmbed quotientEmbed selectors components h_reduce h_disjoint
+      witnessEmbed quotientEmbed selectors derivation components h_reduce h_disjoint
       h_d_pos identities where
   h_witness_layer :=
     lagrange_protocol_zk p e H h M d _w n_F n_D qs
@@ -4725,11 +4787,8 @@ theorem lagrange_full_protocol_zk
     intro w _ms_poly _dms_poly _ms_eval _dms_eval _ms_range _dms_range
       _ms_selector _dms_selector _ms_quot _ms_full
     exact lagrangeFullLayerTwoProjectedProbabilityMeasure_simulator_correct
-      (p := p) (e := e) (h := h) (h_p := h_p)
-      witnessEmbed quotientEmbed w selectors components
-      h_reduce h_disjoint
-      (lagrangeFinalIndex d h_d_pos) (lagrangeFinalIndex_not_lt_pred h_d_pos)
-      identities
+      (p := p) (e := e) (H := H) (h := h) (h_p := h_p)
+      witnessEmbed quotientEmbed w derivation h_reduce h_disjoint
 
 /-- Theorem 8 full projected result with the canonical paper-shaped Lagrange
 query environments.
@@ -4754,6 +4813,10 @@ theorem lagrange_full_protocol_zk_of_query_sets
     (h_h_pos : hdeg > 0)
     (g : GaloisField p e)
     (selectors : Fin d → Polynomial (GaloisField p e))
+    (derivation :
+      LagrangeCoupledQuotientDerivation
+        (p := p) (e := e) (M := M) (d := d)
+        (Q_all := lagrangeFullWitnessQuerySet (p := p) (e := e) g qs.Q_F qs.Q_D))
     (components : RandomizedLagrangeComponents p e H h_p d)
     (h_reduce : EvaluationRangeDegreeReduction
       (lagrangeFullWitnessQuerySet (p := p) (e := e) g qs.Q_F qs.Q_D) hdeg)
@@ -4772,7 +4835,7 @@ theorem lagrange_full_protocol_zk_of_query_sets
         (p := p) (e := e) g qs.Q_F qs.Q_D)
       (lagrangeFullQuotientQueryEmbeddingOfQuerySet
         (p := p) (e := e) qs.Q_F qs.Q_D)
-      selectors components h_reduce h_disjoint h_d_pos identities :=
+      selectors derivation components h_reduce h_disjoint h_d_pos identities :=
   lagrange_full_protocol_zk p e H hdeg h_p M d _w n_F n_D qs
     h_bound h_component_bound h_H_nonempty h_h_pos g
     (lagrangeFullWitnessQuerySet (p := p) (e := e) g qs.Q_F qs.Q_D)
@@ -4781,7 +4844,7 @@ theorem lagrange_full_protocol_zk_of_query_sets
       (p := p) (e := e) g qs.Q_F qs.Q_D)
     (lagrangeFullQuotientQueryEmbeddingOfQuerySet
       (p := p) (e := e) qs.Q_F qs.Q_D)
-    selectors components h_reduce h_disjoint h_d_pos identities
+    selectors derivation components h_reduce h_disjoint h_d_pos identities
 
 /-- Theorem 8 full projected result from the paper-shaped Lagrange masking
 budget `2 * (e*n_F + n_D) ≤ hdeg`.
@@ -4805,6 +4868,10 @@ theorem lagrange_full_protocol_zk_of_query_count_budget
     (h_h_pos : hdeg > 0)
     (g : GaloisField p e)
     (selectors : Fin d → Polynomial (GaloisField p e))
+    (derivation :
+      LagrangeCoupledQuotientDerivation
+        (p := p) (e := e) (M := M) (d := d)
+        (Q_all := lagrangeFullWitnessQuerySet (p := p) (e := e) g qs.Q_F qs.Q_D))
     (components : RandomizedLagrangeComponents p e H h_p d)
     (h_disjoint : ∀ q ∈ lagrangeFullWitnessQuerySet (p := p) (e := e) g qs.Q_F qs.Q_D,
       q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
@@ -4821,13 +4888,13 @@ theorem lagrange_full_protocol_zk_of_query_count_budget
         (p := p) (e := e) g qs.Q_F qs.Q_D)
       (lagrangeFullQuotientQueryEmbeddingOfQuerySet
         (p := p) (e := e) qs.Q_F qs.Q_D)
-      selectors components
+      selectors derivation components
       (lagrangeFullWitnessQuerySet_degreeReduction
         (p := p) (e := e) g qs.Q_F qs.Q_D
         qs.h_Q_F_card qs.h_Q_D_card h_full_bound)
       h_disjoint h_d_pos identities :=
   lagrange_full_protocol_zk_of_query_sets p e H hdeg h_p M d _w n_F n_D qs
-    h_bound h_component_bound h_H_nonempty h_h_pos g selectors components
+    h_bound h_component_bound h_H_nonempty h_h_pos g selectors derivation components
     (lagrangeFullWitnessQuerySet_degreeReduction
       (p := p) (e := e) g qs.Q_F qs.Q_D
       qs.h_Q_F_card qs.h_Q_D_card h_full_bound)
@@ -4858,6 +4925,10 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_trace_parts
     (h_H_nonempty : H.Nonempty)
     (h_h_pos : hdeg > 0)
     (g : GaloisField p e)
+    (derivation :
+      LagrangeCoupledQuotientDerivation
+        (p := p) (e := e) (M := M) (d := d)
+        (Q_all := lagrangeFullWitnessQuerySet (p := p) (e := e) g qs.Q_F qs.Q_D))
     (selectors : Fin d → Polynomial (GaloisField p e))
     (components : RandomizedLagrangeComponents p e H h_p d)
     (h_shifted_disjoint : ∀ q ∈ qs.Q_F,
@@ -4878,7 +4949,7 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_trace_parts
         (p := p) (e := e) g qs.Q_F qs.Q_D)
       (lagrangeFullQuotientQueryEmbeddingOfQuerySet
         (p := p) (e := e) qs.Q_F qs.Q_D)
-      selectors components
+      selectors derivation components
       (lagrangeFullWitnessQuerySet_degreeReduction
         (p := p) (e := e) g qs.Q_F qs.Q_D
         qs.h_Q_F_card qs.h_Q_D_card h_full_bound)
@@ -4887,7 +4958,7 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_trace_parts
         qs.h_Q_F_disjoint h_shifted_disjoint h_Q_D_embedded_disjoint)
       h_d_pos identities :=
   lagrange_full_protocol_zk_of_query_count_budget p e H hdeg h_p M d _w n_F n_D qs
-    h_bound h_component_bound h_full_bound h_H_nonempty h_h_pos g selectors components
+    h_bound h_component_bound h_full_bound h_H_nonempty h_h_pos g selectors derivation components
     (lagrangeFullWitnessQuerySet_disjoint_from_trace_of_parts
       (p := p) (e := e) H g qs.Q_F qs.Q_D
       qs.h_Q_F_disjoint h_shifted_disjoint h_Q_D_embedded_disjoint)
@@ -4918,6 +4989,10 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace
     (h_H_nonempty : H.Nonempty)
     (h_h_pos : hdeg > 0)
     (g : GaloisField p e)
+    (derivation :
+      LagrangeCoupledQuotientDerivation
+        (p := p) (e := e) (M := M) (d := d)
+        (Q_all := lagrangeFullWitnessQuerySet (p := p) (e := e) g qs.Q_F qs.Q_D))
     (selectors : Fin d → Polynomial (GaloisField p e))
     (components : RandomizedLagrangeComponents p e H h_p d)
     (h_shifted_disjoint : ∀ q ∈ qs.Q_F,
@@ -4935,7 +5010,7 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace
         (p := p) (e := e) g qs.Q_F qs.Q_D)
       (lagrangeFullQuotientQueryEmbeddingOfQuerySet
         (p := p) (e := e) qs.Q_F qs.Q_D)
-      selectors components
+      selectors derivation components
       (lagrangeFullWitnessQuerySet_degreeReduction
         (p := p) (e := e) g qs.Q_F qs.Q_D
         qs.h_Q_F_card qs.h_Q_D_card h_full_bound)
@@ -4945,7 +5020,7 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace
       h_d_pos identities :=
   lagrange_full_protocol_zk_of_query_count_budget_and_trace_parts
     p e H hdeg h_p M d _w n_F n_D qs h_bound h_component_bound h_full_bound
-    h_H_nonempty h_h_pos g selectors components h_shifted_disjoint
+    h_H_nonempty h_h_pos g derivation selectors components h_shifted_disjoint
     (lagrangeBaseQueryPoint_disjoint_from_trace_image
       (p := p) (e := e) H qs.Q_D qs.h_Q_D_disjoint)
     h_d_pos identities
@@ -4975,6 +5050,10 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_cos
     (h_H_nonempty : H.Nonempty)
     (h_h_pos : hdeg > 0)
     (g : GaloisField p e)
+    (derivation :
+      LagrangeCoupledQuotientDerivation
+        (p := p) (e := e) (M := M) (d := d)
+        (Q_all := lagrangeFullWitnessQuerySet (p := p) (e := e) g qs.Q_F qs.Q_D))
     (cosets : Fin d → Finset (ZMod p))
     (components : RandomizedLagrangeComponents p e H h_p d)
     (h_vanishing :
@@ -4996,7 +5075,7 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_cos
       (lagrangePaperSelectorFromVanishing
         (p := p) (e := e)
         components.vanishing_polys components.selector_constants)
-      components
+      derivation components
       (lagrangeFullWitnessQuerySet_degreeReduction
         (p := p) (e := e) g qs.Q_F qs.Q_D
         qs.h_Q_F_card qs.h_Q_D_card h_full_bound)
@@ -5009,7 +5088,7 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_cos
         h_constant_ne_zero) :=
   lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace
     p e H hdeg h_p M d _w n_F n_D qs h_bound h_component_bound h_full_bound
-    h_H_nonempty h_h_pos g
+    h_H_nonempty h_h_pos g derivation
     (lagrangePaperSelectorFromVanishing
       (p := p) (e := e)
       components.vanishing_polys components.selector_constants)
@@ -5039,6 +5118,10 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_for
     (h_H_nonempty : H.Nonempty)
     (h_h_pos : hdeg > 0)
     (g : GaloisField p e)
+    (derivation :
+      LagrangeCoupledQuotientDerivation
+        (p := p) (e := e) (M := M) (d := d)
+        (Q_all := lagrangeFullWitnessQuerySet (p := p) (e := e) g qs.Q_F qs.Q_D))
     (original_components : Fin d → Polynomial (GaloisField p e))
     (randomizers : Fin (d - 1) → Polynomial (GaloisField p e))
     (cosets : Fin d → Finset (ZMod p))
@@ -5060,6 +5143,7 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_for
         (p := p) (e := e) qs.Q_F qs.Q_D)
       (lagrangePaperSelectorFromCosets
         (p := p) (e := e) cosets selector_constants)
+      derivation
       (paperRandomizedLagrangeComponents
         (p := p) (e := e) (H := H) (hdeg := h_p)
         original_components randomizers cosets selector_constants
@@ -5080,7 +5164,7 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_for
         cosets rfl h_constant_ne_zero) :=
   lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_cosets
     p e H hdeg h_p M d _w n_F n_D qs h_bound h_component_bound h_full_bound h_H_nonempty
-    h_h_pos g cosets
+    h_h_pos g derivation cosets
     (paperRandomizedLagrangeComponents
       (p := p) (e := e) (H := H) (hdeg := h_p)
       original_components randomizers cosets selector_constants
@@ -5107,6 +5191,10 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_for
     (h_H_nonempty : H.Nonempty)
     (h_h_pos : hdeg > 0)
     (g : GaloisField p e)
+    (derivation :
+      LagrangeCoupledQuotientDerivation
+        (p := p) (e := e) (M := M) (d := d)
+        (Q_all := lagrangeFullWitnessQuerySet (p := p) (e := e) g qs.Q_F qs.Q_D))
     (original_components : Fin d → Polynomial (GaloisField p e))
     (randomizers : Fin (d - 1) → Polynomial (GaloisField p e))
     (cosets : Fin d → Finset (ZMod p))
@@ -5130,6 +5218,7 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_for
         (p := p) (e := e) qs.Q_F qs.Q_D)
       (lagrangePaperSelectorFromCosets
         (p := p) (e := e) cosets selector_constants)
+      derivation
       (paperRandomizedLagrangeComponents
         (p := p) (e := e) (H := H) (hdeg := h_p)
         original_components randomizers cosets selector_constants
@@ -5156,7 +5245,7 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_for
             selector_constants final x h_eval_one)) :=
   lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_formula
     p e H hdeg h_p M d _w n_F n_D qs h_bound h_component_bound h_full_bound h_H_nonempty
-    h_h_pos g original_components randomizers cosets selector_constants
+    h_h_pos g derivation original_components randomizers cosets selector_constants
     h_randomizer_degree
     (fun final h_final =>
       let ⟨x, h_eval_one⟩ := h_selector_normalized final h_final
@@ -5189,6 +5278,10 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_dec
     (h_H_nonempty : H.Nonempty)
     (h_h_pos : hdeg > 0)
     (g : GaloisField p e)
+    (derivation :
+      LagrangeCoupledQuotientDerivation
+        (p := p) (e := e) (M := M) (d := d)
+        (Q_all := lagrangeFullWitnessQuerySet (p := p) (e := e) g qs.Q_F qs.Q_D))
     (data : LagrangePaperDecompositionData (p := p) (e := e) h_p d)
     (h_shifted_disjoint : ∀ q ∈ qs.Q_F,
       g * q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
@@ -5202,6 +5295,7 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_dec
       (lagrangeFullQuotientQueryEmbeddingOfQuerySet
         (p := p) (e := e) qs.Q_F qs.Q_D)
       data.selectors
+      derivation
       (data.toRandomizedComponents (H := H))
       (lagrangeFullWitnessQuerySet_degreeReduction
         (p := p) (e := e) g qs.Q_F qs.Q_D
@@ -5213,7 +5307,7 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_dec
       (data.selectorIdentities (H := H)) :=
   lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_formula_normalized
     p e H hdeg h_p M d _w n_F n_D qs h_bound h_component_bound h_full_bound h_H_nonempty
-    h_h_pos g data.original_components data.randomizers data.cosets
+    h_h_pos g derivation data.original_components data.randomizers data.cosets
     data.selector_constants data.h_randomizer_degree data.h_selector_normalized
     h_shifted_disjoint h_d_pos
 
@@ -5237,6 +5331,10 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_cos
     (h_H_nonempty : H.Nonempty)
     (h_h_pos : hdeg > 0)
     (g : GaloisField p e)
+    (derivation :
+      LagrangeCoupledQuotientDerivation
+        (p := p) (e := e) (M := M) (d := d)
+        (Q_all := lagrangeFullWitnessQuerySet (p := p) (e := e) g qs.Q_F qs.Q_D))
     (q : Polynomial (GaloisField p e))
     (components : Fin d → Polynomial (GaloisField p e))
     (randomizers : Fin (d - 1) → Polynomial (GaloisField p e))
@@ -5258,6 +5356,7 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_cos
       (lagrangeFullQuotientQueryEmbeddingOfQuerySet
         (p := p) (e := e) qs.Q_F qs.Q_D)
       (facts.toDecompositionData randomizers h_randomizer_degree).selectors
+      derivation
       ((facts.toDecompositionData randomizers h_randomizer_degree).toRandomizedComponents
         (H := H))
       (lagrangeFullWitnessQuerySet_degreeReduction
@@ -5271,7 +5370,7 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_cos
         (H := H)) :=
   lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_decomposition
     p e H hdeg h_p M d _w n_F n_D qs h_bound h_component_bound h_full_bound
-    h_H_nonempty h_h_pos g
+    h_H_nonempty h_h_pos g derivation
     (facts.toDecompositionData randomizers h_randomizer_degree)
     h_shifted_disjoint h_d_pos
 
@@ -5295,6 +5394,10 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_cos
     (h_H_nonempty : H.Nonempty)
     (h_h_pos : hdeg > 0)
     (g : GaloisField p e)
+    (derivation :
+      LagrangeCoupledQuotientDerivation
+        (p := p) (e := e) (M := M) (d := d)
+        (Q_all := lagrangeFullWitnessQuerySet (p := p) (e := e) g qs.Q_F qs.Q_D))
     (q : Polynomial (GaloisField p e))
     (components : Fin d → Polynomial (GaloisField p e))
     (randomizers : Fin (d - 1) → Polynomial (GaloisField p e))
@@ -5332,6 +5435,7 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_cos
         (p := p) (e := e) q components cosets selector_constants
         selectorData h_q_degree h_decomp_degree h_component_agree).toDecompositionData
           randomizers h_randomizer_degree).selectors
+      derivation
       (((LagrangePaperCosetDecompositionFacts.ofCosetSelectorData
         (p := p) (e := e) q components cosets selector_constants
         selectorData h_q_degree h_decomp_degree h_component_agree).toDecompositionData
@@ -5351,7 +5455,7 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_cos
             (H := H)) :=
   lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_coset_facts
     p e H hdeg h_p M d _w n_F n_D qs h_bound h_component_bound h_full_bound h_H_nonempty
-    h_h_pos g q components randomizers cosets selector_constants
+    h_h_pos g derivation q components randomizers cosets selector_constants
     (LagrangePaperCosetDecompositionFacts.ofCosetSelectorData
       (p := p) (e := e) q components cosets selector_constants
       selectorData h_q_degree h_decomp_degree h_component_agree)
@@ -5379,6 +5483,10 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_quo
     (h_H_nonempty : H.Nonempty)
     (h_h_pos : hdeg > 0)
     (g : GaloisField p e)
+    (derivation :
+      LagrangeCoupledQuotientDerivation
+        (p := p) (e := e) (M := M) (d := d)
+        (Q_all := lagrangeFullWitnessQuerySet (p := p) (e := e) g qs.Q_F qs.Q_D))
     (q : Polynomial (GaloisField p e))
     (components : Fin d → Polynomial (GaloisField p e))
     (randomizers : Fin (d - 1) → Polynomial (GaloisField p e))
@@ -5400,6 +5508,7 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_quo
       (lagrangeFullQuotientQueryEmbeddingOfQuerySet
         (p := p) (e := e) qs.Q_F qs.Q_D)
       (facts.toDecompositionData randomizers h_randomizer_degree).selectors
+      derivation
       ((facts.toDecompositionData randomizers h_randomizer_degree).toRandomizedComponents
         (H := H))
       (lagrangeFullWitnessQuerySet_degreeReduction
@@ -5413,7 +5522,7 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_quo
         (H := H)) :=
   lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_decomposition
     p e H hdeg h_p M d _w n_F n_D qs h_bound h_component_bound h_full_bound
-    h_H_nonempty h_h_pos g
+    h_H_nonempty h_h_pos g derivation
     (facts.toDecompositionData randomizers h_randomizer_degree)
     h_shifted_disjoint h_d_pos
 
@@ -5441,6 +5550,10 @@ theorem theorem8_lagrange_modeled_hvzk
     (h_H_nonempty : H.Nonempty)
     (h_h_pos : h > 0)
     (g : GaloisField p e)
+    (derivation :
+      LagrangeCoupledQuotientDerivation
+        (p := p) (e := e) (M := M) (d := d)
+        (Q_all := lagrangeFullWitnessQuerySet (p := p) (e := e) g qs.Q_F qs.Q_D))
     (q : Polynomial (GaloisField p e))
     (components : Fin d → Polynomial (GaloisField p e))
     (randomizers : Fin (d - 1) → Polynomial (GaloisField p e))
@@ -5462,6 +5575,7 @@ theorem theorem8_lagrange_modeled_hvzk
       (lagrangeFullQuotientQueryEmbeddingOfQuerySet
         (p := p) (e := e) qs.Q_F qs.Q_D)
       (facts.toDecompositionData randomizers h_randomizer_degree).selectors
+      derivation
       ((facts.toDecompositionData randomizers h_randomizer_degree).toRandomizedComponents
         (H := H))
       (lagrangeFullWitnessQuerySet_degreeReduction
@@ -5475,7 +5589,7 @@ theorem theorem8_lagrange_modeled_hvzk
         (H := H)) :=
   lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_quotient_decomposition_facts
     p e H h h_p M d _w n_F n_D qs (by omega) h_component_bound h_witness_bound
-    h_H_nonempty h_h_pos g q components randomizers cosets
+    h_H_nonempty h_h_pos g derivation q components randomizers cosets
     selector_constants facts h_randomizer_degree h_shifted_disjoint h_d_pos
 
 /-- Theorem 8 full projected result from an existing Lagrange decomposition
@@ -5500,6 +5614,10 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_lag
     (h_H_nonempty : H.Nonempty)
     (h_h_pos : hdeg > 0)
     (g : GaloisField p e)
+    (derivation :
+      LagrangeCoupledQuotientDerivation
+        (p := p) (e := e) (M := M) (d := d)
+        (Q_all := lagrangeFullWitnessQuerySet (p := p) (e := e) g qs.Q_F qs.Q_D))
     (q : Polynomial (GaloisField p e))
     (decomp : LagrangeDecomposition p e H d q)
     (randomizers : Fin (d - 1) → Polynomial (GaloisField p e))
@@ -5528,6 +5646,7 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_lag
         (p := p) (e := e) (hdeg := h_p)
         decomp randomizers selector_constants h_randomizer_degree
         h_selector_product h_final_coset_nonempty).selectors
+      derivation
       ((LagrangePaperDecompositionData.ofLagrangeDecomposition
         (p := p) (e := e) (hdeg := h_p)
         decomp randomizers selector_constants h_randomizer_degree
@@ -5547,7 +5666,7 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_lag
         (H := H)) :=
   lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_decomposition
     p e H hdeg h_p M d _w n_F n_D qs h_bound h_component_bound h_full_bound
-    h_H_nonempty h_h_pos g
+    h_H_nonempty h_h_pos g derivation
     (LagrangePaperDecompositionData.ofLagrangeDecomposition
       (p := p) (e := e) (hdeg := h_p)
       decomp randomizers selector_constants h_randomizer_degree
@@ -5575,6 +5694,10 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_bas
     (h_H_nonempty : H.Nonempty)
     (h_h_pos : hdeg > 0)
     (g : GaloisField p e)
+    (derivation :
+      LagrangeCoupledQuotientDerivation
+        (p := p) (e := e) (M := M) (d := d)
+        (Q_all := lagrangeFullWitnessQuerySet (p := p) (e := e) g qs.Q_F qs.Q_D))
     (q : Polynomial (GaloisField p e))
     (decomp : LagrangeDecomposition p e H d q)
     (randomizers : Fin (d - 1) → Polynomial (GaloisField p e))
@@ -5603,6 +5726,7 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_bas
         (p := p) (e := e) (hdeg := h_p)
         decomp randomizers selector_constants h_randomizer_degree
         h_base_selector_product h_final_coset_nonempty).selectors
+      derivation
       ((LagrangePaperDecompositionData.ofLagrangeDecompositionBaseSelectors
         (p := p) (e := e) (hdeg := h_p)
         decomp randomizers selector_constants h_randomizer_degree
@@ -5622,7 +5746,7 @@ theorem lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_bas
         (H := H)) :=
   lagrange_full_protocol_zk_of_query_count_budget_and_shifted_trace_of_decomposition
     p e H hdeg h_p M d _w n_F n_D qs h_bound h_component_bound h_full_bound
-    h_H_nonempty h_h_pos g
+    h_H_nonempty h_h_pos g derivation
     (LagrangePaperDecompositionData.ofLagrangeDecompositionBaseSelectors
       (p := p) (e := e) (hdeg := h_p)
       decomp randomizers selector_constants h_randomizer_degree

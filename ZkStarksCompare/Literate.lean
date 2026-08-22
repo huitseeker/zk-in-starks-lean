@@ -1352,6 +1352,8 @@ $$`\begin{aligned} (\hat w_1(z), \hat w_1(g\cdot z),\ldots, \hat w_M(z),\hat w_M
 
 is independent of the witness polynomials $`(w_1(X), \ldots, w_M(X))`.
 
+The full Lean law samples one randomized-witness vector. A fixed verifier challenge and deterministic derivation compute the quotient and its Lagrange components from that same vector before selector masking. The simulator therefore proves the joint law instead of combining separate witness and quotient marginals.
+
 Lean statements:
 
 ```lean -show (name := lean_output_19_1)
@@ -1663,8 +1665,7 @@ ZkStarks.lagrangeFullLayerTwoProjectedProbabilityMeasure_simulator_correct {p : 
   {Q_F Q_all Q_quot : Finset (GaloisField p e)} {Q_D : Finset (ZMod p)}
   (witnessEmbed : ZkStarks.LagrangeFullWitnessQueryEmbedding p e g Q_F Q_all Q_D)
   (quotientEmbed : ZkStarks.LagrangeFullQuotientQueryEmbedding p e Q_F Q_quot Q_D) (w : Fin M → Polynomial (ZMod p))
-  (selectors : Fin d → Polynomial (GaloisField p e)) (components : ZkStarks.RandomizedLagrangeComponents p e H h_p d)
-  [MeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p h)]
+  (derivation : ZkStarks.LagrangeCoupledQuotientDerivation) [MeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p h)]
   [DiscreteMeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p h)]
   [MeasurableSpace (ZkStarks.Prob.EvaluationSpace Q_all)]
   [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationSpace Q_all)]
@@ -1675,12 +1676,9 @@ ZkStarks.lagrangeFullLayerTwoProjectedProbabilityMeasure_simulator_correct {p : 
   [MeasurableSpace (ZkStarks.LagrangeQuotientEvaluationSpace p e d Q_quot)]
   [MeasurableSpace (ZkStarks.LagrangeFullLayerTwoTranscript p e M d Q_F Q_D)]
   (h_reduce : ZkStarks.Prob.EvaluationRangeDegreeReduction Q_all h)
-  (h_disjoint : ∀ q ∈ Q_all, q ∉ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) H) (final : Fin d)
-  (h_final : ¬↑final < d - 1)
-  (identities :
-    ZkStarks.LagrangePaperSelectorIdentities selectors components.vanishing_polys components.selector_constants) :
-  ZkStarks.lagrangeFullLayerTwoSimulatorProjectedProbabilityMeasure witnessEmbed quotientEmbed components =
-    ZkStarks.lagrangeFullLayerTwoHonestProjectedProbabilityMeasure witnessEmbed quotientEmbed w components
+  (h_disjoint : ∀ q ∈ Q_all, q ∉ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) H) :
+  ZkStarks.lagrangeFullLayerTwoSimulatorProjectedProbabilityMeasure witnessEmbed quotientEmbed derivation =
+    ZkStarks.lagrangeFullLayerTwoHonestProjectedProbabilityMeasure witnessEmbed quotientEmbed w derivation
 ```
 
 Lean context:
@@ -1734,7 +1732,8 @@ Lean statement:
 ZkStarks.theorem8_lagrange_modeled_hvzk (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [he : Fact (e > 0)] (H : Finset (ZMod p))
   (h h_p M d : ℕ) (_w : Fin M → Polynomial (ZMod p)) (n_F n_D : ℕ) (qs : ZkStarks.QuerySet' p e H h n_F n_D)
   (h_component_bound : n_F + n_D ≤ h_p) (h_witness_bound : 2 * (e * n_F + n_D) ≤ h) (_h_trace_bound : h ≤ H.card)
-  (h_H_nonempty : H.Nonempty) (h_h_pos : h > 0) (g : GaloisField p e) (q : Polynomial (GaloisField p e))
+  (h_H_nonempty : H.Nonempty) (h_h_pos : h > 0) (g : GaloisField p e)
+  (derivation : ZkStarks.LagrangeCoupledQuotientDerivation) (q : Polynomial (GaloisField p e))
   (components : Fin d → Polynomial (GaloisField p e)) (randomizers : Fin (d - 1) → Polynomial (GaloisField p e))
   (cosets : Fin d → Finset (ZMod p)) (selector_constants : Fin d → ZMod p)
   (facts : ZkStarks.LagrangePaperQuotientDecompositionFacts q components cosets selector_constants)
@@ -1743,7 +1742,7 @@ ZkStarks.theorem8_lagrange_modeled_hvzk (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ)
   (h_d_pos : 0 < d) :
   ZkStarks.LagrangeFullProtocolZK p e H h h_p M d n_F n_D qs ⋯ h_component_bound g
     (ZkStarks.lagrangeFullWitnessQuerySet g qs.Q_F qs.Q_D) (ZkStarks.lagrangeFullQuotientQuerySet qs.Q_F qs.Q_D) ⋯ ⋯
-    (facts.toDecompositionData randomizers h_randomizer_degree).selectors
+    (facts.toDecompositionData randomizers h_randomizer_degree).selectors derivation
     (facts.toDecompositionData randomizers h_randomizer_degree).toRandomizedComponents ⋯ ⋯ h_d_pos ⋯
 ```
 
@@ -1767,7 +1766,8 @@ ZkStarks.LagrangeFullProtocolZK (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (
   (h_component_bound : n_F + n_D ≤ h_p) (g : GaloisField p e) (Q_all Q_quot : Finset (GaloisField p e))
   (witnessEmbed : ZkStarks.LagrangeFullWitnessQueryEmbedding p e g qs.Q_F Q_all qs.Q_D)
   (quotientEmbed : ZkStarks.LagrangeFullQuotientQueryEmbedding p e qs.Q_F Q_quot qs.Q_D)
-  (selectors : Fin d → Polynomial (GaloisField p e)) (components : ZkStarks.RandomizedLagrangeComponents p e H h_p d)
+  (selectors : Fin d → Polynomial (GaloisField p e)) (derivation : ZkStarks.LagrangeCoupledQuotientDerivation)
+  (components : ZkStarks.RandomizedLagrangeComponents p e H h_p d)
   (h_reduce : ZkStarks.Prob.EvaluationRangeDegreeReduction Q_all h)
   (h_disjoint : ∀ q ∈ Q_all, q ∉ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) H) (h_d_pos : 0 < d)
   (identities :
