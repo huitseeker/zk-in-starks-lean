@@ -269,7 +269,8 @@
         "ZkStarks.lagrange_evaluation_independent",
         "ZkStarks.lagrangeLayerTwoProbabilityMeasure_eq_of_randomized_components",
         "ZkStarks.lagrangeFullLayerTwoProjectedProbabilityMeasure_simulator_correct"
-      ]
+      ],
+      "note": "The full Lean law samples one randomized-witness vector. A fixed verifier challenge and deterministic derivation compute the quotient and its Lagrange components from that same vector before selector masking. The simulator therefore proves the joint law instead of combining separate witness and quotient marginals."
     },
     {
       "id": "align:theorem8-lagrange-hvzk",
@@ -278,7 +279,14 @@
       "paper_ids": ["thm:zk:lagrange"],
       "lean_decls": [
         "ZkStarks.theorem8_lagrange_modeled_hvzk"
-      ]
+      ],
+      "context_decls": [
+        "ZkStarks.QuerySet'",
+        "ZkStarks.LagrangeFullVerifierView",
+        "ZkStarks.LagrangeProtocol3VerifierCoins",
+        "ZkStarks.LagrangeVerifierCoinDerivation"
+      ],
+      "note": "The public theorem now covers Protocol 3 followed by Protocol 2. One simulator with no witness input samples both challenges and the ordered queries. The complete view retains them with the commitments and coupled Lagrange openings. The simulator then produces the conditional FRI transcript."
     }
   ],
   "graph": {

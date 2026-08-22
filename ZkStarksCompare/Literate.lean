@@ -1352,8 +1352,6 @@ $$`\begin{aligned} (\hat w_1(z), \hat w_1(g\cdot z),\ldots, \hat w_M(z),\hat w_M
 
 is independent of the witness polynomials $`(w_1(X), \ldots, w_M(X))`.
 
-The full Lean law samples one randomized-witness vector. A fixed verifier challenge and deterministic derivation compute the quotient and its Lagrange components from that same vector before selector masking. The simulator therefore proves the joint law instead of combining separate witness and quotient marginals.
-
 Lean statements:
 
 ```lean -show (name := lean_output_19_1)
@@ -1609,6 +1607,10 @@ ZkStarks.Prob.EvaluationRange {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e 
 
 # Lemma 5 (Lagrange decomposition evaluation)
 
+Comparison note:
+
+The full Lean law samples one randomized-witness vector. A fixed verifier challenge and deterministic derivation compute the quotient and its Lagrange components from that same vector before selector masking. The simulator therefore proves the joint law instead of combining separate witness and quotient marginals.
+
 Paper statement:
 
 Fix $`\lambda \in F` and query sets $`Q_F` and $`Q_D` of size $`|Q_F|\leq n_F` and $`|Q_D|\leq n_D` such that Equations `e:lagrange:degfreedom:quotient` and `e:lagrange:degfreedom:witness` hold. Then the joint distribution of
@@ -1718,13 +1720,13 @@ ZkStarks.Prob.EvaluationRange {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e 
 
 # Theorem 8 (Lagrange decomposition HVZK)
 
-Paper statement:
-
-The IOP from Protocol prot:deep\_ali, with quotient decomposition e:zk:quotient:lagrange instead of e:quotient:decomposition, is perfect honest-verifier zero-knowledge.
-
 Comparison note:
 
 The public theorem now covers Protocol 3 followed by Protocol 2. One simulator with no witness input samples both challenges and the ordered queries. The complete view retains them with the commitments and coupled Lagrange openings. The simulator then produces the conditional FRI transcript.
+
+Paper statement:
+
+The IOP from Protocol prot:deep\_ali, with quotient decomposition e:zk:quotient:lagrange instead of e:quotient:decomposition, is perfect honest-verifier zero-knowledge.
 
 Lean statement:
 
@@ -1789,10 +1791,11 @@ ZkStarks.LagrangeProtocol3VerifierCoins (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ)
 ```
 
 ```lean -show (name := lean_context_23_4)
-#check ZkStarks.lagrangeFullWitnessQuerySet
+#check ZkStarks.LagrangeVerifierCoinDerivation
 ```
 
 ```leanOutput lean_context_23_4
-ZkStarks.lagrangeFullWitnessQuerySet {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} (g : GaloisField p e)
-  (Q_F : Finset (GaloisField p e)) (Q_D : Finset (ZMod p)) : Finset (GaloisField p e)
+ZkStarks.LagrangeVerifierCoinDerivation {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] {M d n_F n_D : ℕ}
+  {Q_F Q_all : Finset (GaloisField p e)} {Q_D : Finset (ZMod p)}
+  (coins : ZkStarks.LagrangeProtocol3VerifierCoins p e Q_F Q_D n_F n_D) : Type
 ```
