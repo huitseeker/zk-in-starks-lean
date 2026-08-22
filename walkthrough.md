@@ -18,7 +18,7 @@ rg -n "def paperFacingEntryPoints|theorem theorem4_protocol1_toy_iop_hvzk|theore
 
 ```output
 ZkStarks.lean:71:def paperFacingEntryPoints : List String :=
-ZkStarks/Lemmas/Lagrange.lean:5315:theorem theorem8_lagrange_modeled_hvzk
+ZkStarks/Lemmas/Lagrange.lean:5430:theorem theorem8_lagrange_modeled_hvzk
 ZkStarks/Theorems/AIRZK.lean:1686:theorem theorem6_protocol3_hvzk
 ZkStarks/Theorems/ToyZK.lean:732:theorem theorem4_protocol1_toy_iop_hvzk
 ```
@@ -910,16 +910,17 @@ The public theorem package combines the witness-layer result with the full proje
 structure LagrangeFullProtocolZK
     (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
     (H : Finset (ZMod p))
-    (hdeg : ℕ)
+    (h h_p : ℕ)
     (M d : ℕ)
     (n_F n_D : ℕ)
-    (qs : QuerySet' p e H hdeg n_F n_D)
-    (h_bound : e * n_F + n_D ≤ hdeg)
+    (qs : QuerySet' p e H h n_F n_D)
+    (h_bound : e * n_F + n_D ≤ h)
+    (h_component_bound : n_F + n_D ≤ h_p)
     (g : GaloisField p e)
     (Q_all Q_quot : Finset (GaloisField p e))
     ... where
   h_witness_layer :
-    LagrangeProtocolZK p e H hdeg M d n_F n_D qs h_bound
+    LagrangeProtocolZK p e H h M d n_F n_D qs h_bound
   h_full_projected_probability_correct :
     ∀ (w : Fin M → Polynomial (ZMod p)),
       lagrangeFullLayerTwoSimulatorProjectedProbabilityMeasure ... =
@@ -933,20 +934,21 @@ The paper-numbered alias is the audit endpoint for Theorem 8. Its assumptions st
 theorem theorem8_lagrange_modeled_hvzk
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))
-    (hdeg : ℕ)
+    (h h_p : ℕ)
     (M d : ℕ)
     (n_F n_D : ℕ)
-    (qs : QuerySet' p e H hdeg n_F n_D)
-    (h_bound : e * n_F + n_D ≤ hdeg)
-    (h_full_bound : e * (2 * n_F + n_D) ≤ hdeg)
+    (qs : QuerySet' p e H h n_F n_D)
+    (h_component_bound : n_F + n_D ≤ h_p)
+    (h_witness_bound : 2 * (e * n_F + n_D) ≤ h)
+    (h_trace_bound : h ≤ H.card)
     (g : GaloisField p e)
     (q : Polynomial (GaloisField p e))
     (components : Fin d → Polynomial (GaloisField p e))
-    (randomizers : Fin (d - 1) → Polynomial (ZMod p))
+    (randomizers : Fin (d - 1) → Polynomial (GaloisField p e))
     (cosets : Fin d → Finset (ZMod p))
     (selector_constants : Fin d → ZMod p)
     (facts : LagrangePaperQuotientDecompositionFacts q components cosets selector_constants)
-    (h_randomizer_degree : ∀ i : Fin (d - 1), (randomizers i).degree < hdeg)
+    (h_randomizer_degree : ∀ i : Fin (d - 1), (randomizers i).degree < h_p)
     (h_shifted_disjoint : ∀ q ∈ qs.Q_F,
       g * q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
     (h_d_pos : 0 < d) :
@@ -958,11 +960,11 @@ rg -n "structure LagrangePaperQuotientDecompositionFacts|structure LagrangeFullL
 ```
 
 ```output
-2133:structure LagrangePaperQuotientDecompositionFacts
-3344:structure LagrangeFullLayerTwoTranscript
-3383:structure LagrangeFullLayerTwoPolynomialSource
-4481:structure LagrangeFullProtocolZK
-5311:theorem theorem8_lagrange_modeled_hvzk
+2136:structure LagrangePaperQuotientDecompositionFacts
+3347:structure LagrangeFullLayerTwoTranscript
+3386:structure LagrangeFullLayerTwoPolynomialSource
+4586:structure LagrangeFullProtocolZK
+5430:theorem theorem8_lagrange_modeled_hvzk
 ```
 
 ## Main paper theorem composition
@@ -989,7 +991,7 @@ rg -n "theorem theorem4_protocol1_toy_iop_hvzk|theorem theorem6_protocol3_hvzk|t
 
 ```output
 ZkStarks/Lemmas/Decoupling.lean:1203:theorem deterministic_simulator_correct_of_pretranscript_eq
-ZkStarks/Lemmas/Lagrange.lean:5315:theorem theorem8_lagrange_modeled_hvzk
+ZkStarks/Lemmas/Lagrange.lean:5430:theorem theorem8_lagrange_modeled_hvzk
 ZkStarks/Theorems/AIRZK.lean:1686:theorem theorem6_protocol3_hvzk
 ZkStarks/Theorems/ToyZK.lean:732:theorem theorem4_protocol1_toy_iop_hvzk
 ```
