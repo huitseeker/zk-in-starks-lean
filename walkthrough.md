@@ -18,7 +18,7 @@ rg -n "def paperFacingEntryPoints|theorem theorem4_protocol1_toy_iop_hvzk|theore
 
 ```output
 ZkStarks.lean:71:def paperFacingEntryPoints : List String :=
-ZkStarks/Lemmas/Lagrange.lean:5539:theorem theorem8_lagrange_modeled_hvzk
+ZkStarks/Lemmas/Lagrange.lean:5950:theorem theorem8_lagrange_modeled_hvzk
 ZkStarks/Theorems/AIRZK.lean:1686:theorem theorem6_protocol3_hvzk
 ZkStarks/Theorems/ToyZK.lean:732:theorem theorem4_protocol1_toy_iop_hvzk
 ```
@@ -913,32 +913,29 @@ abbrev LagrangeCoupledLayerTwoSource ... :=
 The full law derives quotient components from the witness half of this source. The simulator and honest prover use the same challenge and derivation rule, so the proof preserves their joint distribution instead of combining separate marginals.
 
 ```lean
-/-- Strengthened public Theorem 8 package for the modeled full queried transcript. -/
-structure LagrangeFullProtocolZK
-    (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (h h_p : ℕ)
-    (M d : ℕ)
-    (n_F n_D : ℕ)
-    (qs : QuerySet' p e H h n_F n_D)
-    (h_bound : e * n_F + n_D ≤ h)
-    (h_component_bound : n_F + n_D ≤ h_p)
-    (g : GaloisField p e)
-    (Q_all Q_quot : Finset (GaloisField p e))
-    (derivation : LagrangeCoupledQuotientDerivation ...)
-    ... where
-  h_witness_layer :
-    LagrangeProtocolZK p e H h M d n_F n_D qs h_bound
-  h_full_projected_probability_correct :
-    ∀ (w : Fin M → Polynomial (ZMod p)),
-      lagrangeFullLayerTwoSimulatorProjectedProbabilityMeasure ... =
-        lagrangeFullLayerTwoHonestProjectedProbabilityMeasure ... w
+/-- Verifier randomness in protocol order. -/
+structure LagrangeProtocol3VerifierCoins ... where
+  quotient_challenge : GaloisField p e
+  deep_queries : Fin n_F → Q_F
+  protocol2_lambda : GaloisField p e
+  fri_queries : Fin n_D → Q_D
+
+/-- The quotient derivation is tied to the sampled challenge. -/
+structure LagrangeVerifierCoinDerivation (coins : LagrangeProtocol3VerifierCoins ...) where
+  toCoupledQuotientDerivation : LagrangeCoupledQuotientDerivation ...
+  h_challenge :
+    toCoupledQuotientDerivation.challenge = coins.quotient_challenge
+
+/-- Complete Protocol 3 and Protocol 2 verifier view. -/
+structure LagrangeFullVerifierView ... where
+  protocol3_view : LagrangeProtocol3View ...
+  protocol2_transcript : Protocol2FRIView p e Q_D
 ```
 
-The paper-numbered alias is the audit endpoint for Theorem 8. Its assumptions stay at the same abstraction level as the paper: query bounds, shifted-query trace avoidance, degree/randomizer bounds, and the Lagrange decomposition facts.
+The simulator first samples the verifier coins. It then runs the corrected coupled Lemma 5 law with a derivation tied to that challenge. Protocol 2 is sampled conditionally on the resulting Protocol 3 view. The simulator definition has no witness argument.
 
 ```lean
-/-- Public paper-facing Theorem 8 alias. -/
+/-- Public Theorem 8 for the complete verifier view. -/
 theorem theorem8_lagrange_modeled_hvzk
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))
@@ -950,30 +947,30 @@ theorem theorem8_lagrange_modeled_hvzk
     (h_witness_bound : 2 * (e * n_F + n_D) ≤ h)
     (h_trace_bound : h ≤ H.card)
     (g : GaloisField p e)
-    (derivation : LagrangeCoupledQuotientDerivation ...)
-    (q : Polynomial (GaloisField p e))
-    (components : Fin d → Polynomial (GaloisField p e))
-    (randomizers : Fin (d - 1) → Polynomial (GaloisField p e))
-    (cosets : Fin d → Finset (ZMod p))
-    (selector_constants : Fin d → ZMod p)
-    (facts : LagrangePaperQuotientDecompositionFacts q components cosets selector_constants)
-    (h_randomizer_degree : ∀ i : Fin (d - 1), (randomizers i).degree < h_p)
+    (verifierCoins : Measure (LagrangeProtocol3VerifierCoins ...))
+    (derivation : (coins : LagrangeProtocol3VerifierCoins ...) →
+      LagrangeVerifierCoinDerivation coins)
+    (batchPart : LagrangeProtocol3View ... → Polynomial (GaloisField p e))
+    (decomp : Protocol2FRIDecomposition p e h)
     (h_shifted_disjoint : ∀ q ∈ qs.Q_F,
       g * q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
     (h_d_pos : 0 < d) :
-    LagrangeFullProtocolZK ...
+    lagrangeFullSimulatorVerifierViewMeasure ... =
+      lagrangeFullHonestVerifierViewMeasure ... w ...
 ```
 
 ```bash
-rg -n "structure LagrangePaperQuotientDecompositionFacts|structure LagrangeFullLayerTwoTranscript|structure LagrangeCoupledQuotientDerivation|structure LagrangeFullProtocolZK|theorem theorem8_lagrange_modeled_hvzk" ZkStarks/Lemmas/Lagrange.lean
+rg -n "structure LagrangePaperQuotientDecompositionFacts|structure LagrangeFullLayerTwoTranscript|structure LagrangeCoupledQuotientDerivation|structure LagrangeProtocol3VerifierCoins|structure LagrangeVerifierCoinDerivation|structure LagrangeFullVerifierView|theorem theorem8_lagrange_modeled_hvzk" ZkStarks/Lemmas/Lagrange.lean
 ```
 
 ```output
 2136:structure LagrangePaperQuotientDecompositionFacts
 3345:structure LagrangeFullLayerTwoTranscript
 3933:structure LagrangeCoupledQuotientDerivation
-4642:structure LagrangeFullProtocolZK
-5539:theorem theorem8_lagrange_modeled_hvzk
+4361:structure LagrangeProtocol3VerifierCoins
+4389:structure LagrangeVerifierCoinDerivation
+4426:structure LagrangeFullVerifierView
+5950:theorem theorem8_lagrange_modeled_hvzk
 ```
 
 ## Main paper theorem composition
@@ -1000,7 +997,7 @@ rg -n "theorem theorem4_protocol1_toy_iop_hvzk|theorem theorem6_protocol3_hvzk|t
 
 ```output
 ZkStarks/Lemmas/Decoupling.lean:1203:theorem deterministic_simulator_correct_of_pretranscript_eq
-ZkStarks/Lemmas/Lagrange.lean:5539:theorem theorem8_lagrange_modeled_hvzk
+ZkStarks/Lemmas/Lagrange.lean:5950:theorem theorem8_lagrange_modeled_hvzk
 ZkStarks/Theorems/AIRZK.lean:1686:theorem theorem6_protocol3_hvzk
 ZkStarks/Theorems/ToyZK.lean:732:theorem theorem4_protocol1_toy_iop_hvzk
 ```

@@ -1722,6 +1722,10 @@ Paper statement:
 
 The IOP from Protocol prot:deep\_ali, with quotient decomposition e:zk:quotient:lagrange instead of e:quotient:decomposition, is perfect honest-verifier zero-knowledge.
 
+Comparison note:
+
+The public theorem now covers Protocol 3 followed by Protocol 2. One simulator with no witness input samples both challenges and the ordered queries. The complete view retains them with the commitments and coupled Lagrange openings. The simulator then produces the conditional FRI transcript.
+
 Lean statement:
 
 ```lean -show (name := lean_output_23_1)
@@ -1730,20 +1734,30 @@ Lean statement:
 
 ```leanOutput lean_output_23_1
 ZkStarks.theorem8_lagrange_modeled_hvzk (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [he : Fact (e > 0)] (H : Finset (ZMod p))
-  (h h_p M d : ℕ) (_w : Fin M → Polynomial (ZMod p)) (n_F n_D : ℕ) (qs : ZkStarks.QuerySet' p e H h n_F n_D)
-  (h_component_bound : n_F + n_D ≤ h_p) (h_witness_bound : 2 * (e * n_F + n_D) ≤ h) (_h_trace_bound : h ≤ H.card)
-  (h_H_nonempty : H.Nonempty) (h_h_pos : h > 0) (g : GaloisField p e)
-  (derivation : ZkStarks.LagrangeCoupledQuotientDerivation) (q : Polynomial (GaloisField p e))
-  (components : Fin d → Polynomial (GaloisField p e)) (randomizers : Fin (d - 1) → Polynomial (GaloisField p e))
-  (cosets : Fin d → Finset (ZMod p)) (selector_constants : Fin d → ZMod p)
-  (facts : ZkStarks.LagrangePaperQuotientDecompositionFacts q components cosets selector_constants)
-  (h_randomizer_degree : ∀ (i : Fin (d - 1)), (randomizers i).degree < ↑h_p)
+  (h h_p M d : ℕ) (w : Fin M → Polynomial (ZMod p)) (n_F n_D : ℕ) (qs : ZkStarks.QuerySet' p e H h n_F n_D)
+  (_h_component_bound : n_F + n_D ≤ h_p) (h_witness_bound : 2 * (e * n_F + n_D) ≤ h) (_h_trace_bound : h ≤ H.card)
+  (_h_H_nonempty : H.Nonempty) (_h_h_pos : h > 0) (g : GaloisField p e)
+  (verifierCoins : MeasureTheory.Measure (ZkStarks.LagrangeProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D))
+  (commitments :
+    ZkStarks.LagrangeFullLayerTwoTranscript p e M d qs.Q_F qs.Q_D → ZkStarks.AIRProtocol3OracleCommitments M d)
+  (derivation :
+    (coins : ZkStarks.LagrangeProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D) →
+      ZkStarks.LagrangeVerifierCoinDerivation coins)
+  (batchPart : ZkStarks.LagrangeProtocol3View p e M d n_F n_D qs.Q_F qs.Q_D → Polynomial (GaloisField p e))
+  (decomp : ZkStarks.Protocol2FRIDecomposition p e h)
   (h_shifted_disjoint : ∀ q ∈ qs.Q_F, g * q ∉ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) H)
-  (h_d_pos : 0 < d) :
-  ZkStarks.LagrangeFullProtocolZK p e H h h_p M d n_F n_D qs ⋯ h_component_bound g
-    (ZkStarks.lagrangeFullWitnessQuerySet g qs.Q_F qs.Q_D) (ZkStarks.lagrangeFullQuotientQuerySet qs.Q_F qs.Q_D) ⋯ ⋯
-    (facts.toDecompositionData randomizers h_randomizer_degree).selectors derivation
-    (facts.toDecompositionData randomizers h_randomizer_degree).toRandomizedComponents ⋯ ⋯ h_d_pos ⋯
+  (_h_d_pos : 0 < d) [MeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p h)]
+  [DiscreteMeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p h)]
+  [MeasurableSpace (ZkStarks.Prob.EvaluationSpace (ZkStarks.lagrangeFullWitnessQuerySet g qs.Q_F qs.Q_D))]
+  [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationSpace (ZkStarks.lagrangeFullWitnessQuerySet g qs.Q_F qs.Q_D))]
+  [MeasurableSpace (ZkStarks.Prob.EvaluationRange (ZkStarks.lagrangeFullWitnessQuerySet g qs.Q_F qs.Q_D) h)]
+  [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationRange (ZkStarks.lagrangeFullWitnessQuerySet g qs.Q_F qs.Q_D) h)]
+  [MeasurableSpace (Fin (d - 1) → ZkStarks.LagrangeRandomizerPolynomial p e h_p)]
+  [DiscreteMeasurableSpace (Fin (d - 1) → ZkStarks.LagrangeRandomizerPolynomial p e h_p)]
+  [MeasurableSpace
+      (ZkStarks.LagrangeQuotientEvaluationSpace p e d (ZkStarks.lagrangeFullQuotientQuerySet qs.Q_F qs.Q_D))] :
+  ZkStarks.lagrangeFullSimulatorVerifierViewMeasure ⋯ ⋯ verifierCoins commitments derivation batchPart decomp =
+    ZkStarks.lagrangeFullHonestVerifierViewMeasure ⋯ ⋯ verifierCoins commitments w derivation batchPart decomp
 ```
 
 Lean context:
@@ -1757,32 +1771,21 @@ ZkStarks.QuerySet' (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : 
 ```
 
 ```lean -show (name := lean_context_23_2)
-#check ZkStarks.LagrangeFullProtocolZK
+#check ZkStarks.LagrangeFullVerifierView
 ```
 
 ```leanOutput lean_context_23_2
-ZkStarks.LagrangeFullProtocolZK (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p))
-  (h h_p M d n_F n_D : ℕ) (qs : ZkStarks.QuerySet' p e H h n_F n_D) (h_bound : e * n_F + n_D ≤ h)
-  (h_component_bound : n_F + n_D ≤ h_p) (g : GaloisField p e) (Q_all Q_quot : Finset (GaloisField p e))
-  (witnessEmbed : ZkStarks.LagrangeFullWitnessQueryEmbedding p e g qs.Q_F Q_all qs.Q_D)
-  (quotientEmbed : ZkStarks.LagrangeFullQuotientQueryEmbedding p e qs.Q_F Q_quot qs.Q_D)
-  (selectors : Fin d → Polynomial (GaloisField p e)) (derivation : ZkStarks.LagrangeCoupledQuotientDerivation)
-  (components : ZkStarks.RandomizedLagrangeComponents p e H h_p d)
-  (h_reduce : ZkStarks.Prob.EvaluationRangeDegreeReduction Q_all h)
-  (h_disjoint : ∀ q ∈ Q_all, q ∉ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) H) (h_d_pos : 0 < d)
-  (identities :
-    ZkStarks.LagrangePaperSelectorIdentities selectors components.vanishing_polys components.selector_constants) :
-  Prop
+ZkStarks.LagrangeFullVerifierView (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (M d n_F n_D : ℕ)
+  (Q_F : Finset (GaloisField p e)) (Q_D : Finset (ZMod p)) : Type
 ```
 
 ```lean -show (name := lean_context_23_3)
-#check ZkStarks.LagrangePaperQuotientDecompositionFacts
+#check ZkStarks.LagrangeProtocol3VerifierCoins
 ```
 
 ```leanOutput lean_context_23_3
-ZkStarks.LagrangePaperQuotientDecompositionFacts {p : ℕ} [Fact (Nat.Prime p)] {e d : ℕ}
-  (q : Polynomial (GaloisField p e)) (components : Fin d → Polynomial (GaloisField p e))
-  (cosets : Fin d → Finset (ZMod p)) (selector_constants : Fin d → ZMod p) : Prop
+ZkStarks.LagrangeProtocol3VerifierCoins (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)]
+  (Q_F : Finset (GaloisField p e)) (Q_D : Finset (ZMod p)) (n_F n_D : ℕ) : Type
 ```
 
 ```lean -show (name := lean_context_23_4)

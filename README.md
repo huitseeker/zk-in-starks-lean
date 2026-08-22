@@ -22,7 +22,7 @@ The main paper-facing declarations are:
 | Protocol 3 (IOP for AIR using DEEP-ALI) / Lemma 3 (Quotient components) | `ZkStarks.Lemmas.AIR`, `ZkStarks.Lemmas.AIRSemantics`, `ZkStarks.Prob.AIRPaper` | Paper-shaped AIR semantics, `Qbar` reconstruction, quotient transcript maps, and Layer 2 measure pushforwards over the paper's abstract field setup. |
 | Protocol 3 (IOP for AIR using DEEP-ALI) / Theorem 6 | `theorem6_protocol3_hvzk` in `ZkStarks.Theorems.AIRZK` | Full linked verifier view with commitments, sampled challenges and queries, witness and quotient openings, and the Protocol 2 transcript. |
 | Canonical decomposition theorem path | `ZkStarks.Lemmas.Canonical`, `ZkStarks.Prob.Canonical`, `ZkStarks.Theorems.CanonicalZK` | Concrete normalized canonical quotient-randomizer law and wrapper theorem. |
-| Lemma 5 / Theorem 8 | `theorem8_lagrange_modeled_hvzk` in `ZkStarks.Lemmas.Lagrange` | Paper-facing Lagrange path for the modeled DEEP, shifted-DEEP, and base-domain FRI query fields. |
+| Lemma 5 / Theorem 8 | `theorem8_lagrange_modeled_hvzk` in `ZkStarks.Lemmas.Lagrange` | Full linked Lagrange verifier view with commitments, sampled challenges and queries, coupled witness and quotient openings, and the Protocol 2 transcript. |
 
 ## Paper-Level Hypotheses
 
