@@ -571,6 +571,329 @@ theorem canonical_randomizer_layer_two_simulator_correct
       (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (d_air := d_air)
       qs h_bound)
 
+/-! ## Full Protocol 3 and Protocol 2 verifier view
+
+The complete canonical view follows the paper's protocol order. The verifier
+samples the quotient challenge and ordered queries after the relevant oracle
+commitments. A coin-indexed quotient law produces the linked witness and
+canonical quotient openings. Protocol 2 then continues from that exact view.
+-/
+
+/-- Verifier randomness for canonical Protocol 3 and its Protocol 2
+continuation. The query functions preserve order and repetitions, while the
+finite sets in `QuerySet'` give their safe supports. -/
+structure CanonicalProtocol3VerifierCoins
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p))
+    (n_F n_D : ℕ) where
+  /-- Protocol 3 challenge sampled after the witness commitment. -/
+  quotient_challenge : GaloisField p e
+  /-- Ordered DEEP queries sampled after the quotient commitment. -/
+  deep_queries : Fin n_F → Q_F
+  /-- Protocol 2 batching challenge sampled after its mask commitment. -/
+  protocol2_lambda : GaloisField p e
+  /-- Ordered Protocol 2 FRI queries. -/
+  fri_queries : Fin n_D → Q_D
+
+noncomputable instance canonicalProtocol3VerifierCoinsMeasurableSpace
+    {Q_F : Finset (GaloisField p e)} {Q_D : Finset (ZMod p)} {n_F n_D : ℕ} :
+    MeasurableSpace (CanonicalProtocol3VerifierCoins p e Q_F Q_D n_F n_D) :=
+  ⊤
+
+instance canonicalProtocol3VerifierCoinsDiscreteMeasurableSpace
+    {Q_F : Finset (GaloisField p e)} {Q_D : Finset (ZMod p)} {n_F n_D : ℕ} :
+    DiscreteMeasurableSpace
+      (CanonicalProtocol3VerifierCoins p e Q_F Q_D n_F n_D) where
+  forall_measurableSet _ := MeasurableSpace.measurableSet_top
+
+/-- A canonical quotient law selected by one sampled verifier-coin value. The
+challenge equality records which Protocol 3 challenge indexes the supplied
+law. -/
+structure CanonicalVerifierCoinQuotientLaw
+    {H : Finset (ZMod p)}
+    {hdeg M d_air n_F n_D : ℕ}
+    {qs : QuerySet' p e H hdeg n_F n_D}
+    {h_bound : e * n_F + n_D ≤ hdeg}
+    (coins : CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D) where
+  /-- The challenge used to derive the canonical quotient components. -/
+  quotient_challenge : GaloisField p e
+  /-- The quotient law uses the challenge in this verifier-coin sample. -/
+  h_challenge : quotient_challenge = coins.quotient_challenge
+  /-- Joint witness and canonical quotient law for this challenge. -/
+  quotient_interface :
+    @CanonicalQuotientMeasureInterface
+      p _ e _ H hdeg M d_air n_F n_D qs h_bound
+
+/-- Canonical Protocol 3 through the query phase. Commitments, verifier coins,
+and all witness and quotient openings remain linked in one value. -/
+structure CanonicalProtocol3View
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
+    (M d_air n_F n_D : ℕ)
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p)) where
+  commitments : AIRProtocol3OracleCommitments M d_air
+  verifier_coins : CanonicalProtocol3VerifierCoins p e Q_F Q_D n_F n_D
+  query_and_quotient_values : CanonicalLayerTwoTranscript p e M d_air Q_F Q_D
+
+noncomputable instance canonicalProtocol3ViewMeasurableSpace
+    {M d_air n_F n_D : ℕ}
+    {Q_F : Finset (GaloisField p e)} {Q_D : Finset (ZMod p)} :
+    MeasurableSpace
+      (CanonicalProtocol3View p e M d_air n_F n_D Q_F Q_D) :=
+  ⊤
+
+instance canonicalProtocol3ViewDiscreteMeasurableSpace
+    {M d_air n_F n_D : ℕ}
+    {Q_F : Finset (GaloisField p e)} {Q_D : Finset (ZMod p)} :
+    DiscreteMeasurableSpace
+      (CanonicalProtocol3View p e M d_air n_F n_D Q_F Q_D) where
+  forall_measurableSet _ := MeasurableSpace.measurableSet_top
+
+/-- The complete verifier view for canonical Protocol 3 followed by Protocol 2. -/
+-- span: paper=thm:zk:canonical
+structure CanonicalFullVerifierView
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
+    (M d_air n_F n_D : ℕ)
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p)) where
+  protocol3_view : CanonicalProtocol3View p e M d_air n_F n_D Q_F Q_D
+  protocol2_transcript : Protocol2FRIView p e Q_D
+
+noncomputable instance canonicalFullVerifierViewMeasurableSpace
+    {M d_air n_F n_D : ℕ}
+    {Q_F : Finset (GaloisField p e)} {Q_D : Finset (ZMod p)} :
+    MeasurableSpace
+      (CanonicalFullVerifierView p e M d_air n_F n_D Q_F Q_D) :=
+  ⊤
+
+instance canonicalFullVerifierViewDiscreteMeasurableSpace
+    {M d_air n_F n_D : ℕ}
+    {Q_F : Finset (GaloisField p e)} {Q_D : Finset (ZMod p)} :
+    DiscreteMeasurableSpace
+      (CanonicalFullVerifierView p e M d_air n_F n_D Q_F Q_D) where
+  forall_measurableSet _ := MeasurableSpace.measurableSet_top
+
+/-- Honest canonical Protocol 3 law for one witness family. Each sampled
+challenge selects its joint witness and quotient law before the linked view is
+assembled. -/
+noncomputable def canonicalProtocol3HonestViewMeasure
+    {H : Finset (ZMod p)}
+    {hdeg M d_air n_F n_D : ℕ}
+    {qs : QuerySet' p e H hdeg n_F n_D}
+    {h_bound : e * n_F + n_D ≤ hdeg}
+    (verifierCoins : Measure
+      (CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D))
+    (commitments :
+      CanonicalLayerTwoTranscript p e M d_air qs.Q_F qs.Q_D →
+        AIRProtocol3OracleCommitments M d_air)
+    (w : Fin M → Polynomial (ZMod p))
+    (quotientLaw :
+      ∀ coins : CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D,
+        @CanonicalVerifierCoinQuotientLaw
+          p _ e _ H hdeg M d_air n_F n_D qs h_bound coins)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)] :
+    Measure (CanonicalProtocol3View p e M d_air n_F n_D qs.Q_F qs.Q_D) :=
+  verifierCoins.bind fun coins =>
+    Measure.map
+      (fun transcript =>
+        { commitments := commitments transcript
+          verifier_coins := coins
+          query_and_quotient_values := transcript })
+      (canonicalLayerTwoHonestMeasure
+        qs w h_bound (quotientLaw coins).quotient_interface)
+
+/-- Witness-free simulator law for the complete canonical Protocol 3 query
+phase. -/
+noncomputable def canonicalProtocol3SimulatorViewMeasure
+    {H : Finset (ZMod p)}
+    {hdeg M d_air n_F n_D : ℕ}
+    {qs : QuerySet' p e H hdeg n_F n_D}
+    {h_bound : e * n_F + n_D ≤ hdeg}
+    (verifierCoins : Measure
+      (CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D))
+    (commitments :
+      CanonicalLayerTwoTranscript p e M d_air qs.Q_F qs.Q_D →
+        AIRProtocol3OracleCommitments M d_air)
+    (quotientLaw :
+      ∀ coins : CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D,
+        @CanonicalVerifierCoinQuotientLaw
+          p _ e _ H hdeg M d_air n_F n_D qs h_bound coins)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)] :
+    Measure (CanonicalProtocol3View p e M d_air n_F n_D qs.Q_F qs.Q_D) :=
+  verifierCoins.bind fun coins =>
+    Measure.map
+      (fun transcript =>
+        { commitments := commitments transcript
+          verifier_coins := coins
+          query_and_quotient_values := transcript })
+      (canonicalLayerTwoSimulatorMeasure
+        qs h_bound (quotientLaw coins).quotient_interface)
+
+/-- The canonical Protocol 3 query-phase simulator produces the same linked
+view as the honest prover. -/
+theorem canonicalProtocol3ViewMeasure_simulator_correct
+    {H : Finset (ZMod p)}
+    {hdeg M d_air n_F n_D : ℕ}
+    {qs : QuerySet' p e H hdeg n_F n_D}
+    {h_bound : e * n_F + n_D ≤ hdeg}
+    (verifierCoins : Measure
+      (CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D))
+    (commitments :
+      CanonicalLayerTwoTranscript p e M d_air qs.Q_F qs.Q_D →
+        AIRProtocol3OracleCommitments M d_air)
+    (w : Fin M → Polynomial (ZMod p))
+    (quotientLaw :
+      ∀ coins : CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D,
+        @CanonicalVerifierCoinQuotientLaw
+          p _ e _ H hdeg M d_air n_F n_D qs h_bound coins)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)] :
+    canonicalProtocol3SimulatorViewMeasure
+        verifierCoins commitments quotientLaw =
+      canonicalProtocol3HonestViewMeasure
+        verifierCoins commitments w quotientLaw := by
+  apply Measure.bind_congr_right
+  filter_upwards [] with coins
+  let assemble :
+      CanonicalLayerTwoTranscript p e M d_air qs.Q_F qs.Q_D →
+        CanonicalProtocol3View p e M d_air n_F n_D qs.Q_F qs.Q_D :=
+    fun transcript =>
+      { commitments := commitments transcript
+        verifier_coins := coins
+        query_and_quotient_values := transcript }
+  exact congrArg (Measure.map assemble)
+    (canonical_layer_two_simulator_correct
+      p e H hdeg M d_air w n_F n_D qs h_bound
+      (quotientLaw coins).quotient_interface).symm
+
+/-- Complete honest canonical verifier-view law. Protocol 2 is sampled
+conditionally on the exact linked Protocol 3 view. -/
+noncomputable def canonicalFullHonestVerifierViewMeasure
+    {H : Finset (ZMod p)}
+    {hdeg M d_air n_F n_D : ℕ}
+    {qs : QuerySet' p e H hdeg n_F n_D}
+    {h_bound : e * n_F + n_D ≤ hdeg}
+    (verifierCoins : Measure
+      (CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D))
+    (commitments :
+      CanonicalLayerTwoTranscript p e M d_air qs.Q_F qs.Q_D →
+        AIRProtocol3OracleCommitments M d_air)
+    (w : Fin M → Polynomial (ZMod p))
+    (quotientLaw :
+      ∀ coins : CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D,
+        @CanonicalVerifierCoinQuotientLaw
+          p _ e _ H hdeg M d_air n_F n_D qs h_bound coins)
+    (batchPart :
+      CanonicalProtocol3View p e M d_air n_F n_D qs.Q_F qs.Q_D →
+        Polynomial (GaloisField p e))
+    (decomp : Protocol2FRIDecomposition p e hdeg)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)] :
+    Measure (CanonicalFullVerifierView p e M d_air n_F n_D qs.Q_F qs.Q_D) :=
+  (canonicalProtocol3HonestViewMeasure
+    verifierCoins commitments w quotientLaw).bind fun protocol3View =>
+      Measure.map
+        (fun protocol2 =>
+          { protocol3_view := protocol3View
+            protocol2_transcript := protocol2 })
+        (protocol2FRIViewProbabilityMeasure
+          (p := p) (e := e) (H := H) (hdeg := hdeg)
+          qs.Q_D (batchPart protocol3View) decomp)
+
+/-- One simulator with no witness input for the complete canonical Protocol 3
+and Protocol 2 verifier view. -/
+noncomputable def canonicalFullSimulatorVerifierViewMeasure
+    {H : Finset (ZMod p)}
+    {hdeg M d_air n_F n_D : ℕ}
+    {qs : QuerySet' p e H hdeg n_F n_D}
+    {h_bound : e * n_F + n_D ≤ hdeg}
+    (verifierCoins : Measure
+      (CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D))
+    (commitments :
+      CanonicalLayerTwoTranscript p e M d_air qs.Q_F qs.Q_D →
+        AIRProtocol3OracleCommitments M d_air)
+    (quotientLaw :
+      ∀ coins : CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D,
+        @CanonicalVerifierCoinQuotientLaw
+          p _ e _ H hdeg M d_air n_F n_D qs h_bound coins)
+    (batchPart :
+      CanonicalProtocol3View p e M d_air n_F n_D qs.Q_F qs.Q_D →
+        Polynomial (GaloisField p e))
+    (decomp : Protocol2FRIDecomposition p e hdeg)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)] :
+    Measure (CanonicalFullVerifierView p e M d_air n_F n_D qs.Q_F qs.Q_D) :=
+  (canonicalProtocol3SimulatorViewMeasure
+    verifierCoins commitments quotientLaw).bind fun protocol3View =>
+      Measure.map
+        (fun protocol2 =>
+          { protocol3_view := protocol3View
+            protocol2_transcript := protocol2 })
+        (protocol2FRIViewProbabilityMeasure
+          (p := p) (e := e) (H := H) (hdeg := hdeg)
+          qs.Q_D (batchPart protocol3View) decomp)
+
+/-- Theorem 7 at the paper's full scope. The simulator measure has no witness
+input. Its equality retains verifier coins, oracle commitments, all canonical
+witness and quotient openings, and the conditional Protocol 2 FRI transcript. -/
+-- span: paper=thm:zk:canonical
+theorem theorem7_canonical_hvzk
+    {H : Finset (ZMod p)}
+    {hdeg M d_air n_F n_D : ℕ}
+    {qs : QuerySet' p e H hdeg n_F n_D}
+    {h_bound : e * n_F + n_D ≤ hdeg}
+    (verifierCoins : Measure
+      (CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D))
+    (commitments :
+      CanonicalLayerTwoTranscript p e M d_air qs.Q_F qs.Q_D →
+        AIRProtocol3OracleCommitments M d_air)
+    (w : Fin M → Polynomial (ZMod p))
+    (quotientLaw :
+      ∀ coins : CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D,
+        @CanonicalVerifierCoinQuotientLaw
+          p _ e _ H hdeg M d_air n_F n_D qs h_bound coins)
+    (batchPart :
+      CanonicalProtocol3View p e M d_air n_F n_D qs.Q_F qs.Q_D →
+        Polynomial (GaloisField p e))
+    (decomp : Protocol2FRIDecomposition p e hdeg)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)] :
+    canonicalFullSimulatorVerifierViewMeasure
+        verifierCoins commitments quotientLaw batchPart decomp =
+      canonicalFullHonestVerifierViewMeasure
+        verifierCoins commitments w quotientLaw batchPart decomp := by
+  unfold canonicalFullSimulatorVerifierViewMeasure
+    canonicalFullHonestVerifierViewMeasure
+  rw [canonicalProtocol3ViewMeasure_simulator_correct
+    verifierCoins commitments w quotientLaw]
+
 /-- Deterministic FRI/batching maps preserve the modeled Layer 1+2 canonical ZK
 distribution.
 

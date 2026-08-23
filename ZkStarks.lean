@@ -14,6 +14,7 @@ import ZkStarks.Prob.AIRQuotient
 import ZkStarks.Prob.Canonical
 import ZkStarks.Lemmas.Canonical
 import ZkStarks.Lemmas.Lagrange
+import ZkStarks.Lemmas.Permutation
 import ZkStarks.Theorems.ToyZK
 import ZkStarks.Theorems.AIRZK
 import ZkStarks.Theorems.CanonicalZK

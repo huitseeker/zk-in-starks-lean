@@ -4914,6 +4914,16 @@ variable {M : ℕ}               -- Number of witness columns
 variable {d_air : ℕ}           -- AIR degree
 variable {n_F n_D : ℕ}         -- Query count bounds
 
+/-- Equations (16) and (17), including the trace-size upper bound. -/
+structure LagrangeMaskingBounds
+    (extensionDegree n_F n_D quotientFreedom witnessFreedom traceSize : ℕ) : Prop where
+  /-- `n_F + n_D ≤ h_p`. -/
+  quotient : n_F + n_D ≤ quotientFreedom
+  /-- `2 * (e * n_F + n_D) ≤ h`. -/
+  witness : 2 * (extensionDegree * n_F + n_D) ≤ witnessFreedom
+  /-- `h ≤ |H|`. -/
+  trace : witnessFreedom ≤ traceSize
+
 /-- Theorem 8 witness-layer ZK structure for Lagrange decomposition.
 
     **PAPER REFERENCE:** Theorem 8 from "A note on adding zero-knowledge to STARK"

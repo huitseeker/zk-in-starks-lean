@@ -8,143 +8,216 @@
       "id": "align:protocol1-toy-iop",
       "kind": "definition",
       "title": "Protocol 1 (Toy IOP using FRI)",
-      "paper_ids": ["prot:toy"],
+      "paper_ids": [
+        "prot:toy"
+      ],
       "lean_decls": [
         "ZkStarks.honestTranscriptMeasure",
         "ZkStarks.simulatorTranscriptMeasure",
         "ZkStarks.ToyFullWitnessProtocolZK"
-      ]
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `prot:toy`",
+      "confidence": 0.98
     },
     {
       "id": "align:eq-toy-randomized-witness",
       "kind": "definition",
       "title": "Protocol 1 randomized witness formula",
-      "paper_ids": ["eq:toy:randomized-witness"],
+      "paper_ids": [
+        "eq:toy:randomized-witness"
+      ],
       "lean_decls": [
         "ZkStarks.Prob.randomizedWitnessEval",
         "ZkStarks.Prob.randomizedWitnessEvaluationFun"
       ],
-      "note": "Support row for statement comparison: this is the paper formula for the randomized witness evaluations used by Lemma 1."
+      "note": "Support row for statement comparison: this is the paper formula for the randomized witness evaluations used by Lemma 1.",
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `eq:toy:randomized-witness`",
+      "confidence": 0.98
     },
     {
       "id": "align:protocol2-batch-fri",
       "kind": "definition",
       "title": "Protocol 2 (FRI batch evaluation proof with zk)",
-      "paper_ids": ["prot:batchFRI"],
+      "paper_ids": [
+        "prot:batchFRI"
+      ],
       "lean_decls": [
         "ZkStarks.MaskBatchTranscript",
         "ZkStarks.paperMaskBatchTranscriptMap",
         "ZkStarks.Protocol2DeepQuotientData",
         "ZkStarks.protocol2DeepQuotientBatchPart"
-      ]
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `prot:batchFRI`",
+      "confidence": 0.98
     },
     {
       "id": "align:lemma1-extension-field-evaluation",
       "kind": "lemma",
       "title": "Lemma 1 (Extension field evaluation)",
-      "paper_ids": ["lem:evaluation"],
+      "paper_ids": [
+        "lem:evaluation"
+      ],
       "lean_decls": [
         "ZkStarks.lemma1_extension_field_evaluation",
         "ZkStarks.jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_card_mul_le"
       ],
-      "note": "The Lean path proves range-valued uniformity and witness independence for the paper-shaped mixed extension/base query budget."
+      "note": "The Lean path proves range-valued uniformity and witness independence for the paper-shaped mixed extension/base query budget.",
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `lem:evaluation`",
+      "confidence": 0.98
     },
     {
       "id": "align:eq-lemma1-galois-closure",
       "kind": "definition",
       "title": "Lemma 1 Galois closure",
-      "paper_ids": ["eq:lemma1:galois-closure"],
+      "paper_ids": [
+        "eq:lemma1:galois-closure"
+      ],
       "lean_decls": [
         "ZkStarks.galoisClosure",
         "ZkStarks.galoisClosure_card_bound"
-      ]
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `eq:lemma1:galois-closure`",
+      "confidence": 0.98
     },
     {
       "id": "align:eq-lemma1-degree-bound",
       "kind": "lemma",
       "title": "Lemma 1 degree bound",
-      "paper_ids": ["eq:lemma1:degree-bound"],
+      "paper_ids": [
+        "eq:lemma1:degree-bound"
+      ],
       "lean_decls": [
         "ZkStarks.galoisClosure_card_bound",
         "ZkStarks.galoisClosure_card_le_h",
         "ZkStarks.qF_card_mul_le_h"
-      ]
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `eq:lemma1:degree-bound`",
+      "confidence": 0.98
     },
     {
       "id": "align:eq-lemma1-randomizer-kernel",
       "kind": "definition",
       "title": "Lemma 1 randomizer kernel",
-      "paper_ids": ["eq:lemma1:randomizer-kernel"],
+      "paper_ids": [
+        "eq:lemma1:randomizer-kernel"
+      ],
       "lean_decls": [
         "ZkStarks.randomizerSpace",
         "ZkStarks.evalMap.kernel_eq_ideal_vanishing"
-      ]
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `eq:lemma1:randomizer-kernel`",
+      "confidence": 0.98
     },
     {
       "id": "align:eq-lemma1-evaluation-image",
       "kind": "definition",
       "title": "Lemma 1 evaluation image",
-      "paper_ids": ["eq:lemma1:evaluation-image"],
+      "paper_ids": [
+        "eq:lemma1:evaluation-image"
+      ],
       "lean_decls": [
         "ZkStarks.Prob.EvaluationRangeDegreeReduction",
         "ZkStarks.Prob.evaluationsUniform_of_card_mul_le"
       ],
-      "note": "This support row captures the range-valued image statement used to compare the paper proof with the Lean range codomain."
+      "note": "This support row captures the range-valued image statement used to compare the paper proof with the Lean range codomain.",
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `eq:lemma1:evaluation-image`",
+      "confidence": 0.98
     },
     {
       "id": "paper:remark-evaluation",
       "kind": "remark",
       "title": "Remark after Lemma 1 (range-valued simulator)",
-      "paper_ids": ["rem:evaluation"],
-      "lean_decls": [],
-      "note": "Paper-half by design: the Lean formalization embodies the remark through the Lemma 1 evaluation-map interface and simulator uses, but there is no separate theorem for this prose remark."
+      "paper_ids": [
+        "rem:evaluation"
+      ],
+      "lean_decls": [
+      "ZkStarks.Prob.evaluationRangeProbabilityMeasure_eq_uniform",
+      "ZkStarks.Prob.randomizedWitnessEvaluationProbabilityMeasure_eq_uniformRangeAmbient"
+      ],
+      "note": "Paper-half by design: the Lean formalization embodies the remark through the Lemma 1 evaluation-map interface and simulator uses, but there is no separate theorem for this prose remark.",
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `rem:evaluation`",
+      "confidence": 0.90
     },
     {
       "id": "align:lemma2-decoupling",
       "kind": "lemma",
       "title": "Lemma 2 (Decoupling Lemma)",
-      "paper_ids": ["lem:decoupling"],
+      "paper_ids": [
+        "lem:decoupling"
+      ],
       "lean_decls": [
         "ZkStarks.decoupling_lemma",
         "ZkStarks.paperMaskBatchTranscriptProbabilityMeasure_eq_of_protocol2_deep_quotient_agreement",
         "ZkStarks.deterministic_simulator_correct_of_pretranscript_eq"
-      ]
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `lem:decoupling`",
+      "confidence": 0.98
     },
     {
       "id": "align:eq-decoupling-affine-batch-space",
       "kind": "definition",
       "title": "Lemma 2 affine batch space",
-      "paper_ids": ["eq:decoupling:affine-batch-space"],
+      "paper_ids": [
+        "eq:decoupling:affine-batch-space"
+      ],
       "lean_decls": [
         "ZkStarks.MaskBatchTranscript",
         "ZkStarks.paperMaskBatchTranscriptMap",
         "ZkStarks.paperMaskBatchTranscriptProbabilityMeasure_eq_of_protocol2_deep_quotient_agreement"
-      ]
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `eq:decoupling:affine-batch-space`",
+      "confidence": 0.98
     },
     {
       "id": "paper:remark-decoupling",
       "kind": "remark",
       "title": "Remark after Lemma 2 (FRI transcript independence)",
-      "paper_ids": ["rem:decoupling"],
-      "lean_decls": [],
-      "note": "Paper-half by design: deterministic post-processing is captured by ZkStarks.deterministic_simulator_correct_of_pretranscript_eq inside the Lemma 2 alignment."
+      "paper_ids": [
+        "rem:decoupling"
+      ],
+      "lean_decls": [
+        "ZkStarks.deterministic_simulator_correct_of_pretranscript_eq",
+        "ZkStarks.protocol2FRIViewProbabilityMeasure_eq_of_protocol2_inputs"
+      ],
+      "note": "Paper-half by design: deterministic post-processing is captured by ZkStarks.deterministic_simulator_correct_of_pretranscript_eq inside the Lemma 2 alignment.",
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `rem:decoupling`",
+      "confidence": 0.90
     },
     {
       "id": "align:theorem4-toy-hvzk",
       "kind": "theorem",
       "title": "Theorem 4 (Toy IOP HVZK)",
-      "paper_ids": ["thm:zk"],
+      "paper_ids": [
+        "thm:zk"
+      ],
       "lean_decls": [
         "ZkStarks.theorem4_protocol1_toy_iop_hvzk",
         "ZkStarks.theorem4_protocol1_toy_iop_witness_hvzk"
       ],
-      "note": "The public alias theorem4_protocol1_toy_iop_hvzk proves equality of the full Protocol 1 verifier view (witness queries, batching challenge, and the Protocol 2 FRI view). theorem4_protocol1_toy_iop_witness_hvzk is the witness-query-layer component."
+      "note": "The public alias theorem4_protocol1_toy_iop_hvzk proves equality of the full Protocol 1 verifier view (witness queries, batching challenge, and the Protocol 2 FRI view). theorem4_protocol1_toy_iop_witness_hvzk is the witness-query-layer component.",
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `thm:zk`",
+      "confidence": 0.98
     },
     {
       "id": "align:protocol3-deep-ali",
       "kind": "definition",
       "title": "Protocol 3 (IOP for AIR using DEEP-ALI)",
-      "paper_ids": ["prot:deep_ali"],
+      "paper_ids": [
+        "prot:deep_ali"
+      ],
       "lean_decls": [
         "ZkStarks.AIRQuotientWitness",
         "ZkStarks.AIRPaperProtocol3ProofInputs",
@@ -154,129 +227,194 @@
         "ZkStarks.AIRDerivedQuotient",
         "ZkStarks.AIRDerivedQuotient.quotient_degree_lt_paper_budget"
       ],
-      "note": "Constraint polynomials, AIR satisfaction, the paper's selector/constraint degree rules, and the derived quotient identity are formalized in ZkStarks.Lemmas.AIRSatisfaction."
+      "note": "Constraint polynomials, AIR satisfaction, the paper's selector/constraint degree rules, and the derived quotient identity are formalized in ZkStarks.Lemmas.AIRSatisfaction.",
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `prot:deep_ali`",
+      "confidence": 0.98
     },
     {
       "id": "align:lemma3-air-quotient-components",
       "kind": "lemma",
       "title": "Lemma 3 (Quotient components)",
-      "paper_ids": ["lem:air:evaluation"],
+      "paper_ids": [
+        "lem:air:evaluation"
+      ],
       "lean_decls": [
         "ZkStarks.airPaperLayerTwoJointMeasure_witness_independent",
         "ZkStarks.airPaperLayerTwoImplementationOverOfPaperSetupsExactBudget",
         "ZkStarks.quotient_components_lemma"
       ],
-      "note": "The theorem path models Layer 2 through a paper-shaped quotient-measure interface rather than a production FRI implementation."
+      "note": "The theorem path models Layer 2 through a paper-shaped quotient-measure interface rather than a production FRI implementation.",
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `lem:air:evaluation`",
+      "confidence": 0.98
     },
     {
       "id": "align:eq-air-query-root-polynomial",
       "kind": "definition",
       "title": "AIR query-root polynomial",
-      "paper_ids": ["eq:air:query-root-polynomial"],
+      "paper_ids": [
+        "eq:air:query-root-polynomial"
+      ],
       "lean_decls": [
         "ZkStarks.AIRLayerTwoCosetReconstructionData",
         "ZkStarks.AIRLayerTwoCosetReconstructionData.ofEnvironments"
-      ]
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `eq:air:query-root-polynomial`",
+      "confidence": 0.98
     },
     {
       "id": "align:eq-air-qbar-degree-bound",
       "kind": "lemma",
       "title": "AIR Qbar degree bound",
-      "paper_ids": ["eq:air:qbar-degree-bound"],
+      "paper_ids": [
+        "eq:air:qbar-degree-bound"
+      ],
       "lean_decls": [
         "ZkStarks.splittingFieldEnvironment_baseFieldEnvelope_natDegree_le",
         "ZkStarks.baseFieldEnvelopePolynomial_natDegree_le"
-      ]
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `eq:air:qbar-degree-bound`",
+      "confidence": 0.98
     },
     {
       "id": "align:eq-air-qbar-randomizer-kernel",
       "kind": "definition",
       "title": "AIR Qbar randomizer kernel",
-      "paper_ids": ["eq:air:qbar-randomizer-kernel"],
+      "paper_ids": [
+        "eq:air:qbar-randomizer-kernel"
+      ],
       "lean_decls": [
         "ZkStarks.qbarMinpolyProduct",
         "ZkStarks.qbarMinpolyProduct_isCoprime_vanishingPoly_of_eval₂_ne_zero",
         "ZkStarks.QbarVanishingInverseCertificate"
-      ]
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `eq:air:qbar-randomizer-kernel`",
+      "confidence": 0.98
     },
     {
       "id": "align:eq-air-qbar-evaluation-image",
       "kind": "definition",
       "title": "AIR Qbar evaluation image",
-      "paper_ids": ["eq:air:qbar-evaluation-image"],
+      "paper_ids": [
+        "eq:air:qbar-evaluation-image"
+      ],
       "lean_decls": [
         "ZkStarks.QbarPointwiseDegreeReduction",
         "ZkStarks.airQbarWitnessMeasureInterfaceOfSplittingFieldFullQueryDomainsExactBudget"
-      ]
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `eq:air:qbar-evaluation-image`",
+      "confidence": 0.98
     },
     {
       "id": "paper:remark-air-zk",
       "kind": "remark",
       "title": "Remark after Lemma 3 (simulating query roots)",
-      "paper_ids": ["rem:air:zk"],
-      "lean_decls": [],
-      "note": "Paper-half by design: this is an algorithmic simulation remark about constructing root sets, not a named Lean theorem in the ZK proof spine."
+      "paper_ids": [
+        "rem:air:zk"
+      ],
+      "lean_decls": [
+        "ZkStarks.AIRLayerTwoCosetReconstructionData.ofEnvironments",
+        "ZkStarks.AIRLayerTwoSplittingFieldEnvironment"
+      ],
+      "note": "Paper-half by design: this is an algorithmic simulation remark about constructing root sets, not a named Lean theorem in the ZK proof spine.",
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `rem:air:zk`",
+      "confidence": 0.90
     },
     {
       "id": "align:theorem6-air-hvzk",
       "kind": "theorem",
       "title": "Theorem 6 (AIR DEEP-ALI HVZK)",
-      "paper_ids": ["thm:zk:air"],
+      "paper_ids": [
+        "thm:zk:air"
+      ],
       "lean_decls": [
         "ZkStarks.theorem6_protocol3_hvzk"
       ],
-      "note": "This is the full linked verifier-view theorem for Protocol 3 followed by Protocol 2."
+      "note": "This is the full linked verifier-view theorem for Protocol 3 followed by Protocol 2.",
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `thm:zk:air`",
+      "confidence": 0.98
     },
     {
       "id": "align:lemma4-canonical-decomposition",
       "kind": "lemma",
       "title": "Lemma 4 (Canonical decomposition evaluation)",
-      "paper_ids": ["lem:canonicaldecomposition:evaluation"],
+      "paper_ids": [
+        "lem:canonicaldecomposition:evaluation"
+      ],
       "lean_decls": [
         "ZkStarks.canonical_decomposition_lemma",
         "ZkStarks.canonicalNormalizedRandomizerQuotientMeasureInterface",
         "ZkStarks.canonicalNormalizedQuotientJointMeasure_witness_independent"
       ],
-      "note": "The canonical path is packaged through the normalized quotient-randomizer interface."
+      "note": "The canonical path is packaged through the normalized quotient-randomizer interface.",
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `lem:canonicaldecomposition:evaluation`",
+      "confidence": 0.98
     },
     {
       "id": "align:eq-canonical-randomized-quotients",
       "kind": "definition",
       "title": "Canonical randomized quotient components",
-      "paper_ids": ["eq:canonical:randomized-quotients"],
+      "paper_ids": [
+        "eq:canonical:randomized-quotients"
+      ],
       "lean_decls": [
-        "ZkStarks.canonicalQuotientRandomizerEvaluationMap",
-        "ZkStarks.canonicalQuotientRandomizerEvaluationMeasure",
-        "ZkStarks.canonicalIndependentRandomizerJointMeasure"
-      ]
+        "ZkStarks.canonicalRandomizationStep",
+        "ZkStarks.canonicalRandomizedComponents",
+        "ZkStarks.canonicalDecompositionPolynomial_randomizedComponents"
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `eq:canonical:randomized-quotients`",
+      "confidence": 0.98
     },
     {
       "id": "align:theorem7-canonical-hvzk",
       "kind": "theorem",
       "title": "Theorem 7 (Canonical decomposition HVZK)",
-      "paper_ids": ["thm:zk:canonical"],
+      "paper_ids": [
+        "thm:zk:canonical"
+      ],
       "lean_decls": [
-        "ZkStarks.canonical_randomizer_layer_two_zk",
-        "ZkStarks.canonical_instantiate_normalized_randomizer_layer_two"
-      ]
+        "ZkStarks.theorem7_canonical_hvzk",
+        "ZkStarks.CanonicalFullVerifierView",
+        "ZkStarks.canonicalProtocol3ViewMeasure_simulator_correct"
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `thm:zk:canonical`",
+      "confidence": 0.98,
+      "note": "The public theorem covers the sampled verifier coins, linked commitments and canonical openings, and the conditional Protocol 2 continuation."
     },
     {
       "id": "align:lemma5-lagrange-decomposition",
       "kind": "lemma",
       "title": "Lemma 5 (Lagrange decomposition evaluation)",
-      "paper_ids": ["lem:lagrange:decomposition:evaluation"],
+      "paper_ids": [
+        "lem:lagrange:decomposition:evaluation"
+      ],
       "lean_decls": [
         "ZkStarks.lagrange_evaluation_independent",
         "ZkStarks.lagrangeLayerTwoProbabilityMeasure_eq_of_randomized_components",
         "ZkStarks.lagrangeFullLayerTwoProjectedProbabilityMeasure_simulator_correct"
       ],
-      "note": "The full Lean law samples one randomized-witness vector. A fixed verifier challenge and deterministic derivation compute the quotient and its Lagrange components from that same vector before selector masking. The simulator therefore proves the joint law instead of combining separate witness and quotient marginals."
+      "note": "The full Lean law samples one randomized-witness vector. A fixed verifier challenge and deterministic derivation compute the quotient and its Lagrange components from that same vector before selector masking. The simulator therefore proves the joint law instead of combining separate witness and quotient marginals.",
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `lem:lagrange:decomposition:evaluation`",
+      "confidence": 0.98
     },
     {
       "id": "align:theorem8-lagrange-hvzk",
       "kind": "theorem",
       "title": "Theorem 8 (Lagrange decomposition HVZK)",
-      "paper_ids": ["thm:zk:lagrange"],
+      "paper_ids": [
+        "thm:zk:lagrange"
+      ],
       "lean_decls": [
         "ZkStarks.theorem8_lagrange_modeled_hvzk"
       ],
@@ -286,14 +424,439 @@
         "ZkStarks.LagrangeProtocol3VerifierCoins",
         "ZkStarks.LagrangeVerifierCoinDerivation"
       ],
-      "note": "The public theorem now covers Protocol 3 followed by Protocol 2. One simulator with no witness input samples both challenges and the ordered queries. The complete view retains them with the commitments and coupled Lagrange openings. The simulator then produces the conditional FRI transcript."
+      "note": "The public theorem now covers Protocol 3 followed by Protocol 2. One simulator with no witness input samples both challenges and the ordered queries. The complete view retains them with the commitments and coupled Lagrange openings. The simulator then produces the conditional FRI transcript.",
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `thm:zk:lagrange`",
+      "confidence": 0.98
+    },
+    {
+      "id": "paper:section-bscr",
+      "kind": "section",
+      "title": "BSCR randomization and extension fields",
+      "paper_ids": [
+        "s:BSCR"
+      ],
+      "lean_decls": [],
+      "coverage_status": "documented",
+      "paper_locator": "LaTeX label `s:BSCR`",
+      "coverage_reason": "This is a section container. Its protocols, formulas, lemmas, remarks, and theorem have separate ledger entries.",
+      "confidence": 0.99
+    },
+    {
+      "id": "align:eq-protocol1-masking-budget",
+      "kind": "definition",
+      "title": "Protocol 1 masking budget",
+      "paper_ids": [
+        "e:size:S"
+      ],
+      "lean_decls": [
+        "ZkStarks.protocol1MaskingBudget",
+        "ZkStarks.protocol1MaskingBudget_le",
+        "ZkStarks.qF_card_mul_le_h"
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `e:size:S`, PDF Equation (1)",
+      "confidence": 0.99
+    },
+    {
+      "id": "align:eq-protocol2-batch-polynomial",
+      "kind": "definition",
+      "title": "Protocol 2 batch polynomial",
+      "paper_ids": [
+        "e:batching"
+      ],
+      "lean_decls": [
+        "ZkStarks.batchPolynomial",
+        "ZkStarks.paperMaskBatchTranscriptMap"
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `e:batching`, PDF Equation (2)",
+      "confidence": 0.96
+    },
+    {
+      "id": "align:protocol2-decomposition-remark",
+      "kind": "remark",
+      "title": "Protocol 2 arbitrary decomposition remark",
+      "paper_ids": [],
+      "lean_decls": [
+        "ZkStarks.Protocol2FRIDecomposition"
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "PDF Remark 1 after Protocol 2, page 7",
+      "note": "The paper allows any decomposition h = h₀ + X^(h-1) h₁. Protocol2FRIDecomposition records the reconstruction law used by the linked FRI view.",
+      "confidence": 0.92
+    },
+    {
+      "id": "paper:section-air",
+      "kind": "section",
+      "title": "Zero-knowledge for a simple AIR",
+      "paper_ids": [
+        "s:FFT:decomposition"
+      ],
+      "lean_decls": [],
+      "coverage_status": "documented",
+      "paper_locator": "LaTeX label `s:FFT:decomposition`",
+      "coverage_reason": "This is a section container. Protocol 3 and each formal equation or result have separate ledger entries.",
+      "confidence": 0.99
+    },
+    {
+      "id": "align:eq-air-masking-budget",
+      "kind": "definition",
+      "title": "AIR masking budget",
+      "paper_ids": [
+        "e:air:randomness:degree"
+      ],
+      "lean_decls": [
+        "ZkStarks.airLayerTwoMaskingBudget",
+        "ZkStarks.airLayerTwoMaskingBudget_le"
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `e:air:randomness:degree`, PDF Equation (3)",
+      "confidence": 0.99
+    },
+    {
+      "id": "align:eq-air-overall-constraint",
+      "kind": "definition",
+      "title": "AIR overall constraint identity",
+      "paper_ids": [
+        "e:air:overall:constraint"
+      ],
+      "lean_decls": [
+        "ZkStarks.overallConstraintAt",
+        "ZkStarks.AIRDerivedQuotient",
+        "ZkStarks.AIRDerivedQuotient.overall_constraint_eq"
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `e:air:overall:constraint`, PDF Equation (4)",
+      "confidence": 0.99
+    },
+    {
+      "id": "align:eq-air-quotient-decomposition",
+      "kind": "definition",
+      "title": "AIR quotient decomposition",
+      "paper_ids": [
+        "e:quotient:decomposition"
+      ],
+      "lean_decls": [
+        "ZkStarks.AIRQuotientWitness",
+        "ZkStarks.AIRQuotientWitness.quotient_eval_eq_sum_components"
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `e:quotient:decomposition`, PDF Equation (5)",
+      "confidence": 0.99
+    },
+    {
+      "id": "align:eq-air-fft-component-recovery",
+      "kind": "lemma",
+      "title": "AIR quotient-component FFT recovery",
+      "paper_ids": [
+        "e:air:quotientfftdecomposition"
+      ],
+      "lean_decls": [
+        "ZkStarks.PrimitiveRootFFTCosetRecoveryInterface",
+        "ZkStarks.PrimitiveRootFFTCosetRecoveryInterface.recovers_components"
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `e:air:quotientfftdecomposition`, PDF Equation (6)",
+      "confidence": 0.97
+    },
+    {
+      "id": "paper:section-other-decompositions",
+      "kind": "section",
+      "title": "Other types of quotient decompositions",
+      "paper_ids": [
+        "s:other:decompositions"
+      ],
+      "lean_decls": [],
+      "coverage_status": "documented",
+      "paper_locator": "LaTeX label `s:other:decompositions`",
+      "coverage_reason": "This is a section container. The canonical and Lagrange formulas and theorems have separate ledger entries.",
+      "confidence": 0.99
+    },
+    {
+      "id": "align:eq-canonical-decomposition",
+      "kind": "definition",
+      "title": "Canonical quotient decomposition",
+      "paper_ids": [
+        "e:quotient:canonical"
+      ],
+      "lean_decls": [
+        "ZkStarks.canonicalDecompositionPolynomial",
+        "ZkStarks.CanonicalDecomposition"
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `e:quotient:canonical`, PDF Equation (8)",
+      "confidence": 0.99
+    },
+    {
+      "id": "align:eq-canonical-randomized-decomposition",
+      "kind": "lemma",
+      "title": "Canonical randomized decomposition identity",
+      "paper_ids": [
+        "e:zk:quotient:canonical"
+      ],
+      "lean_decls": [
+        "ZkStarks.canonicalRandomizedComponents",
+        "ZkStarks.canonicalDecompositionPolynomial_randomizedComponents"
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `e:zk:quotient:canonical`, PDF Equation (8) after randomization",
+      "confidence": 0.99
+    },
+    {
+      "id": "align:eq-canonical-quotient-bound",
+      "kind": "definition",
+      "title": "Canonical quotient-randomizer bound",
+      "paper_ids": [
+        "e:canonical:degfreedom:quotient"
+      ],
+      "lean_decls": [
+        "ZkStarks.CanonicalMaskingBounds"
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `e:canonical:degfreedom:quotient`, PDF Equation (9)",
+      "confidence": 0.99
+    },
+    {
+      "id": "align:eq-canonical-witness-bound",
+      "kind": "definition",
+      "title": "Canonical witness-randomizer bound",
+      "paper_ids": [
+        "e:canonical:degfreedom:witness"
+      ],
+      "lean_decls": [
+        "ZkStarks.CanonicalMaskingBounds"
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `e:canonical:degfreedom:witness`, PDF Equation (10)",
+      "confidence": 0.99
+    },
+    {
+      "id": "align:eq-lagrange-decomposition",
+      "kind": "definition",
+      "title": "Lagrange quotient decomposition",
+      "paper_ids": [
+        "e:Lagrange:decomposition"
+      ],
+      "lean_decls": [
+        "ZkStarks.LagrangePaperQuotientDecompositionFacts",
+        "ZkStarks.LagrangePaperQuotientDecompositionFacts.component_agree"
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `e:Lagrange:decomposition`, PDF Equation (11)",
+      "confidence": 0.98
+    },
+    {
+      "id": "align:eq-lagrange-selector",
+      "kind": "definition",
+      "title": "Lagrange selector formula",
+      "paper_ids": [
+        "e:Lagrange:selector"
+      ],
+      "lean_decls": [
+        "ZkStarks.lagrangePaperSelectorFromCosets",
+        "ZkStarks.LagrangePaperCosetSelectorData"
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `e:Lagrange:selector`, PDF Equation (12)",
+      "confidence": 0.98
+    },
+    {
+      "id": "align:eq-lagrange-randomized-components",
+      "kind": "definition",
+      "title": "Lagrange randomized quotient components",
+      "paper_ids": [
+        "e:zk:quotients:lagrange"
+      ],
+      "lean_decls": [
+        "ZkStarks.RandomizedLagrangeComponents",
+        "ZkStarks.randomizedLagrangeComponentsOfFormula"
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `e:zk:quotients:lagrange`, PDF Equation (13)",
+      "confidence": 0.98
+    },
+    {
+      "id": "align:eq-lagrange-randomized-decomposition",
+      "kind": "definition",
+      "title": "Lagrange randomized decomposition identity",
+      "paper_ids": [
+        "e:zk:quotient:lagrange"
+      ],
+      "lean_decls": [
+        "ZkStarks.lagrangeSelectorDecompositionPolynomial",
+        "ZkStarks.RandomizedLagrangeComponents.toPolynomialCorrectionsOfDecomposition"
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `e:zk:quotient:lagrange`, PDF Equation (15)",
+      "confidence": 0.94
+    },
+    {
+      "id": "align:eq-lagrange-quotient-bound",
+      "kind": "definition",
+      "title": "Lagrange quotient-randomizer bound",
+      "paper_ids": [
+        "e:lagrange:degfreedom:quotient"
+      ],
+      "lean_decls": [
+        "ZkStarks.LagrangeMaskingBounds"
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `e:lagrange:degfreedom:quotient`, PDF Equation (16)",
+      "confidence": 0.99
+    },
+    {
+      "id": "align:eq-lagrange-witness-bound",
+      "kind": "definition",
+      "title": "Lagrange witness-randomizer bound",
+      "paper_ids": [
+        "e:lagrange:degfreedom:witness"
+      ],
+      "lean_decls": [
+        "ZkStarks.LagrangeMaskingBounds"
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `e:lagrange:degfreedom:witness`, PDF Equation (17)",
+      "confidence": 0.99
+    },
+    {
+      "id": "paper:section-practical-considerations",
+      "kind": "section",
+      "title": "Practical considerations",
+      "paper_ids": [
+        "s:practice"
+      ],
+      "lean_decls": [],
+      "coverage_status": "documented",
+      "paper_locator": "LaTeX label `s:practice`, PDF Section 5",
+      "coverage_reason": "Section 5 gives implementation and cost analysis rather than a formal zero-knowledge theorem.",
+      "confidence": 0.99
+    },
+    {
+      "id": "paper:practice-commitment-cost",
+      "kind": "remark",
+      "title": "Section 5 commitment and hashing claim",
+      "paper_ids": [],
+      "lean_decls": [],
+      "coverage_status": "documented",
+      "paper_locator": "PDF Section 5, page 17, first two paragraphs",
+      "coverage_reason": "This is an implementation-cost claim about FRI commitments and wide traces. The repository does not model commitment cost.",
+      "confidence": 0.96
+    },
+    {
+      "id": "paper:practice-arithmetic-cost",
+      "kind": "remark",
+      "title": "Section 5 arithmetic cost estimates",
+      "paper_ids": [],
+      "lean_decls": [],
+      "coverage_status": "documented",
+      "paper_locator": "PDF Section 5, pages 17 to 18",
+      "coverage_reason": "The FFT and arithmetic ratios are asymptotic estimates, not proof claims used by the Lean zero-knowledge results.",
+      "confidence": 0.96
+    },
+    {
+      "id": "paper:section-permutation-arguments",
+      "kind": "section",
+      "title": "Appendix A permutation arguments",
+      "paper_ids": [
+        "s:permutation"
+      ],
+      "lean_decls": [],
+      "coverage_status": "documented",
+      "paper_locator": "LaTeX label `s:permutation`, PDF Appendix A",
+      "coverage_reason": "This section container includes formal constraint rows and separate documented statistical-ZK guidance.",
+      "confidence": 0.99
+    },
+    {
+      "id": "align:eq-grand-product",
+      "kind": "definition",
+      "title": "Permutation grand-product identity",
+      "paper_ids": [
+        "e:grand:product"
+      ],
+      "lean_decls": [
+        "ZkStarks.grandProductRatio",
+        "ZkStarks.grandProductRatio_eq_one_of_products_eq"
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `e:grand:product`, PDF Equation (18)",
+      "confidence": 0.99
+    },
+    {
+      "id": "align:eq-running-product-initial",
+      "kind": "definition",
+      "title": "Running-product initial constraint",
+      "paper_ids": [
+        "e:running:product:initial:constraint"
+      ],
+      "lean_decls": [
+        "ZkStarks.runningProductInitialConstraint"
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `e:running:product:initial:constraint`, PDF Equation (19)",
+      "confidence": 0.99
+    },
+    {
+      "id": "align:eq-running-product-incremental",
+      "kind": "definition",
+      "title": "Running-product incremental constraint",
+      "paper_ids": [
+        "e:running:product:incremental:constraint"
+      ],
+      "lean_decls": [
+        "ZkStarks.runningProductIncrementalConstraint"
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `e:running:product:incremental:constraint`, PDF Equation (20)",
+      "confidence": 0.99
+    },
+    {
+      "id": "align:appendix-critical-point-failures",
+      "kind": "lemma",
+      "title": "Original running-product critical-point failures",
+      "paper_ids": [],
+      "lean_decls": [
+        "ZkStarks.originalRunningProduct_unsatisfiable_at_first_backward_critical_point",
+        "ZkStarks.originalRunningProduct_unsatisfiable_at_last_forward_critical_point"
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "PDF Appendix A, pages 20 to 21, critical-point discussion",
+      "confidence": 0.97
+    },
+    {
+      "id": "align:appendix-muted-constraint",
+      "kind": "lemma",
+      "title": "Muted complete running-product constraint",
+      "paper_ids": [],
+      "lean_decls": [
+        "ZkStarks.mutedRunningProductIncrementalConstraint",
+        "ZkStarks.mutedRunningProductIncrementalConstraint_iff_of_regular",
+        "ZkStarks.mutedRunningProduct_accepts_first_backward_critical_point",
+        "ZkStarks.mutedRunningProduct_accepts_last_forward_critical_point"
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "PDF Appendix A, page 21, weakened complete constraint",
+      "confidence": 0.98
+    },
+    {
+      "id": "paper:appendix-fractional-guidance",
+      "kind": "remark",
+      "title": "Fractional-decomposition statistical-ZK guidance",
+      "paper_ids": [],
+      "lean_decls": [],
+      "coverage_status": "documented",
+      "paper_locator": "PDF Appendix A, final paragraph on page 21",
+      "coverage_reason": "This is a recommendation about an engineering tradeoff and does not state a precise theorem.",
+      "confidence": 0.98
     }
   ],
   "graph": {
     "paper_facing": {
       "description": "Paper-facing proof-spine graph for the curated zk-in-starks Lean correspondence.",
       "display_policy": {
-        "suppress_formal_edges_from_sections": ["Formal verification"],
+        "suppress_formal_edges_from_sections": [
+          "Formal verification"
+        ],
         "suppress_formal_edges_into_inline_definition_anchors": true
       }
     }
