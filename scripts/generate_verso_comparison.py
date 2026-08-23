@@ -549,6 +549,7 @@ def write_literate(
     lines: list[str] = [
         "import VersoManual",
         "import ZkStarks",
+        "import ZkStarksCompare.Layout",
         "",
         "open Verso.Genre Manual",
         "open Verso.Genre.Manual.InlineLean",
@@ -589,12 +590,17 @@ def write_literate(
             [
                 f"# {title}",
                 "",
+                ":::claimMeta",
                 f"Coverage status is `{status}`.",
                 "",
                 f"The paper location is {prose(entry['paper_locator'])}.",
                 "",
                 prose(entry["scope_note"]),
                 "",
+                ":::",
+                "",
+                "::::claimComparison",
+                ":::paperColumn",
             ]
         )
         lines.extend(["Paper statement", ""])
@@ -607,6 +613,8 @@ def write_literate(
                 lines.extend([normalize_latex_text(statement), ""])
         if not found_statement:
             lines.extend(["The source is identified by the paper locator above.", ""])
+
+        lines.extend([":::", "", ":::leanColumn"])
 
         if status != "checked":
             lines.extend(
@@ -624,6 +632,7 @@ def write_literate(
                         "",
                     ]
                 )
+            lines.extend([":::", "::::", ""])
             continue
 
         lines.extend(["Lean declaration" + ("s" if len(lean_decls) > 1 else ""), ""])
@@ -656,6 +665,7 @@ def write_literate(
                     "",
                 ]
             )
+        lines.extend([":::", "::::", ""])
 
     LITERATE.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
 

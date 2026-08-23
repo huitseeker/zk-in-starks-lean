@@ -1,0 +1,59 @@
+:root {
+  --verso-content-max-width: 90rem;
+}
+
+.claim-meta {
+  margin: 0 0 1.25rem;
+  max-width: 90rem;
+}
+
+.claim-comparison {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 2rem;
+  align-items: start;
+  max-width: 90rem;
+}
+
+.claim-column {
+  min-width: 0;
+}
+
+.claim-column > p:first-child {
+  font-weight: 600;
+}
+
+.claim-comparison .lean-column pre.hl.lean,
+.claim-comparison .lean-column code.hl.lean,
+.lean-column pre,
+.lean-column code {
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  overflow-x: visible;
+}
+
+.claim-column img,
+.claim-column svg,
+.claim-column table,
+.claim-column .katex-display {
+  max-width: 100%;
+}
+
+.claim-column img,
+.claim-column svg {
+  height: auto;
+}
+
+.claim-column .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+@media screen and (max-width: 70rem) {
+  .claim-comparison {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+}

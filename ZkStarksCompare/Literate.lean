@@ -1,5 +1,6 @@
 import VersoManual
 import ZkStarks
+import ZkStarksCompare.Layout
 
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
@@ -29,28 +30,44 @@ The ledger contains `56` items. Of these, `48` are checked,
 
 # BSCR randomization and extension fields
 
+:::claimMeta
 Coverage status is `documented`.
 
 The paper location is LaTeX label `s:BSCR`.
 
 This is a section container. Its protocols, formulas, lemmas, remarks, and theorem have separate ledger entries.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 BSCR randomization and extension fields
 
+:::
+
+:::leanColumn
 Lean coverage
 
 This is a section container. Its protocols, formulas, lemmas, remarks, and theorem have separate ledger entries.
 
+:::
+::::
+
 # Protocol 1 (Toy IOP using FRI)
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `prot:toy`.
 
 The listed Lean declarations compile and formalize this paper item.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 Let $`F` be an extension field of $`\mathbb F_p`, of degree $`e = [F:\mathbb F_p]`, and take $`h\leq |H|` satisfying
@@ -71,6 +88,9 @@ $$`\vec v_{i,F} = \hat w_i(z)|_{z\in Q_F} \in F^{Q_F}`
 
 for every $`i=1, \ldots, M`, where $`Q_F = \{z_1,\ldots, z_{n_F}\}`. Then, both prover run Protocol prot:batchFRI with $`n_D` query rounds on the DEEP quotients of $`\hat w_1(X), \ldots, \hat w_M(X)` with respect to the claims $`\vec v_{i,F}`.
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_2_1)
@@ -145,18 +165,29 @@ ZkStarks.Prob.PolynomialsDegreeLt (p : ℕ) [Fact (Nat.Prime p)] (h : ℕ) : Typ
 ZkStarks.Prob.EvaluationSpace {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e)) : Type
 ```
 
+:::
+::::
+
 # Protocol 1 masking budget
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `e:size:S`, PDF Equation (1).
 
 The listed Lean declarations compile and formalize this paper item.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 $$`e\cdot n_F + n_D \leq h,`
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_3_1)
@@ -195,18 +226,29 @@ Lean context
 ZkStarks.QuerySet' (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p)) (h n_F n_D : ℕ) : Type
 ```
 
+:::
+::::
+
 # Protocol 1 randomized witness formula
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `eq:toy:randomized-witness`.
 
 This support row shows the paper formula for the randomized witness evaluations used by Lemma 1.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 $$`\hat w_i(X) = w_i(X) + v_H(X) \cdot r_i(X),`
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_4_1)
@@ -237,14 +279,22 @@ Lean context
 ZkStarks.Prob.EvaluationSpace {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e)) : Type
 ```
 
+:::
+::::
+
 # Protocol 2 (FRI batch evaluation proof with zk)
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `prot:batchFRI`.
 
 The listed Lean declarations compile and formalize this paper item.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 Given oracles $`\hat w_1(X), \ldots, \hat w_M(X) \in \mathbb F_p[X]^{\lt |H| + h}` and evaluation claims $`\vec v_{i,F} = \hat w_i(z)|_{z\in Q_F}` over a set $`Q_F = \{z_1,\ldots, z_{|Q_F|}\} \subset F\setminus (D\cup H)` of size $`|Q_F|\leq n_F`.
@@ -257,6 +307,9 @@ $$`\begin{aligned} h(X) &= h_0(X) + X^{h-1}\cdot h_1(X) \\ &= R(X) + \sum_{i=1}^
 
 and both prover and verifier run FRI on $`h_0(X), h_1(X)` for $`\mathsf{RS}[F, D, |H|]` with $`n_D` query rounds.
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_5_1)
@@ -306,18 +359,29 @@ Lean context
 ZkStarks.ExtensionMaskPolynomialSource (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (N : ℕ) : Type
 ```
 
+:::
+::::
+
 # Protocol 2 batch polynomial
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `e:batching`, PDF Equation (2).
 
 The listed Lean declarations compile and formalize this paper item.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 $$`\begin{aligned} h(X) &= h_0(X) + X^{h-1}\cdot h_1(X) \\ &= R(X) + \sum_{i=1}^M \lambda^{|Q_F|\cdot (i-1)} \cdot \sum_{j = 1}^{|Q_F|} \lambda^{j} \cdot \frac{\hat w_i(X) - v_i(z_j)}{X - z_j}, \end{aligned}`
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_6_1)
@@ -349,18 +413,29 @@ Lean context
 ZkStarks.ExtensionMaskPolynomialSource (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (N : ℕ) : Type
 ```
 
+:::
+::::
+
 # Protocol 2 arbitrary decomposition remark
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is PDF Remark 1 after Protocol 2, page 7.
 
 The paper allows any decomposition h = h₀ + X^(h-1) h₁. Protocol2FRIDecomposition records the reconstruction law used by the linked FRI view.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 The source is identified by the paper locator above.
 
+:::
+
+:::leanColumn
 Lean declaration
 
 ```lean -show (name := lean_output_7_1)
@@ -371,18 +446,29 @@ Lean declaration
 ZkStarks.Protocol2FRIDecomposition (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (hdeg : ℕ) : Type
 ```
 
+:::
+::::
+
 # Lemma 1 (Extension field evaluation)
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `lem:evaluation`.
 
 The Lean path proves range-valued uniformity and witness independence for the paper-shaped mixed extension/base query budget.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 Fix the query sets $`Q_F\subset F\setminus H` and $`Q_D\subseteq D` of size $`|Q_F|\leq n_F` and $`|Q_D|\leq n_D`. Then the joint distribution of $`\vec v_i =\hat w_i(z)|_{z\in Q_F\cup Q_D}`, where $`i=1,\ldots, M`, is independent from the (non-randomized) witness polynomials $`w_1(X),\ldots, w_M(X)`.
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_8_1)
@@ -451,18 +537,29 @@ ZkStarks.Prob.EvaluationRange {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e 
   (h : ℕ) : Type
 ```
 
+:::
+::::
+
 # Lemma 1 Galois closure
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `eq:lemma1:galois-closure`.
 
 The listed Lean declarations compile and formalize this paper item.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 $$`\bar Q = \bigcup_{\phi\in\mathsf{Gal}(F/\mathbb F_p)} \phi^k (Q_F) \cup Q_D`
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_9_1)
@@ -482,18 +579,29 @@ ZkStarks.galoisClosure_card_bound {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} (Q : 
   (ZkStarks.galoisClosure Q).card ≤ e * Q.card
 ```
 
+:::
+::::
+
 # Lemma 1 degree bound
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `eq:lemma1:degree-bound`.
 
 The listed Lean declarations compile and formalize this paper item.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 $$`\deg v(X) = |\bar Q| \leq e\cdot n_F + n_D`
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_10_1)
@@ -534,18 +642,29 @@ Lean context
 ZkStarks.QuerySet' (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p)) (h n_F n_D : ℕ) : Type
 ```
 
+:::
+::::
+
 # Lemma 1 randomizer kernel
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `eq:lemma1:randomizer-kernel`.
 
 The listed Lean declarations compile and formalize this paper item.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 $$`\ker(E) \cap v_H(X) \cdot \mathbb F_p[X]^{\lt  h} = v_H(X) \cdot v(X)\cdot \mathbb F_p[X]^{\lt  h -|\bar Q|}`
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_11_1)
@@ -583,18 +702,29 @@ ZkStarks.vanishingPoly.{u_1} {F : Type u_1} [Field F] (S : Finset F) : Polynomia
 ZkStarks.evalMap.{u_1} {F : Type u_1} [Field F] (Q : Finset F) : Polynomial F →ₗ[F] { x // x ∈ Q } → F
 ```
 
+:::
+::::
+
 # Lemma 1 evaluation image
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `eq:lemma1:evaluation-image`.
 
 This support row captures the range-valued image statement used to compare the paper proof with the Lean range codomain.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 $$`E(v_H(X)\cdot \mathbb F_p[X]^{\lt h}) = E(\mathbb F_p[X]^{\lt |H| + h}) = E(\mathbb F_p[X])`
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_12_1)
@@ -650,18 +780,29 @@ ZkStarks.Prob.EvaluationsUniform {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact 
   [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationSpace Q)] : Prop
 ```
 
+:::
+::::
+
 # Remark after Lemma 1 (range-valued simulator)
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `rem:evaluation`.
 
 The range-valued probability law and its ambient pushforward state the simulator distribution described in the remark.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 The proof of the lemma shows that the distribution of the queried values is uniform over the range of the evaluation map $`E: \mathbb F_p[X] \longrightarrow F^{Q}` over the set $`Q= Q_F \cup Q_D`, and it can be efficiently simulated for example by sampling uniformly from $`\mathbb F_p[X]^{\lt |H| + h}` and applying $`E`. In the terminology of `Aurora` the lemma states that Protocol prot:toy is perfect honest-verifier zero-knowledge against query bound $`n_D`, meaning that it is zero-knowledge even under further (at most) $`n_D` queries beyond the protocol execution.
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_13_1)
@@ -731,18 +872,29 @@ ZkStarks.Prob.EvaluationRange {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e 
 ZkStarks.vanishingPoly.{u_1} {F : Type u_1} [Field F] (S : Finset F) : Polynomial F
 ```
 
+:::
+::::
+
 # Lemma 2 (Decoupling Lemma)
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `lem:decoupling`.
 
 The first theorem proves equality of the pre-FRI probability laws. The second transports that equality through any deterministic FRI transcript map.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 Fix $`Q_F` and $`Q_D` as in Lemma lem:evaluation, and fix $`\lambda\in F` in Protocol prot:batchFRI. Given the values $`\hat w_i(z)|_{z\in Q_F\cup Q_D}`, $`i=1,\ldots, M`, the joint distribution of $`R(z)|_{z\in Q_D}` and the batch polynomial $`h(X)` is independent of $`\hat w_1(X), \ldots, \hat w_M(X)`.
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_14_1)
@@ -824,18 +976,29 @@ ZkStarks.deterministicSimulatorTranscriptMeasure.{u_1, u_2} {PreTranscript : Typ
   (μ_simulator : MeasureTheory.Measure PreTranscript) : MeasureTheory.Measure Transcript
 ```
 
+:::
+::::
+
 # Remark after Lemma 2 (FRI transcript independence)
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `rem:decoupling`.
 
 The deterministic pushforward theorem and the Protocol 2 view theorem prove that folded components and the linked FRI view remain witness-independent.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 With $`h(X)` being independent of $`\hat w_1(X), \ldots, \hat w_M(X)`, so is the distribution of the component polynomials $`h_0(X)` and $`h_1(X)`, as well as the entire further transcript of FRI is also independent.
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_15_1)
@@ -906,18 +1069,29 @@ ZkStarks.protocol2FRIViewProbabilityMeasure {p : ℕ} [Fact (Nat.Prime p)] {e : 
   (decomp : ZkStarks.Protocol2FRIDecomposition p e hdeg) : MeasureTheory.Measure (ZkStarks.Protocol2FRIView p e Q_D)
 ```
 
+:::
+::::
+
 # Lemma 2 affine batch space
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `eq:decoupling:affine-batch-space`.
 
 The listed Lean declarations compile and formalize this paper item.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 $$`L_{\vec v_1,\ldots, \vec v_M, \vec r} =\left\{ h(X) \in F[X]^{\lt |H|+ h - 1} \: : \: h(X) \text{ satisfies \text{(\ref{e:batching})} at all } z\in Q_D \right\}`
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_16_1)
@@ -992,18 +1166,29 @@ ZkStarks.paperMaskBatchTranscriptProbabilityMeasure {p : ℕ} [Fact (Nat.Prime p
   MeasureTheory.Measure (ZkStarks.MaskBatchTranscript p e Q_D)
 ```
 
+:::
+::::
+
 # Theorem 4 (Toy IOP HVZK)
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `thm:zk`.
 
 The public alias theorem4\_protocol1\_toy\_iop\_hvzk proves equality of the full Protocol 1 verifier view (witness queries, batching challenge, and the Protocol 2 FRI view). theorem4\_protocol1\_toy\_iop\_witness\_hvzk is the witness-query-layer component.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 The IOP from Protocol prot:toy is perfect honest-verifier zero-knowledge.
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_17_1)
@@ -1082,34 +1267,56 @@ ZkStarks.Prob.EvaluationRange {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e 
   (h : ℕ) : Type
 ```
 
+:::
+::::
+
 # Zero-knowledge for a simple AIR
 
+:::claimMeta
 Coverage status is `documented`.
 
 The paper location is LaTeX label `s:FFT:decomposition`.
 
 This is a section container. Protocol 3 and each formal equation or result have separate ledger entries.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 Zero-knowledge for a simple AIR
 
+:::
+
+:::leanColumn
 Lean coverage
 
 This is a section container. Protocol 3 and each formal equation or result have separate ledger entries.
 
+:::
+::::
+
 # AIR masking budget
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `e:air:randomness:degree`, PDF Equation (3).
 
 The listed Lean declarations compile and formalize this paper item.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 $$`2\cdot d\cdot\left(e \cdot n_F + n_D\right) + n_D \leq h \leq |H|,`
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_19_1)
@@ -1142,14 +1349,22 @@ ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1)
   (M C : ℕ) : Type u_1
 ```
 
+:::
+::::
+
 # Protocol 3 (IOP for AIR using DEEP-ALI)
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `prot:deep\_ali`.
 
 Constraint polynomials, AIR satisfaction, the paper's selector/constraint degree rules, and the derived quotient identity are formalized in ZkStarks.Lemmas.AIRSatisfaction.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 Let $`\mathbb F_p`, $`H`, $`D`, and $`F` as above and let $`\hat w_1(X), \cdots \hat w_M(X) \in \mathbb F_p[X]^{\lt |H| + h}` be the randomized witness polynomials, satisfying the AIR constraints specified by $`s_i` and $`P_i`, $`i=1,\ldots, C` over $`H`. The verifier is given oracle access to $`[\hat w_i]`, i.e. the values $`\hat w_i(X)` over $`D`, for each $`i=1, \ldots, M`.
@@ -1170,6 +1385,9 @@ $$`(v_{i,j,1}, v_{i,j,2}) = \left(\hat w_i(z_j), \hat w_i(g \cdot z_j) \right),`
 
 $`i=1,\ldots, M` and $`v_i = q_i(z_j^d)`, $`i =1,\ldots, d`, for each $`j`. Both prover and verifier then run batch FRI on the DEEP quotients corresponding to the evaluation claims, i.e. Protocol prot:batchFRI, with $`h` replaced by $`\ceil{(d+1)/d\cdot h}`, and using $`n_D` query rounds. The verifier accepts if Protocol prot:batchFRI passes and if the evaluation claims satisfy the overall identity `e:air:overall:constraint` at each $`X= z_j`, $`j=1,\ldots, n_F`.
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_20_1)
@@ -1288,18 +1506,29 @@ ZkStarks.AIRLayerTwoImplementationOver.{u_2} {p : ℕ} [Fact (Nat.Prime p)] (K :
   (Q_F : Finset K) (Q_D : Finset (ZMod p)) : Type u_2
 ```
 
+:::
+::::
+
 # AIR overall constraint identity
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `e:air:overall:constraint`, PDF Equation (4).
 
 The listed Lean declarations compile and formalize this paper item.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 $$`\begin{aligned} \sum_{i=1}^{C} \lambda^{i-1}\cdot P_i\left({s_i}(X), {\hat w_1}(X), \cdots , {\hat w_M}(X) , {\hat w_1}(g \cdot X), \cdots , {\hat w_M}(g \cdot X)\right) \\ = Z_H(X)\cdot q(X). \end{aligned}`
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_21_1)
@@ -1373,18 +1602,29 @@ ZkStarks.AIRConstraintEvaluatorTied.{u_1} {K : Type u_1} [Field K] {M : ℕ} (e 
   (P : ZkStarks.AIRConstraintPoly K M) : Prop
 ```
 
+:::
+::::
+
 # AIR quotient decomposition
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `e:quotient:decomposition`, PDF Equation (5).
 
 The listed Lean declarations compile and formalize this paper item.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 $$`q(X) = \sum_{j=1}^{d} X^{(j-1)} \cdot q_{j}(X^d),`
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_22_1)
@@ -1428,18 +1668,29 @@ ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1)
 ZkStarks.AIRChallenges.{u_1} (K : Type u_1) : Type u_1
 ```
 
+:::
+::::
+
 # AIR quotient-component FFT recovery
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `e:air:quotientfftdecomposition`, PDF Equation (6).
 
 The listed Lean declarations compile and formalize this paper item.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 $$`(q_1(z^d), \ldots, q_d(z^d)) = \textsf{FFT}(q(X)|_{z\cdot U}),`
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_23_1)
@@ -1484,14 +1735,22 @@ ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1)
 ZkStarks.AIRChallenges.{u_1} (K : Type u_1) : Type u_1
 ```
 
+:::
+::::
+
 # Lemma 3 (Quotient components)
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `lem:air:evaluation`.
 
 The theorem path models Layer 2 through a paper-shaped quotient-measure interface. It does not supply a production FRI implementation.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 Fix $`\lambda \in F` and query sets $`Q_F` and $`Q_D` of size $`|Q_F|\leq n_F` and $`|Q_D|\leq n_D` such that inequality `e:air:randomness:degree` holds. Then the joint distribution of
@@ -1500,6 +1759,9 @@ $$`\begin{aligned} (\hat w_1(z), \hat w_1(g\cdot z),\ldots, \hat w_M(z),\hat w_M
 
 is independent of the (non-randomized) witness polynomials $`(w_1(X), \ldots, w_M(X))`.
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_24_1)
@@ -1581,18 +1843,29 @@ ZkStarks.AIRChallenges.{u_1} (K : Type u_1) : Type u_1
 ZkStarks.AIRProtocolField (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] : Type
 ```
 
+:::
+::::
+
 # AIR query-root polynomial
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `eq:air:query-root-polynomial`.
 
 The listed Lean declarations compile and formalize this paper item.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 $$`\begin{aligned} p(X) &= \prod_{w\in Q_1} (X^d - w^d) \cdot \prod_{x\in Q_2} (X^d - x) \cdot \prod_{x\in Q_3} (X - x), \end{aligned}`
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_25_1)
@@ -1658,18 +1931,29 @@ ZkStarks.AIRLayerTwoQbarCompatibility.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : 
   (friRoots : ZkStarks.AIRFRIRootBaseEnvironment air Q_D) : Type u_1
 ```
 
+:::
+::::
+
 # AIR Qbar degree bound
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `eq:air:qbar-degree-bound`.
 
 The listed Lean declarations compile and formalize this paper item.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 $$`\deg v(X) = |\bar Q| \leq 2\cdot d\cdot (e\cdot n_F + n_D) + n_D \leq h`
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_26_1)
@@ -1727,18 +2011,29 @@ ZkStarks.baseFieldEnvelopePolynomial {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [h
   (h_d_pos : 0 < d_air) (Q_F : Finset (ZkStarks.AIRProtocolField p e)) (Q_D : Finset (ZMod p)) : Polynomial (ZMod p)
 ```
 
+:::
+::::
+
 # AIR Qbar randomizer kernel
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `eq:air:qbar-randomizer-kernel`.
 
 The listed Lean declarations compile and formalize this paper item.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 $$`v_H(X) \cdot \mathbb F_p[X]^{\lt  h} \:\cap\: \ker E = v_H(X)\cdot v(X) \cdot \mathbb F_p[X]^{\lt  h - |\bar Q|},`
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_27_1)
@@ -1781,18 +2076,29 @@ Lean context
 ZkStarks.vanishingPoly.{u_1} {F : Type u_1} [Field F] (S : Finset F) : Polynomial F
 ```
 
+:::
+::::
+
 # AIR Qbar evaluation image
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `eq:air:qbar-evaluation-image`.
 
 The listed Lean declarations compile and formalize this paper item.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 $$`E\left(v_H(X) \cdot \mathbb F_p[X]^{\lt  h}\right) = E\left(\mathbb F_p[X]^{\lt  |H| + h}\right) = E\left(\mathbb F_p[X]\right)`
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_28_1)
@@ -1865,14 +2171,22 @@ ZkStarks.AIRQbarWitnessMeasureInterface.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K 
   [MeasurableSpace ({ x // x ∈ data.Qbar } → ZkStarks.WitnessValueVector K M)] : Type u_1
 ```
 
+:::
+::::
+
 # Remark after Lemma 3 (simulating query roots)
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `rem:air:zk`.
 
 The reconstruction data and splitting-field environment construct the query roots used by the simulator.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 The usage of splitting fields in the proof of Lemma lem:air:evaluation raises another interesting aspect, namely the running time for simulating the distribution of the queried values. This can be efficiently done by means of the evaluation map $`E` over $`\bar Q`, but for that one has to explicitly construct the set of roots $`\bar Q`. The splitting field $`K` of $`v_D(X^d)` can be generated in probabilistic polynomial time:
@@ -1881,6 +2195,9 @@ The usage of splitting fields in the proof of Lemma lem:air:evaluation raises an
 
 * Build an extension $`K` of $`K'` which contains a $`d`-root of any $`a\in D`. For this factorize $`X^d - a` into irreducibles, choose the one of lowest degree for defining $`K'`. To obtain all roots from $`\bar Q = Q_1\cup Q_2 \cup Q_D`, determine the subgroup $`U` of all $`(d\cdot |D|)`-th roots of unity in $`K`. (This is done in probabilistic polynomial time.) Compute the complete preimage of $`D` under the $`d`-th power map by multiplying the defining element of $`K/K'` with all elements of $`U`. The requested evaluation set $`Q_1` for each out-of-domain query is computed by means of $`U`. With the preimage of $`D`, the requested evaluation set $`Q_2` is easily derived, and we are finished. All of the above steps run in probabilistic polynomial time, with respect to the size of the AIR and the security parameter.
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_29_1)
@@ -1946,18 +2263,29 @@ ZkStarks.AIRFRIRootBaseEnvironment.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Typ
   {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p K M C) (Q_D : Finset (ZMod p)) : Type u_1
 ```
 
+:::
+::::
+
 # Theorem 6 (AIR DEEP-ALI HVZK)
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `thm:zk:air`.
 
 This is the full linked verifier-view theorem for Protocol 3 followed by Protocol 2.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 The IOP from Protocol prot:deep\_ali is perfect honest-verifier zero-knowledge.
 
+:::
+
+:::leanColumn
 Lean declaration
 
 ```lean -show (name := lean_output_30_1)
@@ -2030,34 +2358,56 @@ ZkStarks.AIRProtocol3VerifierCoins.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ
   (Q_F : Finset K) (Q_D : Finset (ZMod p)) (n_F n_D : ℕ) : Type u_1
 ```
 
+:::
+::::
+
 # Other types of quotient decompositions
 
+:::claimMeta
 Coverage status is `documented`.
 
 The paper location is LaTeX label `s:other:decompositions`.
 
 This is a section container. The canonical and Lagrange formulas and theorems have separate ledger entries.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 Other types of quotient decompositions
 
+:::
+
+:::leanColumn
 Lean coverage
 
 This is a section container. The canonical and Lagrange formulas and theorems have separate ledger entries.
 
+:::
+::::
+
 # Canonical quotient decomposition
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `e:quotient:canonical`, PDF Equation (8).
 
 The listed Lean declarations compile and formalize this paper item.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 $$`q(X) = \sum_{i=1}^{d} X^{\hat k\cdot (i-1)} \cdot q_i(X),`
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_32_1)
@@ -2077,18 +2427,29 @@ ZkStarks.canonicalDecompositionPolynomial {p : ℕ} [Fact (Nat.Prime p)] {e d : 
 ZkStarks.CanonicalDecomposition {p : ℕ} [Fact (Nat.Prime p)] {e d : ℕ} (blockSize : ℕ) : Type
 ```
 
+:::
+::::
+
 # Canonical randomized decomposition identity
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `e:zk:quotient:canonical`, PDF Equation (8) after randomization.
 
 The listed Lean declarations compile and formalize this paper item.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 $$`q(X) = \sum_{i=1}^{d} X^{\hat k \cdot (i-1)} \cdot \hat q_i(X),`
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_33_1)
@@ -2113,18 +2474,29 @@ ZkStarks.canonicalDecompositionPolynomial_randomizedComponents {p : ℕ} [Fact (
     ZkStarks.canonicalDecompositionPolynomial blockSize components
 ```
 
+:::
+::::
+
 # Canonical randomized quotient components
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `eq:canonical:randomized-quotients`.
 
 The listed Lean declarations compile and formalize this paper item.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 $$`\begin{aligned} \hat q_1(X) & = q_1(X) + X^{\hat k} \cdot t_1(X), \\ \hat q_2(X) & = q_2(X) + X^{\hat k} \cdot t_2(X) - t_1(X), \\\vdots&\\ \hat q_{d-1}(X) & = q_{d-1}(X) + X^{\hat k} \cdot t_{d-1}(X) - t_{d - 2}(X), \\\intertext{ and eventually } \hat q_{d}(X) & = q_{d}(X) - t_{d - 1}(X) \end{aligned}`
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_34_1)
@@ -2159,18 +2531,29 @@ ZkStarks.canonicalDecompositionPolynomial_randomizedComponents {p : ℕ} [Fact (
     ZkStarks.canonicalDecompositionPolynomial blockSize components
 ```
 
+:::
+::::
+
 # Canonical quotient-randomizer bound
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `e:canonical:degfreedom:quotient`, PDF Equation (9).
 
 The listed Lean declarations compile and formalize this paper item.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 $$`n_F + n_D \leq h_p.`
 
+:::
+
+:::leanColumn
 Lean declaration
 
 ```lean -show (name := lean_output_35_1)
@@ -2181,18 +2564,29 @@ Lean declaration
 ZkStarks.CanonicalMaskingBounds (extensionDegree n_F n_D quotientFreedom witnessFreedom traceSize : ℕ) : Prop
 ```
 
+:::
+::::
+
 # Canonical witness-randomizer bound
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `e:canonical:degfreedom:witness`, PDF Equation (10).
 
 The listed Lean declarations compile and formalize this paper item.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 $$`2 \cdot\left(e \cdot n_F + n_D\right) \leq h \leq |H|,`
 
+:::
+
+:::leanColumn
 Lean declaration
 
 ```lean -show (name := lean_output_36_1)
@@ -2203,14 +2597,22 @@ Lean declaration
 ZkStarks.CanonicalMaskingBounds (extensionDegree n_F n_D quotientFreedom witnessFreedom traceSize : ℕ) : Prop
 ```
 
+:::
+::::
+
 # Lemma 4 (Canonical decomposition evaluation)
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `lem:canonicaldecomposition:evaluation`.
 
 The canonical path is packaged through the normalized quotient-randomizer interface.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 Fix $`\lambda \in F` and query sets $`Q_F` and $`Q_D` of size $`|Q_F|\leq n_F` and $`|Q_D|\leq n_D` such that Equations `e:canonical:degfreedom:quotient` and `e:canonical:degfreedom:witness` hold. Then the joint distribution of
@@ -2219,6 +2621,9 @@ $$`\begin{aligned} (\hat w_1(z), \hat w_1(g\cdot z),\ldots, \hat w_M(z),\hat w_M
 
 is independent of the witness polynomials $`(w_1(X), \ldots, w_M(X))`.
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_37_1)
@@ -2306,18 +2711,29 @@ ZkStarks.Prob.EvaluationRange {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e 
   (h : ℕ) : Type
 ```
 
+:::
+::::
+
 # Theorem 7 (Canonical decomposition HVZK)
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `thm:zk:canonical`.
 
 The public theorem covers the sampled verifier coins, linked commitments and canonical openings, and the conditional Protocol 2 continuation.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 The IOP from Protocol prot:deep\_ali, with quotient decomposition e:zk:quotient:canonical instead of e:quotient:decomposition, is perfect honest-verifier zero-knowledge.
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_38_1)
@@ -2414,18 +2830,29 @@ ZkStarks.CanonicalQuotientSpace (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (
   Type
 ```
 
+:::
+::::
+
 # Lagrange quotient decomposition
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `e:Lagrange:decomposition`, PDF Equation (11).
 
 The listed Lean declarations compile and formalize this paper item.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 $$`\begin{aligned} q(X) &= \sum_{i=1}^{d} L_{H_i}(X) \cdot q_i(X), \end{aligned}`
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_39_1)
@@ -2453,18 +2880,29 @@ ZkStarks.LagrangePaperQuotientDecompositionFacts.component_agree {p : ℕ} [Fact
       Polynomial.eval ((algebraMap (ZMod p) (GaloisField p e)) x) (components i)
 ```
 
+:::
+::::
+
 # Lagrange selector formula
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `e:Lagrange:selector`, PDF Equation (12).
 
 The listed Lean declarations compile and formalize this paper item.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 $$`L_{H_i}(X) = c_i \cdot \prod_{j\neq i} v_{H_j}(X)`
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_40_1)
@@ -2485,18 +2923,29 @@ ZkStarks.LagrangePaperCosetSelectorData {p : ℕ} [Fact (Nat.Prime p)] {d : ℕ}
   (selector_constants : Fin d → ZMod p) : Prop
 ```
 
+:::
+::::
+
 # Lagrange randomized quotient components
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `e:zk:quotients:lagrange`, PDF Equation (13).
 
 The listed Lean declarations compile and formalize this paper item.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 $$`\begin{aligned} \hat q_i(X) &= q_i(X) + v_{H_i}(X) \cdot t_i(X) \in F[X]^{\lt  |H| + h_p}, \\\intertext{ with $t_i(X)\leftarrow F[X]^{\lt  h_p}$ and $h_p$ as specified below, and } \hat q_d(X) &= q_d(X) - v_{H_d}(X) \cdot \sum_{k=1}^{d-1} c_d^{-1}\cdot c_i\cdot t_i(X), \end{aligned}`
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_41_1)
@@ -2520,18 +2969,29 @@ ZkStarks.randomizedLagrangeComponentsOfFormula {p : ℕ} [Fact (Nat.Prime p)] {e
   ZkStarks.RandomizedLagrangeComponents p e H hdeg d
 ```
 
+:::
+::::
+
 # Lagrange randomized decomposition identity
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `e:zk:quotient:lagrange`, PDF Equation (15).
 
 The listed Lean declarations compile and formalize this paper item.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 $$`q(X) = \sum_{i=1}^{d} L_{H_i}(X) \cdot \hat q_i(X).`
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_42_1)
@@ -2582,18 +3042,29 @@ ZkStarks.LagrangeSelectorPolynomialCorrections {p : ℕ} [Fact (Nat.Prime p)] {e
   (vanishing_polys : Fin d → Polynomial (ZMod p)) (selector_constants : Fin d → ZMod p) : Type
 ```
 
+:::
+::::
+
 # Lagrange quotient-randomizer bound
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `e:lagrange:degfreedom:quotient`, PDF Equation (16).
 
 The listed Lean declarations compile and formalize this paper item.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 $$`n_F + n_D \leq h_p,`
 
+:::
+
+:::leanColumn
 Lean declaration
 
 ```lean -show (name := lean_output_43_1)
@@ -2604,18 +3075,29 @@ Lean declaration
 ZkStarks.LagrangeMaskingBounds (extensionDegree n_F n_D quotientFreedom witnessFreedom traceSize : ℕ) : Prop
 ```
 
+:::
+::::
+
 # Lagrange witness-randomizer bound
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `e:lagrange:degfreedom:witness`, PDF Equation (17).
 
 The listed Lean declarations compile and formalize this paper item.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 $$`2 \cdot\left(e \cdot n_F + n_D\right) \leq h \leq |H|.`
 
+:::
+
+:::leanColumn
 Lean declaration
 
 ```lean -show (name := lean_output_44_1)
@@ -2626,14 +3108,22 @@ Lean declaration
 ZkStarks.LagrangeMaskingBounds (extensionDegree n_F n_D quotientFreedom witnessFreedom traceSize : ℕ) : Prop
 ```
 
+:::
+::::
+
 # Lemma 5 (Lagrange decomposition evaluation)
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `lem:lagrange:decomposition:evaluation`.
 
 The full Lean law samples one randomized-witness vector. A fixed verifier challenge and deterministic derivation compute the quotient and its Lagrange components from that same vector before selector masking. The simulator therefore proves the joint law instead of combining separate witness and quotient marginals.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 Fix $`\lambda \in F` and query sets $`Q_F` and $`Q_D` of size $`|Q_F|\leq n_F` and $`|Q_D|\leq n_D` such that Equations `e:lagrange:degfreedom:quotient` and `e:lagrange:degfreedom:witness` hold. Then the joint distribution of
@@ -2642,6 +3132,9 @@ $$`\begin{aligned} (\hat w_1(z), \hat w_1(g\cdot z),\ldots, \hat w_M(z),\hat w_M
 
 is independent of the witness polynomials $`(w_1(X), \ldots, w_M(X))`.
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_45_1)
@@ -2741,18 +3234,29 @@ ZkStarks.Prob.EvaluationRange {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e 
   (h : ℕ) : Type
 ```
 
+:::
+::::
+
 # Theorem 8 (Lagrange decomposition HVZK)
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `thm:zk:lagrange`.
 
 The public theorem now covers Protocol 3 followed by Protocol 2. One simulator with no witness input samples both challenges and the ordered queries. The complete view retains them with the commitments and coupled Lagrange openings. The simulator then produces the conditional FRI transcript.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 The IOP from Protocol prot:deep\_ali, with quotient decomposition e:zk:quotient:lagrange instead of e:quotient:decomposition, is perfect honest-verifier zero-knowledge.
 
+:::
+
+:::leanColumn
 Lean declaration
 
 ```lean -show (name := lean_output_46_1)
@@ -2825,82 +3329,137 @@ ZkStarks.LagrangeVerifierCoinDerivation {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ}
   (coins : ZkStarks.LagrangeProtocol3VerifierCoins p e Q_F Q_D n_F n_D) : Type
 ```
 
+:::
+::::
+
 # Practical considerations
 
+:::claimMeta
 Coverage status is `documented`.
 
 The paper location is LaTeX label `s:practice`, PDF Section 5.
 
 Section 5 gives implementation and cost analysis. It does not state a formal zero-knowledge theorem.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 Practical considerations
 
+:::
+
+:::leanColumn
 Lean coverage
 
 Section 5 gives implementation and cost analysis. It does not state a formal zero-knowledge theorem.
 
+:::
+::::
+
 # Section 5 commitment and hashing claim
 
+:::claimMeta
 Coverage status is `documented`.
 
 The paper location is PDF Section 5, page 17, first two paragraphs.
 
 This is an implementation-cost claim about FRI commitments and wide traces. The repository does not model commitment cost.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 The source is identified by the paper locator above.
 
+:::
+
+:::leanColumn
 Lean coverage
 
 This is an implementation-cost claim about FRI commitments and wide traces. The repository does not model commitment cost.
 
+:::
+::::
+
 # Section 5 arithmetic cost estimates
 
+:::claimMeta
 Coverage status is `documented`.
 
 The paper location is PDF Section 5, pages 17 to 18.
 
 The FFT and arithmetic ratios are asymptotic estimates, not proof claims used by the Lean zero-knowledge results.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 The source is identified by the paper locator above.
 
+:::
+
+:::leanColumn
 Lean coverage
 
 The FFT and arithmetic ratios are asymptotic estimates, not proof claims used by the Lean zero-knowledge results.
 
+:::
+::::
+
 # Appendix A permutation arguments
 
+:::claimMeta
 Coverage status is `documented`.
 
 The paper location is LaTeX label `s:permutation`, PDF Appendix A.
 
 This section container includes formal constraint rows and separate documented statistical-ZK guidance.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 Permutation arguments
 
+:::
+
+:::leanColumn
 Lean coverage
 
 This section container includes formal constraint rows and separate documented statistical-ZK guidance.
 
+:::
+::::
+
 # Permutation grand-product identity
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `e:grand:product`, PDF Equation (18).
 
 The listed Lean declarations compile and formalize this paper item.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 $$`\prod_{x\in H} \frac{\alpha - w_1(x)}{\alpha - w_2(x)} = 1.`
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_51_1)
@@ -2922,18 +3481,29 @@ ZkStarks.grandProductRatio_eq_one_of_products_eq.{u_1, u_2} {ι : Type u_1} {F :
   (h_denominator : ∏ x ∈ H, (alpha - w₂ x) ≠ 0) : ZkStarks.grandProductRatio H alpha w₁ w₂ = 1
 ```
 
+:::
+::::
+
 # Running-product initial constraint
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `e:running:product:initial:constraint`, PDF Equation (19).
 
 The listed Lean declarations compile and formalize this paper item.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 $$`\begin{aligned} (Z(x) - 1) \cdot L_1(x) &= 0, \\ Z(g\cdot x)\cdot (\alpha - w_2(x)) &= Z(x)\cdot (\alpha - w_1(x)), \end{aligned}`
 
+:::
+
+:::leanColumn
 Lean declaration
 
 ```lean -show (name := lean_output_52_1)
@@ -2944,18 +3514,29 @@ Lean declaration
 ZkStarks.runningProductInitialConstraint.{u_1} {F : Type u_1} [Field F] (L₁ Z : F) : Prop
 ```
 
+:::
+::::
+
 # Running-product incremental constraint
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `e:running:product:incremental:constraint`, PDF Equation (20).
 
 The listed Lean declarations compile and formalize this paper item.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 $$`\begin{aligned} (Z(x) - 1) \cdot L_1(x) &= 0, \\ Z(g\cdot x)\cdot (\alpha - w_2(x)) &= Z(x)\cdot (\alpha - w_1(x)), \end{aligned}`
 
+:::
+
+:::leanColumn
 Lean declaration
 
 ```lean -show (name := lean_output_53_1)
@@ -2966,18 +3547,29 @@ Lean declaration
 ZkStarks.runningProductIncrementalConstraint.{u_1} {F : Type u_1} [Field F] (alpha w₁ w₂ Z Znext : F) : Prop
 ```
 
+:::
+::::
+
 # Original running-product critical-point failures
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is PDF Appendix A, pages 20 to 21, critical-point discussion.
 
 The listed Lean declarations compile and formalize this paper item.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 The source is identified by the paper locator above.
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_54_1)
@@ -3003,18 +3595,29 @@ ZkStarks.originalRunningProduct_unsatisfiable_at_last_forward_critical_point.{u_
         ZkStarks.runningProductIncrementalConstraint alpha alpha w₂ Z Znext
 ```
 
+:::
+::::
+
 # Muted complete running-product constraint
 
+:::claimMeta
 Coverage status is `checked`.
 
 The paper location is PDF Appendix A, page 21, weakened complete constraint.
 
 The listed Lean declarations compile and formalize this paper item.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 The source is identified by the paper locator above.
 
+:::
+
+:::leanColumn
 Lean declarations
 
 ```lean -show (name := lean_output_55_1)
@@ -3055,18 +3658,32 @@ ZkStarks.mutedRunningProduct_accepts_last_forward_critical_point.{u_1} {F : Type
   ZkStarks.runningProductInitialConstraint 1 1 ∧ ZkStarks.mutedRunningProductIncrementalConstraint alpha alpha w₂ Z 1
 ```
 
+:::
+::::
+
 # Fractional-decomposition statistical-ZK guidance
 
+:::claimMeta
 Coverage status is `documented`.
 
 The paper location is PDF Appendix A, final paragraph on page 21.
 
 This is a recommendation about an engineering tradeoff and does not state a precise theorem.
 
+:::
+
+::::claimComparison
+:::paperColumn
 Paper statement
 
 The source is identified by the paper locator above.
 
+:::
+
+:::leanColumn
 Lean coverage
 
 This is a recommendation about an engineering tradeoff and does not state a precise theorem.
+
+:::
+::::

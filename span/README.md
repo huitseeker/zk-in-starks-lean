@@ -45,3 +45,7 @@ unlabelled entry has no paper anchor.
 The repository's strict check script runs validation, regeneration drift
 checking, warning-free Lean builds, site rendering, and rendered-site checks.
 Use that script before committing a ledger or documentation change.
+
+```bash
+scripts/check.sh
+```

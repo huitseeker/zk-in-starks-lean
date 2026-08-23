@@ -19,18 +19,16 @@ Span writes its alignment table, reading order, coverage statistics, and
 paper-facing dependency graph under `build/span/`. The graph directory also
 contains the rendered PDF and edge-provenance data.
 
-Regenerate the chapter before building the manual.
+Run the strict gate before committing a ledger, Lean, or documentation change.
+It validates the inventory, detects stale generated text, compiles all targets
+without warnings, renders the complete site, and checks its links and layout.
 
 ```
-python3 scripts/generate_verso_comparison.py
+scripts/check.sh
 ```
 
-Build and render the manual with these commands.
+To keep a rendered site after the check, provide an empty output directory.
 
 ```
-lake build generateZkStarksComparison
-lake exe generateZkStarksComparison --output build/verso-comparison
+scripts/check.sh --site-output build/verso-comparison
 ```
-
-Generation fails on stale Lean declaration names. CI also checks that the
-tracked chapter matches a fresh generation.
