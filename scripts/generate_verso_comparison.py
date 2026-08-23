@@ -450,7 +450,7 @@ def write_literate(
         display_idx += 1
         lines.extend(
             [
-                f"# {display_idx}. {title}",
+                f"# {title}",
                 "",
             ]
         )
