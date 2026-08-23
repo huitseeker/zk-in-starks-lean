@@ -112,19 +112,19 @@ lemma measurable_quotientEvaluationMap
 This is an auxiliary randomizer measure: each bounded-degree quotient component is sampled
 independently with counting measure. It is not yet the AIR quotient law induced by the
 constraint system. -/
-def quotientRandomizerUniformMeasure
+def quotientRandomizerUniformCountingMeasure
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] {d_air H_card : ℕ} :
     Measure (QuotientRandomizerSpace p e d_air H_card) :=
   Measure.count
 
 /-- Pushforward of the auxiliary quotient randomizer law through `quotientEvaluationMap`. -/
-def airRandomQuotientEvaluationMeasure
+def airRandomQuotientEvaluationCountingMeasure
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     {d_air H_card : ℕ} {Q_D : Finset (ZMod p)} :
     Measure (QuotientEvaluationSpace p e d_air Q_D) :=
   Measure.map
     (quotientEvaluationMap (d_air := d_air) (H_card := H_card) (Q_D := Q_D))
-    (quotientRandomizerUniformMeasure (d_air := d_air) (H_card := H_card))
+    (quotientRandomizerUniformCountingMeasure (d_air := d_air) (H_card := H_card))
 
 /-- Product randomizer space for witness randomizers and auxiliary quotient randomizers. -/
 def JointRandomizerSpace
@@ -155,7 +155,7 @@ def projectJointToQuotientRandomizers
   Prod.snd
 
 /-- Auxiliary product law on witness randomizers and quotient randomizers. -/
-def jointRandomizerUniformMeasure
+def jointRandomizerUniformCountingMeasure
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] {M hdeg d_air H_card : ℕ} :
     Measure (JointRandomizerSpace p e M hdeg d_air H_card) :=
   Measure.count
@@ -205,12 +205,12 @@ lemma measurable_jointEvaluationMap
     Measurable (@jointEvaluationMap p _ e _ H hdeg M d_air n_F n_D qs w))
 
 /-- Pushforward of the auxiliary product randomizer law through `jointEvaluationMap`. -/
-def airIndependentRandomizerJointMeasure
+def airIndependentRandomizerJointCountingMeasure
     (w : Fin M → Polynomial (ZMod p)) :
     Measure (JointWitnessQuotientSpace p e M d_air qs.Q_F qs.Q_D) :=
   Measure.map
     (@jointEvaluationMap p _ e _ H hdeg M d_air n_F n_D qs w)
-    (jointRandomizerUniformMeasure (p := p) (e := e) (M := M) (hdeg := hdeg)
+    (jointRandomizerUniformCountingMeasure (p := p) (e := e) (M := M) (hdeg := hdeg)
       (d_air := d_air) (H_card := H.card))
 
 lemma projectToWitnessOnly_jointEvaluationMap
@@ -235,47 +235,47 @@ lemma projectToQuotientOnly_jointEvaluationMap
 corresponding pushforward along the witness-side factor map. This is a real measure identity,
 but it stops short of `AIRMarginalCompatibility` because the source product law is not yet the
 protocol's final witness+quotient randomizer law. -/
-lemma map_projectToWitnessOnly_airIndependentRandomizerJointMeasure
+lemma map_projectToWitnessOnly_airIndependentRandomizerJointCountingMeasure
     (w : Fin M → Polynomial (ZMod p)) :
     Measure.map (@projectToWitnessOnly p _ e _ M d_air qs.Q_F qs.Q_D)
-        (@airIndependentRandomizerJointMeasure p _ e _ H hdeg M d_air n_F n_D qs w) =
+        (@airIndependentRandomizerJointCountingMeasure p _ e _ H hdeg M d_air n_F n_D qs w) =
       Measure.map
         (fun r : JointRandomizerSpace p e M hdeg d_air H.card =>
           jointRandomizedWitnessEvaluationFun (h := hdeg) H w qs.Q_F r.1)
-        (@jointRandomizerUniformMeasure p _ e _ M hdeg d_air H.card) := by
-  rw [airIndependentRandomizerJointMeasure, Measure.map_map]
+        (@jointRandomizerUniformCountingMeasure p _ e _ M hdeg d_air H.card) := by
+  rw [airIndependentRandomizerJointCountingMeasure, Measure.map_map]
   · change
       Measure.map
         (fun r : JointRandomizerSpace p e M hdeg d_air H.card =>
           projectToWitnessOnly (jointEvaluationMap (qs := qs) w r))
-        (@jointRandomizerUniformMeasure p _ e _ M hdeg d_air H.card) =
+        (@jointRandomizerUniformCountingMeasure p _ e _ M hdeg d_air H.card) =
         Measure.map
           (fun r : JointRandomizerSpace p e M hdeg d_air H.card =>
             jointRandomizedWitnessEvaluationFun (h := hdeg) H w qs.Q_F r.1)
-          (@jointRandomizerUniformMeasure p _ e _ M hdeg d_air H.card)
+          (@jointRandomizerUniformCountingMeasure p _ e _ M hdeg d_air H.card)
     rw [projectToWitnessOnly_jointEvaluationMap (qs := qs) w]
   · exact measurable_projectToWitnessOnly
   · exact @measurable_jointEvaluationMap p _ e _ H hdeg M d_air n_F n_D qs w
 
 /-- The analogous projection identity for the quotient component. -/
-lemma map_projectToQuotientOnly_airIndependentRandomizerJointMeasure
+lemma map_projectToQuotientOnly_airIndependentRandomizerJointCountingMeasure
     (w : Fin M → Polynomial (ZMod p)) :
     Measure.map (@projectToQuotientOnly p _ e _ M d_air qs.Q_F qs.Q_D)
-        (@airIndependentRandomizerJointMeasure p _ e _ H hdeg M d_air n_F n_D qs w) =
+        (@airIndependentRandomizerJointCountingMeasure p _ e _ H hdeg M d_air n_F n_D qs w) =
       Measure.map
         (fun r : JointRandomizerSpace p e M hdeg d_air H.card =>
           quotientEvaluationMap (Q_D := qs.Q_D) (H_card := H.card) r.2)
-        (@jointRandomizerUniformMeasure p _ e _ M hdeg d_air H.card) := by
-  rw [airIndependentRandomizerJointMeasure, Measure.map_map]
+        (@jointRandomizerUniformCountingMeasure p _ e _ M hdeg d_air H.card) := by
+  rw [airIndependentRandomizerJointCountingMeasure, Measure.map_map]
   · change
       Measure.map
         (fun r : JointRandomizerSpace p e M hdeg d_air H.card =>
           projectToQuotientOnly (jointEvaluationMap (qs := qs) w r))
-        (@jointRandomizerUniformMeasure p _ e _ M hdeg d_air H.card) =
+        (@jointRandomizerUniformCountingMeasure p _ e _ M hdeg d_air H.card) =
         Measure.map
           (fun r : JointRandomizerSpace p e M hdeg d_air H.card =>
             quotientEvaluationMap (Q_D := qs.Q_D) (H_card := H.card) r.2)
-          (@jointRandomizerUniformMeasure p _ e _ M hdeg d_air H.card)
+          (@jointRandomizerUniformCountingMeasure p _ e _ M hdeg d_air H.card)
     rw [projectToQuotientOnly_jointEvaluationMap (qs := qs) w]
   · exact measurable_projectToQuotientOnly
   · exact @measurable_jointEvaluationMap p _ e _ H hdeg M d_air n_F n_D qs w

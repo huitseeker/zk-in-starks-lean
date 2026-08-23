@@ -246,8 +246,8 @@ theorem lemma1_extension_field_evaluation
   -- Step 3: Prove independence using the bridge-free independence theorem.
   have h_independent :
     ∀ (w1 w2 : Polynomial (ZMod p)),
-      randomizedWitnessEvaluationMeasure H w1 qs.Q_F hdeg =
-      randomizedWitnessEvaluationMeasure H w2 qs.Q_F hdeg := by
+      randomizedWitnessEvaluationCountingMeasure H w1 qs.Q_F hdeg =
+      randomizedWitnessEvaluationCountingMeasure H w2 qs.Q_F hdeg := by
     intro w1 w2
     exact witness_independence_of_card_mul_le H w1 w2 qs.Q_F hdeg
       h_degree_budget qs.h_Q_F_disjoint
@@ -342,7 +342,7 @@ def jointRandomizedWitnessEvaluationFun
     This is the actual pushforward distribution of the joint sampler
     `r ↦ (ŵ_i(z))_{z∈Q̄, i∈[M]}` when the randomizers are sampled
     independently and uniformly. -/
-def jointRandomizedWitnessEvaluationMeasure
+def jointRandomizedWitnessEvaluationCountingMeasure
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
     (w : Fin M → Polynomial (ZMod p))
@@ -353,7 +353,7 @@ def jointRandomizedWitnessEvaluationMeasure
     [DiscreteMeasurableSpace (EvaluationSpace Q)] :
     Measure (JointEvaluationSpace p e Q M) :=
   Measure.map (jointRandomizedWitnessEvaluationFun (h := h) H w Q)
-    (Measure.pi (fun _ : Fin M => uniformPolynomialMeasure p h))
+    (Measure.pi (fun _ : Fin M => uniformPolynomialCountingMeasure p h))
 
 /-- The normalized joint randomized witness evaluation measure on the finite
     joint evaluation space. -/
@@ -368,9 +368,9 @@ def jointRandomizedWitnessEvaluationProbabilityMeasure
     [DiscreteMeasurableSpace (EvaluationSpace Q)] :
     Measure (JointEvaluationSpace p e Q M) :=
   let card := Fintype.card (Fin M → PolynomialsDegreeLt p h)
-  ((card : ENNReal)⁻¹) • jointRandomizedWitnessEvaluationMeasure H w Q h
+  ((card : ENNReal)⁻¹) • jointRandomizedWitnessEvaluationCountingMeasure H w Q h
 
-lemma jointRandomizedWitnessEvaluationMeasure_eq_pi
+lemma jointRandomizedWitnessEvaluationCountingMeasure_eq_pi
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
     (w : Fin M → Polynomial (ZMod p))
@@ -379,41 +379,41 @@ lemma jointRandomizedWitnessEvaluationMeasure_eq_pi
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
     [MeasurableSpace (EvaluationSpace Q)]
     [DiscreteMeasurableSpace (EvaluationSpace Q)] :
-    jointRandomizedWitnessEvaluationMeasure H w Q h =
-      Measure.pi (fun i : Fin M => randomizedWitnessEvaluationMeasure H (w i) Q h) := by
+    jointRandomizedWitnessEvaluationCountingMeasure H w Q h =
+      Measure.pi (fun i : Fin M => randomizedWitnessEvaluationCountingMeasure H (w i) Q h) := by
   have h_meas :
       ∀ i : Fin M,
         AEMeasurable
           (fun r : PolynomialsDegreeLt p h => randomizedWitnessEvaluationFun H (w i) Q r.val)
-          (uniformPolynomialMeasure p h) := by
+          (uniformPolynomialCountingMeasure p h) := by
     intro i
     exact AEMeasurable.of_discrete
   have h_sigma :
       ∀ i : Fin M,
         SigmaFinite
-          ((uniformPolynomialMeasure p h).map
+          ((uniformPolynomialCountingMeasure p h).map
             (fun r : PolynomialsDegreeLt p h => randomizedWitnessEvaluationFun H (w i) Q r.val)) := by
     intro i
-    haveI : IsFiniteMeasure (uniformPolynomialMeasure p h) := by
-      dsimp [uniformPolynomialMeasure]
+    haveI : IsFiniteMeasure (uniformPolynomialCountingMeasure p h) := by
+      dsimp [uniformPolynomialCountingMeasure]
       infer_instance
     haveI : IsFiniteMeasure
-        ((uniformPolynomialMeasure p h).map
+        ((uniformPolynomialCountingMeasure p h).map
           (fun r : PolynomialsDegreeLt p h => randomizedWitnessEvaluationFun H (w i) Q r.val)) := by
-      exact Measure.isFiniteMeasure_map (uniformPolynomialMeasure p h) _
+      exact Measure.isFiniteMeasure_map (uniformPolynomialCountingMeasure p h) _
     infer_instance
   letI : ∀ i : Fin M,
       SigmaFinite
-        ((uniformPolynomialMeasure p h).map
+        ((uniformPolynomialCountingMeasure p h).map
           (fun r : PolynomialsDegreeLt p h => randomizedWitnessEvaluationFun H (w i) Q r.val)) := h_sigma
-  simpa [jointRandomizedWitnessEvaluationMeasure, jointRandomizedWitnessEvaluationFun,
-    randomizedWitnessEvaluationMeasure] using
+  simpa [jointRandomizedWitnessEvaluationCountingMeasure, jointRandomizedWitnessEvaluationFun,
+    randomizedWitnessEvaluationCountingMeasure] using
     (Measure.pi_map_pi
-      (μ := fun _ : Fin M => uniformPolynomialMeasure p h)
+      (μ := fun _ : Fin M => uniformPolynomialCountingMeasure p h)
       (f := fun i (r : PolynomialsDegreeLt p h) => randomizedWitnessEvaluationFun H (w i) Q r.val)
       h_meas)
 
-lemma jointRandomizedWitnessEvaluationMeasure_congr
+lemma jointRandomizedWitnessEvaluationCountingMeasure_congr
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
     (w w' : Fin M → Polynomial (ZMod p))
@@ -423,14 +423,14 @@ lemma jointRandomizedWitnessEvaluationMeasure_congr
     [MeasurableSpace (EvaluationSpace Q)]
     [DiscreteMeasurableSpace (EvaluationSpace Q)]
     (hμ : ∀ i : Fin M,
-      randomizedWitnessEvaluationMeasure H (w i) Q h =
-        randomizedWitnessEvaluationMeasure H (w' i) Q h) :
-    jointRandomizedWitnessEvaluationMeasure H w Q h =
-      jointRandomizedWitnessEvaluationMeasure H w' Q h := by
-  rw [jointRandomizedWitnessEvaluationMeasure_eq_pi, jointRandomizedWitnessEvaluationMeasure_eq_pi]
+      randomizedWitnessEvaluationCountingMeasure H (w i) Q h =
+        randomizedWitnessEvaluationCountingMeasure H (w' i) Q h) :
+    jointRandomizedWitnessEvaluationCountingMeasure H w Q h =
+      jointRandomizedWitnessEvaluationCountingMeasure H w' Q h := by
+  rw [jointRandomizedWitnessEvaluationCountingMeasure_eq_pi, jointRandomizedWitnessEvaluationCountingMeasure_eq_pi]
   simp [funext hμ]
 
-lemma jointRandomizedWitnessEvaluationMeasure_map_eval
+lemma jointRandomizedWitnessEvaluationCountingMeasure_map_eval
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
     (w : Fin M → Polynomial (ZMod p))
@@ -440,27 +440,27 @@ lemma jointRandomizedWitnessEvaluationMeasure_map_eval
     [MeasurableSpace (EvaluationSpace Q)]
     [DiscreteMeasurableSpace (EvaluationSpace Q)]
     (i : Fin M) :
-    Measure.map (Function.eval i) (jointRandomizedWitnessEvaluationMeasure H w Q h) =
+    Measure.map (Function.eval i) (jointRandomizedWitnessEvaluationCountingMeasure H w Q h) =
       ((∏ j ∈ Finset.univ.erase i,
-          randomizedWitnessEvaluationMeasure H (w j) Q h Set.univ) : ℝ≥0∞) •
-        randomizedWitnessEvaluationMeasure H (w i) Q h := by
+          randomizedWitnessEvaluationCountingMeasure H (w j) Q h Set.univ) : ℝ≥0∞) •
+        randomizedWitnessEvaluationCountingMeasure H (w i) Q h := by
   classical
   let μ : Fin M → Measure (EvaluationSpace Q) :=
-    fun j => randomizedWitnessEvaluationMeasure H (w j) Q h
-  haveI : IsFiniteMeasure (uniformPolynomialMeasure p h) := by
-    dsimp [uniformPolynomialMeasure]
+    fun j => randomizedWitnessEvaluationCountingMeasure H (w j) Q h
+  haveI : IsFiniteMeasure (uniformPolynomialCountingMeasure p h) := by
+    dsimp [uniformPolynomialCountingMeasure]
     infer_instance
   haveI : ∀ j : Fin M, IsFiniteMeasure (μ j) := by
     intro j
     change IsFiniteMeasure
       (Measure.map
         (fun r : PolynomialsDegreeLt p h => randomizedWitnessEvaluationFun H (w j) Q r.val)
-        (uniformPolynomialMeasure p h))
-    exact Measure.isFiniteMeasure_map (uniformPolynomialMeasure p h) _
+        (uniformPolynomialCountingMeasure p h))
+    exact Measure.isFiniteMeasure_map (uniformPolynomialCountingMeasure p h) _
   haveI : ∀ j : Fin M, SigmaFinite (μ j) := by
     intro j
     infer_instance
-  rw [jointRandomizedWitnessEvaluationMeasure_eq_pi]
+  rw [jointRandomizedWitnessEvaluationCountingMeasure_eq_pi]
   simpa [JointEvaluationSpace] using
     (Measure.pi_map_eval (μ := μ) i)
 
@@ -493,7 +493,7 @@ lemma uniformEvaluationProbabilityMeasure_apply_singleton
   rw [uniformEvaluationProbabilityMeasure, Measure.smul_apply]
   simp
 
-lemma randomizedWitnessEvaluationMeasure_univ
+lemma randomizedWitnessEvaluationCountingMeasure_univ
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
     (w : Polynomial (ZMod p))
@@ -502,14 +502,14 @@ lemma randomizedWitnessEvaluationMeasure_univ
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
     [MeasurableSpace (EvaluationSpace Q)]
     [DiscreteMeasurableSpace (EvaluationSpace Q)] :
-    randomizedWitnessEvaluationMeasure H w Q h Set.univ =
+    randomizedWitnessEvaluationCountingMeasure H w Q h Set.univ =
       Fintype.card (PolynomialsDegreeLt p h) := by
-  rw [randomizedWitnessEvaluationMeasure,
+  rw [randomizedWitnessEvaluationCountingMeasure,
     Measure.map_apply_of_aemeasurable (AEMeasurable.of_discrete : AEMeasurable _ _)
       MeasurableSet.univ]
-  simp [uniformPolynomialMeasure]
+  simp [uniformPolynomialCountingMeasure]
 
-lemma jointRandomizedWitnessEvaluationMeasure_univ
+lemma jointRandomizedWitnessEvaluationCountingMeasure_univ
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
     (w : Fin M → Polynomial (ZMod p))
@@ -518,21 +518,21 @@ lemma jointRandomizedWitnessEvaluationMeasure_univ
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
     [MeasurableSpace (EvaluationSpace Q)]
     [DiscreteMeasurableSpace (EvaluationSpace Q)] :
-    jointRandomizedWitnessEvaluationMeasure H w Q h Set.univ =
+    jointRandomizedWitnessEvaluationCountingMeasure H w Q h Set.univ =
       Fintype.card (Fin M → PolynomialsDegreeLt p h) := by
-  rw [jointRandomizedWitnessEvaluationMeasure,
+  rw [jointRandomizedWitnessEvaluationCountingMeasure,
     Measure.map_apply_of_aemeasurable (AEMeasurable.of_discrete : AEMeasurable _ _)
       MeasurableSet.univ, Set.preimage_univ]
-  haveI : IsFiniteMeasure (uniformPolynomialMeasure p h) := by
-    dsimp [uniformPolynomialMeasure]
+  haveI : IsFiniteMeasure (uniformPolynomialCountingMeasure p h) := by
+    dsimp [uniformPolynomialCountingMeasure]
     infer_instance
-  haveI : SigmaFinite (uniformPolynomialMeasure p h) := by
+  haveI : SigmaFinite (uniformPolynomialCountingMeasure p h) := by
     infer_instance
-  haveI : ∀ i : Fin M, SigmaFinite (uniformPolynomialMeasure p h) := by
+  haveI : ∀ i : Fin M, SigmaFinite (uniformPolynomialCountingMeasure p h) := by
     intro i
     infer_instance
   rw [Measure.pi_univ]
-  simp [uniformPolynomialMeasure]
+  simp [uniformPolynomialCountingMeasure]
 
 lemma jointRandomizedWitnessEvaluationProbabilityMeasure_isProbabilityMeasure
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
@@ -546,7 +546,7 @@ lemma jointRandomizedWitnessEvaluationProbabilityMeasure_isProbabilityMeasure
     IsProbabilityMeasure (jointRandomizedWitnessEvaluationProbabilityMeasure H w Q h) := by
   constructor
   rw [jointRandomizedWitnessEvaluationProbabilityMeasure, Measure.smul_apply,
-    jointRandomizedWitnessEvaluationMeasure_univ]
+    jointRandomizedWitnessEvaluationCountingMeasure_univ]
   have h_card_pos : 0 < Fintype.card (Fin M → PolynomialsDegreeLt p h) :=
     Fintype.card_pos_iff.mpr inferInstance
   have h_card_ne_top :
@@ -558,7 +558,7 @@ lemma jointRandomizedWitnessEvaluationProbabilityMeasure_isProbabilityMeasure
 /-- Joint witness-independence using the corrected range model and the exact
     degree-reduction target, rather than the old ambient full-space uniformity
     bridge. -/
-lemma jointRandomizedWitnessEvaluationMeasure_witness_independent_of_degreeReduction
+lemma jointRandomizedWitnessEvaluationCountingMeasure_witness_independent_of_degreeReduction
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
     (w w' : Fin M → Polynomial (ZMod p))
@@ -571,16 +571,16 @@ lemma jointRandomizedWitnessEvaluationMeasure_witness_independent_of_degreeReduc
     [DiscreteMeasurableSpace (EvaluationRange Q h)]
     (h_reduce : Prob.EvaluationRangeDegreeReduction Q h)
     (h_disjoint : ∀ q ∈ Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
-    jointRandomizedWitnessEvaluationMeasure H w Q h =
-      jointRandomizedWitnessEvaluationMeasure H w' Q h := by
-  apply jointRandomizedWitnessEvaluationMeasure_congr H w w' Q h
+    jointRandomizedWitnessEvaluationCountingMeasure H w Q h =
+      jointRandomizedWitnessEvaluationCountingMeasure H w' Q h := by
+  apply jointRandomizedWitnessEvaluationCountingMeasure_congr H w w' Q h
   intro i
   exact Prob.witness_independence_of_degreeReduction H (w i) (w' i) Q h h_reduce h_disjoint
 
 /-- Joint witness-independence from the concrete paper-shaped degree budget
     `e * |Q| ≤ h`, using the minpoly-product degree-reduction theorem in
     `Prob.Uniform`. -/
-lemma jointRandomizedWitnessEvaluationMeasure_witness_independent_of_card_mul_le
+lemma jointRandomizedWitnessEvaluationCountingMeasure_witness_independent_of_card_mul_le
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
     (w w' : Fin M → Polynomial (ZMod p))
@@ -593,9 +593,9 @@ lemma jointRandomizedWitnessEvaluationMeasure_witness_independent_of_card_mul_le
     [DiscreteMeasurableSpace (EvaluationRange Q h)]
     (h_card : e * Q.card ≤ h)
     (h_disjoint : ∀ q ∈ Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
-    jointRandomizedWitnessEvaluationMeasure H w Q h =
-      jointRandomizedWitnessEvaluationMeasure H w' Q h := by
-  exact jointRandomizedWitnessEvaluationMeasure_witness_independent_of_degreeReduction
+    jointRandomizedWitnessEvaluationCountingMeasure H w Q h =
+      jointRandomizedWitnessEvaluationCountingMeasure H w' Q h := by
+  exact jointRandomizedWitnessEvaluationCountingMeasure_witness_independent_of_degreeReduction
     H w w' Q h (Prob.evaluationRangeDegreeReduction_of_card_mul_le Q h h_card) h_disjoint
 
 /-- Normalized joint witness-independence using the corrected range model and
@@ -618,7 +618,7 @@ lemma jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_
   rw [jointRandomizedWitnessEvaluationProbabilityMeasure,
     jointRandomizedWitnessEvaluationProbabilityMeasure]
   congr 1
-  exact jointRandomizedWitnessEvaluationMeasure_witness_independent_of_degreeReduction
+  exact jointRandomizedWitnessEvaluationCountingMeasure_witness_independent_of_degreeReduction
     H w w' Q h h_reduce h_disjoint
 
 /-- Normalized joint witness-independence from the concrete paper-shaped degree

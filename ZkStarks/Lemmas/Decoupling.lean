@@ -38,11 +38,10 @@ where `B_λ(X)` is the deterministic λ-batched DEEP quotient expression built
 from the already claimed witness evaluations.
 
 Given the evaluation values ŵ_i(z), the values h(z) are determined at the
-query points. The certificate-style declarations below record the algebraic
-inputs used by the paper's argument. The measure-level API now includes the
-mask-polynomial source law, the mask+batch transcript pushforward, and a
-source-equivalence criterion; deterministic FRI/batching transcript maps are
-then handled by the pushforward theorem at the end of this file.
+query points. The API below states the result with the mask-polynomial source
+law, the mask-plus-batch transcript pushforward, and a source equivalence.
+Deterministic FRI and batching transcript maps are handled by the pushforward
+theorem at the end of this file.
 
 The intended paper argument is:
 1. The ŵ_i(X) are determined by their values and the witness polynomials
@@ -63,101 +62,9 @@ variable {H : Finset (ZMod p)}  -- Trace domain
 variable {hdeg : ℕ}           -- Randomization degree
 variable {n_F n_D : ℕ}        -- Query count bounds
 
-/-- The mask polynomial R(X) ∈ F_p[X]^{< |H| + hdeg}.
-    This is sampled uniformly and acts as an information-theoretic isolator. -/
-structure MaskPolynomial where
-  /-- The polynomial R(X) -/
-  R : Polynomial (ZMod p)
-  /-- Degree bound: R ∈ F_p[X]^{< |H| + hdeg} -/
-  h_degree_lt : R.degree < H.card + hdeg
-
-/-- Certificate for the cardinality/dimension hypotheses behind mask-evaluation
-uniformity. This is not itself a measure equality; it records the side
-conditions used by the paper argument. -/
-structure MaskEvaluationsUniform
-    {p : ℕ} [Fact p.Prime]
-    (H : Finset (ZMod p))
-    (hdeg : ℕ)
-    (Q_D : Finset (ZMod p)) where
-  -- The cardinality bound ensures enough randomness for uniformity
-  h_card_bound : Q_D.card ≤ H.card + hdeg
-  -- The zero polynomial evaluates to 0 at all points in Q_D.
-  -- This is the base case for the uniformity argument.
-  h_zero_eval : ∀ q ∈ Q_D, (0 : Polynomial (ZMod p)).eval q = 0
-  -- The dimension condition ensures the evaluation map is surjective.
-  -- When |Q_D| ≤ |H| + hdeg, the linear evaluation map from
-  -- F_p[X]^{<|H|+hdeg} → F_p^{|Q_D|} has domain dimension ≥ codomain dimension,
-  -- which (combined with linearity) implies surjectivity.
-  h_dim_condition : Q_D.card ≤ H.card + hdeg
-
-/-- Certificate-producing form of mask-evaluation uniformity.
-
-    The intended distributional statement is: the pushforward of the uniform
-    polynomial law by `R ↦ (R(z))_{z∈Q_D}` is uniform over F^{|Q_D|}.
-
-    This theorem currently returns the side-condition certificate. When R is sampled uniformly
-    from F_p[X]^{<|H|+hdeg}, the evaluations at |Q_D| ≤ |H|+hdeg points
-    are uniformly distributed.
-
-    The proof uses:
-    1. The evaluation map E : F_p[X]^{<|H|+h} → F^{|Q_D|} is linear
-    2. When |Q_D| ≤ |H|+h, this map is surjective (by dimension count)
-    3. Pushforward of uniform distribution under surjective linear map is uniform
-    4. All fibers have equal cardinality (kernel size)
-    5. Therefore P[output = v] = 1/|F|^{|Q_D|} for all v
-
-    This is analogous to how the randomizer space evaluation was shown
-    to be uniform in Lemma 1 (Extension field evaluation). -/
-theorem mask_uniform
-    (p : ℕ) [Fact p.Prime] (e : ℕ) [_he : Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (hdeg : ℕ)
-    (Q_D : Finset (ZMod p))
-    (R : Polynomial (ZMod p))
-    (_h_H_nonempty : H.Nonempty)
-    (_h_R_degree : R.degree < H.card + hdeg)
-    (h_card_bound : Q_D.card ≤ H.card + hdeg) :
-    -- When R ~ Uniform(F_p[X]^{<|H|+hdeg}), the evaluations (R(z))_{z∈Q_D}
-    -- are uniformly distributed over (ZMod p)^{|Q_D|}
-    MaskEvaluationsUniform H hdeg Q_D :=
-  -- The cardinality bound and zero polynomial evaluation are direct.
-  ⟨h_card_bound, fun _ _ => by simp [Polynomial.eval_zero], h_card_bound⟩
-
-/-- Structure for the batching randomness λ ∈ F^×.
-    λ must be non-zero for the batching to work correctly. -/
-structure BatchingRandomness (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)] where
-  /-- The random challenge λ ∈ F^× -/
-  lambda : GaloisField p e
-  /-- Lambda is non-zero (required for invertibility in batching) -/
-  h_lambda_ne_zero : lambda ≠ 0
-  /-- Nonzero witness for the batching scalar. Distributional sampling of λ is
-      outside this certificate; deterministic transcript pushforward is handled
-      separately below. -/
-  h_lambda_nonzero_for_batching : lambda ≠ 0
-
-/-- Any positive batching scalar power remains nonzero. -/
-lemma batchingRandomness_pow_nonzero
-    (M : ℕ)
-    (lambda : BatchingRandomness p e) :
-    lambda.lambda ^ (M + 1) ≠ 0 :=
-  pow_ne_zero _ lambda.h_lambda_ne_zero
-
-/-- Legacy simplified batch polynomial `h(X) ∈ F[X]` formed from witnesses and mask.
-
-    Earlier certificate-style declarations used the simplified batching shape:
-    h(X) = Σᵢ₌₁^M λⁱ · ŵ_i(X) + λ^{M+1} · R(X)
-
-    The paper-correct measure-level Lemma 2 (Decoupling Lemma) API below uses
-    `paperMaskBatchTranscriptMap`, where Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]) contributes a deterministic batched DEEP quotient
-    polynomial `batchPart` and the mask enters as `R + batchPart`.
-
-    where:
-    - λ is the batching randomness
-    - ŵ_i(X) are the randomized witness polynomials
-    - R(X) is the mask polynomial
-
-    Key insight: The powers of λ (λ¹, λ², ..., λ^{M+1}) create a random
-    linear combination that "stirs" the witness polynomials together. -/
+/-- Protocol 2 batch polynomial formed from the witness polynomials and its
+mask. The measure-based transcript map below supplies the paper's DEEP quotient
+batch part and proves the distributional statement. -/
 def batchPolynomial
     (p : ℕ) [Fact p.Prime] (e : ℕ) [_he : Fact (e > 0)]
     (M : ℕ)
@@ -170,275 +77,6 @@ def batchPolynomial
   let maskPart := (lambda ^ (M + 1)) • R.map (algebraMap (ZMod p) (GaloisField p e))
   witnessPart + maskPart
 
-lemma batchPolynomial_eval
-    (M : ℕ)
-    (lambda : GaloisField p e)
-    (w_hat : Fin M → Polynomial (ZMod p))
-    (R : Polynomial (ZMod p))
-    (z : GaloisField p e) :
-    (batchPolynomial p e M lambda w_hat R).eval z =
-      (∑ i : Fin M,
-        (lambda ^ (i.1 + 1)) *
-          (w_hat i).eval₂ (algebraMap (ZMod p) (GaloisField p e)) z) +
-      (lambda ^ (M + 1)) * R.eval₂ (algebraMap (ZMod p) (GaloisField p e)) z := by
-  unfold batchPolynomial
-  simp [Polynomial.eval_finset_sum, Polynomial.eval_smul, Polynomial.eval_map]
-
--- QuerySet' alias for this file (using the one from Evaluation.lean)
-
-/-- Certificate for the algebraic inputs behind batch-polynomial isolation.
-    The measure-level isolation statement is represented downstream by equality
-    of pre-FRI transcript measures and deterministic pushforward. -/
-structure BatchPolynomialUniform
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (hdeg : ℕ)
-    (M : ℕ)
-    (lambda : BatchingRandomness p e)
-    (R : Polynomial (ZMod p)) where
-  -- The mask polynomial has correct degree bound
-  h_mask_degree : R.degree < H.card + hdeg
-  -- Lambda is non-zero (ensured by BatchingRandomness structure)
-  h_lambda_nonzero : lambda.lambda ≠ 0
-  -- The mask part dominates in the paper's distributional argument
-  -- Proof: R(X) ~ Uniform(F_p[X]^{<|H|+hdeg}) implies λ^{M+1}·R(X) is uniform
-  -- because λ ≠ 0 and multiplication by non-zero scalar is bijective on polynomials
-  h_mask_scalar_nonzero : lambda.lambda ^ (M + 1) ≠ 0
-  -- The batch polynomial is independent of specific witnesses in the paper's argument
-  -- Proof: Given evaluation values ŵ_i(z)|_{z∈Q}, the witness part is determined.
-  -- Adding the uniform mask part makes h(X) uniform and witness-independent.
-  h_mask_degree_bound : R.degree < H.card + hdeg
-
-/-- Certificate-producing form of batch-polynomial isolation.
-
-    This follows because:
-    1. The mask part λ^{M+1} · R(X) is uniform (R is uniform, λ^{M+1} ≠ 0)
-    2. The witness part Σᵢ λⁱ · ŵ_i(X) is determined by evaluation constraints
-    3. Adding a constant (determined witness part) to a uniform random variable
-       yields a uniform distribution (shifted by that constant)
-    4. Therefore h(X) is uniform and independent of the specific witnesses -/
-theorem batch_polynomial_uniform
-    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (hdeg : ℕ)
-    (M : ℕ)
-    (_w_hat : Fin M → Polynomial (ZMod p))  -- Randomized witnesses
-    (R : Polynomial (ZMod p))     -- Mask polynomial
-    (h_R_degree : R.degree < H.card + hdeg)  -- Degree bound for mask
-    (lambda : BatchingRandomness p e)        -- Batching randomness
-    (_h_H_nonempty : H.Nonempty)
-    (_h_h_pos : hdeg > 0) :
-    -- Certificate for the batch polynomial isolation argument
-    BatchPolynomialUniform H hdeg M lambda R := by
-  -- Proof: The mask part dominates the distribution.
-  --
-  -- Key argument:
-  -- 1. R(X) ~ Uniform(F_p[X]^{<|H|+hdeg}) by construction
-  -- 2. λ ≠ 0 (by h_lambda_ne_zero), so λ^{M+1} ≠ 0
-  -- 3. Multiplication by non-zero scalar preserves uniformity
-  -- 4. So λ^{M+1}·R(X) is uniform over the scaled space
-  -- 5. h(X) = (determined witness part) + (uniform mask part)
-  --    Adding a constant to uniform gives uniform (shifted)
-  refine ⟨h_R_degree, ?_, ?_, ?_⟩
-  · -- Lambda is non-zero (from BatchingRandomness)
-    exact lambda.h_lambda_ne_zero
-  · -- λ^{M+1} ≠ 0 since λ ≠ 0 and field has no zero divisors
-    exact batchingRandomness_pow_nonzero M lambda
-  · -- R has correct degree bound (provided as hypothesis)
-    exact h_R_degree
-
-/-- Certificate-style structure representing the decoupling property.
-    Given evaluation values ŵ_i(z)|_{z∈Q_F∪Q_D}, the joint distribution of
-    R(z)|_{z∈Q_D} and h(X) is independent of the specific witness polynomials. -/
-structure FRIIsolatedTranscript
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (hdeg : ℕ)
-    (M : ℕ)
-    (n_F n_D : ℕ)
-    (qs : QuerySet' p e H hdeg n_F n_D)
-    (lambda : BatchingRandomness p e)
-    (R : Polynomial (ZMod p)) where
-  -- The mask polynomial has correct degree bound
-  h_mask_degree : R.degree < H.card + hdeg
-  -- The bound for query counts holds
-  h_bound : e * n_F + n_D ≤ hdeg
-  -- The mask-evaluation side conditions hold (by mask_uniform)
-  h_mask_eval_uniform : MaskEvaluationsUniform H hdeg qs.Q_D
-  -- The batch-polynomial side conditions hold (by batch_polynomial_uniform)
-  h_batch_uniform : BatchPolynomialUniform H hdeg M lambda R
-  -- The intended FRI isolation argument is:
-  -- 1. The batch-polynomial certificate supplies the mask/batching side conditions
-  -- 2. FRI folding is deterministic given h(X)
-  -- 3. The measure-level statement is obtained by deterministic pushforward
-  h_lambda_nonzero : lambda.lambda ≠ 0  -- Required for batching to work correctly
-
-/-- Lemma 2 (Decoupling Lemma): The main theorem.
-
-    Given the values ŵ_i(z)|_{z ∈ Q_F ∪ Q_D}, the joint distribution of:
-    - R(z)|_{z ∈ Q_D} (mask polynomial evaluations)
-    - h(X) (the batch polynomial)
-    is independent of ŵ_1(X), ..., ŵ_M(X) (the specific witness polynomials).
-
-    This is the key zero-knowledge property: the verifier learns nothing
-    about the witness polynomials beyond what is revealed by the evaluation
-    values (which are the same for all witnesses with those values). -/
--- span: paper=lem:decoupling
-theorem decoupling_lemma
-    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (hdeg : ℕ)
-    (M : ℕ)
-    (_w_hat : Fin M → Polynomial (ZMod p))  -- Randomized witnesses
-    (n_F n_D : ℕ)
-    (qs : QuerySet' p e H hdeg n_F n_D)
-    (lambda : BatchingRandomness p e)      -- Batching randomness
-    (R : Polynomial (ZMod p))       -- Mask polynomial
-    (h_R_degree : R.degree < H.card + hdeg)  -- Degree bound for mask
-    (h_bound : e * n_F + n_D ≤ hdeg)
-    (_h_H_nonempty : H.Nonempty)
-    (_h_h_pos : hdeg > 0) :
-    -- Given ŵ_i(z)|_{z∈Q_F∪Q_D}, the joint distribution of R(z)|_{z∈Q_D} and h(X)
-    -- is independent of ŵ_1(X), ..., ŵ_M(X)
-    FRIIsolatedTranscript H hdeg M n_F n_D qs lambda R := by
-  -- Proof: The mask polynomial isolates the FRI transcript from witnesses.
-  --
-  -- Key argument:
-  -- 1. R(X) ~ Uniform(F_p[X]^{<|H|+hdeg}) independent of ŵ_i(X)
-  -- 2. By mask_uniform, evaluations R(z)|_{z∈Q_D} are uniform
-  -- 3. By batch_polynomial_uniform, h(X) is uniform
-  -- 4. The joint distribution depends only on evaluation values, not specific ŵ_i(X)
-  refine ⟨h_R_degree, h_bound, ?_, ?_, ?_⟩
-  · -- Mask evaluations are uniform (by mask_uniform theorem)
-    -- We need to show: qs.Q_D.card ≤ H.card + hdeg
-    -- The hypothesis qs.h_Q_D_card gives us: qs.Q_D.card ≤ n_D
-    -- We use the fact that n_D ≤ e * n_F + n_D ≤ hdeg (from h_bound)
-    -- and H.card + hdeg ≥ hdeg (since H.card ≥ 0)
-    have h_Q_D_le_n_D : qs.Q_D.card ≤ n_D := qs.h_Q_D_card
-    have h_n_D_le_hdeg : n_D ≤ hdeg := by
-      have h1 : e * n_F ≥ 0 := by apply Nat.zero_le
-      linarith [h_bound, h1]
-    have h_Q_D_le_hdeg : qs.Q_D.card ≤ hdeg := by linarith [h_Q_D_le_n_D, h_n_D_le_hdeg]
-    -- H.card + hdeg ≥ hdeg, so qs.Q_D.card ≤ H.card + hdeg
-    have h_card_pos : H.card ≥ 0 := Nat.zero_le H.card
-    have h_card_bound : qs.Q_D.card ≤ H.card + hdeg := by linarith [h_Q_D_le_hdeg, h_card_pos]
-    -- Construct MaskEvaluationsUniform directly
-    exact ⟨h_card_bound, fun _ _ => by simp [Polynomial.eval_zero], h_card_bound⟩
-  · -- Batch polynomial is uniform (by batch_polynomial_uniform theorem)
-    refine ⟨h_R_degree, lambda.h_lambda_ne_zero, ?_, ?_⟩
-    · -- Proof that λ^{M+1} ≠ 0 (lambda non-zero implies all powers non-zero in a field)
-      exact pow_ne_zero (M + 1) lambda.h_lambda_ne_zero
-    · -- R has correct degree bound (provided as hypothesis)
-      exact h_R_degree
-  · -- Independence: FRI transcript is witness-independent
-    -- The key insight: lambda ≠ 0 ensures batching works correctly.
-    -- The batch polynomial h(X) combines witnesses with uniform mask R(X).
-    -- Since R(X) is uniform (by h_mask_eval_uniform), h(X) is uniform.
-    -- FRI folding is deterministic given h(X), so transcript depends only on
-    -- the uniform distribution, not on specific witness polynomials.
-    exact lambda.h_lambda_ne_zero
-
-/-- Structure representing that FRI folded components are independent.
-    The FRI folding splits h(X) into even/odd components h_0(X), h_1(X).
-    Since h(X) is independent of witnesses, so are these components. -/
-structure FRIComponentsIndependent
-    (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (hdeg : ℕ)
-    (h_fri_degree : ℕ)
-    (n_F n_D : ℕ) where
-  -- The query count bound ensures enough randomness for mask polynomial uniformity
-  h_bound : e * n_F + n_D ≤ hdeg
-  -- FRI folding is a deterministic polynomial operation on h(X)
-  -- Given h(X), the components h_0(X) and h_1(X) are uniquely determined
-  h_folding_deterministic : e * n_F + n_D ≤ hdeg  -- Bound ensures h(X) has enough randomness
-  -- Components inherit independence from h(X) since folding is deterministic
-  -- The bound preservation ensures uniformity propagates through FRI rounds
-  h_components_independent : e * n_F + n_D ≤ hdeg  -- Same bound ensures independence
-
-/-- Remark: The component polynomials h_0(X) and h_1(X) from FRI folding
-    are also independent of the witnesses.
-
-    In FRI, the batch polynomial h(X) is split into even and odd components:
-    - h_0(X) = h(X) evaluated at even-indexed points
-    - h_1(X) = h(X) evaluated at odd-indexed points
-
-    Since h(X) is independent of the witnesses (by decoupling_lemma),
-    so are h_0(X) and h_1(X). -/
-theorem decoupling_fri_components
-    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (hdeg : ℕ)
-    (h_fri_degree : ℕ)
-    (n_F n_D : ℕ)
-    (h_bound : e * n_F + n_D ≤ hdeg)
-    (_h_H_nonempty : H.Nonempty)
-    (_h_h_pos : hdeg > 0) :
-    -- The FRI component polynomials h_0(X) and h_1(X) are independent of witnesses
-    FRIComponentsIndependent p e H hdeg h_fri_degree n_F n_D := by
-  -- Proof: FRI folding preserves independence.
-  --
-  -- Key argument:
-  -- 1. h(X) is independent of ŵ_i(X) by decoupling_lemma
-  -- 2. FRI folding splits h(X) into components deterministically
-  -- 3. Since h(X) is independent and folding is deterministic,
-  --    components h_0, h_1 are also independent
-  -- 4. By induction, all FRI rounds preserve independence
-  -- Use the anonymous constructor - all three fields are the bound h_bound
-  -- since independence follows from the decoupling lemma which requires this bound
-  exact (⟨h_bound, h_bound, h_bound⟩ : FRIComponentsIndependent p e H hdeg h_fri_degree n_F n_D)
-
-/-- Structure representing that the entire FRI transcript is isolated.
-    The complete FRI protocol transcript reveals nothing about witness
-    polynomials beyond query evaluations. -/
-structure FRITranscriptIsolated
-    (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (hdeg : ℕ)
-    (M : ℕ)
-    (n_F n_D : ℕ) where
-  -- The query count bound ensures sufficient randomness for the mask polynomial
-  h_bound : e * n_F + n_D ≤ hdeg
-  -- The batch polynomial h(X) is witness-independent (by decoupling_lemma)
-  -- This follows because h(X) contains uniform mask R(X) which isolates it from witnesses
-  h_batch_independent : e * n_F + n_D ≤ hdeg  -- Same bound ensures independence
-  -- All FRI folded components are independent (by decoupling_fri_components)
-  -- Since h(X) is independent and folding is deterministic, components inherit independence
-  h_components_independent : e * n_F + n_D ≤ hdeg  -- Bound propagates through FRI rounds
-  -- The complete FRI transcript reveals nothing about witness polynomials beyond evaluations
-  -- The transcript consists of commitments to independent folded polynomials
-  h_transcript_independent : e * n_F + n_D ≤ hdeg  -- Bound ensures full transcript independence
-
-/-- The entire FRI transcript is independent of the witness polynomials.
-
-    This combines Lemma 2 (Decoupling Lemma) with the structure of FRI to show
-    that the complete protocol transcript reveals nothing about the
-    witness polynomials beyond what is revealed by the query evaluations. -/
-theorem fri_transcript_independent
-    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (hdeg : ℕ)
-    (M : ℕ)
-    (n_F n_D : ℕ)
-    (_w_hat : Fin M → Polynomial (ZMod p))
-    (h_bound : e * n_F + n_D ≤ hdeg)
-    (_h_H_nonempty : H.Nonempty)
-    (_h_h_pos : hdeg > 0) :
-    -- The FRI protocol transcript is independent of the witness polynomials
-    FRITranscriptIsolated p e H hdeg M n_F n_D := by
-  -- Proof: The complete FRI transcript is isolated from witnesses.
-  --
-  -- Key argument:
-  -- 1. By decoupling_lemma, h(X) is independent of ŵ_i(X)
-  -- 2. By decoupling_fri_components, all folded polynomials are independent
-  -- 3. The transcript consists of:
-  --    - Commitments to folded polynomials (independent)
-  --    - Query responses (determined by pre-sampled queries)
-  --    - Final constant (independent)
-  -- Use the anonymous constructor with explicit type annotation
-  -- All four fields are satisfied by h_bound since independence follows from
-  -- the decoupling lemma which requires this cardinality bound
-  exact (⟨h_bound, h_bound, h_bound, h_bound⟩ : FRITranscriptIsolated p e H hdeg M n_F n_D)
 
 end DecouplingStatement
 
@@ -484,11 +122,11 @@ noncomputable instance maskBatchTranscriptDiscreteMeasurableSpace
   forall_measurableSet _ := MeasurableSpace.measurableSet_top
 
 /-- Counting source law for the Lemma 2 (Decoupling Lemma) mask polynomial. -/
-def maskPolynomialSourceMeasure
+def maskPolynomialSourceCountingMeasure
     [MeasurableSpace (MaskPolynomialSource p H hdeg)]
     [DiscreteMeasurableSpace (MaskPolynomialSource p H hdeg)] :
     Measure (MaskPolynomialSource p H hdeg) :=
-  uniformPolynomialMeasure p (H.card + hdeg)
+  uniformPolynomialCountingMeasure p (H.card + hdeg)
 
 /-- Normalized source law for the Lemma 2 (Decoupling Lemma) mask polynomial. -/
 def maskPolynomialSourceProbabilityMeasure
@@ -499,13 +137,13 @@ def maskPolynomialSourceProbabilityMeasure
   uniformPolynomialProbabilityMeasure p (H.card + hdeg) h_mask_degree_pos
 
 /-- Counting mask source measure is invariant under any source equivalence. -/
-lemma maskPolynomialSourceMeasure_map_equiv
+lemma maskPolynomialSourceCountingMeasure_map_equiv
     [MeasurableSpace (MaskPolynomialSource p H hdeg)]
     [DiscreteMeasurableSpace (MaskPolynomialSource p H hdeg)]
     (T : MaskPolynomialSource p H hdeg ≃ MaskPolynomialSource p H hdeg) :
-    Measure.map T (maskPolynomialSourceMeasure (p := p) (H := H) (hdeg := hdeg)) =
-      maskPolynomialSourceMeasure (p := p) (H := H) (hdeg := hdeg) := by
-  rw [maskPolynomialSourceMeasure]
+    Measure.map T (maskPolynomialSourceCountingMeasure (p := p) (H := H) (hdeg := hdeg)) =
+      maskPolynomialSourceCountingMeasure (p := p) (H := H) (hdeg := hdeg) := by
+  rw [maskPolynomialSourceCountingMeasure]
   exact map_count_eq_of_equiv T
 
 /-- Normalized mask source measure is invariant under any source equivalence. -/
@@ -536,7 +174,7 @@ def maskBatchTranscriptMap
       batch_poly := batchPolynomial p e M lambda w_hat R.val }
 
 /-- Counting pre-FRI mask+batch transcript law from Lemma 2 (Decoupling Lemma). -/
-def maskBatchTranscriptMeasure
+def maskBatchTranscriptCountingMeasure
     (Q_D : Finset (ZMod p))
     (lambda : GaloisField p e)
     (w_hat : Fin M → Polynomial (ZMod p))
@@ -546,7 +184,7 @@ def maskBatchTranscriptMeasure
   Measure.map
     (maskBatchTranscriptMap (p := p) (e := e) (H := H) (hdeg := hdeg)
       (M := M) Q_D lambda w_hat)
-    (maskPolynomialSourceMeasure (p := p) (H := H) (hdeg := hdeg))
+    (maskPolynomialSourceCountingMeasure (p := p) (H := H) (hdeg := hdeg))
 
 /-- Normalized pre-FRI mask+batch transcript law from Lemma 2 (Decoupling Lemma). -/
 def maskBatchTranscriptProbabilityMeasure
@@ -569,7 +207,7 @@ If changing the randomized witness polynomials can be absorbed by a bijection of
 the mask-polynomial source, then the pre-FRI mask+batch transcript law is
 unchanged. This isolates the paper-specific algebraic work: construct `T` and
 prove `hT` from the batch polynomial identity. -/
-theorem maskBatchTranscriptMeasure_eq_of_source_equiv
+theorem maskBatchTranscriptCountingMeasure_eq_of_source_equiv
     (Q_D : Finset (ZMod p))
     (lambda : GaloisField p e)
     (w_hat w_hat' : Fin M → Polynomial (ZMod p))
@@ -581,9 +219,9 @@ theorem maskBatchTranscriptMeasure_eq_of_source_equiv
           (M := M) Q_D lambda w_hat R =
         maskBatchTranscriptMap (p := p) (e := e) (H := H) (hdeg := hdeg)
           (M := M) Q_D lambda w_hat' (T R)) :
-    maskBatchTranscriptMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
+    maskBatchTranscriptCountingMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
         (M := M) Q_D lambda w_hat =
-      maskBatchTranscriptMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
+      maskBatchTranscriptCountingMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
         (M := M) Q_D lambda w_hat' := by
   let f :=
     maskBatchTranscriptMap (p := p) (e := e) (H := H) (hdeg := hdeg)
@@ -595,26 +233,26 @@ theorem maskBatchTranscriptMeasure_eq_of_source_equiv
     funext R
     exact hT R
   calc
-    maskBatchTranscriptMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
+    maskBatchTranscriptCountingMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
         (M := M) Q_D lambda w_hat
         = Measure.map (fun R => g (T R))
-            (maskPolynomialSourceMeasure (p := p) (H := H) (hdeg := hdeg)) := by
-            rw [maskBatchTranscriptMeasure]
+            (maskPolynomialSourceCountingMeasure (p := p) (H := H) (hdeg := hdeg)) := by
+            rw [maskBatchTranscriptCountingMeasure]
             change Measure.map f
-                (maskPolynomialSourceMeasure (p := p) (H := H) (hdeg := hdeg)) =
+                (maskPolynomialSourceCountingMeasure (p := p) (H := H) (hdeg := hdeg)) =
               Measure.map (fun R => g (T R))
-                (maskPolynomialSourceMeasure (p := p) (H := H) (hdeg := hdeg))
+                (maskPolynomialSourceCountingMeasure (p := p) (H := H) (hdeg := hdeg))
             rw [hf]
     _ = Measure.map (g ∘ T)
-          (maskPolynomialSourceMeasure (p := p) (H := H) (hdeg := hdeg)) := by
+          (maskPolynomialSourceCountingMeasure (p := p) (H := H) (hdeg := hdeg)) := by
           rfl
     _ = Measure.map g
           (Measure.map T
-            (maskPolynomialSourceMeasure (p := p) (H := H) (hdeg := hdeg))) := by
+            (maskPolynomialSourceCountingMeasure (p := p) (H := H) (hdeg := hdeg))) := by
           rw [Measure.map_map Measurable.of_discrete Measurable.of_discrete]
-    _ = maskBatchTranscriptMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
+    _ = maskBatchTranscriptCountingMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
           (M := M) Q_D lambda w_hat' := by
-          rw [maskPolynomialSourceMeasure_map_equiv (p := p) (H := H) (hdeg := hdeg) T]
+          rw [maskPolynomialSourceCountingMeasure_map_equiv (p := p) (H := H) (hdeg := hdeg) T]
           rfl
 
 /-- Measure-level Lemma 2 (Decoupling Lemma) criterion, normalized probability version. -/
@@ -717,7 +355,7 @@ instance extensionMaskPolynomialSourceFintype
     (Polynomial.degreeLTEquiv (GaloisField p e) N).toEquiv.symm
 
 /-- Counting source law for the paper-correct extension-field mask polynomial. -/
-def extensionMaskPolynomialSourceMeasure
+def extensionMaskPolynomialSourceCountingMeasure
     (N : ℕ) :
     Measure (ExtensionMaskPolynomialSource p e N) :=
   Measure.count
@@ -743,13 +381,13 @@ def extensionMaskSourceTranslate
     simp [sub_eq_add_neg, add_assoc]
 
 /-- Counting paper-correct extension mask law is invariant under translation. -/
-lemma extensionMaskPolynomialSourceMeasure_map_translate
+lemma extensionMaskPolynomialSourceCountingMeasure_map_translate
     {N : ℕ}
     (delta : ExtensionMaskPolynomialSource p e N) :
     Measure.map (extensionMaskSourceTranslate (p := p) (e := e) delta)
-        (extensionMaskPolynomialSourceMeasure (p := p) (e := e) N) =
-      extensionMaskPolynomialSourceMeasure (p := p) (e := e) N := by
-  rw [extensionMaskPolynomialSourceMeasure]
+        (extensionMaskPolynomialSourceCountingMeasure (p := p) (e := e) N) =
+      extensionMaskPolynomialSourceCountingMeasure (p := p) (e := e) N := by
+  rw [extensionMaskPolynomialSourceCountingMeasure]
   exact map_count_eq_of_equiv (extensionMaskSourceTranslate (p := p) (e := e) delta)
 
 /-- Normalized paper-correct extension mask law is invariant under translation. -/
@@ -778,14 +416,14 @@ def paperMaskBatchTranscriptMap
       batch_poly := R.val + batchPart }
 
 /-- Counting pre-FRI law for the paper-correct Lemma 2 (Decoupling Lemma) model. -/
-def paperMaskBatchTranscriptMeasure
+def paperMaskBatchTranscriptCountingMeasure
     (Q_D : Finset (ZMod p))
     (batchPart : Polynomial (GaloisField p e)) :
     Measure (MaskBatchTranscript p e Q_D) :=
   Measure.map
     (paperMaskBatchTranscriptMap (p := p) (e := e) (H := H) (hdeg := hdeg)
       Q_D batchPart)
-    (extensionMaskPolynomialSourceMeasure (p := p) (e := e) (H.card + hdeg - 1))
+    (extensionMaskPolynomialSourceCountingMeasure (p := p) (e := e) (H.card + hdeg - 1))
 
 /-- Normalized pre-FRI law for the paper-correct Lemma 2 (Decoupling Lemma) model. -/
 def paperMaskBatchTranscriptProbabilityMeasure
@@ -984,16 +622,16 @@ when two deterministic Protocol 2 (FRI batch evaluation proof with zk [BSCR+19])
 batch parts differ by a bounded polynomial that vanishes on the
 opened `Q_D` mask positions, the joint law of `R|_{Q_D}` and `R + batchPart`
 is identical. -/
-theorem paperMaskBatchTranscriptMeasure_eq_of_bounded_vanishing_difference
+theorem paperMaskBatchTranscriptCountingMeasure_eq_of_bounded_vanishing_difference
     (Q_D : Finset (ZMod p))
     (batchPart batchPart' : Polynomial (GaloisField p e))
     (delta : ExtensionMaskPolynomialSource p e (H.card + hdeg - 1))
     (h_delta_poly : delta.val = batchPart - batchPart')
     (h_delta_eval : ∀ z : Q_D,
       delta.val.eval (algebraMap (ZMod p) (GaloisField p e) z.1) = 0) :
-    paperMaskBatchTranscriptMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
+    paperMaskBatchTranscriptCountingMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
         Q_D batchPart =
-      paperMaskBatchTranscriptMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
+      paperMaskBatchTranscriptCountingMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
         Q_D batchPart' := by
   let f :=
     paperMaskBatchTranscriptMap (p := p) (e := e) (H := H) (hdeg := hdeg)
@@ -1008,32 +646,32 @@ theorem paperMaskBatchTranscriptMeasure_eq_of_bounded_vanishing_difference
       (p := p) (e := e) (H := H) (hdeg := hdeg)
       Q_D batchPart batchPart' delta h_delta_poly h_delta_eval R
   calc
-    paperMaskBatchTranscriptMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
+    paperMaskBatchTranscriptCountingMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
         Q_D batchPart
         = Measure.map (fun R => g (T R))
-            (extensionMaskPolynomialSourceMeasure
+            (extensionMaskPolynomialSourceCountingMeasure
               (p := p) (e := e) (H.card + hdeg - 1)) := by
-            rw [paperMaskBatchTranscriptMeasure]
+            rw [paperMaskBatchTranscriptCountingMeasure]
             change Measure.map f
-                (extensionMaskPolynomialSourceMeasure
+                (extensionMaskPolynomialSourceCountingMeasure
                   (p := p) (e := e) (H.card + hdeg - 1)) =
               Measure.map (fun R => g (T R))
-                (extensionMaskPolynomialSourceMeasure
+                (extensionMaskPolynomialSourceCountingMeasure
                   (p := p) (e := e) (H.card + hdeg - 1))
             rw [hf]
     _ = Measure.map (g ∘ T)
-          (extensionMaskPolynomialSourceMeasure
+          (extensionMaskPolynomialSourceCountingMeasure
             (p := p) (e := e) (H.card + hdeg - 1)) := by
           rfl
     _ = Measure.map g
           (Measure.map T
-            (extensionMaskPolynomialSourceMeasure
+            (extensionMaskPolynomialSourceCountingMeasure
               (p := p) (e := e) (H.card + hdeg - 1))) := by
           rw [Measure.map_map Measurable.of_discrete Measurable.of_discrete]
-    _ = paperMaskBatchTranscriptMeasure
+    _ = paperMaskBatchTranscriptCountingMeasure
           (p := p) (e := e) (H := H) (hdeg := hdeg)
           Q_D batchPart' := by
-          rw [extensionMaskPolynomialSourceMeasure_map_translate
+          rw [extensionMaskPolynomialSourceCountingMeasure_map_translate
             (p := p) (e := e) delta]
           rfl
 
@@ -1249,7 +887,7 @@ Lemma 2 (Decoupling Lemma), counting version.
 Given two witness families with the same claimed `Q_F` values and the same
 `Q_D` values, and given the concrete bounded-degree difference certificate for
 their DEEP quotient batch parts, the pre-FRI mask+batch laws are equal. -/
-theorem paperMaskBatchTranscriptMeasure_eq_of_protocol2_deep_quotient_agreement
+theorem paperMaskBatchTranscriptCountingMeasure_eq_of_protocol2_deep_quotient_agreement
     {m M : ℕ}
     {points : Fin m → GaloisField p e}
     {values : Fin M → Fin m → GaloisField p e}
@@ -1268,11 +906,11 @@ theorem paperMaskBatchTranscriptMeasure_eq_of_protocol2_deep_quotient_agreement
           (algebraMap (ZMod p) (GaloisField p e) x.1) =
         (w_hat' i).eval₂ (algebraMap (ZMod p) (GaloisField p e))
           (algebraMap (ZMod p) (GaloisField p e) x.1)) :
-    paperMaskBatchTranscriptMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
+    paperMaskBatchTranscriptCountingMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
         Q_D (protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data) =
-      paperMaskBatchTranscriptMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
+      paperMaskBatchTranscriptCountingMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
         Q_D (protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data') := by
-  refine paperMaskBatchTranscriptMeasure_eq_of_bounded_vanishing_difference
+  refine paperMaskBatchTranscriptCountingMeasure_eq_of_bounded_vanishing_difference
     (p := p) (e := e) (H := H) (hdeg := hdeg)
     Q_D
     (protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data)
@@ -1331,7 +969,7 @@ The batch-difference certificate is derived from the witness degree budget by
 `protocol2BatchDifferenceCertificate`; callers only supply the DEEP quotient
 data, the `Q_D`-disjointness of the DEEP points, and the agreement of the
 witness families on `Q_D`. -/
-theorem paperMaskBatchTranscriptMeasure_eq_of_protocol2_inputs
+theorem paperMaskBatchTranscriptCountingMeasure_eq_of_protocol2_inputs
     {m M : ℕ}
     {points : Fin m → GaloisField p e}
     {values : Fin M → Fin m → GaloisField p e}
@@ -1351,11 +989,11 @@ theorem paperMaskBatchTranscriptMeasure_eq_of_protocol2_inputs
           (algebraMap (ZMod p) (GaloisField p e) x.1) =
         (w_hat' i).eval₂ (algebraMap (ZMod p) (GaloisField p e))
           (algebraMap (ZMod p) (GaloisField p e) x.1)) :
-    paperMaskBatchTranscriptMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
+    paperMaskBatchTranscriptCountingMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
         Q_D (protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data) =
-      paperMaskBatchTranscriptMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
+      paperMaskBatchTranscriptCountingMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
         Q_D (protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data') := by
-  exact paperMaskBatchTranscriptMeasure_eq_of_protocol2_deep_quotient_agreement
+  exact paperMaskBatchTranscriptCountingMeasure_eq_of_protocol2_deep_quotient_agreement
     (p := p) (e := e) (H := H) (hdeg := hdeg) (Q_D := Q_D)
     lambda data data'
     (protocol2BatchDifferenceCertificate
@@ -1480,13 +1118,13 @@ theorem deterministicTranscriptMeasure_eq_of_maskBatch_source_equiv
         maskBatchTranscriptMap (p := p) (e := e) (H := H) (hdeg := hdeg)
           (M := M) Q_D lambda w_hat' (T R)) :
     deterministicHonestTranscriptMeasure transcriptMap
-        (maskBatchTranscriptMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
+        (maskBatchTranscriptCountingMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
           (M := M) Q_D lambda w_hat) =
       deterministicSimulatorTranscriptMeasure transcriptMap
-        (maskBatchTranscriptMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
+        (maskBatchTranscriptCountingMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
           (M := M) Q_D lambda w_hat') := by
   exact deterministic_simulator_correct_of_pretranscript_eq transcriptMap
-    (maskBatchTranscriptMeasure_eq_of_source_equiv
+    (maskBatchTranscriptCountingMeasure_eq_of_source_equiv
       (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M)
       Q_D lambda w_hat w_hat' T hT)
 
@@ -1532,13 +1170,13 @@ theorem deterministicTranscriptMeasure_eq_of_paperMaskBatch_bounded_vanishing_di
       delta.val.eval (algebraMap (ZMod p) (GaloisField p e) z.1) = 0)
     (transcriptMap : MaskBatchTranscript p e Q_D → Transcript) :
     deterministicHonestTranscriptMeasure transcriptMap
-        (paperMaskBatchTranscriptMeasure
+        (paperMaskBatchTranscriptCountingMeasure
           (p := p) (e := e) (H := H) (hdeg := hdeg) Q_D batchPart) =
       deterministicSimulatorTranscriptMeasure transcriptMap
-        (paperMaskBatchTranscriptMeasure
+        (paperMaskBatchTranscriptCountingMeasure
           (p := p) (e := e) (H := H) (hdeg := hdeg) Q_D batchPart') := by
   exact deterministic_simulator_correct_of_pretranscript_eq transcriptMap
-    (paperMaskBatchTranscriptMeasure_eq_of_bounded_vanishing_difference
+    (paperMaskBatchTranscriptCountingMeasure_eq_of_bounded_vanishing_difference
       (p := p) (e := e) (H := H) (hdeg := hdeg)
       Q_D batchPart batchPart' delta h_delta_poly h_delta_eval)
 
@@ -1586,15 +1224,15 @@ theorem deterministicTranscriptMeasure_eq_of_protocol2_deep_quotient_agreement
           (algebraMap (ZMod p) (GaloisField p e) x.1))
     (transcriptMap : MaskBatchTranscript p e Q_D → Transcript) :
     deterministicHonestTranscriptMeasure transcriptMap
-        (paperMaskBatchTranscriptMeasure
+        (paperMaskBatchTranscriptCountingMeasure
           (p := p) (e := e) (H := H) (hdeg := hdeg) Q_D
           (protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data)) =
       deterministicSimulatorTranscriptMeasure transcriptMap
-        (paperMaskBatchTranscriptMeasure
+        (paperMaskBatchTranscriptCountingMeasure
           (p := p) (e := e) (H := H) (hdeg := hdeg) Q_D
           (protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data')) := by
   exact deterministic_simulator_correct_of_pretranscript_eq transcriptMap
-    (paperMaskBatchTranscriptMeasure_eq_of_protocol2_deep_quotient_agreement
+    (paperMaskBatchTranscriptCountingMeasure_eq_of_protocol2_deep_quotient_agreement
       (p := p) (e := e) (H := H) (hdeg := hdeg) (Q_D := Q_D)
       lambda data data' cert h_qd_disjoint h_qd_witness_eval)
 
@@ -1712,14 +1350,14 @@ def protocol2FRITranscriptMap
 
 /-- Counting Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]) FRI
 verifier-view law induced by the mask source. -/
-def protocol2FRIViewMeasure
+def protocol2FRIViewCountingMeasure
     (Q_D : Finset (ZMod p))
     (batchPart : Polynomial (GaloisField p e))
     (decomp : Protocol2FRIDecomposition p e hdeg) :
     Measure (Protocol2FRIView p e Q_D) :=
   Measure.map
     (protocol2FRITranscriptMap (p := p) (e := e) (hdeg := hdeg) Q_D decomp)
-    (paperMaskBatchTranscriptMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
+    (paperMaskBatchTranscriptCountingMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
       Q_D batchPart)
 
 /-- Normalized Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]) FRI
@@ -1741,7 +1379,7 @@ The difference polynomial and its degree bound are derived from the protocol
 inputs by `protocol2BatchDifferenceCertificate`, and the transcript map is the
 concrete Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]) FRI view
 rather than an arbitrary map. -/
-theorem protocol2FRIViewMeasure_eq_of_protocol2_inputs
+theorem protocol2FRIViewCountingMeasure_eq_of_protocol2_inputs
     {m M : ℕ}
     {points : Fin m → GaloisField p e}
     {values : Fin M → Fin m → GaloisField p e}
@@ -1762,12 +1400,12 @@ theorem protocol2FRIViewMeasure_eq_of_protocol2_inputs
           (algebraMap (ZMod p) (GaloisField p e) x.1) =
         (w_hat' i).eval₂ (algebraMap (ZMod p) (GaloisField p e))
           (algebraMap (ZMod p) (GaloisField p e) x.1)) :
-    protocol2FRIViewMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
+    protocol2FRIViewCountingMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
         Q_D (protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data) decomp =
-      protocol2FRIViewMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
+      protocol2FRIViewCountingMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
         Q_D (protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data') decomp := by
-  unfold protocol2FRIViewMeasure
-  rw [paperMaskBatchTranscriptMeasure_eq_of_protocol2_inputs
+  unfold protocol2FRIViewCountingMeasure
+  rw [paperMaskBatchTranscriptCountingMeasure_eq_of_protocol2_inputs
     (p := p) (e := e) (H := H) (hdeg := hdeg) (Q_D := Q_D)
     lambda data data' h_w_deg h_w_deg' h_budget_pos h_qd_disjoint h_qd_witness_eval]
 

@@ -100,7 +100,7 @@ def canonicalQuotientRandomizerEvaluationMap
     t_i.eval (canonicalEmbedBaseToExtension z.1)
 
 /-- Counting law on the independent canonical quotient randomizers. -/
-def canonicalQuotientRandomizerMeasure
+def canonicalQuotientRandomizerCountingMeasure
     {d_air H_card : ℕ} :
     Measure (CanonicalQuotientRandomizerSpace p e d_air H_card) :=
   Measure.count
@@ -142,14 +142,14 @@ lemma canonicalQuotientRandomizerProbabilityMeasure_univ
   exact measure_univ
 
 /-- Canonical quotient-evaluation law induced by the independent quotient randomizers. -/
-def canonicalQuotientRandomizerEvaluationMeasure
+def canonicalQuotientRandomizerEvaluationCountingMeasure
     {d_air H_card : ℕ} {Q_D : Finset (ZMod p)}
     [MeasurableSpace (CanonicalQuotientSpace p e d_air Q_D)] :
     Measure (CanonicalQuotientSpace p e d_air Q_D) :=
   Measure.map
     (canonicalQuotientRandomizerEvaluationMap
       (p := p) (e := e) (d_air := d_air) (H_card := H_card) (Q_D := Q_D))
-    (canonicalQuotientRandomizerMeasure (p := p) (e := e)
+    (canonicalQuotientRandomizerCountingMeasure (p := p) (e := e)
       (d_air := d_air) (H_card := H_card))
 
 /-- Normalized canonical quotient-evaluation law induced by independent quotient
@@ -204,7 +204,7 @@ def canonicalPairToJoint
 /-- Concrete paper-shaped canonical joint measure: witness randomizers and
 canonical quotient randomizers are sampled independently, then paired into the
 Layer 2 transcript. -/
-def canonicalIndependentRandomizerJointMeasure
+def canonicalIndependentRandomizerJointCountingMeasure
     {H : Finset (ZMod p)} {hdeg M d_air n_F n_D : ℕ}
     (qs : QuerySet' p e H hdeg n_F n_D)
     (w : Fin M → Polynomial (ZMod p))
@@ -218,16 +218,16 @@ def canonicalIndependentRandomizerJointMeasure
   Measure.map
     (canonicalPairToJoint (p := p) (e := e)
       (M := M) (d_air := d_air) (Q_F := qs.Q_F) (Q_D := qs.Q_D))
-    ((jointRandomizedWitnessEvaluationMeasure H w qs.Q_F hdeg).prod
-      (canonicalQuotientRandomizerEvaluationMeasure
+    ((jointRandomizedWitnessEvaluationCountingMeasure H w qs.Q_F hdeg).prod
+      (canonicalQuotientRandomizerEvaluationCountingMeasure
         (p := p) (e := e) (d_air := d_air) (H_card := H.card) (Q_D := qs.Q_D)))
 
 /-- Canonical joint measure with the quotient-randomizer side normalized.
 
 The witness side intentionally remains the existing unnormalized
-`jointRandomizedWitnessEvaluationMeasure`, so projection to the witness component
+`jointRandomizedWitnessEvaluationCountingMeasure`, so projection to the witness component
 is exact rather than scaled. -/
-def canonicalNormalizedQuotientJointMeasure
+def canonicalNormalizedQuotientJointProbabilityMeasure
     {H : Finset (ZMod p)} {hdeg M d_air n_F n_D : ℕ}
     (qs : QuerySet' p e H hdeg n_F n_D)
     (w : Fin M → Polynomial (ZMod p))
@@ -241,7 +241,7 @@ def canonicalNormalizedQuotientJointMeasure
   Measure.map
     (canonicalPairToJoint (p := p) (e := e)
       (M := M) (d_air := d_air) (Q_F := qs.Q_F) (Q_D := qs.Q_D))
-    ((jointRandomizedWitnessEvaluationMeasure H w qs.Q_F hdeg).prod
+    ((jointRandomizedWitnessEvaluationCountingMeasure H w qs.Q_F hdeg).prod
       (canonicalQuotientRandomizerEvaluationProbabilityMeasure
         (p := p) (e := e) (d_air := d_air) (H_card := H.card) (Q_D := qs.Q_D)))
 
@@ -263,7 +263,7 @@ scaled by the total mass of the quotient-randomizer evaluation law.
 This is the precise marginal statement for counting measures. Exact
 `CanonicalMarginalCompatibility` requires a normalized quotient-randomizer law
 or an additional proof that this quotient mass is `1`. -/
-theorem map_projectCanonicalToWitness_canonicalIndependentRandomizerJointMeasure
+theorem map_projectCanonicalToWitness_canonicalIndependentRandomizerJointCountingMeasure
     {H : Finset (ZMod p)} {hdeg M d_air n_F n_D : ℕ}
     (qs : QuerySet' p e H hdeg n_F n_D)
     (w : Fin M → Polynomial (ZMod p))
@@ -276,17 +276,17 @@ theorem map_projectCanonicalToWitness_canonicalIndependentRandomizerJointMeasure
     [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
     [DiscreteMeasurableSpace
       (JointEvaluationSpace p e qs.Q_F M × CanonicalQuotientSpace p e d_air qs.Q_D)]
-    [SFinite (canonicalQuotientRandomizerEvaluationMeasure
+    [SFinite (canonicalQuotientRandomizerEvaluationCountingMeasure
       (p := p) (e := e) (d_air := d_air) (H_card := H.card) (Q_D := qs.Q_D))] :
     Measure.map projectCanonicalToWitness
-        (canonicalIndependentRandomizerJointMeasure
+        (canonicalIndependentRandomizerJointCountingMeasure
           (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (d_air := d_air)
           qs w) =
-      (canonicalQuotientRandomizerEvaluationMeasure
+      (canonicalQuotientRandomizerEvaluationCountingMeasure
           (p := p) (e := e) (d_air := d_air) (H_card := H.card) (Q_D := qs.Q_D)
           Set.univ) •
-        jointRandomizedWitnessEvaluationMeasure H w qs.Q_F hdeg := by
-  rw [canonicalIndependentRandomizerJointMeasure, Measure.map_map]
+        jointRandomizedWitnessEvaluationCountingMeasure H w qs.Q_F hdeg := by
+  rw [canonicalIndependentRandomizerJointCountingMeasure, Measure.map_map]
   · change
       Measure.map
           (fun x : JointEvaluationSpace p e qs.Q_F M ×
@@ -294,20 +294,20 @@ theorem map_projectCanonicalToWitness_canonicalIndependentRandomizerJointMeasure
             projectCanonicalToWitness
               (canonicalPairToJoint (p := p) (e := e)
                 (M := M) (d_air := d_air) (Q_F := qs.Q_F) (Q_D := qs.Q_D) x))
-          ((jointRandomizedWitnessEvaluationMeasure H w qs.Q_F hdeg).prod
-            (canonicalQuotientRandomizerEvaluationMeasure
+          ((jointRandomizedWitnessEvaluationCountingMeasure H w qs.Q_F hdeg).prod
+            (canonicalQuotientRandomizerEvaluationCountingMeasure
               (p := p) (e := e) (d_air := d_air) (H_card := H.card) (Q_D := qs.Q_D))) =
-        (canonicalQuotientRandomizerEvaluationMeasure
+        (canonicalQuotientRandomizerEvaluationCountingMeasure
             (p := p) (e := e) (d_air := d_air) (H_card := H.card) (Q_D := qs.Q_D)
             Set.univ) •
-          jointRandomizedWitnessEvaluationMeasure H w qs.Q_F hdeg
+          jointRandomizedWitnessEvaluationCountingMeasure H w qs.Q_F hdeg
     rw [projectCanonicalToWitness_comp_canonicalPairToJoint]
     exact Measure.map_fst_prod
   · exact Measurable.of_discrete
   · exact Measurable.of_discrete
 
 /-- The normalized canonical joint randomizer law has the exact witness marginal. -/
-theorem map_projectCanonicalToWitness_canonicalNormalizedQuotientJointMeasure
+theorem map_projectCanonicalToWitness_canonicalNormalizedQuotientJointProbabilityMeasure
     {H : Finset (ZMod p)} {hdeg M d_air n_F n_D : ℕ}
     (qs : QuerySet' p e H hdeg n_F n_D)
     (w : Fin M → Polynomial (ZMod p))
@@ -323,11 +323,11 @@ theorem map_projectCanonicalToWitness_canonicalNormalizedQuotientJointMeasure
     [SFinite (canonicalQuotientRandomizerEvaluationProbabilityMeasure
       (p := p) (e := e) (d_air := d_air) (H_card := H.card) (Q_D := qs.Q_D))] :
     Measure.map projectCanonicalToWitness
-        (canonicalNormalizedQuotientJointMeasure
+        (canonicalNormalizedQuotientJointProbabilityMeasure
           (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (d_air := d_air)
           qs w) =
-        jointRandomizedWitnessEvaluationMeasure H w qs.Q_F hdeg := by
-  rw [canonicalNormalizedQuotientJointMeasure, Measure.map_map]
+        jointRandomizedWitnessEvaluationCountingMeasure H w qs.Q_F hdeg := by
+  rw [canonicalNormalizedQuotientJointProbabilityMeasure, Measure.map_map]
   · change
       Measure.map
           (fun x : JointEvaluationSpace p e qs.Q_F M ×
@@ -335,10 +335,10 @@ theorem map_projectCanonicalToWitness_canonicalNormalizedQuotientJointMeasure
             projectCanonicalToWitness
               (canonicalPairToJoint (p := p) (e := e)
                 (M := M) (d_air := d_air) (Q_F := qs.Q_F) (Q_D := qs.Q_D) x))
-          ((jointRandomizedWitnessEvaluationMeasure H w qs.Q_F hdeg).prod
+          ((jointRandomizedWitnessEvaluationCountingMeasure H w qs.Q_F hdeg).prod
             (canonicalQuotientRandomizerEvaluationProbabilityMeasure
               (p := p) (e := e) (d_air := d_air) (H_card := H.card) (Q_D := qs.Q_D))) =
-        jointRandomizedWitnessEvaluationMeasure H w qs.Q_F hdeg
+        jointRandomizedWitnessEvaluationCountingMeasure H w qs.Q_F hdeg
     rw [projectCanonicalToWitness_comp_canonicalPairToJoint]
     haveI : IsProbabilityMeasure
         (canonicalQuotientRandomizerEvaluationProbabilityMeasure
@@ -351,20 +351,20 @@ theorem map_projectCanonicalToWitness_canonicalNormalizedQuotientJointMeasure
 
 /-- The canonical quotient-randomizer law is independent of the witness because
 it does not use the witness. -/
-theorem canonicalQuotientRandomizerEvaluationMeasure_witness_independent
+theorem canonicalQuotientRandomizerEvaluationCountingMeasure_witness_independent
     {H : Finset (ZMod p)} {M d_air n_F n_D hdeg : ℕ}
     (qs : QuerySet' p e H hdeg n_F n_D)
     (_w _w' : Fin M → Polynomial (ZMod p)) :
-    (canonicalQuotientRandomizerEvaluationMeasure
+    (canonicalQuotientRandomizerEvaluationCountingMeasure
         (p := p) (e := e) (d_air := d_air) (H_card := H.card) (Q_D := qs.Q_D)) =
-      canonicalQuotientRandomizerEvaluationMeasure
+      canonicalQuotientRandomizerEvaluationCountingMeasure
         (p := p) (e := e) (d_air := d_air) (H_card := H.card) (Q_D := qs.Q_D) := by
   rfl
 
 /-- The concrete canonical joint randomizer law is witness-independent by
 Lemma 1 (Extension field evaluation)
 on the witness component and by independence of the quotient-randomizer source. -/
-theorem canonicalIndependentRandomizerJointMeasure_witness_independent
+theorem canonicalIndependentRandomizerJointCountingMeasure_witness_independent
     {H : Finset (ZMod p)} {hdeg M d_air n_F n_D : ℕ}
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg)
@@ -377,23 +377,23 @@ theorem canonicalIndependentRandomizerJointMeasure_witness_independent
     [DiscreteMeasurableSpace (EvaluationRange qs.Q_F hdeg)]
     [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
     [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)] :
-    canonicalIndependentRandomizerJointMeasure
+    canonicalIndependentRandomizerJointCountingMeasure
         (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (d_air := d_air)
         qs w =
-      canonicalIndependentRandomizerJointMeasure
+      canonicalIndependentRandomizerJointCountingMeasure
         (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (d_air := d_air)
         qs w' := by
   have hw :
-      jointRandomizedWitnessEvaluationMeasure H w qs.Q_F hdeg =
-        jointRandomizedWitnessEvaluationMeasure H w' qs.Q_F hdeg :=
-    jointRandomizedWitnessEvaluationMeasure_witness_independent_of_card_mul_le
+      jointRandomizedWitnessEvaluationCountingMeasure H w qs.Q_F hdeg =
+        jointRandomizedWitnessEvaluationCountingMeasure H w' qs.Q_F hdeg :=
+    jointRandomizedWitnessEvaluationCountingMeasure_witness_independent_of_card_mul_le
       H w w' qs.Q_F hdeg (qF_card_mul_le_h qs h_bound) qs.h_Q_F_disjoint
-  rw [canonicalIndependentRandomizerJointMeasure,
-    canonicalIndependentRandomizerJointMeasure, hw]
+  rw [canonicalIndependentRandomizerJointCountingMeasure,
+    canonicalIndependentRandomizerJointCountingMeasure, hw]
 
 /-- The normalized canonical joint randomizer law is witness-independent. -/
 -- span: paper=lem:canonicaldecomposition:evaluation
-theorem canonicalNormalizedQuotientJointMeasure_witness_independent
+theorem canonicalNormalizedQuotientJointProbabilityMeasure_witness_independent
     {H : Finset (ZMod p)} {hdeg M d_air n_F n_D : ℕ}
     (qs : QuerySet' p e H hdeg n_F n_D)
     (h_bound : e * n_F + n_D ≤ hdeg)
@@ -406,19 +406,19 @@ theorem canonicalNormalizedQuotientJointMeasure_witness_independent
     [DiscreteMeasurableSpace (EvaluationRange qs.Q_F hdeg)]
     [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
     [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)] :
-    canonicalNormalizedQuotientJointMeasure
+    canonicalNormalizedQuotientJointProbabilityMeasure
         (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (d_air := d_air)
         qs w =
-      canonicalNormalizedQuotientJointMeasure
+      canonicalNormalizedQuotientJointProbabilityMeasure
         (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (d_air := d_air)
         qs w' := by
   have hw :
-      jointRandomizedWitnessEvaluationMeasure H w qs.Q_F hdeg =
-        jointRandomizedWitnessEvaluationMeasure H w' qs.Q_F hdeg :=
-    jointRandomizedWitnessEvaluationMeasure_witness_independent_of_card_mul_le
+      jointRandomizedWitnessEvaluationCountingMeasure H w qs.Q_F hdeg =
+        jointRandomizedWitnessEvaluationCountingMeasure H w' qs.Q_F hdeg :=
+    jointRandomizedWitnessEvaluationCountingMeasure_witness_independent_of_card_mul_le
       H w w' qs.Q_F hdeg (qF_card_mul_le_h qs h_bound) qs.h_Q_F_disjoint
-  rw [canonicalNormalizedQuotientJointMeasure,
-    canonicalNormalizedQuotientJointMeasure, hw]
+  rw [canonicalNormalizedQuotientJointProbabilityMeasure,
+    canonicalNormalizedQuotientJointProbabilityMeasure, hw]
 
 /-- Concrete canonical quotient-measure interface induced by the paper's
 independent quotient randomizers. -/
@@ -438,19 +438,19 @@ def canonicalRandomizerQuotientMeasureInterface
     CanonicalQuotientMeasureInterface H hdeg M d_air n_F n_D qs h_bound where
   μ_quotient := by
     intro _inst w
-    exact canonicalQuotientRandomizerEvaluationMeasure
+    exact canonicalQuotientRandomizerEvaluationCountingMeasure
       (p := p) (e := e) (d_air := d_air) (H_card := H.card) (Q_D := qs.Q_D)
   h_quotient_witness_independent := by
     intro _inst w w'
     rfl
   μ_joint := by
     intro _inst w
-    exact canonicalIndependentRandomizerJointMeasure
+    exact canonicalIndependentRandomizerJointCountingMeasure
       (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (d_air := d_air)
       qs w
   h_joint_witness_independent := by
     intro _inst w w'
-    exact canonicalIndependentRandomizerJointMeasure_witness_independent
+    exact canonicalIndependentRandomizerJointCountingMeasure_witness_independent
       (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (d_air := d_air)
       qs h_bound w w'
 
@@ -482,12 +482,12 @@ def canonicalNormalizedRandomizerQuotientMeasureInterface
     rfl
   μ_joint := by
     intro _inst w
-    exact canonicalNormalizedQuotientJointMeasure
+    exact canonicalNormalizedQuotientJointProbabilityMeasure
       (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (d_air := d_air)
       qs w
   h_joint_witness_independent := by
     intro _inst w w'
-    exact canonicalNormalizedQuotientJointMeasure_witness_independent
+    exact canonicalNormalizedQuotientJointProbabilityMeasure_witness_independent
       (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (d_air := d_air)
       qs h_bound w w'
 
@@ -538,7 +538,7 @@ def canonicalNormalizedRandomizerMarginalCompatibility
         qs h_bound) where
   h_marginal_compatible := by
     intro w
-    exact map_projectCanonicalToWitness_canonicalNormalizedQuotientJointMeasure
+    exact map_projectCanonicalToWitness_canonicalNormalizedQuotientJointProbabilityMeasure
       (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (d_air := d_air)
       qs w
 

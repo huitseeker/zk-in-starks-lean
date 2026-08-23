@@ -247,14 +247,14 @@ structure CanonicalMaskingBounds
 --
 -- 3. MEASURE: Canonical quotient evaluation measure
 --    Implemented by `Prob/Canonical.lean` as
---    `canonicalQuotientRandomizerEvaluationMeasure`.
+--    `canonicalQuotientRandomizerEvaluationCountingMeasure`.
 --    Represents: distribution of canonical quotient evaluations at points in Q_D
 --    Construction: pushforward of the paper's canonical quotient randomizers `t_i`,
 --    followed by the deterministic final-component reconstruction.
 --
 -- 4. MEASURE: Joint canonical measure
 --    Implemented by `Prob/Canonical.lean` as
---    `canonicalIndependentRandomizerJointMeasure`.
+--    `canonicalIndependentRandomizerJointCountingMeasure`.
 --    Represents: combined distribution of witness and canonical quotient evaluations
 --    Construction: should combine witness randomizers and quotient randomizers as in
 --    the paper, then push forward through the canonical transcript map.
@@ -369,7 +369,7 @@ def projectCanonicalToWitness {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
   t.witness_evals
 
 /-- The witness-only marginal of `μ_joint w` should equal the existing witness-only transcript
-    measure (`jointRandomizedWitnessEvaluationMeasure`). This field captures that compatibility.
+    measure (`jointRandomizedWitnessEvaluationCountingMeasure`). This field captures that compatibility.
 
     **Statement:** The marginal of `μ_joint w` projected onto witness component equals
     the witness-only transcript measure.
@@ -396,14 +396,14 @@ structure CanonicalMarginalCompatibility
       This ensures compatibility between the enriched model and the existing witness-only model.
 
       **Formal statement:**
-      `Measure.map projectCanonicalToWitness (q_interface.μ_joint w) = jointRandomizedWitnessEvaluationMeasure H w qs.Q_F hdeg`
+      `Measure.map projectCanonicalToWitness (q_interface.μ_joint w) = jointRandomizedWitnessEvaluationCountingMeasure H w qs.Q_F hdeg`
 
       **What this means:** If we project the enriched joint measure onto just the witness
       evaluations, we recover exactly the existing witness-only measure. -/
   h_marginal_compatible :
     ∀ (w : Fin M → Polynomial (ZMod p)),
     Measure.map projectCanonicalToWitness (q_interface.μ_joint w) =
-      jointRandomizedWitnessEvaluationMeasure H w qs.Q_F hdeg
+      jointRandomizedWitnessEvaluationCountingMeasure H w qs.Q_F hdeg
 
 -- Interface-level witness+quotient ZK surface for the canonical decomposition.
 --

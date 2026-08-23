@@ -117,7 +117,7 @@ Layer 1+2 law via `air_layer_two_deterministic_fri_simulator_correct`.
 
     **Note:** This only models witness evaluations. The full DEEP-ALI transcript
     would include quotient evaluations and FRI proof components. -/
-def airHonestTranscriptMeasure
+def airHonestTranscriptCountingMeasure
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     {H : Finset (ZMod p)}
     {hdeg : ℕ}
@@ -130,7 +130,7 @@ def airHonestTranscriptMeasure
     [MeasurableSpace (EvaluationSpace qs.Q_F)]
     [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)] :
     Measure (JointEvaluationSpace p e qs.Q_F M) :=
-  jointRandomizedWitnessEvaluationMeasure H w qs.Q_F hdeg
+  jointRandomizedWitnessEvaluationCountingMeasure H w qs.Q_F hdeg
 
 /-- The simulator transcript measure for DEEP-ALI witness evaluations.
 
@@ -140,7 +140,7 @@ def airHonestTranscriptMeasure
     this equals the honest transcript measure.
 
     **Note:** This only models witness evaluations, not the full DEEP-ALI transcript. -/
-def airSimulatorTranscriptMeasure
+def airSimulatorTranscriptCountingMeasure
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     {H : Finset (ZMod p)}
     {hdeg : ℕ}
@@ -155,7 +155,7 @@ def airSimulatorTranscriptMeasure
   -- The simulator uses zero witnesses; by witness independence
   -- (Lemma 1 (Extension field evaluation)),
   -- this produces the same distribution as any other witness
-  jointRandomizedWitnessEvaluationMeasure H (fun _ => 0) qs.Q_F hdeg
+  jointRandomizedWitnessEvaluationCountingMeasure H (fun _ => 0) qs.Q_F hdeg
 
 /-- The normalized honest transcript probability measure for DEEP-ALI witness evaluations. -/
 def airHonestTranscriptProbabilityMeasure
@@ -227,7 +227,7 @@ structure AIRProtocolZK
   /-- Simulator correctness: the simulator produces the same witness evaluation
       distribution as honest execution.
 
-      This states that `airSimulatorTranscriptMeasure qs = airHonestTranscriptMeasure qs w`.
+      This states that `airSimulatorTranscriptCountingMeasure qs = airHonestTranscriptCountingMeasure qs w`.
       The equality follows from witness independence (Lemma 1 (Extension field evaluation)) on the joint measure:
       all witnesses produce the same randomized evaluation distribution.
 
@@ -240,7 +240,7 @@ structure AIRProtocolZK
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [MeasurableSpace (EvaluationSpace qs.Q_F)]
     [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
-    airSimulatorTranscriptMeasure qs = airHonestTranscriptMeasure qs w
+    airSimulatorTranscriptCountingMeasure qs = airHonestTranscriptCountingMeasure qs w
 
   /-- Probability-level simulator correctness: the normalized simulator witness
       evaluation distribution equals the normalized honest witness distribution. -/
@@ -295,7 +295,7 @@ theorem air_protocol_zk
     -- Use the joint measure witness independence lemma from the helper layer:
     -- the product measure over all witnesses is independent of the witness choice.
     symm
-    exact jointRandomizedWitnessEvaluationMeasure_witness_independent_of_card_mul_le
+    exact jointRandomizedWitnessEvaluationCountingMeasure_witness_independent_of_card_mul_le
       H w (fun _ => 0) qs.Q_F hdeg (qF_card_mul_le_h qs h_bound) qs.h_Q_F_disjoint
   · -- h_simulator_probability_correct: normalized simulator equals honest distribution
     intro w _ _ _ _
@@ -1740,7 +1740,7 @@ the witness-only model, with the same witness-evaluation marginal.
     equals the witness-only transcript measure.
 
     **Statement:** `Measure.map projectWitnessComponent (airLayerTwoHonestMeasure ...)`
-    equals `airHonestTranscriptMeasure ...`.
+    equals `airHonestTranscriptCountingMeasure ...`.
 
     **Proof:** By definition of `airLayerTwoHonestMeasure` and the marginal compatibility
     property of the interface. -/
@@ -1765,9 +1765,9 @@ theorem air_layer_two_honest_projection
       _ _ _ _ _ _ q_interface) :
     -- Projecting enriched honest measure recovers witness-only honest measure
     Measure.map projectToWitnessOnly (airLayerTwoHonestMeasure qs w h_bound q_interface) =
-      airHonestTranscriptMeasure qs w := by
+      airHonestTranscriptCountingMeasure qs w := by
   -- Proof: By definition of airLayerTwoHonestMeasure and marginal compatibility.
-  simp only [airLayerTwoHonestMeasure, airHonestTranscriptMeasure]
+  simp only [airLayerTwoHonestMeasure, airHonestTranscriptCountingMeasure]
   -- The marginal compatibility field gives exactly this equality
   exact marg_compat.h_marginal_compatible w
 
@@ -1777,7 +1777,7 @@ theorem air_layer_two_honest_projection
     the marginal compatibility property.
 
     **Statement:** `Measure.map projectWitnessComponent (airLayerTwoSimulatorMeasure ...)`
-    equals `airSimulatorTranscriptMeasure ...`.
+    equals `airSimulatorTranscriptCountingMeasure ...`.
 
     **Proof:** By definition and marginal compatibility applied to zero witnesses. -/
 theorem air_layer_two_simulator_projection
@@ -1800,258 +1800,12 @@ theorem air_layer_two_simulator_projection
       _ _ _ _ _ _ q_interface) :
     -- Projecting enriched simulator measure recovers witness-only simulator measure
     Measure.map projectToWitnessOnly (airLayerTwoSimulatorMeasure qs h_bound q_interface) =
-      airSimulatorTranscriptMeasure qs := by
+      airSimulatorTranscriptCountingMeasure qs := by
   -- Proof: By definition of airLayerTwoSimulatorMeasure and marginal compatibility.
-  simp only [airLayerTwoSimulatorMeasure, airSimulatorTranscriptMeasure]
+  simp only [airLayerTwoSimulatorMeasure, airSimulatorTranscriptCountingMeasure]
   -- The marginal compatibility applied to zero witnesses gives this equality
   exact marg_compat.h_marginal_compatible (fun _ => 0)
 
-/-! ## Conservative Extension Adapter
-
-These compatibility declarations show that a witness+quotient interface with the
-right witness marginal recovers the witness-only theorem by projection. They are
-useful for alternative quotient-measure implementations; the paper-facing AIR
-path uses the generic splitting-field package above.
--/
-
-/-- Projection package showing that an interface-level witness+quotient model
-    preserves the witness-only marginal theorem. -/
-structure AIRConservativeExtension
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (D : Domain p)
-    (hdeg : ℕ)
-    (M : ℕ)
-    (d_air : ℕ)
-    (n_F n_D : ℕ)
-    (qs : QuerySet' p e H hdeg n_F n_D)
-    (h_bound : e * n_F + n_D ≤ hdeg)
-    -- Layer 1: Already proved witness-only ZK
-    (witness_only : AIRProtocolZK H D hdeg M n_F n_D qs h_bound)
-    -- Layer 2 conditional dependencies
-    (q_interface : @AIRQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound)
-    [MeasurableSpace (QuotientEvaluationSpace p e d_air qs.Q_D)]
-    [MeasurableSpace (JointWitnessQuotientSpace p e M d_air qs.Q_F qs.Q_D)]
-    (layer_two : AIRLayerTwoZK H D hdeg M d_air n_F n_D qs h_bound q_interface)
-    (marg_compat : @AIRMarginalCompatibility p _ e _ H hdeg M d_air n_F n_D qs h_bound
-      _ _ _ _ _ _ q_interface) where
-  /-- The enriched simulator-correctness theorem:
-      enriched honest measure equals enriched simulator measure.
-      This comes from the Layer 2 ZK result. -/
-  h_enriched_simulator_correct :
-    ∀ (w : Fin M → Polynomial (ZMod p)),
-    airLayerTwoHonestMeasure qs w h_bound q_interface = airLayerTwoSimulatorMeasure qs h_bound q_interface
-  /-- The honest projection theorem:
-      projecting enriched honest measure recovers witness-only honest measure. -/
-  h_honest_projection :
-    ∀ (w : Fin M → Polynomial (ZMod p)),
-    Measure.map projectToWitnessOnly (airLayerTwoHonestMeasure qs w h_bound q_interface) =
-      airHonestTranscriptMeasure qs w
-  /-- The simulator projection theorem:
-      projecting enriched simulator measure recovers witness-only simulator measure. -/
-  h_simulator_projection :
-    Measure.map projectToWitnessOnly (airLayerTwoSimulatorMeasure qs h_bound q_interface) =
-      airSimulatorTranscriptMeasure qs
-  /-- Witness-only simulator correctness recovered by projecting the enriched
-      equality through the witness component. -/
-  h_conservative_extension :
-    ∀ (w : Fin M → Polynomial (ZMod p)),
-    airHonestTranscriptMeasure qs w = airSimulatorTranscriptMeasure qs
-
-/-- Build the projection package by composing enriched simulator correctness with
-    the honest and simulator marginal equalities. -/
-theorem air_conservative_extension
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    {H : Finset (ZMod p)}
-    {D : Domain p}
-    {hdeg : ℕ}
-    {M : ℕ}
-    {d_air : ℕ}
-    {n_F n_D : ℕ}
-    {qs : QuerySet' p e H hdeg n_F n_D}
-    {h_bound : e * n_F + n_D ≤ hdeg}
-    {_h_H_nonempty : H.Nonempty}
-    {_h_h_pos : hdeg > 0}
-    -- Layer 1: Already proved witness-only ZK (implicit parameter)
-    (witness_only : AIRProtocolZK H D hdeg M n_F n_D qs h_bound)
-    -- Layer 2 conditional dependencies
-    (q_interface : @AIRQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound)
-    [MeasurableSpace (QuotientEvaluationSpace p e d_air qs.Q_D)]
-    [MeasurableSpace (JointWitnessQuotientSpace p e M d_air qs.Q_F qs.Q_D)]
-    (layer_two : AIRLayerTwoZK H D hdeg M d_air n_F n_D qs h_bound q_interface)
-    (marg_compat : @AIRMarginalCompatibility p _ e _ H hdeg M d_air n_F n_D qs h_bound
-      _ _ _ _ _ _ q_interface) :
-    AIRConservativeExtension H D hdeg M d_air n_F n_D qs h_bound witness_only q_interface layer_two marg_compat := by
-  constructor
-  · -- h_enriched_simulator_correct: Use enriched simulator correctness
-    intro w
-    apply air_layer_two_simulator_correct
-  · -- h_honest_projection: Use honest projection theorem
-    intro w
-    apply air_layer_two_honest_projection
-    all_goals assumption
-  · -- h_simulator_projection: Use simulator projection theorem
-    apply air_layer_two_simulator_projection
-    all_goals assumption
-  · -- h_conservative_extension: The key result by composing the square
-    intro w
-    -- Transitivity of the three equalities:
-    -- 1. Project enriched honest to witness-only honest (h_honest_projection)
-    -- 2. Enriched honest = enriched simulator (h_enriched_simulator_correct)
-    -- 3. Project enriched simulator to witness-only simulator (h_simulator_projection)
-    calc
-      airHonestTranscriptMeasure qs w
-          = Measure.map projectToWitnessOnly (airLayerTwoHonestMeasure qs w h_bound q_interface) := by
-            symm
-            apply air_layer_two_honest_projection
-            all_goals assumption
-      _ = Measure.map projectToWitnessOnly (airLayerTwoSimulatorMeasure qs h_bound q_interface) := by
-            rw [air_layer_two_simulator_correct]
-      _ = airSimulatorTranscriptMeasure qs := by
-            apply air_layer_two_simulator_projection
-            all_goals assumption
-
-/-! ## Typed Handoff for Layer 2 AIR Implementations
-
-This section provides the theorem-layer entry point for `Prob/`
-implementations of the AIR quotient-measure layer.
-
-Given:
-- a concrete `AIRQuotientMeasureInterface`
-- a proof of `AIRMarginalCompatibility`
-
-the structures below package the full Layer 1+2 theorem consequences:
-- enriched simulator-correctness
-- conservative extension back to the witness-only theorem
-
-Layer 3 (FRI / batching) is handled by deterministic pushforward theorems once
-a concrete transcript map from the modeled Layer 1+2 transcript is supplied.
--/
-
-/-- A complete Layer 2 implementation for AIR.
-
-    A `Prob/` implementation constructs this bundle by providing:
-    - a witness-parameterized quotient/joint measure interface
-    - a marginal compatibility proof showing the witness projection recovers the
-      existing witness-only transcript measure -/
-structure AIRLayerTwoImplementation
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (hdeg : ℕ)
-    (M : ℕ)
-    (d_air : ℕ)
-    (n_F n_D : ℕ)
-    (qs : QuerySet' p e H hdeg n_F n_D)
-    (h_bound : e * n_F + n_D ≤ hdeg)
-    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [MeasurableSpace (EvaluationSpace qs.Q_F)]
-    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
-    [MeasurableSpace (QuotientEvaluationSpace p e d_air qs.Q_D)]
-    [MeasurableSpace (JointWitnessQuotientSpace p e M d_air qs.Q_F qs.Q_D)] where
-  /-- Concrete quotient/joint measures with witness-independence proofs. -/
-  h_interface :
-    @AIRQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound
-  /-- The enriched joint measure projects to the witness-only AIR transcript law. -/
-  h_marginal_compat :
-    @AIRMarginalCompatibility p _ e _ H hdeg M d_air n_F n_D qs h_bound
-      _ _ _ _ _ _ h_interface
-
-/-- All theorem-layer Layer 1+2 ZK consequences of a complete AIR implementation.
-
-    This packages:
-    - the enriched witness+quotient ZK theorem
-    - the conservative-extension theorem recovering the witness-only theorem
-    - a marker that deterministic Layer 3 transcript maps are available by
-      pushforward from Layer 1+2. -/
-structure AIRLayerTwoZKResults
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (D : Domain p)
-    (hdeg : ℕ)
-    (M : ℕ)
-    (d_air : ℕ)
-    (n_F n_D : ℕ)
-    (qs : QuerySet' p e H hdeg n_F n_D)
-    (h_bound : e * n_F + n_D ≤ hdeg)
-    {_h_H_nonempty : H.Nonempty}
-    {_h_h_pos : hdeg > 0}
-    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [MeasurableSpace (EvaluationSpace qs.Q_F)]
-    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
-    [MeasurableSpace (QuotientEvaluationSpace p e d_air qs.Q_D)]
-    [MeasurableSpace (JointWitnessQuotientSpace p e M d_air qs.Q_F qs.Q_D)]
-    (witness_only : AIRProtocolZK H D hdeg M n_F n_D qs h_bound)
-    (layer_two_impl : AIRLayerTwoImplementation H hdeg M d_air n_F n_D qs h_bound) where
-  /-- Enriched Layer 1+2 ZK on witness and quotient evaluations. -/
-  h_layer_two_zk :
-    AIRLayerTwoZK H D hdeg M d_air n_F n_D qs h_bound layer_two_impl.h_interface
-  /-- The recovered witness-only simulator-correctness theorem. -/
-  h_conservative_ext :
-    ∀ (w : Fin M → Polynomial (ZMod p)),
-      airHonestTranscriptMeasure qs w = airSimulatorTranscriptMeasure qs
-  /-- Deterministic Layer 3 transcript maps out of the modeled Layer 1+2
-      transcript are available by pushforward.
-
-      This is a documentation marker, not an extra proof obligation. -/
-  h_deterministic_layer_three_available : Unit
-
-/-- Instantiate all Layer 1+2 AIR theorem consequences from a complete
-    quotient-measure implementation bundle. -/
-def air_instantiate_layer_two
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    {H : Finset (ZMod p)}
-    {D : Domain p}
-    {hdeg : ℕ}
-    {M : ℕ}
-    {d_air : ℕ}
-    {n_F n_D : ℕ}
-    {qs : QuerySet' p e H hdeg n_F n_D}
-    {h_bound : e * n_F + n_D ≤ hdeg}
-    {_h_H_nonempty : H.Nonempty}
-    {_h_h_pos : hdeg > 0}
-    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [MeasurableSpace (EvaluationSpace qs.Q_F)]
-    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
-    [MeasurableSpace (QuotientEvaluationSpace p e d_air qs.Q_D)]
-    [MeasurableSpace (JointWitnessQuotientSpace p e M d_air qs.Q_F qs.Q_D)]
-    (witness_only : AIRProtocolZK H D hdeg M n_F n_D qs h_bound)
-    (layer_two_impl : AIRLayerTwoImplementation H hdeg M d_air n_F n_D qs h_bound) :
-    @AIRLayerTwoZKResults p _ e _ H D hdeg M d_air n_F n_D qs h_bound
-      _h_H_nonempty _h_h_pos
-      _ _ _ _ _ _ witness_only layer_two_impl := by
-  have h_layer_two : AIRLayerTwoZK H D hdeg M d_air n_F n_D qs h_bound layer_two_impl.h_interface :=
-    air_layer_two_zk p e H D hdeg M d_air (fun _ => 0) n_F n_D qs h_bound
-      _h_H_nonempty _h_h_pos layer_two_impl.h_interface
-  have h_marginal :
-      @AIRMarginalCompatibility p _ e _ H hdeg M d_air n_F n_D qs h_bound
-        _ _ _ _ _ _ layer_two_impl.h_interface :=
-    layer_two_impl.h_marginal_compat
-  have h_conservative :
-      ∀ (w : Fin M → Polynomial (ZMod p)),
-        airHonestTranscriptMeasure qs w = airSimulatorTranscriptMeasure qs := by
-    intro w
-    calc
-      airHonestTranscriptMeasure qs w
-          = Measure.map projectToWitnessOnly
-              (airLayerTwoHonestMeasure qs w h_bound layer_two_impl.h_interface) := by
-              symm
-              exact air_layer_two_honest_projection
-                (w := w) (q_interface := layer_two_impl.h_interface) h_marginal
-      _ = Measure.map projectToWitnessOnly
-            (airLayerTwoSimulatorMeasure qs h_bound layer_two_impl.h_interface) := by
-              rw [air_layer_two_simulator_correct p e H hdeg M d_air w n_F n_D qs h_bound
-                layer_two_impl.h_interface]
-      _ = airSimulatorTranscriptMeasure qs := by
-              exact air_layer_two_simulator_projection
-                (q_interface := layer_two_impl.h_interface) h_marginal
-  exact {
-    h_layer_two_zk := h_layer_two
-    h_conservative_ext := h_conservative
-    h_deterministic_layer_three_available := ()
-  }
 
 end AIRZKProof
 

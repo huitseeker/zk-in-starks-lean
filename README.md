@@ -10,7 +10,7 @@ soundness analysis, or a concrete parameter-selection project.
 
 There are no explicit `sorry`s in the Lean sources.
 
-## Audit Entry Points
+## Audit entry points
 
 The main paper-facing declarations are:
 
@@ -18,11 +18,11 @@ The main paper-facing declarations are:
 |---|---|---|
 | Lemma 1 (Extension field evaluation) | `ZkStarks.Lemmas.Evaluation` | Corrected range-valued witness-evaluation law, uniformity, witness independence, joint measures, and probability versions. |
 | Lemma 2 (Decoupling Lemma) / Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]) | `ZkStarks.Lemmas.Decoupling` | Mask source law, batch transcript pushforward, bounded-difference source translation, and deterministic transcript pushforward. |
-| Protocol 1 (Toy IOP using FRI) / Theorem 4 | `theorem4_protocol1_toy_iop_hvzk` in `ZkStarks.Theorems.ToyZK` | Perfect HVZK for the modeled Protocol 1 witness-query transcript. |
+| Protocol 1 (Toy IOP using FRI) / Theorem 4 | `theorem4_protocol1_toy_iop_hvzk` in `ZkStarks.Theorems.ToyZK` | Full linked verifier view with witness queries, the batching challenge, and the Protocol 2 transcript. |
 | Protocol 3 (IOP for AIR using DEEP-ALI) / Lemma 3 (Quotient components) | `ZkStarks.Lemmas.AIR`, `ZkStarks.Lemmas.AIRSemantics`, `ZkStarks.Prob.AIRPaper` | Paper-shaped AIR semantics, `Qbar` reconstruction, quotient transcript maps, and Layer 2 measure pushforwards over the paper's abstract field setup. |
 | Protocol 3 (IOP for AIR using DEEP-ALI) / Theorem 6 | `theorem6_protocol3_hvzk` in `ZkStarks.Theorems.AIRZK` | Full linked verifier view with commitments, sampled challenges and queries, witness and quotient openings, and the Protocol 2 transcript. |
-| Canonical decomposition theorem path | `ZkStarks.Lemmas.Canonical`, `ZkStarks.Prob.Canonical`, `ZkStarks.Theorems.CanonicalZK` | Concrete normalized canonical quotient-randomizer law and wrapper theorem. |
-| Lemma 5 / Theorem 8 | `theorem8_lagrange_modeled_hvzk` in `ZkStarks.Lemmas.Lagrange` | Full linked Lagrange verifier view with commitments, sampled challenges and queries, coupled witness and quotient openings, and the Protocol 2 transcript. |
+| Canonical decomposition / Theorem 7 | `theorem7_canonical_hvzk` in `ZkStarks.Theorems.CanonicalZK` | Full linked canonical verifier view with commitments, sampled challenges and queries, coupled witness and quotient openings, and the Protocol 2 transcript. |
+| Lemma 5 / Theorem 8 | `theorem8_lagrange_hvzk` in `ZkStarks.Lemmas.Lagrange` | Full linked Lagrange verifier view with commitments, sampled challenges and queries, coupled witness and quotient openings, and the Protocol 2 transcript. |
 
 ## Paper-Level Hypotheses
 
@@ -37,8 +37,8 @@ states them abstractly.
   cosets, normalized product-form selectors, the decomposition identity
   `q = Σ_i L_i q_i`, the nonempty final coset, and the quotient degree bound.
 
-These packages are intended to mirror the paper rather than instantiate a
-specific field, sampler, VM, or deployment.
+These packages mirror the paper. They do not instantiate a specific field,
+sampler, VM, or deployment.
 
 ## Terminology Bridge
 
@@ -52,7 +52,7 @@ distribution-equality arguments precisely.
 | `Layer 2` | Witness-plus-quotient queried transcript for Protocol 3 (IOP for AIR using DEEP-ALI), including Lemma 3 (Quotient components). |
 | `Layer 3` | Deterministic FRI/batching transcript maps associated with Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]). |
 | `pushforward` | The measure-theoretic form of the paper's statement that applying the same deterministic transcript map to equal input distributions gives equal transcript distributions. |
-| `conservative extension` | A Lean packaging lemma showing that the richer witness-plus-quotient transcript still implies the witness-query distribution equality used in perfect honest-verifier zero-knowledge. |
+| `projection` | A Lean lemma showing how a witness-plus-quotient transcript recovers its witness-query marginal. |
 | `typed interface` / `paper setup` | A bundle of hypotheses that the paper quantifies over abstractly, such as the finite field `K`, splitting of `v_D(X^d)`, primitive root data, query-set safety, and quotient decomposition facts. |
 
 Thus a Lean theorem named with `Layer 2` is not asserting a new paper theorem.
@@ -88,7 +88,8 @@ ZkStarks/
 │   ├── Canonical.lean
 │   ├── Decoupling.lean
 │   ├── Evaluation.lean
-│   └── Lagrange.lean
+│   ├── Lagrange.lean
+│   └── Permutation.lean
 └── Theorems/
     ├── AIRZK.lean
     ├── CanonicalZK.lean

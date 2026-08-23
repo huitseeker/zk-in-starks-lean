@@ -279,7 +279,7 @@ def WitnessOnlyTranscriptType (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
   JointEvaluationSpace p e Q_F M
 
 /-- The witness-only marginal of `μ_joint w` should equal the existing witness-only transcript
-    measure (`jointRandomizedWitnessEvaluationMeasure`). This field captures that compatibility.
+    measure (`jointRandomizedWitnessEvaluationCountingMeasure`). This field captures that compatibility.
 
     **Statement:** The marginal of `μ_joint w` projected onto witness component equals
     the witness-only transcript measure.
@@ -306,14 +306,14 @@ structure AIRMarginalCompatibility
       This ensures compatibility between the enriched model and the existing witness-only model.
 
       **Formal statement:**
-      `Measure.map projectToWitnessOnly (q_interface.μ_joint w) = jointRandomizedWitnessEvaluationMeasure H w qs.Q_F hdeg`
+      `Measure.map projectToWitnessOnly (q_interface.μ_joint w) = jointRandomizedWitnessEvaluationCountingMeasure H w qs.Q_F hdeg`
 
       **What this means:** If we project the enriched joint measure onto just the witness
       evaluations, we recover exactly the existing witness-only measure. -/
   h_marginal_compatible :
     ∀ (w : Fin M → Polynomial (ZMod p)),
     Measure.map projectToWitnessOnly (q_interface.μ_joint w) =
-      jointRandomizedWitnessEvaluationMeasure H w qs.Q_F hdeg
+      jointRandomizedWitnessEvaluationCountingMeasure H w qs.Q_F hdeg
 
 -- Interface-level witness+quotient ZK surface for Protocol 3
 -- (IOP for AIR using DEEP-ALI).

@@ -455,7 +455,7 @@ def qbarRandomizedWitnessOracle
 This is the paper-shaped Lemma 1 (Extension field evaluation) source law: the randomizer family is sampled
 uniformly from all degree `< h` base-field polynomials, one per witness column,
 then pushed forward to masked evaluations on `Qbar`. -/
-def qbarRandomizedWitnessMeasure
+def qbarRandomizedWitnessCountingMeasure
     {M h : ℕ}
     (H : Finset (ZMod p))
     (Qbar : Finset K)
@@ -465,7 +465,7 @@ def qbarRandomizedWitnessMeasure
     (w : Fin M → Polynomial (ZMod p)) :
     Measure (Qbar → WitnessValueVector K M) :=
   Measure.map (qbarRandomizedWitnessOracle H Qbar w)
-    (Measure.pi (fun _ : Fin M => uniformPolynomialMeasure p h))
+    (Measure.pi (fun _ : Fin M => uniformPolynomialCountingMeasure p h))
 
 /-- Translation of every randomizer column by a bounded correction polynomial. -/
 def qbarRandomizerTranslation
@@ -500,19 +500,19 @@ def polynomialDegreeLtTranslation
 
 /-- The product source measure for `Qbar` randomizers is invariant under
 coordinatewise translation. -/
-lemma qbarRandomizerTranslation_map_pi_uniformPolynomialMeasure
+lemma qbarRandomizerTranslation_map_pi_uniformPolynomialCountingMeasure
     {M h : ℕ}
     (delta : Fin M → PolynomialsDegreeLt p h)
     [MeasurableSpace (PolynomialsDegreeLt p h)]
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)] :
     Measure.map (qbarRandomizerTranslation (M := M) (h := h) delta)
-        (Measure.pi (fun _ : Fin M => uniformPolynomialMeasure p h)) =
-      Measure.pi (fun _ : Fin M => uniformPolynomialMeasure p h) := by
+        (Measure.pi (fun _ : Fin M => uniformPolynomialCountingMeasure p h)) =
+      Measure.pi (fun _ : Fin M => uniformPolynomialCountingMeasure p h) := by
   classical
   have h_meas :
       ∀ i : Fin M,
         AEMeasurable (fun r : PolynomialsDegreeLt p h =>
-          PolynomialsDegreeLt.add r (delta i)) (uniformPolynomialMeasure p h) := by
+          PolynomialsDegreeLt.add r (delta i)) (uniformPolynomialCountingMeasure p h) := by
     intro i
     exact AEMeasurable.of_discrete
   have h_sigma :
@@ -520,39 +520,39 @@ lemma qbarRandomizerTranslation_map_pi_uniformPolynomialMeasure
         SigmaFinite
           (Measure.map
             (fun r : PolynomialsDegreeLt p h => PolynomialsDegreeLt.add r (delta i))
-            (uniformPolynomialMeasure p h)) := by
+            (uniformPolynomialCountingMeasure p h)) := by
     intro i
-    haveI : IsFiniteMeasure (uniformPolynomialMeasure p h) := by
-      dsimp [uniformPolynomialMeasure]
+    haveI : IsFiniteMeasure (uniformPolynomialCountingMeasure p h) := by
+      dsimp [uniformPolynomialCountingMeasure]
       infer_instance
     haveI : IsFiniteMeasure
         (Measure.map
           (fun r : PolynomialsDegreeLt p h => PolynomialsDegreeLt.add r (delta i))
-          (uniformPolynomialMeasure p h)) := by
-      exact Measure.isFiniteMeasure_map (uniformPolynomialMeasure p h) _
+          (uniformPolynomialCountingMeasure p h)) := by
+      exact Measure.isFiniteMeasure_map (uniformPolynomialCountingMeasure p h) _
     infer_instance
   letI : ∀ i : Fin M,
       SigmaFinite
         (Measure.map
           (fun r : PolynomialsDegreeLt p h => PolynomialsDegreeLt.add r (delta i))
-          (uniformPolynomialMeasure p h)) := h_sigma
+          (uniformPolynomialCountingMeasure p h)) := h_sigma
   calc
     Measure.map (qbarRandomizerTranslation (M := M) (h := h) delta)
-        (Measure.pi (fun _ : Fin M => uniformPolynomialMeasure p h))
+        (Measure.pi (fun _ : Fin M => uniformPolynomialCountingMeasure p h))
         =
       Measure.pi (fun i : Fin M =>
         Measure.map
           (fun r : PolynomialsDegreeLt p h => PolynomialsDegreeLt.add r (delta i))
-          (uniformPolynomialMeasure p h)) := by
+          (uniformPolynomialCountingMeasure p h)) := by
         simpa [qbarRandomizerTranslation] using
           (Measure.pi_map_pi
-            (μ := fun _ : Fin M => uniformPolynomialMeasure p h)
+            (μ := fun _ : Fin M => uniformPolynomialCountingMeasure p h)
             (f := fun i (r : PolynomialsDegreeLt p h) => PolynomialsDegreeLt.add r (delta i))
             h_meas)
-    _ = Measure.pi (fun _ : Fin M => uniformPolynomialMeasure p h) := by
+    _ = Measure.pi (fun _ : Fin M => uniformPolynomialCountingMeasure p h) := by
         congr
         funext i
-        simpa [uniformPolynomialMeasure, polynomialDegreeLtTranslation] using
+        simpa [uniformPolynomialCountingMeasure, polynomialDegreeLtTranslation] using
           (map_count_eq_of_equiv (polynomialDegreeLtTranslation (p := p) (h := h) (delta i)))
 
 /-- Generalized Lemma 1 (Extension field evaluation) over an arbitrary semantic field and enlarged query
@@ -562,7 +562,7 @@ The proof is the paper's source-side translation argument: interpolate the
 pointwise correction `(w - w') / v_H` as a bounded randomizer, translate the
 randomizer source by that correction, and use invariance of counting measure
 under equivalence. -/
-theorem qbarRandomizedWitnessMeasure_witness_independent
+theorem qbarRandomizedWitnessCountingMeasure_witness_independent
     {M h : ℕ}
     {H : Finset (ZMod p)}
     {Qbar : Finset K}
@@ -571,8 +571,8 @@ theorem qbarRandomizedWitnessMeasure_witness_independent
     [MeasurableSpace (Qbar → WitnessValueVector K M)]
     (h_corr : QbarWitnessCorrectionInterpolable (p := p) H Qbar h)
     (w w' : Fin M → Polynomial (ZMod p)) :
-    qbarRandomizedWitnessMeasure (M := M) (h := h) H Qbar w =
-      qbarRandomizedWitnessMeasure (M := M) (h := h) H Qbar w' := by
+    qbarRandomizedWitnessCountingMeasure (M := M) (h := h) H Qbar w =
+      qbarRandomizedWitnessCountingMeasure (M := M) (h := h) H Qbar w' := by
   classical
   choose delta h_delta using fun i : Fin M => h_corr (w i) (w' i)
   let T := qbarRandomizerTranslation (M := M) (h := h) delta
@@ -587,20 +587,20 @@ theorem qbarRandomizedWitnessMeasure_witness_independent
     rw [hdi]
     ring
   calc
-    qbarRandomizedWitnessMeasure (M := M) (h := h) H Qbar w
+    qbarRandomizedWitnessCountingMeasure (M := M) (h := h) H Qbar w
         = Measure.map
             (fun r =>
               qbarRandomizedWitnessOracle (M := M) (h := h) H Qbar w' (T r))
-            (Measure.pi (fun _ : Fin M => uniformPolynomialMeasure p h)) := by
-          rw [qbarRandomizedWitnessMeasure, h_oracle]
+            (Measure.pi (fun _ : Fin M => uniformPolynomialCountingMeasure p h)) := by
+          rw [qbarRandomizedWitnessCountingMeasure, h_oracle]
     _ = Measure.map
           (qbarRandomizedWitnessOracle (M := M) (h := h) H Qbar w')
-          (Measure.map T (Measure.pi (fun _ : Fin M => uniformPolynomialMeasure p h))) := by
+          (Measure.map T (Measure.pi (fun _ : Fin M => uniformPolynomialCountingMeasure p h))) := by
           rw [Measure.map_map Measurable.of_discrete Measurable.of_discrete]
           rfl
-    _ = qbarRandomizedWitnessMeasure (M := M) (h := h) H Qbar w' := by
-          rw [qbarRandomizerTranslation_map_pi_uniformPolynomialMeasure]
-          rw [qbarRandomizedWitnessMeasure]
+    _ = qbarRandomizedWitnessCountingMeasure (M := M) (h := h) H Qbar w' := by
+          rw [qbarRandomizerTranslation_map_pi_uniformPolynomialCountingMeasure]
+          rw [qbarRandomizedWitnessCountingMeasure]
 
 end GeneralizedLemmaOne
 
@@ -646,9 +646,9 @@ def airQbarWitnessMeasureInterfaceOfCorrectionInterpolable
     (h_corr : QbarWitnessCorrectionInterpolable (p := p) H data.Qbar h) :
     AIRQbarWitnessMeasureInterface (K := K) (air := air) (H := H)
       (g := g) (Q_F := Q_F) (Q_D := Q_D) data where
-  μ_bar w := qbarRandomizedWitnessMeasure (M := M) (h := h) H data.Qbar w
+  μ_bar w := qbarRandomizedWitnessCountingMeasure (M := M) (h := h) H data.Qbar w
   h_bar_witness_independent w w' :=
-    qbarRandomizedWitnessMeasure_witness_independent
+    qbarRandomizedWitnessCountingMeasure_witness_independent
       (K := K) (M := M) (h := h) h_corr w w'
 
 /-- A direct sufficient constructor using pointwise degree reduction and

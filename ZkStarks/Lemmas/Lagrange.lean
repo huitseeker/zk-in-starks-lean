@@ -822,7 +822,7 @@ def lagrangeSelectorRandomizedQuotientEvaluationMap
 evaluations. This is a concrete transcript measure; proving it independent of
 the original components requires the paper's selector-randomization uniformity
 argument. -/
-def lagrangeSelectorRandomizedQuotientEvaluationMeasure
+def lagrangeSelectorRandomizedQuotientEvaluationCountingMeasure
     {hdeg d : ℕ}
     {Q : Finset (GaloisField p e)}
     (original_components : Fin d → Polynomial (GaloisField p e))
@@ -2958,7 +2958,7 @@ variable {n_F n_D : ℕ}         -- Query count bounds
 
 /-- The Lagrange honest witness transcript measure on the currently modeled
 witness-evaluation layer. -/
-def lagrangeHonestWitnessMeasure
+def lagrangeHonestWitnessCountingMeasure
     {H : Finset (ZMod p)} {hdeg M n_F n_D : ℕ}
     (qs : QuerySet' p e H hdeg n_F n_D)
     (w : Fin M → Polynomial (ZMod p))
@@ -2967,12 +2967,12 @@ def lagrangeHonestWitnessMeasure
     [MeasurableSpace (EvaluationSpace qs.Q_F)]
     [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)] :
     Measure (JointEvaluationSpace p e qs.Q_F M) :=
-  jointRandomizedWitnessEvaluationMeasure H w qs.Q_F hdeg
+  jointRandomizedWitnessEvaluationCountingMeasure H w qs.Q_F hdeg
 
 /-- The Lagrange simulator witness transcript measure uses zero witnesses; by
 Lemma 1 (Extension field evaluation) this has the same distribution as any
 honest witness family. -/
-def lagrangeSimulatorWitnessMeasure
+def lagrangeSimulatorWitnessCountingMeasure
     {H : Finset (ZMod p)} {hdeg M n_F n_D : ℕ}
     (qs : QuerySet' p e H hdeg n_F n_D)
     [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
@@ -2980,7 +2980,7 @@ def lagrangeSimulatorWitnessMeasure
     [MeasurableSpace (EvaluationSpace qs.Q_F)]
     [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)] :
     Measure (JointEvaluationSpace p e qs.Q_F M) :=
-  jointRandomizedWitnessEvaluationMeasure H (fun _ => 0) qs.Q_F hdeg
+  jointRandomizedWitnessEvaluationCountingMeasure H (fun _ => 0) qs.Q_F hdeg
 
 /-- Normalized honest witness transcript probability measure for the Lagrange path. -/
 def lagrangeHonestWitnessProbabilityMeasure
@@ -4942,7 +4942,7 @@ structure LagrangeMaskingBounds
 
     **API note:** λ (batching randomness) is not incorporated into this
     witness-layer structure. The complete paper-facing result is
-    `theorem8_lagrange_modeled_hvzk`; this structure remains the witness-layer
+    `theorem8_lagrange_hvzk`; this structure remains the witness-layer
     component of the pre-Protocol 2 compatibility path. -/
 structure LagrangeProtocolZK
     (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
@@ -4972,8 +4972,8 @@ structure LagrangeProtocolZK
     [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
     [MeasurableSpace (EvaluationRange qs.Q_F hdeg)]
     [DiscreteMeasurableSpace (EvaluationRange qs.Q_F hdeg)],
-    lagrangeSimulatorWitnessMeasure (M := M) qs =
-      lagrangeHonestWitnessMeasure (M := M) qs w
+    lagrangeSimulatorWitnessCountingMeasure (M := M) qs =
+      lagrangeHonestWitnessCountingMeasure (M := M) qs w
   /-- Normalized probability-level simulator correctness on the modeled witness transcript. -/
   h_simulator_probability_correct :
     ∀ (w : Fin M → Polynomial (ZMod p)),
@@ -5085,7 +5085,7 @@ theorem lagrange_protocol_zk
     exact h_unif
   · -- Finite-measure simulator correctness on the modeled witness transcript.
     intro w _ms1 _ms2 _ms3 _ms4 _ms5 _ms6
-    exact (jointRandomizedWitnessEvaluationMeasure_witness_independent_of_card_mul_le
+    exact (jointRandomizedWitnessEvaluationCountingMeasure_witness_independent_of_card_mul_le
       H w (fun _ => 0) qs.Q_F hdeg
       (qF_card_mul_le_h qs h_bound) qs.h_Q_F_disjoint).symm
   · -- Probability-measure simulator correctness on the modeled witness transcript.
@@ -5957,7 +5957,7 @@ simulator measure has no witness input. The two masking assumptions are
 Equations (16) and (17), namely `n_F + n_D ≤ h_p` and
 `2 * (e * n_F + n_D) ≤ h ≤ |H|`. -/
 -- span: paper=thm:zk:lagrange
-theorem theorem8_lagrange_modeled_hvzk
+theorem theorem8_lagrange_hvzk
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))
     (h h_p : ℕ)
