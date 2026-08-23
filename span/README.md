@@ -1,115 +1,47 @@
-# Span Correspondence Workflow
+# Span correspondence workflow
 
-This directory contains the curated paper-to-Lean ledger for inspecting the
-correspondence between this Lean formalization and
-`../zk-in-starks-paper/main.tex`.
+`span/main.lea` is the source of truth for the paper coverage map. The paper
+source is `paper/zk-in-starks/main.tex`. Generated Span artifacts are written
+under `build/span/`, and the reader-facing chapter is
+`ZkStarksCompare/Literate.lean`.
 
-The paper source and `1037.pdf` are read-only inputs. Generated artifacts live
-under `build/span/`.
+## Coverage statuses
 
-## Setup Assumptions
+Every live LaTeX label appears in exactly one ledger entry. Important
+unlabelled claims use a `paper_anchor` and `paper_offset` to place them in the
+paper's reading order.
 
-`span` is installed in the shared virtualenv from the local editable checkout:
+- `checked` entries name Lean declarations that compile in the generated
+  chapter.
+- `documented` entries cover explanatory text or cost analysis and give a
+  reason for having no Lean theorem.
+- `gap` entries describe a missing formal result and include a tracking
+  reference.
+- `excluded` entries are editorial or bibliographic material with a stated
+  reason for exclusion.
 
-```bash
-uv pip install --python /Users/huitseeker/.venv/bin/python -e /Users/huitseeker/tmp/span
-```
+Only `checked` entries count as formalized coverage. Section containers and
+documented analysis remain visible in the generated table of contents.
 
-The expected command is:
+## Validation and regeneration
 
-```bash
-/Users/huitseeker/.venv/bin/span --version
-```
-
-which should report `span 0.2.0` or a compatible local build.
-
-The local `span` checkout must understand this paper's custom theorem
-environments (`lem`, `thm`, `rem`, and `protocol`) and the `prot:` label prefix.
-The paper source itself should not be edited or copied into this repository.
-
-## Regenerate
-
-Run these commands from the repository root.
+Validate all statuses, live labels, paper anchors, and checked declarations:
 
 ```bash
-/Users/huitseeker/.venv/bin/span paper \
-  --project . \
-  --paper ../zk-in-starks-paper/main.tex \
-  --lean-source . \
-  --out build/span
+python3 scripts/generate_verso_comparison.py --validate-only
 ```
+
+Regenerate Span artifacts and the Verso chapter:
 
 ```bash
-/Users/huitseeker/.venv/bin/span check \
-  --project . \
-  --paper ../zk-in-starks-paper/main.tex \
-  --lean-source . \
-  --ledger span/main.lea \
-  --out build/span \
-  --decls
+python3 scripts/generate_verso_comparison.py
 ```
 
-```bash
-/Users/huitseeker/.venv/bin/span compare \
-  --project . \
-  --paper ../zk-in-starks-paper/main.tex \
-  --lean-source . \
-  --ledger span/main.lea \
-  --out build/span
-```
+The generator obtains declaration signatures from live `#check` commands.
+Generation fails when a checked declaration is missing. It also fails when a
+paper label has no coverage status, a gap has no tracking reference, or an
+unlabelled entry has no paper anchor.
 
-```bash
-/Users/huitseeker/.venv/bin/span stats \
-  --project . \
-  --paper ../zk-in-starks-paper/main.tex \
-  --lean-source . \
-  --ledger span/main.lea \
-  --out build/span
-```
-
-```bash
-/Users/huitseeker/.venv/bin/span graph \
-  --project . \
-  --paper ../zk-in-starks-paper/main.tex \
-  --lean-source . \
-  --ledger span/main.lea \
-  --out build/span \
-  --paper-facing \
-  --edge-provenance build/span/deps_statements_edges.json \
-  --dot build/span/deps_statements.dot
-```
-
-If Graphviz is installed, render the graph with:
-
-```bash
-dot -Tpdf build/span/deps_statements.dot -o build/span/deps_statements.pdf
-```
-
-## Interpreting Paper-Half Remarks
-
-The main proof spine is aligned through protocols, lemmas, and theorems. The
-paper remarks `rem:evaluation`, `rem:decoupling`, and `rem:air:zk` are kept as
-paper-half entries on purpose. They document explanatory prose that is embodied
-by nearby Lean definitions or theorem paths, but they are not separate named
-formal statements in this repository.
-
-## Refreshing the Ledger
-
-When a paper label changes, rerun `span paper` first and update the matching
-`paper_ids` entry in `span/main.lea`.
-
-When a Lean declaration is renamed or moved, update the corresponding
-`lean_decls` list and run:
-
-```bash
-/Users/huitseeker/.venv/bin/span check \
-  --project . \
-  --paper ../zk-in-starks-paper/main.tex \
-  --lean-source . \
-  --ledger span/main.lea \
-  --out build/span \
-  --decls
-```
-
-That check is the drift gate: it fails if a paper id disappears or if a named
-Lean declaration no longer resolves in the source.
+The repository's strict check script runs validation, regeneration drift
+checking, warning-free Lean builds, site rendering, and rendered-site checks.
+Use that script before committing a ledger or documentation change.
