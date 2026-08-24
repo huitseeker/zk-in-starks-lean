@@ -1,7 +1,8 @@
 # ZK in STARKs: Lean 4 Formalization
 
 This repository formalizes the perfect honest-verifier zero-knowledge arguments
-from Haböck and Kindi, **"A note on adding zero-knowledge to STARK"**.
+from Haböck and Kindi, [**"A note on adding zero-knowledge to
+STARK"**](https://eprint.iacr.org/2024/1037).
 
 The scope is deliberately narrow. The project tracks the paper's ZK
 distributional claims and the algebraic/probabilistic lemmas needed for those
@@ -9,6 +10,11 @@ claims. It is not a production STARK implementation, a Fiat-Shamir proof, a
 soundness analysis, or a concrete parameter-selection project.
 
 There are no explicit `sorry`s in the Lean sources.
+
+In the [paper and Lean crosswalk](https://www.garillot.net/zk-in-starks-lean/),
+readers can compare each paper item with its coverage status and checked Lean
+declarations. `span/main.lea` contains the data for that comparison. Every live
+LaTeX label and each important unlabelled claim has a status in the ledger.
 
 ## Audit entry points
 
@@ -21,10 +27,10 @@ The main paper-facing declarations are:
 | Protocol 1 (Toy IOP using FRI) / Theorem 4 | `theorem4_protocol1_toy_iop_hvzk` in `ZkStarks.Theorems.ToyZK` | Full linked verifier view with witness queries, the batching challenge, and the Protocol 2 transcript. |
 | Protocol 3 (IOP for AIR using DEEP-ALI) / Lemma 3 (Quotient components) | `ZkStarks.Lemmas.AIR`, `ZkStarks.Lemmas.AIRSemantics`, `ZkStarks.Prob.AIRPaper` | Paper-shaped AIR semantics, `Qbar` reconstruction, quotient transcript maps, and Layer 2 measure pushforwards over the paper's abstract field setup. |
 | Protocol 3 (IOP for AIR using DEEP-ALI) / Theorem 6 | `theorem6_protocol3_hvzk` in `ZkStarks.Theorems.AIRZK` | Full linked verifier view with commitments, sampled challenges and queries, witness and quotient openings, and the Protocol 2 transcript. |
-| Canonical decomposition / Theorem 7 | `theorem7_canonical_hvzk` in `ZkStarks.Theorems.CanonicalZK` | Full linked canonical verifier view with commitments, sampled challenges and queries, coupled witness and quotient openings, and the Protocol 2 transcript. |
+| Lemma 4 / Theorem 7 | `theorem7_canonical_hvzk` in `ZkStarks.Theorems.CanonicalZK` | Full linked canonical verifier view with commitments, sampled challenges and queries, coupled witness and quotient openings, and the Protocol 2 transcript. |
 | Lemma 5 / Theorem 8 | `theorem8_lagrange_hvzk` in `ZkStarks.Lemmas.Lagrange` | Full linked Lagrange verifier view with commitments, sampled challenges and queries, coupled witness and quotient openings, and the Protocol 2 transcript. |
 
-## Paper-Level Hypotheses
+## Paper-level hypotheses
 
 Some assumptions remain as quantified theorem inputs because the paper also
 states them abstractly.
@@ -40,7 +46,7 @@ states them abstractly.
 These packages mirror the paper. They do not instantiate a specific field,
 sampler, VM, or deployment.
 
-## Terminology Bridge
+## Terminology bridge
 
 The Lean development uses some implementation terms that are not paper
 terminology. They are proof-engineering devices for stating the paper's
@@ -67,7 +73,7 @@ functions, Fiat-Shamir analysis, soundness bounds, VM-specific AIRs, and
 concrete deployment parameters are outside this repository's paper-ZK scope
 unless a paper theorem explicitly depends on them.
 
-## Project Layout
+## Project layout
 
 ```text
 ZkStarks/
@@ -84,9 +90,11 @@ ZkStarks/
 │   └── Uniform.lean
 ├── Lemmas/
 │   ├── AIR.lean
+│   ├── AIRSatisfaction.lean
 │   ├── AIRSemantics.lean
 │   ├── Canonical.lean
 │   ├── Decoupling.lean
+│   ├── EnvelopeDescent.lean
 │   ├── Evaluation.lean
 │   ├── Lagrange.lean
 │   └── Permutation.lean
@@ -94,20 +102,43 @@ ZkStarks/
     ├── AIRZK.lean
     ├── CanonicalZK.lean
     └── ToyZK.lean
+ZkStarksCompare/              # Verso crosswalk source
+paper/zk-in-starks/main.tex   # Vendored paper source
+span/main.lea                 # Paper coverage ledger
+scripts/check.sh              # Strict project and site gate
 ```
 
-## Dependency Auditing
+## Build and verification
 
-The root import module is `ZkStarks.lean`. A source-level reachability check from
-that file is useful for finding orphan modules before a paper audit.
-
-The Lean community `importGraph` tool is also useful for visualizing the import
-structure:
+You need Lean 4.24.0 and the matching Mathlib and Verso releases. To compile
+every module reachable from the root import, run:
 
 ```bash
-lake exe graph --to ZkStarks zkstarks-imports.html
+lake --wfail build ZkStarks
 ```
 
-Do not add `importGraph` as a project dependency unless we need generated graph
-artifacts in this repository. A local source-level import scan is enough for
-routine cleanup.
+The complete check also validates the paper ledger, checks that the generated
+Verso chapter is current, builds every Lean target with warnings treated as
+errors, renders the multi-page site, and checks its contents and layout.
+
+Install the vendored Span tool in a virtual environment before running this
+check. The check also needs Graphviz and a TeX installation that provides
+`latex` and `dvipng`. The CI workflow lists the Ubuntu packages it installs.
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+python3 -m pip install ./vendor/span-lea
+scripts/check.sh
+```
+
+By default, the check removes the rendered site when it finishes. To keep a
+copy for local review, pass an absent or empty output directory:
+
+```bash
+scripts/check.sh --site-output build/verso-comparison
+```
+
+Span writes its coverage reports and paper-facing dependency graph under
+`build/span/`. GitHub Actions runs the same strict check and publishes the
+crosswalk after changes reach `main`.
