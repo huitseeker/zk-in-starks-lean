@@ -414,6 +414,7 @@ def collect_lean_outputs(decls: list[str]) -> dict[str, str]:
     if not decls:
         return {}
 
+    OUT.mkdir(parents=True, exist_ok=True)
     probe = OUT / "lean_outputs.lean"
     lines = [
         "import ZkStarks",
