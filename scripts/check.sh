@@ -42,6 +42,8 @@ trap cleanup EXIT
 export PAPER_TEX=${PAPER_TEX:-paper/zk-in-starks/main.tex}
 
 echo "[1/6] Validating the paper ledger and checked Lean declarations"
+# The declaration probe imports ZkStarks, whose olean is absent in a clean checkout.
+lake --wfail build ZkStarks
 python3 scripts/generate_verso_comparison.py --validate-only
 
 echo "[2/6] Regenerating the comparison chapter"
