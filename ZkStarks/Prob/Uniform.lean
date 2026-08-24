@@ -49,12 +49,12 @@ the trace domain, ensuring uniform evaluations.
 
 ## Key Definitions
 
-- `uniformPolynomialMeasure`: Counting measure on polynomials of degree < h over F_p
+- `uniformPolynomialCountingMeasure`: Counting measure on polynomials of degree < h over F_p
 
 - `uniformPolynomialProbabilityMeasure`: Normalized counting measure on those
   polynomials
 
-- `evaluationMeasure`: The pushforward measure for evaluations at points in Q̄
+- `evaluationCountingMeasure`: The pushforward measure for evaluations at points in Q̄
 
 - `EvaluationRange`: The actual image of the bounded-degree base-field
   evaluation map
@@ -252,9 +252,9 @@ instance {p : ℕ} [Fact p.Prime] {h : ℕ} : MeasurableSpace (PolynomialsDegree
 instance {p : ℕ} [Fact p.Prime] {h : ℕ} : DiscreteMeasurableSpace (PolynomialsDegreeLt p h) where
   forall_measurableSet _ := MeasurableSpace.measurableSet_top
 
-/-- The uniform measure on polynomials of degree < h.
-    Assigns probability 1/p^h to each polynomial. -/
-def uniformPolynomialMeasure
+/-- Counting measure on polynomials of degree less than `h`. Each polynomial
+has mass one; the normalized law is `uniformPolynomialProbabilityMeasure`. -/
+def uniformPolynomialCountingMeasure
     (p : ℕ) [Fact p.Prime] (h : ℕ) [MeasurableSpace (PolynomialsDegreeLt p h)]
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)] :
     Measure (PolynomialsDegreeLt p h) :=
@@ -360,9 +360,8 @@ def evaluationFun
     Polynomial (ZMod p) → EvaluationSpace Q :=
   fun r q => r.eval₂ (algebraMap (ZMod p) (GaloisField p e)) q
 
-/-- The evaluation measure: pushforward of uniform polynomial measure.
-    For query set Q̄, this is the distribution of (r(z))_{z ∈ Q̄} when r ~ Uniform(F_p[X]^{< h}). -/
-def evaluationMeasure
+/-- Pushforward of polynomial counting measure through evaluation on `Qbar`. -/
+def evaluationCountingMeasure
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (Q : Finset (GaloisField p e)) (h : ℕ)
     [MeasurableSpace (PolynomialsDegreeLt p h)]
@@ -372,12 +371,12 @@ def evaluationMeasure
     Measure (EvaluationSpace Q) :=
   -- Pushforward of uniform measure through evaluation function (restricted to subtype)
   Measure.map (fun r : PolynomialsDegreeLt p h => evaluationFun Q r.val)
-    (uniformPolynomialMeasure p h)
+    (uniformPolynomialCountingMeasure p h)
 
 /-- The probability evaluation measure: pushforward of the normalized counting
     measure on bounded-degree base-field polynomials.
 
-    This is the probability analogue of `evaluationMeasure`. It is intentionally
+    This is the probability analogue of `evaluationCountingMeasure`. It is intentionally
     separate from the paper-uniform target below: for base-field polynomials, the
     image usually lies in a proper Frobenius-compatible range inside the ambient
     function space. -/
@@ -392,9 +391,8 @@ def evaluationProbabilityMeasure
   Measure.map (fun r : PolynomialsDegreeLt p h => evaluationFun Q r.val)
     (((Fintype.card (PolynomialsDegreeLt p h) : ENNReal)⁻¹) • Measure.count)
 
-/-- The uniform measure on the evaluation space F^{|Q̄|}.
-    This is the target distribution we want to show equals evaluationMeasure. -/
-def uniformEvaluationMeasure
+/-- Counting measure on the ambient evaluation space. -/
+def uniformEvaluationCountingMeasure
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (Q : Finset (GaloisField p e))
     [MeasurableSpace (EvaluationSpace Q)]
@@ -425,7 +423,7 @@ section UniformityTheorem
 The main theorem interface: the paper's uniformity statement is a range statement.
 The current legacy `EvaluationSpace Q` is the ambient full function type
 `Q̄ → F`, so old ambient helper theorems below keep their required equality
-`evaluationMeasure Q h = uniformEvaluationMeasure Q` as an explicit hypothesis.
+`evaluationCountingMeasure Q h = uniformEvaluationCountingMeasure Q` as an explicit hypothesis.
 The primary theorem path avoids this ambient equality and uses `EvaluationRange`
 instead.
 
@@ -639,7 +637,7 @@ def EvaluationRange.inclusion
   fun y => y.1
 
 /-- Count-measure law of evaluations with codomain corrected to the actual range. -/
-def evaluationRangeMeasure
+def evaluationRangeCountingMeasure
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (Q : Finset (GaloisField p e)) (h : ℕ)
     [MeasurableSpace (PolynomialsDegreeLt p h)]
@@ -647,7 +645,7 @@ def evaluationRangeMeasure
     [MeasurableSpace (EvaluationRange Q h)]
     [DiscreteMeasurableSpace (EvaluationRange Q h)] :
     Measure (EvaluationRange Q h) :=
-  Measure.map (restrictedEvaluationMapToRange Q h) (uniformPolynomialMeasure p h)
+  Measure.map (restrictedEvaluationMapToRange Q h) (uniformPolynomialCountingMeasure p h)
 
 /-- Probability law of evaluations with codomain corrected to the actual range. -/
 def evaluationRangeProbabilityMeasure
@@ -672,7 +670,7 @@ def uniformEvaluationRangeProbabilityMeasure
 
 /-- The ambient count-measure evaluation law is the pushforward of the corrected
     range-valued law along the range inclusion. -/
-lemma evaluationMeasure_eq_map_evaluationRangeMeasure
+lemma evaluationCountingMeasure_eq_map_evaluationRangeCountingMeasure
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (Q : Finset (GaloisField p e)) (h : ℕ)
     [MeasurableSpace (PolynomialsDegreeLt p h)]
@@ -681,9 +679,9 @@ lemma evaluationMeasure_eq_map_evaluationRangeMeasure
     [DiscreteMeasurableSpace (EvaluationSpace Q)]
     [MeasurableSpace (EvaluationRange Q h)]
     [DiscreteMeasurableSpace (EvaluationRange Q h)] :
-    Measure.map (EvaluationRange.inclusion Q h) (evaluationRangeMeasure Q h) =
-      evaluationMeasure Q h := by
-  rw [evaluationRangeMeasure, evaluationMeasure, Measure.map_map
+    Measure.map (EvaluationRange.inclusion Q h) (evaluationRangeCountingMeasure Q h) =
+      evaluationCountingMeasure Q h := by
+  rw [evaluationRangeCountingMeasure, evaluationCountingMeasure, Measure.map_map
     Measurable.of_discrete Measurable.of_discrete]
   rfl
 
@@ -850,9 +848,8 @@ def randomizedWitnessEvaluationFun
     Polynomial (ZMod p) → EvaluationSpace Q :=
   fun r q => randomizedWitnessEval H w r q
 
-/-- The randomized witness evaluation measure (restricted version).
-    This version operates on PolynomialsDegreeLt (the subtype) directly. -/
-def randomizedWitnessEvaluationMeasure
+/-- Pushforward counting measure for a randomized witness evaluation. -/
+def randomizedWitnessEvaluationCountingMeasure
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
     (w : Polynomial (ZMod p))
@@ -864,7 +861,7 @@ def randomizedWitnessEvaluationMeasure
     Measure (EvaluationSpace Q) :=
   -- Use the restriction of the evaluation function to the subtype
   Measure.map (fun r : PolynomialsDegreeLt p h => randomizedWitnessEvaluationFun H w Q r.val)
-    (uniformPolynomialMeasure p h)
+    (uniformPolynomialCountingMeasure p h)
 
 /-- The normalized randomized witness evaluation law. -/
 def randomizedWitnessEvaluationProbabilityMeasure
@@ -1214,14 +1211,14 @@ lemma map_count_eq_smul_count_of_constant_fibers
 
 /-- Count-measure uniformity on the corrected evaluation range, with the expected
     kernel-size scalar. -/
-theorem evaluationRangeMeasure_eq_smul_count
+theorem evaluationRangeCountingMeasure_eq_smul_count
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (Q : Finset (GaloisField p e)) (h : ℕ)
     [MeasurableSpace (PolynomialsDegreeLt p h)]
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
     [MeasurableSpace (EvaluationRange Q h)]
     [DiscreteMeasurableSpace (EvaluationRange Q h)] :
-    evaluationRangeMeasure Q h =
+    evaluationRangeCountingMeasure Q h =
       ((Fintype.card { r : PolynomialsDegreeLt p h //
         restrictedEvaluationMapToRange Q h r = zeroEvaluationRange Q h } : ℕ) : ℝ≥0∞) •
         Measure.count := by
@@ -1307,7 +1304,7 @@ theorem evaluationRangeProbabilityMeasure_eq_uniform
 
 /-- Uniform counting measure on the evaluation space is invariant under the affine change
 of variables from `evaluationAffineEquiv`. -/
-lemma map_uniformEvaluationMeasure_affine_eq
+lemma map_uniformEvaluationCountingMeasure_affine_eq
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
     (w : Polynomial (ZMod p))
@@ -1316,13 +1313,13 @@ lemma map_uniformEvaluationMeasure_affine_eq
     [DiscreteMeasurableSpace (EvaluationSpace Q)]
     (h_nonzero : ∀ q : galoisClosure Q,
       (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q ≠ 0) :
-    Measure.map (evaluationAffineEquiv H w Q h_nonzero) (uniformEvaluationMeasure Q) =
-      uniformEvaluationMeasure Q := by
-  simpa [uniformEvaluationMeasure] using
+    Measure.map (evaluationAffineEquiv H w Q h_nonzero) (uniformEvaluationCountingMeasure Q) =
+      uniformEvaluationCountingMeasure Q := by
+  simpa [uniformEvaluationCountingMeasure] using
     (map_count_eq_of_equiv (evaluationAffineEquiv H w Q h_nonzero))
 
 /-- Randomized witness evaluation is plain evaluation followed by the affine bijection. -/
-lemma randomizedWitnessEvaluationMeasure_eq_map_evaluationMeasure
+lemma randomizedWitnessEvaluationCountingMeasure_eq_map_evaluationCountingMeasure
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
     (w : Polynomial (ZMod p))
@@ -1333,14 +1330,14 @@ lemma randomizedWitnessEvaluationMeasure_eq_map_evaluationMeasure
     [DiscreteMeasurableSpace (EvaluationSpace Q)]
     (h_nonzero : ∀ q : galoisClosure Q,
       (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q ≠ 0) :
-    randomizedWitnessEvaluationMeasure H w Q h =
-      Measure.map (evaluationAffineEquiv H w Q h_nonzero) (evaluationMeasure Q h) := by
-  rw [randomizedWitnessEvaluationMeasure, evaluationMeasure, Measure.map_map
+    randomizedWitnessEvaluationCountingMeasure H w Q h =
+      Measure.map (evaluationAffineEquiv H w Q h_nonzero) (evaluationCountingMeasure Q h) := by
+  rw [randomizedWitnessEvaluationCountingMeasure, evaluationCountingMeasure, Measure.map_map
     Measurable.of_discrete Measurable.of_discrete]
   rfl
 
 /-- Count-measure analogue of `randomizedWitnessEvaluationProbabilityMeasure_eq_map_range`. -/
-lemma randomizedWitnessEvaluationMeasure_eq_map_range
+lemma randomizedWitnessEvaluationCountingMeasure_eq_map_range
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
     (w : Polynomial (ZMod p))
@@ -1353,29 +1350,29 @@ lemma randomizedWitnessEvaluationMeasure_eq_map_range
     [DiscreteMeasurableSpace (EvaluationRange Q h)]
     (h_nonzero : ∀ q : galoisClosure Q,
       (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q ≠ 0) :
-    randomizedWitnessEvaluationMeasure H w Q h =
+    randomizedWitnessEvaluationCountingMeasure H w Q h =
       Measure.map
         (fun y : EvaluationRange Q h =>
           evaluationAffineEquiv H w Q h_nonzero (EvaluationRange.inclusion Q h y))
-        (evaluationRangeMeasure Q h) := by
+        (evaluationRangeCountingMeasure Q h) := by
   calc
-    randomizedWitnessEvaluationMeasure H w Q h
+    randomizedWitnessEvaluationCountingMeasure H w Q h
         = Measure.map (evaluationAffineEquiv H w Q h_nonzero)
-            (evaluationMeasure Q h) := by
-              exact randomizedWitnessEvaluationMeasure_eq_map_evaluationMeasure H w Q h h_nonzero
+            (evaluationCountingMeasure Q h) := by
+              exact randomizedWitnessEvaluationCountingMeasure_eq_map_evaluationCountingMeasure H w Q h h_nonzero
     _ = Measure.map (evaluationAffineEquiv H w Q h_nonzero)
-          (Measure.map (EvaluationRange.inclusion Q h) (evaluationRangeMeasure Q h)) := by
-            rw [evaluationMeasure_eq_map_evaluationRangeMeasure Q h]
+          (Measure.map (EvaluationRange.inclusion Q h) (evaluationRangeCountingMeasure Q h)) := by
+            rw [evaluationCountingMeasure_eq_map_evaluationRangeCountingMeasure Q h]
     _ = Measure.map
         (fun y : EvaluationRange Q h =>
           evaluationAffineEquiv H w Q h_nonzero (EvaluationRange.inclusion Q h y))
-        (evaluationRangeMeasure Q h) := by
+        (evaluationRangeCountingMeasure Q h) := by
           rw [Measure.map_map Measurable.of_discrete Measurable.of_discrete]
           rfl
 
 /-- Count-measure randomized witness law using the corrected range model. The
     scalar is the zero-fiber size of the finite evaluation map. -/
-theorem randomizedWitnessEvaluationMeasure_eq_smul_uniformRangeAmbient
+theorem randomizedWitnessEvaluationCountingMeasure_eq_smul_uniformRangeAmbient
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     (H : Finset (ZMod p))
     (w : Polynomial (ZMod p))
@@ -1389,7 +1386,7 @@ theorem randomizedWitnessEvaluationMeasure_eq_smul_uniformRangeAmbient
     (h_reduce : EvaluationRangeDegreeReduction Q h)
     (h_nonzero : ∀ q : galoisClosure Q,
       (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q ≠ 0) :
-    randomizedWitnessEvaluationMeasure H w Q h =
+    randomizedWitnessEvaluationCountingMeasure H w Q h =
       ((Fintype.card { r : PolynomialsDegreeLt p h //
         restrictedEvaluationMapToRange Q h r = zeroEvaluationRange Q h } : ℕ) : ℝ≥0∞) •
         Measure.map (EvaluationRange.inclusion Q h)
@@ -1398,17 +1395,17 @@ theorem randomizedWitnessEvaluationMeasure_eq_smul_uniformRangeAmbient
     ((Fintype.card { r : PolynomialsDegreeLt p h //
       restrictedEvaluationMapToRange Q h r = zeroEvaluationRange Q h } : ℕ) : ℝ≥0∞)
   calc
-    randomizedWitnessEvaluationMeasure H w Q h
+    randomizedWitnessEvaluationCountingMeasure H w Q h
         = Measure.map
             (fun y : EvaluationRange Q h =>
               evaluationAffineEquiv H w Q h_nonzero (EvaluationRange.inclusion Q h y))
-            (evaluationRangeMeasure Q h) := by
-              exact randomizedWitnessEvaluationMeasure_eq_map_range H w Q h h_nonzero
+            (evaluationRangeCountingMeasure Q h) := by
+              exact randomizedWitnessEvaluationCountingMeasure_eq_map_range H w Q h h_nonzero
     _ = Measure.map
             (fun y : EvaluationRange Q h =>
               evaluationAffineEquiv H w Q h_nonzero (EvaluationRange.inclusion Q h y))
             (k • Measure.count) := by
-              rw [evaluationRangeMeasure_eq_smul_count Q h]
+              rw [evaluationRangeCountingMeasure_eq_smul_count Q h]
     _ = k • Measure.map
             (fun y : EvaluationRange Q h =>
               evaluationAffineEquiv H w Q h_nonzero (EvaluationRange.inclusion Q h y))
@@ -1440,24 +1437,24 @@ theorem witness_independence_of_degreeReduction
     [DiscreteMeasurableSpace (EvaluationRange Q h)]
     (h_reduce : EvaluationRangeDegreeReduction Q h)
     (h_disjoint : ∀ q ∈ Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
-    randomizedWitnessEvaluationMeasure H w1 Q h =
-      randomizedWitnessEvaluationMeasure H w2 Q h := by
+    randomizedWitnessEvaluationCountingMeasure H w1 Q h =
+      randomizedWitnessEvaluationCountingMeasure H w2 Q h := by
   have h_nonzero : ∀ q : galoisClosure Q,
       (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q ≠ 0 := by
     intro q
     exact vanishingPoly_eval₂_ne_zero_of_not_mem_image H
       (galoisClosure_disjoint_from_trace_image H Q h_disjoint q q.property)
   calc
-    randomizedWitnessEvaluationMeasure H w1 Q h
+    randomizedWitnessEvaluationCountingMeasure H w1 Q h
         = ((Fintype.card { r : PolynomialsDegreeLt p h //
             restrictedEvaluationMapToRange Q h r = zeroEvaluationRange Q h } : ℕ) : ℝ≥0∞) •
             Measure.map (EvaluationRange.inclusion Q h)
               (Measure.count : Measure (EvaluationRange Q h)) := by
-              exact randomizedWitnessEvaluationMeasure_eq_smul_uniformRangeAmbient
+              exact randomizedWitnessEvaluationCountingMeasure_eq_smul_uniformRangeAmbient
                 H w1 Q h h_reduce h_nonzero
-    _ = randomizedWitnessEvaluationMeasure H w2 Q h := by
+    _ = randomizedWitnessEvaluationCountingMeasure H w2 Q h := by
               symm
-              exact randomizedWitnessEvaluationMeasure_eq_smul_uniformRangeAmbient
+              exact randomizedWitnessEvaluationCountingMeasure_eq_smul_uniformRangeAmbient
                 H w2 Q h h_reduce h_nonzero
 
 /-- Count-measure witness independence from the paper-shaped degree budget
@@ -1476,8 +1473,8 @@ theorem witness_independence_of_card_mul_le
     [DiscreteMeasurableSpace (EvaluationRange Q h)]
     (h_card : e * Q.card ≤ h)
     (h_disjoint : ∀ q ∈ Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
-    randomizedWitnessEvaluationMeasure H w1 Q h =
-      randomizedWitnessEvaluationMeasure H w2 Q h := by
+    randomizedWitnessEvaluationCountingMeasure H w1 Q h =
+      randomizedWitnessEvaluationCountingMeasure H w2 Q h := by
   exact witness_independence_of_degreeReduction H w1 w2 Q h
     (evaluationRangeDegreeReduction_of_card_mul_le Q h h_card) h_disjoint
 
@@ -1901,7 +1898,7 @@ They encapsulate the key properties: uniformity and independence.
     distributed over the base-field evaluation range.
 
     This is the paper-level uniformity target. It deliberately does not state
-    equality with `uniformEvaluationMeasure Q` on the full ambient function
+    equality with `uniformEvaluationCountingMeasure Q` on the full ambient function
     space, since base-field polynomial evaluations generally occupy only the
     Frobenius-compatible range `EvaluationRange Q h`. -/
 structure EvaluationsUniform
@@ -1963,8 +1960,8 @@ structure EvaluationsIndependent
   /-- Witness independence: equal distributions for any two witnesses -/
   h_independent :
     ∀ (w1 w2 : Polynomial (ZMod p)),
-      randomizedWitnessEvaluationMeasure H w1 Q h =
-      randomizedWitnessEvaluationMeasure H w2 Q h
+      randomizedWitnessEvaluationCountingMeasure H w1 Q h =
+      randomizedWitnessEvaluationCountingMeasure H w2 Q h
 
 end StatementPredicates
 

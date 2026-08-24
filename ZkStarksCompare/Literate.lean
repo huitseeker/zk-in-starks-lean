@@ -1,10 +1,14 @@
 import VersoManual
 import ZkStarks
+import ZkStarksCompare.Layout
 
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
 
 set_option pp.deepTerms true
+
+-- Verso generates range-free syntax in this proof-free document. Mathlib's
+-- tactic-suggestion linters cannot inspect it, so only those linters are disabled.
 set_option linter.tacticAnalysis false
 set_option linter.tacticAnalysis.introMerge false
 set_option linter.tacticAnalysis.rwMerge false
@@ -14,22 +18,57 @@ set_option linter.tacticAnalysis.omegaToCutsat false
 set_option linter.tacticAnalysis.regressions.linarithToGrind false
 set_option linter.tacticAnalysis.regressions.omegaToCutsat false
 set_option linter.tacticAnalysis.regressions.ringToGrind false
-set_option linter.style.longLine false
+#doc (Manual) "Paper claim ledger" =>
 
-#doc (Manual) "Literate Paper" =>
+This chapter follows the paper's section and statement order. Each item
+shows its coverage status, source locator, scope, paper text, and exact
+Lean declarations. Checked declarations are compiled below with `#check`.
 
-Each section places a span-selected paper fragment next to the current
-Lean statement or definition signature for the declarations that back it.
-Generated context blocks unfold selected Lean names that those signatures
-mention but the paper alignment does not display as top-level statements.
+The ledger contains `56` items. Of these, `48` are checked,
+`8` are documented, `0` are gaps, and
+`0` excluded. Formal coverage is `48/48`.
 
-The current ledger has `26` entries, with
-`23` coherent paper-to-Lean spans and
-`3` paper-only spans.
+# BSCR randomization and extension fields
+
+:::claimMeta
+Coverage status is `documented`.
+
+The paper location is LaTeX label `s:BSCR`.
+
+This is a section container. Its protocols, formulas, lemmas, remarks, and theorem have separate ledger entries.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+BSCR randomization and extension fields
+
+:::
+
+:::leanColumn
+Lean coverage
+
+This is a section container. Its protocols, formulas, lemmas, remarks, and theorem have separate ledger entries.
+
+:::
+::::
 
 # Protocol 1 (Toy IOP using FRI)
 
-Paper statement:
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `prot:toy`.
+
+The listed Lean declarations compile and formalize this paper item.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
 
 Let $`F` be an extension field of $`\mathbb F_p`, of degree $`e = [F:\mathbb F_p]`, and take $`h\leq |H|` satisfying
 
@@ -49,14 +88,17 @@ $$`\vec v_{i,F} = \hat w_i(z)|_{z\in Q_F} \in F^{Q_F}`
 
 for every $`i=1, \ldots, M`, where $`Q_F = \{z_1,\ldots, z_{n_F}\}`. Then, both prover run Protocol prot:batchFRI with $`n_D` query rounds on the DEEP quotients of $`\hat w_1(X), \ldots, \hat w_M(X)` with respect to the claims $`\vec v_{i,F}`.
 
-Lean statements:
+:::
 
-```lean -show (name := lean_output_1_1)
-#check ZkStarks.honestTranscriptMeasure
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_2_1)
+#check ZkStarks.honestTranscriptCountingMeasure
 ```
 
-```leanOutput lean_output_1_1
-ZkStarks.honestTranscriptMeasure {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] {H : Finset (ZMod p)}
+```leanOutput lean_output_2_1
+ZkStarks.honestTranscriptCountingMeasure {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] {H : Finset (ZMod p)}
   {hdeg M n_F n_D : ℕ} (qs : ZkStarks.QuerySet' p e H hdeg n_F n_D) (w : Fin M → Polynomial (ZMod p))
   [MeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p hdeg)]
   [DiscreteMeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p hdeg)]
@@ -65,12 +107,12 @@ ZkStarks.honestTranscriptMeasure {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact 
   MeasureTheory.Measure (ZkStarks.ProtocolTranscript p e M qs.Q_F)
 ```
 
-```lean -show (name := lean_output_1_2)
-#check ZkStarks.simulatorTranscriptMeasure
+```lean -show (name := lean_output_2_2)
+#check ZkStarks.simulatorTranscriptCountingMeasure
 ```
 
-```leanOutput lean_output_1_2
-ZkStarks.simulatorTranscriptMeasure {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] {H : Finset (ZMod p)}
+```leanOutput lean_output_2_2
+ZkStarks.simulatorTranscriptCountingMeasure {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] {H : Finset (ZMod p)}
   {hdeg M n_F n_D : ℕ} (qs : ZkStarks.QuerySet' p e H hdeg n_F n_D)
   [MeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p hdeg)]
   [DiscreteMeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p hdeg)]
@@ -79,93 +121,181 @@ ZkStarks.simulatorTranscriptMeasure {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fa
   MeasureTheory.Measure (ZkStarks.ProtocolTranscript p e M qs.Q_F)
 ```
 
-```lean -show (name := lean_output_1_3)
+```lean -show (name := lean_output_2_3)
 #check ZkStarks.ToyFullWitnessProtocolZK
 ```
 
-```leanOutput lean_output_1_3
+```leanOutput lean_output_2_3
 ZkStarks.ToyFullWitnessProtocolZK {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (H : Finset (ZMod p))
   (hdeg M n_F n_D : ℕ) (qs : ZkStarks.QuerySet' p e H hdeg n_F n_D) : Prop
 ```
 
-Lean context:
+Lean context
 
-```lean -show (name := lean_context_1_1)
+```lean -show (name := lean_context_2_1)
 #check ZkStarks.QuerySet'
 ```
 
-```leanOutput lean_context_1_1
+```leanOutput lean_context_2_1
 ZkStarks.QuerySet' (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p)) (h n_F n_D : ℕ) : Type
 ```
 
-```lean -show (name := lean_context_1_2)
+```lean -show (name := lean_context_2_2)
 #check ZkStarks.ProtocolTranscript
 ```
 
-```leanOutput lean_context_1_2
+```leanOutput lean_context_2_2
 ZkStarks.ProtocolTranscript (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (M : ℕ)
   (Q_F : Finset (GaloisField p e)) : Type
 ```
 
-```lean -show (name := lean_context_1_3)
+```lean -show (name := lean_context_2_3)
 #check ZkStarks.Prob.PolynomialsDegreeLt
 ```
 
-```leanOutput lean_context_1_3
+```leanOutput lean_context_2_3
 ZkStarks.Prob.PolynomialsDegreeLt (p : ℕ) [Fact (Nat.Prime p)] (h : ℕ) : Type
 ```
 
-```lean -show (name := lean_context_1_4)
+```lean -show (name := lean_context_2_4)
 #check ZkStarks.Prob.EvaluationSpace
 ```
 
-```leanOutput lean_context_1_4
+```leanOutput lean_context_2_4
 ZkStarks.Prob.EvaluationSpace {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e)) : Type
 ```
 
+:::
+::::
+
+# Protocol 1 masking budget
+
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `e:size:S`, PDF Equation (1).
+
+The listed Lean declarations compile and formalize this paper item.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+$$`e\cdot n_F + n_D \leq h,`
+
+:::
+
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_3_1)
+#check ZkStarks.protocol1MaskingBudget
+```
+
+```leanOutput lean_output_3_1
+ZkStarks.protocol1MaskingBudget (extensionDegree n_F n_D : ℕ) : ℕ
+```
+
+```lean -show (name := lean_output_3_2)
+#check ZkStarks.protocol1MaskingBudget_le
+```
+
+```leanOutput lean_output_3_2
+ZkStarks.protocol1MaskingBudget_le (extensionDegree n_F n_D : ℕ) :
+  extensionDegree * n_F + n_D ≤ ZkStarks.protocol1MaskingBudget extensionDegree n_F n_D
+```
+
+```lean -show (name := lean_output_3_3)
+#check ZkStarks.qF_card_mul_le_h
+```
+
+```leanOutput lean_output_3_3
+ZkStarks.qF_card_mul_le_h {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {H : Finset (ZMod p)} {h n_F n_D : ℕ}
+  (qs : ZkStarks.QuerySet' p e H h n_F n_D) (h_bound : e * n_F + n_D ≤ h) : e * qs.Q_F.card ≤ h
+```
+
+Lean context
+
+```lean -show (name := lean_context_3_1)
+#check ZkStarks.QuerySet'
+```
+
+```leanOutput lean_context_3_1
+ZkStarks.QuerySet' (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p)) (h n_F n_D : ℕ) : Type
+```
+
+:::
+::::
+
 # Protocol 1 randomized witness formula
 
-Comparison note:
+:::claimMeta
+Coverage status is `checked`.
 
-Support row for statement comparison: this is the paper formula for the randomized witness evaluations used by Lemma 1.
+The paper location is LaTeX label `eq:toy:randomized-witness`.
 
-Paper statement:
+This support row shows the paper formula for the randomized witness evaluations used by Lemma 1.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
 
 $$`\hat w_i(X) = w_i(X) + v_H(X) \cdot r_i(X),`
 
-Lean statements:
+:::
 
-```lean -show (name := lean_output_2_1)
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_4_1)
 #check ZkStarks.Prob.randomizedWitnessEval
 ```
 
-```leanOutput lean_output_2_1
+```leanOutput lean_output_4_1
 ZkStarks.Prob.randomizedWitnessEval {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (H : Finset (ZMod p))
   (w r : Polynomial (ZMod p)) (q : GaloisField p e) : GaloisField p e
 ```
 
-```lean -show (name := lean_output_2_2)
+```lean -show (name := lean_output_4_2)
 #check ZkStarks.Prob.randomizedWitnessEvaluationFun
 ```
 
-```leanOutput lean_output_2_2
+```leanOutput lean_output_4_2
 ZkStarks.Prob.randomizedWitnessEvaluationFun {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (H : Finset (ZMod p))
   (w : Polynomial (ZMod p)) (Q : Finset (GaloisField p e)) : Polynomial (ZMod p) → ZkStarks.Prob.EvaluationSpace Q
 ```
 
-Lean context:
+Lean context
 
-```lean -show (name := lean_context_2_1)
+```lean -show (name := lean_context_4_1)
 #check ZkStarks.Prob.EvaluationSpace
 ```
 
-```leanOutput lean_context_2_1
+```leanOutput lean_context_4_1
 ZkStarks.Prob.EvaluationSpace {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e)) : Type
 ```
 
+:::
+::::
+
 # Protocol 2 (FRI batch evaluation proof with zk)
 
-Paper statement:
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `prot:batchFRI`.
+
+The listed Lean declarations compile and formalize this paper item.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
 
 Given oracles $`\hat w_1(X), \ldots, \hat w_M(X) \in \mathbb F_p[X]^{\lt |H| + h}` and evaluation claims $`\vec v_{i,F} = \hat w_i(z)|_{z\in Q_F}` over a set $`Q_F = \{z_1,\ldots, z_{|Q_F|}\} \subset F\setminus (D\cup H)` of size $`|Q_F|\leq n_F`.
 
@@ -177,72 +307,175 @@ $$`\begin{aligned} h(X) &= h_0(X) + X^{h-1}\cdot h_1(X) \\ &= R(X) + \sum_{i=1}^
 
 and both prover and verifier run FRI on $`h_0(X), h_1(X)` for $`\mathsf{RS}[F, D, |H|]` with $`n_D` query rounds.
 
-Lean statements:
+:::
 
-```lean -show (name := lean_output_3_1)
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_5_1)
 #check ZkStarks.MaskBatchTranscript
 ```
 
-```leanOutput lean_output_3_1
+```leanOutput lean_output_5_1
 ZkStarks.MaskBatchTranscript (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (Q_D : Finset (ZMod p)) : Type
 ```
 
-```lean -show (name := lean_output_3_2)
+```lean -show (name := lean_output_5_2)
 #check ZkStarks.paperMaskBatchTranscriptMap
 ```
 
-```leanOutput lean_output_3_2
+```leanOutput lean_output_5_2
 ZkStarks.paperMaskBatchTranscriptMap {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {H : Finset (ZMod p)}
   {hdeg : ℕ} (Q_D : Finset (ZMod p)) (batchPart : Polynomial (GaloisField p e)) :
   ZkStarks.ExtensionMaskPolynomialSource p e (H.card + hdeg - 1) → ZkStarks.MaskBatchTranscript p e Q_D
 ```
 
-```lean -show (name := lean_output_3_3)
+```lean -show (name := lean_output_5_3)
 #check ZkStarks.Protocol2DeepQuotientData
 ```
 
-```leanOutput lean_output_3_3
+```leanOutput lean_output_5_3
 ZkStarks.Protocol2DeepQuotientData {p : ℕ} [Fact (Nat.Prime p)] {e m M : ℕ} (points : Fin m → GaloisField p e)
   (values : Fin M → Fin m → GaloisField p e) (w_hat : Fin M → Polynomial (ZMod p)) : Type
 ```
 
-```lean -show (name := lean_output_3_4)
+```lean -show (name := lean_output_5_4)
 #check ZkStarks.protocol2DeepQuotientBatchPart
 ```
 
-```leanOutput lean_output_3_4
+```leanOutput lean_output_5_4
 ZkStarks.protocol2DeepQuotientBatchPart {p : ℕ} [Fact (Nat.Prime p)] {e m M : ℕ} {points : Fin m → GaloisField p e}
   {values : Fin M → Fin m → GaloisField p e} {w_hat : Fin M → Polynomial (ZMod p)} (lambda : GaloisField p e)
   (data : ZkStarks.Protocol2DeepQuotientData points values w_hat) : Polynomial (GaloisField p e)
 ```
 
-Lean context:
+Lean context
 
-```lean -show (name := lean_context_3_1)
+```lean -show (name := lean_context_5_1)
 #check ZkStarks.ExtensionMaskPolynomialSource
 ```
 
-```leanOutput lean_context_3_1
+```leanOutput lean_context_5_1
 ZkStarks.ExtensionMaskPolynomialSource (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (N : ℕ) : Type
 ```
 
+:::
+::::
+
+# Protocol 2 batch polynomial
+
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `e:batching`, PDF Equation (2).
+
+The listed Lean declarations compile and formalize this paper item.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+$$`\begin{aligned} h(X) &= h_0(X) + X^{h-1}\cdot h_1(X) \\ &= R(X) + \sum_{i=1}^M \lambda^{|Q_F|\cdot (i-1)} \cdot \sum_{j = 1}^{|Q_F|} \lambda^{j} \cdot \frac{\hat w_i(X) - v_i(z_j)}{X - z_j}, \end{aligned}`
+
+:::
+
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_6_1)
+#check ZkStarks.batchPolynomial
+```
+
+```leanOutput lean_output_6_1
+ZkStarks.batchPolynomial (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [_he : Fact (e > 0)] (M : ℕ) (lambda : GaloisField p e)
+  (w_hat : Fin M → Polynomial (ZMod p)) (R : Polynomial (ZMod p)) : Polynomial (GaloisField p e)
+```
+
+```lean -show (name := lean_output_6_2)
+#check ZkStarks.paperMaskBatchTranscriptMap
+```
+
+```leanOutput lean_output_6_2
+ZkStarks.paperMaskBatchTranscriptMap {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {H : Finset (ZMod p)}
+  {hdeg : ℕ} (Q_D : Finset (ZMod p)) (batchPart : Polynomial (GaloisField p e)) :
+  ZkStarks.ExtensionMaskPolynomialSource p e (H.card + hdeg - 1) → ZkStarks.MaskBatchTranscript p e Q_D
+```
+
+Lean context
+
+```lean -show (name := lean_context_6_1)
+#check ZkStarks.ExtensionMaskPolynomialSource
+```
+
+```leanOutput lean_context_6_1
+ZkStarks.ExtensionMaskPolynomialSource (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (N : ℕ) : Type
+```
+
+:::
+::::
+
+# Protocol 2 arbitrary decomposition remark
+
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is PDF Remark 1 after Protocol 2, page 7.
+
+The paper allows any decomposition h = h₀ + X^(h-1) h₁. Protocol2FRIDecomposition records the reconstruction law used by the linked FRI view.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+The source is identified by the paper locator above.
+
+:::
+
+:::leanColumn
+Lean declaration
+
+```lean -show (name := lean_output_7_1)
+#check ZkStarks.Protocol2FRIDecomposition
+```
+
+```leanOutput lean_output_7_1
+ZkStarks.Protocol2FRIDecomposition (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (hdeg : ℕ) : Type
+```
+
+:::
+::::
+
 # Lemma 1 (Extension field evaluation)
 
-Comparison note:
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `lem:evaluation`.
 
 The Lean path proves range-valued uniformity and witness independence for the paper-shaped mixed extension/base query budget.
 
-Paper statement:
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
 
 Fix the query sets $`Q_F\subset F\setminus H` and $`Q_D\subseteq D` of size $`|Q_F|\leq n_F` and $`|Q_D|\leq n_D`. Then the joint distribution of $`\vec v_i =\hat w_i(z)|_{z\in Q_F\cup Q_D}`, where $`i=1,\ldots, M`, is independent from the (non-randomized) witness polynomials $`w_1(X),\ldots, w_M(X)`.
 
-Lean statements:
+:::
 
-```lean -show (name := lean_output_4_1)
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_8_1)
 #check ZkStarks.lemma1_extension_field_evaluation
 ```
 
-```leanOutput lean_output_4_1
+```leanOutput lean_output_8_1
 ZkStarks.lemma1_extension_field_evaluation (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [he : Fact (e > 0)]
   (H : Finset (ZMod p)) (hdeg M : ℕ) (w : Fin M → Polynomial (ZMod p)) (n_F n_D : ℕ)
   (qs : ZkStarks.QuerySet' p e H hdeg n_F n_D) (h_bound : e * n_F + n_D ≤ hdeg) (_h_H_nonempty : H.Nonempty)
@@ -253,11 +486,11 @@ ZkStarks.lemma1_extension_field_evaluation (p : ℕ) [Fact (Nat.Prime p)] (e : �
   ZkStarks.Prob.EvaluationsUniform H (w i) qs.Q_F hdeg ∧ ZkStarks.Prob.EvaluationsIndependent H qs.Q_F hdeg
 ```
 
-```lean -show (name := lean_output_4_2)
+```lean -show (name := lean_output_8_2)
 #check ZkStarks.jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_card_mul_le
 ```
 
-```leanOutput lean_output_4_2
+```leanOutput lean_output_8_2
 ZkStarks.jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_card_mul_le {M p : ℕ}
   [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (H : Finset (ZMod p)) (w w' : Fin M → Polynomial (ZMod p))
   (Q : Finset (GaloisField p e)) (h : ℕ) [MeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p h)]
@@ -269,181 +502,245 @@ ZkStarks.jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_
     ZkStarks.jointRandomizedWitnessEvaluationProbabilityMeasure H w' Q h
 ```
 
-Lean context:
+Lean context
 
-```lean -show (name := lean_context_4_1)
+```lean -show (name := lean_context_8_1)
 #check ZkStarks.QuerySet'
 ```
 
-```leanOutput lean_context_4_1
+```leanOutput lean_context_8_1
 ZkStarks.QuerySet' (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p)) (h n_F n_D : ℕ) : Type
 ```
 
-```lean -show (name := lean_context_4_2)
+```lean -show (name := lean_context_8_2)
 #check ZkStarks.Prob.PolynomialsDegreeLt
 ```
 
-```leanOutput lean_context_4_2
+```leanOutput lean_context_8_2
 ZkStarks.Prob.PolynomialsDegreeLt (p : ℕ) [Fact (Nat.Prime p)] (h : ℕ) : Type
 ```
 
-```lean -show (name := lean_context_4_3)
+```lean -show (name := lean_context_8_3)
 #check ZkStarks.Prob.EvaluationSpace
 ```
 
-```leanOutput lean_context_4_3
+```leanOutput lean_context_8_3
 ZkStarks.Prob.EvaluationSpace {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e)) : Type
 ```
 
-```lean -show (name := lean_context_4_4)
+```lean -show (name := lean_context_8_4)
 #check ZkStarks.Prob.EvaluationRange
 ```
 
-```leanOutput lean_context_4_4
+```leanOutput lean_context_8_4
 ZkStarks.Prob.EvaluationRange {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e))
   (h : ℕ) : Type
 ```
 
+:::
+::::
+
 # Lemma 1 Galois closure
 
-Paper statement:
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `eq:lemma1:galois-closure`.
+
+The listed Lean declarations compile and formalize this paper item.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
 
 $$`\bar Q = \bigcup_{\phi\in\mathsf{Gal}(F/\mathbb F_p)} \phi^k (Q_F) \cup Q_D`
 
-Lean statements:
+:::
 
-```lean -show (name := lean_output_5_1)
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_9_1)
 #check ZkStarks.galoisClosure
 ```
 
-```leanOutput lean_output_5_1
+```leanOutput lean_output_9_1
 ZkStarks.galoisClosure {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} (Q : Finset (GaloisField p e)) : Finset (GaloisField p e)
 ```
 
-```lean -show (name := lean_output_5_2)
+```lean -show (name := lean_output_9_2)
 #check ZkStarks.galoisClosure_card_bound
 ```
 
-```leanOutput lean_output_5_2
+```leanOutput lean_output_9_2
 ZkStarks.galoisClosure_card_bound {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} (Q : Finset (GaloisField p e)) :
   (ZkStarks.galoisClosure Q).card ≤ e * Q.card
 ```
+
+:::
+::::
 
 # Lemma 1 degree bound
 
-Paper statement:
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `eq:lemma1:degree-bound`.
+
+The listed Lean declarations compile and formalize this paper item.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
 
 $$`\deg v(X) = |\bar Q| \leq e\cdot n_F + n_D`
 
-Lean statements:
+:::
 
-```lean -show (name := lean_output_6_1)
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_10_1)
 #check ZkStarks.galoisClosure_card_bound
 ```
 
-```leanOutput lean_output_6_1
+```leanOutput lean_output_10_1
 ZkStarks.galoisClosure_card_bound {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} (Q : Finset (GaloisField p e)) :
   (ZkStarks.galoisClosure Q).card ≤ e * Q.card
 ```
 
-```lean -show (name := lean_output_6_2)
+```lean -show (name := lean_output_10_2)
 #check ZkStarks.galoisClosure_card_le_h
 ```
 
-```leanOutput lean_output_6_2
+```leanOutput lean_output_10_2
 ZkStarks.galoisClosure_card_le_h {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {H : Finset (ZMod p)}
   {h n_F n_D : ℕ} (qs : ZkStarks.QuerySet' p e H h n_F n_D) (h_bound : e * n_F + n_D ≤ h) :
   (ZkStarks.galoisClosure qs.Q_F).card ≤ h
 ```
 
-```lean -show (name := lean_output_6_3)
+```lean -show (name := lean_output_10_3)
 #check ZkStarks.qF_card_mul_le_h
 ```
 
-```leanOutput lean_output_6_3
+```leanOutput lean_output_10_3
 ZkStarks.qF_card_mul_le_h {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {H : Finset (ZMod p)} {h n_F n_D : ℕ}
   (qs : ZkStarks.QuerySet' p e H h n_F n_D) (h_bound : e * n_F + n_D ≤ h) : e * qs.Q_F.card ≤ h
 ```
 
-Lean context:
+Lean context
 
-```lean -show (name := lean_context_6_1)
+```lean -show (name := lean_context_10_1)
 #check ZkStarks.QuerySet'
 ```
 
-```leanOutput lean_context_6_1
+```leanOutput lean_context_10_1
 ZkStarks.QuerySet' (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p)) (h n_F n_D : ℕ) : Type
 ```
 
+:::
+::::
+
 # Lemma 1 randomizer kernel
 
-Paper statement:
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `eq:lemma1:randomizer-kernel`.
+
+The listed Lean declarations compile and formalize this paper item.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
 
 $$`\ker(E) \cap v_H(X) \cdot \mathbb F_p[X]^{\lt  h} = v_H(X) \cdot v(X)\cdot \mathbb F_p[X]^{\lt  h -|\bar Q|}`
 
-Lean statements:
+:::
 
-```lean -show (name := lean_output_7_1)
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_11_1)
 #check ZkStarks.randomizerSpace
 ```
 
-```leanOutput lean_output_7_1
+```leanOutput lean_output_11_1
 ZkStarks.randomizerSpace.{u_1} {F : Type u_1} [Field F] (H : Finset F) (h : ℕ) : Submodule F (Polynomial F)
 ```
 
-```lean -show (name := lean_output_7_2)
+```lean -show (name := lean_output_11_2)
 #check ZkStarks.evalMap.kernel_eq_ideal_vanishing
 ```
 
-```leanOutput lean_output_7_2
+```leanOutput lean_output_11_2
 ZkStarks.evalMap.kernel_eq_ideal_vanishing.{u_1} {F : Type u_1} [Field F] {Q : Finset F} [DecidableEq F] :
   LinearMap.ker (ZkStarks.evalMap Q) = Submodule.restrictScalars F (Ideal.span {ZkStarks.vanishingPoly Q})
 ```
 
-Lean context:
+Lean context
 
-```lean -show (name := lean_context_7_1)
+```lean -show (name := lean_context_11_1)
 #check ZkStarks.vanishingPoly
 ```
 
-```leanOutput lean_context_7_1
+```leanOutput lean_context_11_1
 ZkStarks.vanishingPoly.{u_1} {F : Type u_1} [Field F] (S : Finset F) : Polynomial F
 ```
 
-```lean -show (name := lean_context_7_2)
+```lean -show (name := lean_context_11_2)
 #check ZkStarks.evalMap
 ```
 
-```leanOutput lean_context_7_2
+```leanOutput lean_context_11_2
 ZkStarks.evalMap.{u_1} {F : Type u_1} [Field F] (Q : Finset F) : Polynomial F →ₗ[F] { x // x ∈ Q } → F
 ```
 
+:::
+::::
+
 # Lemma 1 evaluation image
 
-Comparison note:
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `eq:lemma1:evaluation-image`.
 
 This support row captures the range-valued image statement used to compare the paper proof with the Lean range codomain.
 
-Paper statement:
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
 
 $$`E(v_H(X)\cdot \mathbb F_p[X]^{\lt h}) = E(\mathbb F_p[X]^{\lt |H| + h}) = E(\mathbb F_p[X])`
 
-Lean statements:
+:::
 
-```lean -show (name := lean_output_8_1)
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_12_1)
 #check ZkStarks.Prob.EvaluationRangeDegreeReduction
 ```
 
-```leanOutput lean_output_8_1
+```leanOutput lean_output_12_1
 ZkStarks.Prob.EvaluationRangeDegreeReduction {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)]
   (Q : Finset (GaloisField p e)) (h : ℕ) : Prop
 ```
 
-```lean -show (name := lean_output_8_2)
+```lean -show (name := lean_output_12_2)
 #check ZkStarks.Prob.evaluationsUniform_of_card_mul_le
 ```
 
-```leanOutput lean_output_8_2
+```leanOutput lean_output_12_2
 ZkStarks.Prob.evaluationsUniform_of_card_mul_le {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)]
   (H : Finset (ZMod p)) (w : Polynomial (ZMod p)) (Q : Finset (GaloisField p e)) (h : ℕ)
   [MeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p h)]
@@ -453,29 +750,29 @@ ZkStarks.Prob.evaluationsUniform_of_card_mul_le {p : ℕ} [Fact (Nat.Prime p)] {
   ZkStarks.Prob.EvaluationsUniform H w Q h
 ```
 
-Lean context:
+Lean context
 
-```lean -show (name := lean_context_8_1)
+```lean -show (name := lean_context_12_1)
 #check ZkStarks.Prob.PolynomialsDegreeLt
 ```
 
-```leanOutput lean_context_8_1
+```leanOutput lean_context_12_1
 ZkStarks.Prob.PolynomialsDegreeLt (p : ℕ) [Fact (Nat.Prime p)] (h : ℕ) : Type
 ```
 
-```lean -show (name := lean_context_8_2)
+```lean -show (name := lean_context_12_2)
 #check ZkStarks.Prob.EvaluationSpace
 ```
 
-```leanOutput lean_context_8_2
+```leanOutput lean_context_12_2
 ZkStarks.Prob.EvaluationSpace {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e)) : Type
 ```
 
-```lean -show (name := lean_context_8_3)
+```lean -show (name := lean_context_12_3)
 #check ZkStarks.Prob.EvaluationsUniform
 ```
 
-```leanOutput lean_context_8_3
+```leanOutput lean_context_12_3
 ZkStarks.Prob.EvaluationsUniform {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (H : Finset (ZMod p))
   (w : Polynomial (ZMod p)) (Q : Finset (GaloisField p e)) (h : ℕ)
   [MeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p h)]
@@ -483,31 +780,128 @@ ZkStarks.Prob.EvaluationsUniform {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact 
   [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationSpace Q)] : Prop
 ```
 
+:::
+::::
+
+# Remark after Lemma 1 (range-valued simulator)
+
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `rem:evaluation`.
+
+The range-valued probability law and its ambient pushforward state the simulator distribution described in the remark.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+The proof of the lemma shows that the distribution of the queried values is uniform over the range of the evaluation map $`E: \mathbb F_p[X] \longrightarrow F^{Q}` over the set $`Q= Q_F \cup Q_D`, and it can be efficiently simulated for example by sampling uniformly from $`\mathbb F_p[X]^{\lt |H| + h}` and applying $`E`. In the terminology of `Aurora` the lemma states that Protocol prot:toy is perfect honest-verifier zero-knowledge against query bound $`n_D`, meaning that it is zero-knowledge even under further (at most) $`n_D` queries beyond the protocol execution.
+
+:::
+
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_13_1)
+#check ZkStarks.Prob.evaluationRangeProbabilityMeasure_eq_uniform
+```
+
+```leanOutput lean_output_13_1
+ZkStarks.Prob.evaluationRangeProbabilityMeasure_eq_uniform {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)]
+  (Q : Finset (GaloisField p e)) (h : ℕ) [MeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p h)]
+  [DiscreteMeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p h)]
+  [MeasurableSpace (ZkStarks.Prob.EvaluationRange Q h)] [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationRange Q h)] :
+  ZkStarks.Prob.evaluationRangeProbabilityMeasure Q h = ZkStarks.Prob.uniformEvaluationRangeProbabilityMeasure Q h
+```
+
+```lean -show (name := lean_output_13_2)
+#check ZkStarks.Prob.randomizedWitnessEvaluationProbabilityMeasure_eq_uniformRangeAmbient
+```
+
+```leanOutput lean_output_13_2
+ZkStarks.Prob.randomizedWitnessEvaluationProbabilityMeasure_eq_uniformRangeAmbient {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ}
+  [Fact (e > 0)] (H : Finset (ZMod p)) (w : Polynomial (ZMod p)) (Q : Finset (GaloisField p e)) (h : ℕ)
+  [MeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p h)]
+  [DiscreteMeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p h)] [MeasurableSpace (ZkStarks.Prob.EvaluationSpace Q)]
+  [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationSpace Q)] [MeasurableSpace (ZkStarks.Prob.EvaluationRange Q h)]
+  [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationRange Q h)]
+  (h_reduce : ZkStarks.Prob.EvaluationRangeDegreeReduction Q h)
+  (h_nonzero :
+    ∀ (q : { x // x ∈ ZkStarks.Prob.galoisClosure Q }),
+      Polynomial.eval₂ (algebraMap (ZMod p) (GaloisField p e)) (↑q) (ZkStarks.vanishingPoly H) ≠ 0) :
+  ZkStarks.Prob.randomizedWitnessEvaluationProbabilityMeasure H w Q h =
+    MeasureTheory.Measure.map (ZkStarks.Prob.EvaluationRange.inclusion Q h)
+      (ZkStarks.Prob.uniformEvaluationRangeProbabilityMeasure Q h)
+```
+
+Lean context
+
+```lean -show (name := lean_context_13_1)
+#check ZkStarks.Prob.PolynomialsDegreeLt
+```
+
+```leanOutput lean_context_13_1
+ZkStarks.Prob.PolynomialsDegreeLt (p : ℕ) [Fact (Nat.Prime p)] (h : ℕ) : Type
+```
+
+```lean -show (name := lean_context_13_2)
+#check ZkStarks.Prob.EvaluationSpace
+```
+
+```leanOutput lean_context_13_2
+ZkStarks.Prob.EvaluationSpace {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e)) : Type
+```
+
+```lean -show (name := lean_context_13_3)
+#check ZkStarks.Prob.EvaluationRange
+```
+
+```leanOutput lean_context_13_3
+ZkStarks.Prob.EvaluationRange {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e))
+  (h : ℕ) : Type
+```
+
+```lean -show (name := lean_context_13_4)
+#check ZkStarks.vanishingPoly
+```
+
+```leanOutput lean_context_13_4
+ZkStarks.vanishingPoly.{u_1} {F : Type u_1} [Field F] (S : Finset F) : Polynomial F
+```
+
+:::
+::::
+
 # Lemma 2 (Decoupling Lemma)
 
-Paper statement:
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `lem:decoupling`.
+
+The first theorem proves equality of the pre-FRI probability laws. The second transports that equality through any deterministic FRI transcript map.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
 
 Fix $`Q_F` and $`Q_D` as in Lemma lem:evaluation, and fix $`\lambda\in F` in Protocol prot:batchFRI. Given the values $`\hat w_i(z)|_{z\in Q_F\cup Q_D}`, $`i=1,\ldots, M`, the joint distribution of $`R(z)|_{z\in Q_D}` and the batch polynomial $`h(X)` is independent of $`\hat w_1(X), \ldots, \hat w_M(X)`.
 
-Lean statements:
+:::
 
-```lean -show (name := lean_output_9_1)
-#check ZkStarks.decoupling_lemma
-```
+:::leanColumn
+Lean declarations
 
-```leanOutput lean_output_9_1
-ZkStarks.decoupling_lemma (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [he : Fact (e > 0)] (H : Finset (ZMod p)) (hdeg M : ℕ)
-  (_w_hat : Fin M → Polynomial (ZMod p)) (n_F n_D : ℕ) (qs : ZkStarks.QuerySet' p e H hdeg n_F n_D)
-  (lambda : ZkStarks.BatchingRandomness p e) (R : Polynomial (ZMod p)) (h_R_degree : R.degree < ↑H.card + ↑hdeg)
-  (h_bound : e * n_F + n_D ≤ hdeg) (_h_H_nonempty : H.Nonempty) (_h_h_pos : hdeg > 0) :
-  ZkStarks.FRIIsolatedTranscript H hdeg M n_F n_D qs lambda R
-```
-
-```lean -show (name := lean_output_9_2)
+```lean -show (name := lean_output_14_1)
 #check ZkStarks.paperMaskBatchTranscriptProbabilityMeasure_eq_of_protocol2_deep_quotient_agreement
 ```
 
-```leanOutput lean_output_9_2
+```leanOutput lean_output_14_1
 ZkStarks.paperMaskBatchTranscriptProbabilityMeasure_eq_of_protocol2_deep_quotient_agreement {p : ℕ} [Fact (Nat.Prime p)]
   {e : ℕ} [he : Fact (e > 0)] {H : Finset (ZMod p)} {hdeg : ℕ} {Q_D : Finset (ZMod p)} {m M : ℕ}
   {points : Fin m → GaloisField p e} {values : Fin M → Fin m → GaloisField p e}
@@ -525,11 +919,11 @@ ZkStarks.paperMaskBatchTranscriptProbabilityMeasure_eq_of_protocol2_deep_quotien
     ZkStarks.paperMaskBatchTranscriptProbabilityMeasure Q_D (ZkStarks.protocol2DeepQuotientBatchPart lambda data')
 ```
 
-```lean -show (name := lean_output_9_3)
+```lean -show (name := lean_output_14_2)
 #check ZkStarks.deterministic_simulator_correct_of_pretranscript_eq
 ```
 
-```leanOutput lean_output_9_3
+```leanOutput lean_output_14_2
 ZkStarks.deterministic_simulator_correct_of_pretranscript_eq.{u_1, u_2} {PreTranscript : Type u_1}
   {Transcript : Type u_2} [MeasurableSpace PreTranscript] [MeasurableSpace Transcript]
   (transcriptMap : PreTranscript → Transcript) {μ_honest μ_simulator : MeasureTheory.Measure PreTranscript}
@@ -538,39 +932,13 @@ ZkStarks.deterministic_simulator_correct_of_pretranscript_eq.{u_1, u_2} {PreTran
     ZkStarks.deterministicSimulatorTranscriptMeasure transcriptMap μ_simulator
 ```
 
-Lean context:
+Lean context
 
-```lean -show (name := lean_context_9_1)
-#check ZkStarks.QuerySet'
-```
-
-```leanOutput lean_context_9_1
-ZkStarks.QuerySet' (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p)) (h n_F n_D : ℕ) : Type
-```
-
-```lean -show (name := lean_context_9_2)
-#check ZkStarks.BatchingRandomness
-```
-
-```leanOutput lean_context_9_2
-ZkStarks.BatchingRandomness (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] : Type
-```
-
-```lean -show (name := lean_context_9_3)
-#check ZkStarks.FRIIsolatedTranscript
-```
-
-```leanOutput lean_context_9_3
-ZkStarks.FRIIsolatedTranscript {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (H : Finset (ZMod p))
-  (hdeg M n_F n_D : ℕ) (qs : ZkStarks.QuerySet' p e H hdeg n_F n_D) (lambda : ZkStarks.BatchingRandomness p e)
-  (R : Polynomial (ZMod p)) : Prop
-```
-
-```lean -show (name := lean_context_9_4)
+```lean -show (name := lean_context_14_1)
 #check ZkStarks.Protocol2BatchDifferenceCertificate
 ```
 
-```leanOutput lean_context_9_4
+```leanOutput lean_context_14_1
 ZkStarks.Protocol2BatchDifferenceCertificate {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)]
   {H : Finset (ZMod p)} {hdeg m M : ℕ} {points : Fin m → GaloisField p e} {values : Fin M → Fin m → GaloisField p e}
   {w_hat w_hat' : Fin M → Polynomial (ZMod p)} (lambda : GaloisField p e)
@@ -578,37 +946,177 @@ ZkStarks.Protocol2BatchDifferenceCertificate {p : ℕ} [Fact (Nat.Prime p)] {e :
   (data' : ZkStarks.Protocol2DeepQuotientData points values w_hat') : Type
 ```
 
+```lean -show (name := lean_context_14_2)
+#check ZkStarks.paperMaskBatchTranscriptProbabilityMeasure
+```
+
+```leanOutput lean_context_14_2
+ZkStarks.paperMaskBatchTranscriptProbabilityMeasure {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)]
+  {H : Finset (ZMod p)} {hdeg : ℕ} (Q_D : Finset (ZMod p)) (batchPart : Polynomial (GaloisField p e)) :
+  MeasureTheory.Measure (ZkStarks.MaskBatchTranscript p e Q_D)
+```
+
+```lean -show (name := lean_context_14_3)
+#check ZkStarks.deterministicHonestTranscriptMeasure
+```
+
+```leanOutput lean_context_14_3
+ZkStarks.deterministicHonestTranscriptMeasure.{u_1, u_2} {PreTranscript : Type u_1} {Transcript : Type u_2}
+  [MeasurableSpace PreTranscript] [MeasurableSpace Transcript] (transcriptMap : PreTranscript → Transcript)
+  (μ_honest : MeasureTheory.Measure PreTranscript) : MeasureTheory.Measure Transcript
+```
+
+```lean -show (name := lean_context_14_4)
+#check ZkStarks.deterministicSimulatorTranscriptMeasure
+```
+
+```leanOutput lean_context_14_4
+ZkStarks.deterministicSimulatorTranscriptMeasure.{u_1, u_2} {PreTranscript : Type u_1} {Transcript : Type u_2}
+  [MeasurableSpace PreTranscript] [MeasurableSpace Transcript] (transcriptMap : PreTranscript → Transcript)
+  (μ_simulator : MeasureTheory.Measure PreTranscript) : MeasureTheory.Measure Transcript
+```
+
+:::
+::::
+
+# Remark after Lemma 2 (FRI transcript independence)
+
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `rem:decoupling`.
+
+The deterministic pushforward theorem and the Protocol 2 view theorem prove that folded components and the linked FRI view remain witness-independent.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+With $`h(X)` being independent of $`\hat w_1(X), \ldots, \hat w_M(X)`, so is the distribution of the component polynomials $`h_0(X)` and $`h_1(X)`, as well as the entire further transcript of FRI is also independent.
+
+:::
+
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_15_1)
+#check ZkStarks.deterministic_simulator_correct_of_pretranscript_eq
+```
+
+```leanOutput lean_output_15_1
+ZkStarks.deterministic_simulator_correct_of_pretranscript_eq.{u_1, u_2} {PreTranscript : Type u_1}
+  {Transcript : Type u_2} [MeasurableSpace PreTranscript] [MeasurableSpace Transcript]
+  (transcriptMap : PreTranscript → Transcript) {μ_honest μ_simulator : MeasureTheory.Measure PreTranscript}
+  (hμ : μ_honest = μ_simulator) :
+  ZkStarks.deterministicHonestTranscriptMeasure transcriptMap μ_honest =
+    ZkStarks.deterministicSimulatorTranscriptMeasure transcriptMap μ_simulator
+```
+
+```lean -show (name := lean_output_15_2)
+#check ZkStarks.protocol2FRIViewProbabilityMeasure_eq_of_protocol2_inputs
+```
+
+```leanOutput lean_output_15_2
+ZkStarks.protocol2FRIViewProbabilityMeasure_eq_of_protocol2_inputs {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ}
+  [he : Fact (e > 0)] {H : Finset (ZMod p)} {hdeg : ℕ} {Q_D : Finset (ZMod p)} {m M : ℕ}
+  {points : Fin m → GaloisField p e} {values : Fin M → Fin m → GaloisField p e}
+  {w_hat w_hat' : Fin M → Polynomial (ZMod p)} (lambda : GaloisField p e)
+  (data : ZkStarks.Protocol2DeepQuotientData points values w_hat)
+  (data' : ZkStarks.Protocol2DeepQuotientData points values w_hat')
+  (decomp : ZkStarks.Protocol2FRIDecomposition p e hdeg) (h_w_deg : ∀ (i : Fin M), (w_hat i).natDegree < H.card + hdeg)
+  (h_w_deg' : ∀ (i : Fin M), (w_hat' i).natDegree < H.card + hdeg) (h_budget_pos : 2 ≤ H.card + hdeg)
+  (h_qd_disjoint : ∀ (x : { x // x ∈ Q_D }) (j : Fin m), (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ points j)
+  (h_qd_witness_eval :
+    ∀ (i : Fin M) (x : { x // x ∈ Q_D }),
+      Polynomial.eval₂ (algebraMap (ZMod p) (GaloisField p e)) ((algebraMap (ZMod p) (GaloisField p e)) ↑x) (w_hat i) =
+        Polynomial.eval₂ (algebraMap (ZMod p) (GaloisField p e)) ((algebraMap (ZMod p) (GaloisField p e)) ↑x)
+          (w_hat' i)) :
+  ZkStarks.protocol2FRIViewProbabilityMeasure Q_D (ZkStarks.protocol2DeepQuotientBatchPart lambda data) decomp =
+    ZkStarks.protocol2FRIViewProbabilityMeasure Q_D (ZkStarks.protocol2DeepQuotientBatchPart lambda data') decomp
+```
+
+Lean context
+
+```lean -show (name := lean_context_15_1)
+#check ZkStarks.deterministicHonestTranscriptMeasure
+```
+
+```leanOutput lean_context_15_1
+ZkStarks.deterministicHonestTranscriptMeasure.{u_1, u_2} {PreTranscript : Type u_1} {Transcript : Type u_2}
+  [MeasurableSpace PreTranscript] [MeasurableSpace Transcript] (transcriptMap : PreTranscript → Transcript)
+  (μ_honest : MeasureTheory.Measure PreTranscript) : MeasureTheory.Measure Transcript
+```
+
+```lean -show (name := lean_context_15_2)
+#check ZkStarks.deterministicSimulatorTranscriptMeasure
+```
+
+```leanOutput lean_context_15_2
+ZkStarks.deterministicSimulatorTranscriptMeasure.{u_1, u_2} {PreTranscript : Type u_1} {Transcript : Type u_2}
+  [MeasurableSpace PreTranscript] [MeasurableSpace Transcript] (transcriptMap : PreTranscript → Transcript)
+  (μ_simulator : MeasureTheory.Measure PreTranscript) : MeasureTheory.Measure Transcript
+```
+
+```lean -show (name := lean_context_15_3)
+#check ZkStarks.protocol2FRIViewProbabilityMeasure
+```
+
+```leanOutput lean_context_15_3
+ZkStarks.protocol2FRIViewProbabilityMeasure {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)]
+  {H : Finset (ZMod p)} {hdeg : ℕ} (Q_D : Finset (ZMod p)) (batchPart : Polynomial (GaloisField p e))
+  (decomp : ZkStarks.Protocol2FRIDecomposition p e hdeg) : MeasureTheory.Measure (ZkStarks.Protocol2FRIView p e Q_D)
+```
+
+:::
+::::
+
 # Lemma 2 affine batch space
 
-Paper statement:
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `eq:decoupling:affine-batch-space`.
+
+The listed Lean declarations compile and formalize this paper item.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
 
 $$`L_{\vec v_1,\ldots, \vec v_M, \vec r} =\left\{ h(X) \in F[X]^{\lt |H|+ h - 1} \: : \: h(X) \text{ satisfies \text{(\ref{e:batching})} at all } z\in Q_D \right\}`
 
-Lean statements:
+:::
 
-```lean -show (name := lean_output_10_1)
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_16_1)
 #check ZkStarks.MaskBatchTranscript
 ```
 
-```leanOutput lean_output_10_1
+```leanOutput lean_output_16_1
 ZkStarks.MaskBatchTranscript (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (Q_D : Finset (ZMod p)) : Type
 ```
 
-```lean -show (name := lean_output_10_2)
+```lean -show (name := lean_output_16_2)
 #check ZkStarks.paperMaskBatchTranscriptMap
 ```
 
-```leanOutput lean_output_10_2
+```leanOutput lean_output_16_2
 ZkStarks.paperMaskBatchTranscriptMap {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {H : Finset (ZMod p)}
   {hdeg : ℕ} (Q_D : Finset (ZMod p)) (batchPart : Polynomial (GaloisField p e)) :
   ZkStarks.ExtensionMaskPolynomialSource p e (H.card + hdeg - 1) → ZkStarks.MaskBatchTranscript p e Q_D
 ```
 
-```lean -show (name := lean_output_10_3)
+```lean -show (name := lean_output_16_3)
 #check ZkStarks.paperMaskBatchTranscriptProbabilityMeasure_eq_of_protocol2_deep_quotient_agreement
 ```
 
-```leanOutput lean_output_10_3
+```leanOutput lean_output_16_3
 ZkStarks.paperMaskBatchTranscriptProbabilityMeasure_eq_of_protocol2_deep_quotient_agreement {p : ℕ} [Fact (Nat.Prime p)]
   {e : ℕ} [he : Fact (e > 0)] {H : Finset (ZMod p)} {hdeg : ℕ} {Q_D : Finset (ZMod p)} {m M : ℕ}
   {points : Fin m → GaloisField p e} {values : Fin M → Fin m → GaloisField p e}
@@ -626,21 +1134,21 @@ ZkStarks.paperMaskBatchTranscriptProbabilityMeasure_eq_of_protocol2_deep_quotien
     ZkStarks.paperMaskBatchTranscriptProbabilityMeasure Q_D (ZkStarks.protocol2DeepQuotientBatchPart lambda data')
 ```
 
-Lean context:
+Lean context
 
-```lean -show (name := lean_context_10_1)
+```lean -show (name := lean_context_16_1)
 #check ZkStarks.ExtensionMaskPolynomialSource
 ```
 
-```leanOutput lean_context_10_1
+```leanOutput lean_context_16_1
 ZkStarks.ExtensionMaskPolynomialSource (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (N : ℕ) : Type
 ```
 
-```lean -show (name := lean_context_10_2)
+```lean -show (name := lean_context_16_2)
 #check ZkStarks.Protocol2BatchDifferenceCertificate
 ```
 
-```leanOutput lean_context_10_2
+```leanOutput lean_context_16_2
 ZkStarks.Protocol2BatchDifferenceCertificate {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)]
   {H : Finset (ZMod p)} {hdeg m M : ℕ} {points : Fin m → GaloisField p e} {values : Fin M → Fin m → GaloisField p e}
   {w_hat w_hat' : Fin M → Polynomial (ZMod p)} (lambda : GaloisField p e)
@@ -648,33 +1156,46 @@ ZkStarks.Protocol2BatchDifferenceCertificate {p : ℕ} [Fact (Nat.Prime p)] {e :
   (data' : ZkStarks.Protocol2DeepQuotientData points values w_hat') : Type
 ```
 
-```lean -show (name := lean_context_10_3)
+```lean -show (name := lean_context_16_3)
 #check ZkStarks.paperMaskBatchTranscriptProbabilityMeasure
 ```
 
-```leanOutput lean_context_10_3
+```leanOutput lean_context_16_3
 ZkStarks.paperMaskBatchTranscriptProbabilityMeasure {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)]
   {H : Finset (ZMod p)} {hdeg : ℕ} (Q_D : Finset (ZMod p)) (batchPart : Polynomial (GaloisField p e)) :
   MeasureTheory.Measure (ZkStarks.MaskBatchTranscript p e Q_D)
 ```
 
+:::
+::::
+
 # Theorem 4 (Toy IOP HVZK)
 
-Comparison note:
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `thm:zk`.
 
 The public alias theorem4\_protocol1\_toy\_iop\_hvzk proves equality of the full Protocol 1 verifier view (witness queries, batching challenge, and the Protocol 2 FRI view). theorem4\_protocol1\_toy\_iop\_witness\_hvzk is the witness-query-layer component.
 
-Paper statement:
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
 
 The IOP from Protocol prot:toy is perfect honest-verifier zero-knowledge.
 
-Lean statements:
+:::
 
-```lean -show (name := lean_output_11_1)
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_17_1)
 #check ZkStarks.theorem4_protocol1_toy_iop_hvzk
 ```
 
-```leanOutput lean_output_11_1
+```leanOutput lean_output_17_1
 ZkStarks.theorem4_protocol1_toy_iop_hvzk {M p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] {H : Finset (ZMod p)}
   {hdeg n_F n_D m : ℕ} {points : Fin m → GaloisField p e} {values : Fin M → Fin m → GaloisField p e}
   {w_hat w_hat' : Fin M → Polynomial (ZMod p)} (qs : ZkStarks.QuerySet' p e H hdeg n_F n_D)
@@ -695,62 +1216,156 @@ ZkStarks.theorem4_protocol1_toy_iop_hvzk {M p : ℕ} [Fact (Nat.Prime p)] {e : �
   [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationSpace (ZkStarks.toyWitnessQuerySet qs))]
   [MeasurableSpace (ZkStarks.Prob.EvaluationRange (ZkStarks.toyWitnessQuerySet qs) hdeg)]
   [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationRange (ZkStarks.toyWitnessQuerySet qs) hdeg)] :
-  ZkStarks.protocol1FullSimulatorViewMeasure qs lambda (ZkStarks.protocol2DeepQuotientBatchPart lambda data') decomp =
-    ZkStarks.protocol1FullHonestViewMeasure qs w lambda (ZkStarks.protocol2DeepQuotientBatchPart lambda data) decomp
+  ZkStarks.protocol1FullSimulatorViewProbabilityMeasure qs lambda (ZkStarks.protocol2DeepQuotientBatchPart lambda data')
+      decomp =
+    ZkStarks.protocol1FullHonestViewProbabilityMeasure qs w lambda (ZkStarks.protocol2DeepQuotientBatchPart lambda data)
+      decomp
 ```
 
-```lean -show (name := lean_output_11_2)
+```lean -show (name := lean_output_17_2)
 #check ZkStarks.theorem4_protocol1_toy_iop_witness_hvzk
 ```
 
-```leanOutput lean_output_11_2
+```leanOutput lean_output_17_2
 ZkStarks.theorem4_protocol1_toy_iop_witness_hvzk {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)]
   {H : Finset (ZMod p)} {hdeg M n_F n_D : ℕ} (qs : ZkStarks.QuerySet' p e H hdeg n_F n_D)
   (h_bound : e * n_F + n_D ≤ hdeg) : ZkStarks.ToyFullWitnessProtocolZK H hdeg M n_F n_D qs
 ```
 
-Lean context:
+Lean context
 
-```lean -show (name := lean_context_11_1)
+```lean -show (name := lean_context_17_1)
 #check ZkStarks.QuerySet'
 ```
 
-```leanOutput lean_context_11_1
+```leanOutput lean_context_17_1
 ZkStarks.QuerySet' (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p)) (h n_F n_D : ℕ) : Type
 ```
 
-```lean -show (name := lean_context_11_2)
+```lean -show (name := lean_context_17_2)
 #check ZkStarks.Prob.PolynomialsDegreeLt
 ```
 
-```leanOutput lean_context_11_2
+```leanOutput lean_context_17_2
 ZkStarks.Prob.PolynomialsDegreeLt (p : ℕ) [Fact (Nat.Prime p)] (h : ℕ) : Type
 ```
 
-```lean -show (name := lean_context_11_3)
+```lean -show (name := lean_context_17_3)
 #check ZkStarks.Prob.EvaluationSpace
 ```
 
-```leanOutput lean_context_11_3
+```leanOutput lean_context_17_3
 ZkStarks.Prob.EvaluationSpace {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e)) : Type
 ```
 
-```lean -show (name := lean_context_11_4)
+```lean -show (name := lean_context_17_4)
 #check ZkStarks.Prob.EvaluationRange
 ```
 
-```leanOutput lean_context_11_4
+```leanOutput lean_context_17_4
 ZkStarks.Prob.EvaluationRange {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e))
   (h : ℕ) : Type
 ```
 
+:::
+::::
+
+# Zero-knowledge for a simple AIR
+
+:::claimMeta
+Coverage status is `documented`.
+
+The paper location is LaTeX label `s:FFT:decomposition`.
+
+This is a section container. Protocol 3 and each formal equation or result have separate ledger entries.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+Zero-knowledge for a simple AIR
+
+:::
+
+:::leanColumn
+Lean coverage
+
+This is a section container. Protocol 3 and each formal equation or result have separate ledger entries.
+
+:::
+::::
+
+# AIR masking budget
+
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `e:air:randomness:degree`, PDF Equation (3).
+
+The listed Lean declarations compile and formalize this paper item.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+$$`2\cdot d\cdot\left(e \cdot n_F + n_D\right) + n_D \leq h \leq |H|,`
+
+:::
+
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_19_1)
+#check ZkStarks.airLayerTwoMaskingBudget
+```
+
+```leanOutput lean_output_19_1
+ZkStarks.airLayerTwoMaskingBudget.{u_2} {p : ℕ} [Fact (Nat.Prime p)] {e M C : ℕ} {Ksplit : Type u_2} [Field Ksplit]
+  [Algebra (ZMod p) Ksplit] (air : ZkStarks.AIRConstraintSystem p Ksplit M C) (n_F n_D : ℕ) : ℕ
+```
+
+```lean -show (name := lean_output_19_2)
+#check ZkStarks.airLayerTwoMaskingBudget_le
+```
+
+```leanOutput lean_output_19_2
+ZkStarks.airLayerTwoMaskingBudget_le.{u_2} {p : ℕ} [Fact (Nat.Prime p)] {e M C : ℕ} {Ksplit : Type u_2} [Field Ksplit]
+  [Algebra (ZMod p) Ksplit] (air : ZkStarks.AIRConstraintSystem p Ksplit M C) (n_F n_D : ℕ) :
+  2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ ZkStarks.airLayerTwoMaskingBudget air n_F n_D
+```
+
+Lean context
+
+```lean -show (name := lean_context_19_1)
+#check ZkStarks.AIRConstraintSystem
+```
+
+```leanOutput lean_context_19_1
+ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
+  (M C : ℕ) : Type u_1
+```
+
+:::
+::::
+
 # Protocol 3 (IOP for AIR using DEEP-ALI)
 
-Comparison note:
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `prot:deep\_ali`.
 
 Constraint polynomials, AIR satisfaction, the paper's selector/constraint degree rules, and the derived quotient identity are formalized in ZkStarks.Lemmas.AIRSatisfaction.
 
-Paper statement:
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
 
 Let $`\mathbb F_p`, $`H`, $`D`, and $`F` as above and let $`\hat w_1(X), \cdots \hat w_M(X) \in \mathbb F_p[X]^{\lt |H| + h}` be the randomized witness polynomials, satisfying the AIR constraints specified by $`s_i` and $`P_i`, $`i=1,\ldots, C` over $`H`. The verifier is given oracle access to $`[\hat w_i]`, i.e. the values $`\hat w_i(X)` over $`D`, for each $`i=1, \ldots, M`.
 
@@ -770,23 +1385,26 @@ $$`(v_{i,j,1}, v_{i,j,2}) = \left(\hat w_i(z_j), \hat w_i(g \cdot z_j) \right),`
 
 $`i=1,\ldots, M` and $`v_i = q_i(z_j^d)`, $`i =1,\ldots, d`, for each $`j`. Both prover and verifier then run batch FRI on the DEEP quotients corresponding to the evaluation claims, i.e. Protocol prot:batchFRI, with $`h` replaced by $`\ceil{(d+1)/d\cdot h}`, and using $`n_D` query rounds. The verifier accepts if Protocol prot:batchFRI passes and if the evaluation claims satisfy the overall identity `e:air:overall:constraint` at each $`X= z_j`, $`j=1,\ldots, n_F`.
 
-Lean statements:
+:::
 
-```lean -show (name := lean_output_12_1)
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_20_1)
 #check ZkStarks.AIRQuotientWitness
 ```
 
-```leanOutput lean_output_12_1
+```leanOutput lean_output_20_1
 ZkStarks.AIRQuotientWitness.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [DecidableEq K]
   [Algebra (ZMod p) K] {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p K M C) (H : Finset (ZMod p)) (g : ZMod p)
   (w : Fin M → Polynomial (ZMod p)) (challenges : ZkStarks.AIRChallenges K) : Type u_1
 ```
 
-```lean -show (name := lean_output_12_2)
+```lean -show (name := lean_output_20_2)
 #check ZkStarks.AIRPaperProtocol3ProofInputs
 ```
 
-```leanOutput lean_output_12_2
+```leanOutput lean_output_20_2
 ZkStarks.AIRPaperProtocol3ProofInputs.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {Ksplit : Type u_1}
   [Field Ksplit] [DecidableEq Ksplit] [Algebra (ZMod p) Ksplit] [Algebra (ZkStarks.AIRProtocolField p e) Ksplit]
   [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit] {M C n_F n_D : ℕ}
@@ -794,11 +1412,11 @@ ZkStarks.AIRPaperProtocol3ProofInputs.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : 
   (Q_F_base : Finset (ZkStarks.AIRProtocolField p e)) (Q_D : Finset (ZMod p)) : Type u_1
 ```
 
-```lean -show (name := lean_output_12_3)
+```lean -show (name := lean_output_20_3)
 #check ZkStarks.AIRPaperProtocol3ProofInputs.implementation
 ```
 
-```leanOutput lean_output_12_3
+```leanOutput lean_output_20_3
 ZkStarks.AIRPaperProtocol3ProofInputs.implementation.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)]
   {Ksplit : Type u_1} [Field Ksplit] [DecidableEq Ksplit] [Algebra (ZMod p) Ksplit] [Algebra.IsIntegral (ZMod p) Ksplit]
   [FiniteDimensional (ZMod p) Ksplit] [Algebra (ZkStarks.AIRProtocolField p e) Ksplit]
@@ -809,38 +1427,38 @@ ZkStarks.AIRPaperProtocol3ProofInputs.implementation.{u_1} {p : ℕ} [Fact (Nat.
   ZkStarks.AIRLayerTwoImplementationOver Ksplit M air.reducedDegree (ZkStarks.liftedProtocolQueries Ksplit Q_F_base) Q_D
 ```
 
-```lean -show (name := lean_output_12_4)
+```lean -show (name := lean_output_20_4)
 #check ZkStarks.AIRConstraintVar
 ```
 
-```leanOutput lean_output_12_4
+```leanOutput lean_output_20_4
 ZkStarks.AIRConstraintVar (M : ℕ) : Type
 ```
 
-```lean -show (name := lean_output_12_5)
+```lean -show (name := lean_output_20_5)
 #check ZkStarks.AIRConstraintPoly
 ```
 
-```leanOutput lean_output_12_5
+```leanOutput lean_output_20_5
 ZkStarks.AIRConstraintPoly.{u_2} (K : Type u_2) [Field K] (M : ℕ) : Type u_2
 ```
 
-```lean -show (name := lean_output_12_6)
+```lean -show (name := lean_output_20_6)
 #check ZkStarks.AIRDerivedQuotient
 ```
 
-```leanOutput lean_output_12_6
+```leanOutput lean_output_20_6
 ZkStarks.AIRDerivedQuotient.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [DecidableEq K]
   [Algebra (ZMod p) K] {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p K M C) (H : Finset (ZMod p)) (g : ZMod p)
   (challenges : ZkStarks.AIRChallenges K) (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly K M)
   (w : Fin M → Polynomial (ZMod p)) : Type u_1
 ```
 
-```lean -show (name := lean_output_12_7)
+```lean -show (name := lean_output_20_7)
 #check ZkStarks.AIRDerivedQuotient.quotient_degree_lt_paper_budget
 ```
 
-```leanOutput lean_output_12_7
+```leanOutput lean_output_20_7
 ZkStarks.AIRDerivedQuotient.quotient_degree_lt_paper_budget.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K]
   [DecidableEq K] [Algebra (ZMod p) K] {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p K M C) (H : Finset (ZMod p))
   (g : ZMod p) (challenges : ZkStarks.AIRChallenges K) (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly K M)
@@ -852,49 +1470,288 @@ ZkStarks.AIRDerivedQuotient.quotient_degree_lt_paper_budget.{u_1} {p : ℕ} [Fac
   dq.quotient.natDegree < d * H.card + (d + 1) * hdeg
 ```
 
-Lean context:
+Lean context
 
-```lean -show (name := lean_context_12_1)
+```lean -show (name := lean_context_20_1)
 #check ZkStarks.AIRConstraintSystem
 ```
 
-```leanOutput lean_context_12_1
+```leanOutput lean_context_20_1
 ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
   (M C : ℕ) : Type u_1
 ```
 
-```lean -show (name := lean_context_12_2)
+```lean -show (name := lean_context_20_2)
 #check ZkStarks.AIRChallenges
 ```
 
-```leanOutput lean_context_12_2
+```leanOutput lean_context_20_2
 ZkStarks.AIRChallenges.{u_1} (K : Type u_1) : Type u_1
 ```
 
-```lean -show (name := lean_context_12_3)
+```lean -show (name := lean_context_20_3)
 #check ZkStarks.AIRProtocolField
 ```
 
-```leanOutput lean_context_12_3
+```leanOutput lean_context_20_3
 ZkStarks.AIRProtocolField (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] : Type
 ```
 
-```lean -show (name := lean_context_12_4)
+```lean -show (name := lean_context_20_4)
 #check ZkStarks.AIRLayerTwoImplementationOver
 ```
 
-```leanOutput lean_context_12_4
+```leanOutput lean_context_20_4
 ZkStarks.AIRLayerTwoImplementationOver.{u_2} {p : ℕ} [Fact (Nat.Prime p)] (K : Type u_2) [Field K] (M d : ℕ)
   (Q_F : Finset K) (Q_D : Finset (ZMod p)) : Type u_2
 ```
 
+:::
+::::
+
+# AIR overall constraint identity
+
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `e:air:overall:constraint`, PDF Equation (4).
+
+The listed Lean declarations compile and formalize this paper item.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+$$`\begin{aligned} \sum_{i=1}^{C} \lambda^{i-1}\cdot P_i\left({s_i}(X), {\hat w_1}(X), \cdots , {\hat w_M}(X) , {\hat w_1}(g \cdot X), \cdots , {\hat w_M}(g \cdot X)\right) \\ = Z_H(X)\cdot q(X). \end{aligned}`
+
+:::
+
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_21_1)
+#check ZkStarks.overallConstraintAt
+```
+
+```leanOutput lean_output_21_1
+ZkStarks.overallConstraintAt.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [Algebra (ZMod p) K] {M C : ℕ}
+  (air : ZkStarks.AIRConstraintSystem p K M C) (g : ZMod p) (challenges : ZkStarks.AIRChallenges K)
+  (w : Fin M → Polynomial (ZMod p)) (x : K) : K
+```
+
+```lean -show (name := lean_output_21_2)
+#check ZkStarks.AIRDerivedQuotient
+```
+
+```leanOutput lean_output_21_2
+ZkStarks.AIRDerivedQuotient.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [DecidableEq K]
+  [Algebra (ZMod p) K] {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p K M C) (H : Finset (ZMod p)) (g : ZMod p)
+  (challenges : ZkStarks.AIRChallenges K) (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly K M)
+  (w : Fin M → Polynomial (ZMod p)) : Type u_1
+```
+
+```lean -show (name := lean_output_21_3)
+#check ZkStarks.AIRDerivedQuotient.overall_constraint_eq
+```
+
+```leanOutput lean_output_21_3
+ZkStarks.AIRDerivedQuotient.overall_constraint_eq.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K]
+  [DecidableEq K] [Algebra (ZMod p) K] {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p K M C) (H : Finset (ZMod p))
+  (g : ZMod p) (challenges : ZkStarks.AIRChallenges K) (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly K M)
+  (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
+  (w : Fin M → Polynomial (ZMod p)) (dq : ZkStarks.AIRDerivedQuotient air H g challenges constraintPoly w) (x : K) :
+  ZkStarks.overallConstraintAt air g challenges w x =
+    Polynomial.eval x (ZkStarks.vanishingPoly (ZkStarks.embeddedTraceDomain H)) * Polynomial.eval x dq.quotient
+```
+
+Lean context
+
+```lean -show (name := lean_context_21_1)
+#check ZkStarks.vanishingPoly
+```
+
+```leanOutput lean_context_21_1
+ZkStarks.vanishingPoly.{u_1} {F : Type u_1} [Field F] (S : Finset F) : Polynomial F
+```
+
+```lean -show (name := lean_context_21_2)
+#check ZkStarks.AIRConstraintSystem
+```
+
+```leanOutput lean_context_21_2
+ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
+  (M C : ℕ) : Type u_1
+```
+
+```lean -show (name := lean_context_21_3)
+#check ZkStarks.AIRChallenges
+```
+
+```leanOutput lean_context_21_3
+ZkStarks.AIRChallenges.{u_1} (K : Type u_1) : Type u_1
+```
+
+```lean -show (name := lean_context_21_4)
+#check ZkStarks.AIRConstraintEvaluatorTied
+```
+
+```leanOutput lean_context_21_4
+ZkStarks.AIRConstraintEvaluatorTied.{u_1} {K : Type u_1} [Field K] {M : ℕ} (e : ZkStarks.AIRConstraintEvaluator K M)
+  (P : ZkStarks.AIRConstraintPoly K M) : Prop
+```
+
+:::
+::::
+
+# AIR quotient decomposition
+
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `e:quotient:decomposition`, PDF Equation (5).
+
+The listed Lean declarations compile and formalize this paper item.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+$$`q(X) = \sum_{j=1}^{d} X^{(j-1)} \cdot q_{j}(X^d),`
+
+:::
+
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_22_1)
+#check ZkStarks.AIRQuotientWitness
+```
+
+```leanOutput lean_output_22_1
+ZkStarks.AIRQuotientWitness.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [DecidableEq K]
+  [Algebra (ZMod p) K] {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p K M C) (H : Finset (ZMod p)) (g : ZMod p)
+  (w : Fin M → Polynomial (ZMod p)) (challenges : ZkStarks.AIRChallenges K) : Type u_1
+```
+
+```lean -show (name := lean_output_22_2)
+#check ZkStarks.AIRQuotientWitness.quotient_eval_eq_sum_components
+```
+
+```leanOutput lean_output_22_2
+ZkStarks.AIRQuotientWitness.quotient_eval_eq_sum_components.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K]
+  [DecidableEq K] [Algebra (ZMod p) K] {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p K M C) (H : Finset (ZMod p))
+  (g : ZMod p) (w : Fin M → Polynomial (ZMod p)) (challenges : ZkStarks.AIRChallenges K)
+  (qw : ZkStarks.AIRQuotientWitness air H g w challenges) (z : K) :
+  Polynomial.eval z qw.quotient = ∑ j, z ^ ↑j * Polynomial.eval (z ^ air.reducedDegree) (qw.components j)
+```
+
+Lean context
+
+```lean -show (name := lean_context_22_1)
+#check ZkStarks.AIRConstraintSystem
+```
+
+```leanOutput lean_context_22_1
+ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
+  (M C : ℕ) : Type u_1
+```
+
+```lean -show (name := lean_context_22_2)
+#check ZkStarks.AIRChallenges
+```
+
+```leanOutput lean_context_22_2
+ZkStarks.AIRChallenges.{u_1} (K : Type u_1) : Type u_1
+```
+
+:::
+::::
+
+# AIR quotient-component FFT recovery
+
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `e:air:quotientfftdecomposition`, PDF Equation (6).
+
+The listed Lean declarations compile and formalize this paper item.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+$$`(q_1(z^d), \ldots, q_d(z^d)) = \textsf{FFT}(q(X)|_{z\cdot U}),`
+
+:::
+
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_23_1)
+#check ZkStarks.PrimitiveRootFFTCosetRecoveryInterface
+```
+
+```leanOutput lean_output_23_1
+ZkStarks.PrimitiveRootFFTCosetRecoveryInterface.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K]
+  [Algebra (ZMod p) K] {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p K M C) (Q_F : Finset K) : Type u_1
+```
+
+```lean -show (name := lean_output_23_2)
+#check ZkStarks.PrimitiveRootFFTCosetRecoveryInterface.recovers_components
+```
+
+```leanOutput lean_output_23_2
+ZkStarks.PrimitiveRootFFTCosetRecoveryInterface.recovers_components.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1}
+  [Field K] [DecidableEq K] [Algebra (ZMod p) K] {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p K M C)
+  (H : Finset (ZMod p)) (g : ZMod p) (w : Fin M → Polynomial (ZMod p)) (challenges : ZkStarks.AIRChallenges K)
+  (qw : ZkStarks.AIRQuotientWitness air H g w challenges) (Q_F : Finset K)
+  (fft : ZkStarks.PrimitiveRootFFTCosetRecoveryInterface air Q_F) {z : K} (hzQ : z ∈ Q_F) :
+  (fft.recoverComponents z fun u => Polynomial.eval (z * ↑u) qw.quotient) = fun j =>
+    Polynomial.eval (z ^ air.reducedDegree) (qw.components j)
+```
+
+Lean context
+
+```lean -show (name := lean_context_23_1)
+#check ZkStarks.AIRConstraintSystem
+```
+
+```leanOutput lean_context_23_1
+ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
+  (M C : ℕ) : Type u_1
+```
+
+```lean -show (name := lean_context_23_2)
+#check ZkStarks.AIRChallenges
+```
+
+```leanOutput lean_context_23_2
+ZkStarks.AIRChallenges.{u_1} (K : Type u_1) : Type u_1
+```
+
+:::
+::::
+
 # Lemma 3 (Quotient components)
 
-Comparison note:
+:::claimMeta
+Coverage status is `checked`.
 
-The theorem path models Layer 2 through a paper-shaped quotient-measure interface rather than a production FRI implementation.
+The paper location is LaTeX label `lem:air:evaluation`.
 
-Paper statement:
+The theorem path models Layer 2 through a paper-shaped quotient-measure interface. It does not supply a production FRI implementation.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
 
 Fix $`\lambda \in F` and query sets $`Q_F` and $`Q_D` of size $`|Q_F|\leq n_F` and $`|Q_D|\leq n_D` such that inequality `e:air:randomness:degree` holds. Then the joint distribution of
 
@@ -902,13 +1759,16 @@ $$`\begin{aligned} (\hat w_1(z), \hat w_1(g\cdot z),\ldots, \hat w_M(z),\hat w_M
 
 is independent of the (non-randomized) witness polynomials $`(w_1(X), \ldots, w_M(X))`.
 
-Lean statements:
+:::
 
-```lean -show (name := lean_output_13_1)
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_24_1)
 #check ZkStarks.airPaperLayerTwoJointMeasure_witness_independent
 ```
 
-```leanOutput lean_output_13_1
+```leanOutput lean_output_24_1
 ZkStarks.airPaperLayerTwoJointMeasure_witness_independent.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K]
   [DecidableEq K] [Algebra (ZMod p) K] {M C : ℕ} {air : ZkStarks.AIRConstraintSystem p K M C} {H : Finset (ZMod p)}
   {g : ZMod p} {Q_F : Finset K} {Q_D : Finset (ZMod p)} (challenges : ZkStarks.AIRChallenges K)
@@ -919,11 +1779,11 @@ ZkStarks.airPaperLayerTwoJointMeasure_witness_independent.{u_1} {p : ℕ} [Fact 
     ZkStarks.airPaperLayerTwoJointMeasure challenges data bar_interface w'
 ```
 
-```lean -show (name := lean_output_13_2)
+```lean -show (name := lean_output_24_2)
 #check ZkStarks.airPaperLayerTwoImplementationOverOfPaperSetupsExactBudget
 ```
 
-```leanOutput lean_output_13_2
+```leanOutput lean_output_24_2
 ZkStarks.airPaperLayerTwoImplementationOverOfPaperSetupsExactBudget.{u_2} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ}
   [Fact (e > 0)] {M C : ℕ} {Ksplit : Type u_2} [Field Ksplit] [DecidableEq Ksplit] [Algebra (ZMod p) Ksplit]
   [Algebra.IsIntegral (ZMod p) Ksplit] [FiniteDimensional (ZMod p) Ksplit]
@@ -936,11 +1796,11 @@ ZkStarks.airPaperLayerTwoImplementationOverOfPaperSetupsExactBudget.{u_2} {p : �
   ZkStarks.AIRLayerTwoImplementationOver Ksplit M air.reducedDegree (ZkStarks.liftedProtocolQueries Ksplit Q_F_base) Q_D
 ```
 
-```lean -show (name := lean_output_13_3)
+```lean -show (name := lean_output_24_3)
 #check ZkStarks.quotient_components_lemma
 ```
 
-```leanOutput lean_output_13_3
+```leanOutput lean_output_24_3
 ZkStarks.quotient_components_lemma (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [he : Fact (e > 0)] (H : Finset (ZMod p))
   (hdeg M d_air : ℕ) (_w _w_hat : Fin M → Polynomial (ZMod p)) (_q : Fin d_air → Polynomial (GaloisField p e))
   (n_F n_D : ℕ) (qs : ZkStarks.QuerySet' p e H hdeg n_F n_D) (_lambda : GaloisField p e)
@@ -948,64 +1808,81 @@ ZkStarks.quotient_components_lemma (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [he 
   ZkStarks.QuotientComponentsIndependent H hdeg M d_air n_F n_D qs h_bound
 ```
 
-Lean context:
+Lean context
 
-```lean -show (name := lean_context_13_1)
+```lean -show (name := lean_context_24_1)
 #check ZkStarks.QuerySet'
 ```
 
-```leanOutput lean_context_13_1
+```leanOutput lean_context_24_1
 ZkStarks.QuerySet' (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p)) (h n_F n_D : ℕ) : Type
 ```
 
-```lean -show (name := lean_context_13_2)
+```lean -show (name := lean_context_24_2)
 #check ZkStarks.AIRConstraintSystem
 ```
 
-```leanOutput lean_context_13_2
+```leanOutput lean_context_24_2
 ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
   (M C : ℕ) : Type u_1
 ```
 
-```lean -show (name := lean_context_13_3)
+```lean -show (name := lean_context_24_3)
 #check ZkStarks.AIRChallenges
 ```
 
-```leanOutput lean_context_13_3
+```leanOutput lean_context_24_3
 ZkStarks.AIRChallenges.{u_1} (K : Type u_1) : Type u_1
 ```
 
-```lean -show (name := lean_context_13_4)
+```lean -show (name := lean_context_24_4)
 #check ZkStarks.AIRProtocolField
 ```
 
-```leanOutput lean_context_13_4
+```leanOutput lean_context_24_4
 ZkStarks.AIRProtocolField (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] : Type
 ```
 
+:::
+::::
+
 # AIR query-root polynomial
 
-Paper statement:
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `eq:air:query-root-polynomial`.
+
+The listed Lean declarations compile and formalize this paper item.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
 
 $$`\begin{aligned} p(X) &= \prod_{w\in Q_1} (X^d - w^d) \cdot \prod_{x\in Q_2} (X^d - x) \cdot \prod_{x\in Q_3} (X - x), \end{aligned}`
 
-Lean statements:
+:::
 
-```lean -show (name := lean_output_14_1)
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_25_1)
 #check ZkStarks.AIRLayerTwoCosetReconstructionData
 ```
 
-```leanOutput lean_output_14_1
+```leanOutput lean_output_25_1
 ZkStarks.AIRLayerTwoCosetReconstructionData.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [DecidableEq K]
   [Algebra (ZMod p) K] {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p K M C) (H : Finset (ZMod p)) (g : ZMod p)
   (Q_F : Finset K) (Q_D : Finset (ZMod p)) : Type u_1
 ```
 
-```lean -show (name := lean_output_14_2)
+```lean -show (name := lean_output_25_2)
 #check ZkStarks.AIRLayerTwoCosetReconstructionData.ofEnvironments
 ```
 
-```leanOutput lean_output_14_2
+```leanOutput lean_output_25_2
 ZkStarks.AIRLayerTwoCosetReconstructionData.ofEnvironments.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K]
   [DecidableEq K] [Algebra (ZMod p) K] {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p K M C) (H : Finset (ZMod p))
   (g : ZMod p) (Q_F : Finset K) (Q_D : Finset (ZMod p)) (fftEnv : ZkStarks.AIRPrimitiveRootFFTEnvironment air Q_F)
@@ -1014,59 +1891,76 @@ ZkStarks.AIRLayerTwoCosetReconstructionData.ofEnvironments.{u_1} {p : ℕ} [Fact
   ZkStarks.AIRLayerTwoCosetReconstructionData air H g Q_F Q_D
 ```
 
-Lean context:
+Lean context
 
-```lean -show (name := lean_context_14_1)
+```lean -show (name := lean_context_25_1)
 #check ZkStarks.AIRConstraintSystem
 ```
 
-```leanOutput lean_context_14_1
+```leanOutput lean_context_25_1
 ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
   (M C : ℕ) : Type u_1
 ```
 
-```lean -show (name := lean_context_14_2)
+```lean -show (name := lean_context_25_2)
 #check ZkStarks.AIRPrimitiveRootFFTEnvironment
 ```
 
-```leanOutput lean_context_14_2
+```leanOutput lean_context_25_2
 ZkStarks.AIRPrimitiveRootFFTEnvironment.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [Algebra (ZMod p) K]
   {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p K M C) (Q_F : Finset K) : Type u_1
 ```
 
-```lean -show (name := lean_context_14_3)
+```lean -show (name := lean_context_25_3)
 #check ZkStarks.AIRFRIRootBaseEnvironment
 ```
 
-```leanOutput lean_context_14_3
+```leanOutput lean_context_25_3
 ZkStarks.AIRFRIRootBaseEnvironment.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [Algebra (ZMod p) K]
   {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p K M C) (Q_D : Finset (ZMod p)) : Type u_1
 ```
 
-```lean -show (name := lean_context_14_4)
+```lean -show (name := lean_context_25_4)
 #check ZkStarks.AIRLayerTwoQbarCompatibility
 ```
 
-```leanOutput lean_context_14_4
+```leanOutput lean_context_25_4
 ZkStarks.AIRLayerTwoQbarCompatibility.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [DecidableEq K]
   [Algebra (ZMod p) K] {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p K M C) (H : Finset (ZMod p)) (g : ZMod p)
   (Q_F : Finset K) (Q_D : Finset (ZMod p)) (fft : ZkStarks.PrimitiveRootFFTCosetRecoveryInterface air Q_F)
   (friRoots : ZkStarks.AIRFRIRootBaseEnvironment air Q_D) : Type u_1
 ```
 
+:::
+::::
+
 # AIR Qbar degree bound
 
-Paper statement:
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `eq:air:qbar-degree-bound`.
+
+The listed Lean declarations compile and formalize this paper item.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
 
 $$`\deg v(X) = |\bar Q| \leq 2\cdot d\cdot (e\cdot n_F + n_D) + n_D \leq h`
 
-Lean statements:
+:::
 
-```lean -show (name := lean_output_15_1)
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_26_1)
 #check ZkStarks.splittingFieldEnvironment_baseFieldEnvelope_natDegree_le
 ```
 
-```leanOutput lean_output_15_1
+```leanOutput lean_output_26_1
 ZkStarks.splittingFieldEnvironment_baseFieldEnvelope_natDegree_le.{u_2} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ}
   [Fact (e > 0)] {Ksplit : Type u_2} [Field Ksplit] [DecidableEq Ksplit] [Algebra (ZMod p) Ksplit]
   [Algebra (ZkStarks.AIRProtocolField p e) Ksplit] [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit]
@@ -1078,80 +1972,84 @@ ZkStarks.splittingFieldEnvironment_baseFieldEnvelope_natDegree_le.{u_2} {p : ℕ
   (ZkStarks.baseFieldEnvelopePolynomial g air.reducedDegree h_d_pos Q_F_base Q_D).degree ≤ ↑h
 ```
 
-```lean -show (name := lean_output_15_2)
+```lean -show (name := lean_output_26_2)
 #check ZkStarks.baseFieldEnvelopePolynomial_natDegree_le
 ```
 
-```leanOutput lean_output_15_2
+```leanOutput lean_output_26_2
 ZkStarks.baseFieldEnvelopePolynomial_natDegree_le {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] (g : ZMod p)
   {d_air : ℕ} (h_d_pos : 0 < d_air) (Q_F : Finset (ZkStarks.AIRProtocolField p e)) (Q_D : Finset (ZMod p)) {n_F n_D : ℕ}
   (h_nF : Q_F.card ≤ n_F) (h_nD : Q_D.card ≤ n_D) :
   (ZkStarks.baseFieldEnvelopePolynomial g d_air h_d_pos Q_F Q_D).natDegree ≤ 2 * d_air * (e * n_F + n_D) + n_D
 ```
 
-Lean context:
+Lean context
 
-```lean -show (name := lean_context_15_1)
+```lean -show (name := lean_context_26_1)
 #check ZkStarks.AIRConstraintSystem
 ```
 
-```leanOutput lean_context_15_1
+```leanOutput lean_context_26_1
 ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
   (M C : ℕ) : Type u_1
 ```
 
-```lean -show (name := lean_context_15_2)
+```lean -show (name := lean_context_26_2)
 #check ZkStarks.AIRProtocolField
 ```
 
-```leanOutput lean_context_15_2
+```leanOutput lean_context_26_2
 ZkStarks.AIRProtocolField (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] : Type
 ```
 
-```lean -show (name := lean_context_15_3)
-#check ZkStarks.AIRLayerTwoSplittingFieldEnvironment
-```
-
-```leanOutput lean_context_15_3
-ZkStarks.AIRLayerTwoSplittingFieldEnvironment.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] (M C : ℕ)
-  (Ksplit : Type u_1) [Field Ksplit] [DecidableEq Ksplit] [Algebra (ZMod p) Ksplit]
-  [Algebra (ZkStarks.AIRProtocolField p e) Ksplit] [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit]
-  (air : ZkStarks.AIRConstraintSystem p Ksplit M C) (H : Finset (ZMod p)) (g : ZMod p)
-  (Q_F : Finset (ZkStarks.AIRProtocolField p e)) (Q_D : Finset (ZMod p)) (n_F n_D : ℕ)
-  (h_d_pos : 0 < air.reducedDegree) : Type u_1
-```
-
-```lean -show (name := lean_context_15_4)
+```lean -show (name := lean_context_26_3)
 #check ZkStarks.baseFieldEnvelopePolynomial
 ```
 
-```leanOutput lean_context_15_4
+```leanOutput lean_context_26_3
 ZkStarks.baseFieldEnvelopePolynomial {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] (g : ZMod p) (d_air : ℕ)
   (h_d_pos : 0 < d_air) (Q_F : Finset (ZkStarks.AIRProtocolField p e)) (Q_D : Finset (ZMod p)) : Polynomial (ZMod p)
 ```
 
+:::
+::::
+
 # AIR Qbar randomizer kernel
 
-Paper statement:
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `eq:air:qbar-randomizer-kernel`.
+
+The listed Lean declarations compile and formalize this paper item.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
 
 $$`v_H(X) \cdot \mathbb F_p[X]^{\lt  h} \:\cap\: \ker E = v_H(X)\cdot v(X) \cdot \mathbb F_p[X]^{\lt  h - |\bar Q|},`
 
-Lean statements:
+:::
 
-```lean -show (name := lean_output_16_1)
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_27_1)
 #check ZkStarks.qbarMinpolyProduct
 ```
 
-```leanOutput lean_output_16_1
+```leanOutput lean_output_27_1
 ZkStarks.qbarMinpolyProduct.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [Algebra (ZMod p) K]
   (Qbar : Finset K) : Polynomial (ZMod p)
 ```
 
-```lean -show (name := lean_output_16_2)
+```lean -show (name := lean_output_27_2)
 #check ZkStarks.qbarMinpolyProduct_isCoprime_vanishingPoly_of_eval₂_ne_zero
 ```
 
-```leanOutput lean_output_16_2
+```leanOutput lean_output_27_2
 ZkStarks.qbarMinpolyProduct_isCoprime_vanishingPoly_of_eval₂_ne_zero.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1}
   [Field K] [Algebra (ZMod p) K] [Algebra.IsIntegral (ZMod p) K] {H : Finset (ZMod p)} {Qbar : Finset K}
   (h_nonzero :
@@ -1159,47 +2057,64 @@ ZkStarks.qbarMinpolyProduct_isCoprime_vanishingPoly_of_eval₂_ne_zero.{u_1} {p 
   IsCoprime (ZkStarks.qbarMinpolyProduct Qbar) (ZkStarks.vanishingPoly H)
 ```
 
-```lean -show (name := lean_output_16_3)
+```lean -show (name := lean_output_27_3)
 #check ZkStarks.QbarVanishingInverseCertificate
 ```
 
-```leanOutput lean_output_16_3
+```leanOutput lean_output_27_3
 ZkStarks.QbarVanishingInverseCertificate.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K]
   [Algebra (ZMod p) K] (H : Finset (ZMod p)) (Qbar : Finset K) (h : ℕ) : Type
 ```
 
-Lean context:
+Lean context
 
-```lean -show (name := lean_context_16_1)
+```lean -show (name := lean_context_27_1)
 #check ZkStarks.vanishingPoly
 ```
 
-```leanOutput lean_context_16_1
+```leanOutput lean_context_27_1
 ZkStarks.vanishingPoly.{u_1} {F : Type u_1} [Field F] (S : Finset F) : Polynomial F
 ```
 
+:::
+::::
+
 # AIR Qbar evaluation image
 
-Paper statement:
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `eq:air:qbar-evaluation-image`.
+
+The listed Lean declarations compile and formalize this paper item.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
 
 $$`E\left(v_H(X) \cdot \mathbb F_p[X]^{\lt  h}\right) = E\left(\mathbb F_p[X]^{\lt  |H| + h}\right) = E\left(\mathbb F_p[X]\right)`
 
-Lean statements:
+:::
 
-```lean -show (name := lean_output_17_1)
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_28_1)
 #check ZkStarks.QbarPointwiseDegreeReduction
 ```
 
-```leanOutput lean_output_17_1
+```leanOutput lean_output_28_1
 ZkStarks.QbarPointwiseDegreeReduction.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [Algebra (ZMod p) K]
   (Qbar : Finset K) (h : ℕ) : Prop
 ```
 
-```lean -show (name := lean_output_17_2)
+```lean -show (name := lean_output_28_2)
 #check ZkStarks.airQbarWitnessMeasureInterfaceOfSplittingFieldFullQueryDomainsExactBudget
 ```
 
-```leanOutput lean_output_17_2
+```leanOutput lean_output_28_2
 ZkStarks.airQbarWitnessMeasureInterfaceOfSplittingFieldFullQueryDomainsExactBudget.{u_2} {p : ℕ} [Fact (Nat.Prime p)]
   {e : ℕ} [Fact (e > 0)] {M C : ℕ} {Ksplit : Type u_2} [Field Ksplit] [DecidableEq Ksplit] [Algebra (ZMod p) Ksplit]
   [Algebra.IsIntegral (ZMod p) Ksplit] [FiniteDimensional (ZMod p) Ksplit]
@@ -1218,61 +2133,166 @@ ZkStarks.airQbarWitnessMeasureInterfaceOfSplittingFieldFullQueryDomainsExactBudg
   ZkStarks.AIRQbarWitnessMeasureInterface env.toCosetReconstructionData
 ```
 
-Lean context:
+Lean context
 
-```lean -show (name := lean_context_17_1)
+```lean -show (name := lean_context_28_1)
 #check ZkStarks.Prob.PolynomialsDegreeLt
 ```
 
-```leanOutput lean_context_17_1
+```leanOutput lean_context_28_1
 ZkStarks.Prob.PolynomialsDegreeLt (p : ℕ) [Fact (Nat.Prime p)] (h : ℕ) : Type
 ```
 
-```lean -show (name := lean_context_17_2)
+```lean -show (name := lean_context_28_2)
 #check ZkStarks.AIRConstraintSystem
 ```
 
-```leanOutput lean_context_17_2
+```leanOutput lean_context_28_2
 ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
   (M C : ℕ) : Type u_1
 ```
 
-```lean -show (name := lean_context_17_3)
+```lean -show (name := lean_context_28_3)
 #check ZkStarks.AIRProtocolField
 ```
 
-```leanOutput lean_context_17_3
+```leanOutput lean_context_28_3
 ZkStarks.AIRProtocolField (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] : Type
 ```
 
-```lean -show (name := lean_context_17_4)
+```lean -show (name := lean_context_28_4)
 #check ZkStarks.AIRQbarWitnessMeasureInterface
 ```
 
-```leanOutput lean_context_17_4
+```leanOutput lean_context_28_4
 ZkStarks.AIRQbarWitnessMeasureInterface.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [DecidableEq K]
   [Algebra (ZMod p) K] {M C : ℕ} {air : ZkStarks.AIRConstraintSystem p K M C} {H : Finset (ZMod p)} {g : ZMod p}
   {Q_F : Finset K} {Q_D : Finset (ZMod p)} (data : ZkStarks.AIRLayerTwoCosetReconstructionData air H g Q_F Q_D)
   [MeasurableSpace ({ x // x ∈ data.Qbar } → ZkStarks.WitnessValueVector K M)] : Type u_1
 ```
 
+:::
+::::
+
+# Remark after Lemma 3 (simulating query roots)
+
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `rem:air:zk`.
+
+The reconstruction data and splitting-field environment construct the query roots used by the simulator.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+The usage of splitting fields in the proof of Lemma lem:air:evaluation raises another interesting aspect, namely the running time for simulating the distribution of the queried values. This can be efficiently done by means of the evaluation map $`E` over $`\bar Q`, but for that one has to explicitly construct the set of roots $`\bar Q`. The splitting field $`K` of $`v_D(X^d)` can be generated in probabilistic polynomial time:
+
+* Construct a cyclotomic extension $`K'` of $`F`, which contains all $`(d\cdot |D|)`-th roots of unity. For this, determine the extension degree $`n = [K':F]` as the smallest $`n`, $`1\leq n\leq d`, so that $`d\cdot |D|` divides $`|F|^n - 1`, and sample a monic random polynomial of degree $`n`, and check it on irreducibility using Rabin's test. (By the Moreau necklace counting function, the probability of a random polynomial being irreducible is $`\gt  1 - 1/|F|^{1/2}`.)
+
+* Build an extension $`K` of $`K'` which contains a $`d`-root of any $`a\in D`. For this factorize $`X^d - a` into irreducibles, choose the one of lowest degree for defining $`K'`. To obtain all roots from $`\bar Q = Q_1\cup Q_2 \cup Q_D`, determine the subgroup $`U` of all $`(d\cdot |D|)`-th roots of unity in $`K`. (This is done in probabilistic polynomial time.) Compute the complete preimage of $`D` under the $`d`-th power map by multiplying the defining element of $`K/K'` with all elements of $`U`. The requested evaluation set $`Q_1` for each out-of-domain query is computed by means of $`U`. With the preimage of $`D`, the requested evaluation set $`Q_2` is easily derived, and we are finished. All of the above steps run in probabilistic polynomial time, with respect to the size of the AIR and the security parameter.
+
+:::
+
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_29_1)
+#check ZkStarks.AIRLayerTwoCosetReconstructionData.ofEnvironments
+```
+
+```leanOutput lean_output_29_1
+ZkStarks.AIRLayerTwoCosetReconstructionData.ofEnvironments.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K]
+  [DecidableEq K] [Algebra (ZMod p) K] {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p K M C) (H : Finset (ZMod p))
+  (g : ZMod p) (Q_F : Finset K) (Q_D : Finset (ZMod p)) (fftEnv : ZkStarks.AIRPrimitiveRootFFTEnvironment air Q_F)
+  (friRoots : ZkStarks.AIRFRIRootBaseEnvironment air Q_D)
+  (qbarCompat : ZkStarks.AIRLayerTwoQbarCompatibility air H g Q_F Q_D fftEnv.toFFTInterface friRoots) :
+  ZkStarks.AIRLayerTwoCosetReconstructionData air H g Q_F Q_D
+```
+
+```lean -show (name := lean_output_29_2)
+#check ZkStarks.AIRLayerTwoSplittingFieldEnvironment
+```
+
+```leanOutput lean_output_29_2
+ZkStarks.AIRLayerTwoSplittingFieldEnvironment.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] (M C : ℕ)
+  (Ksplit : Type u_1) [Field Ksplit] [DecidableEq Ksplit] [Algebra (ZMod p) Ksplit]
+  [Algebra (ZkStarks.AIRProtocolField p e) Ksplit] [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit]
+  (air : ZkStarks.AIRConstraintSystem p Ksplit M C) (H : Finset (ZMod p)) (g : ZMod p)
+  (Q_F : Finset (ZkStarks.AIRProtocolField p e)) (Q_D : Finset (ZMod p)) (n_F n_D : ℕ)
+  (h_d_pos : 0 < air.reducedDegree) : Type u_1
+```
+
+Lean context
+
+```lean -show (name := lean_context_29_1)
+#check ZkStarks.AIRConstraintSystem
+```
+
+```leanOutput lean_context_29_1
+ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
+  (M C : ℕ) : Type u_1
+```
+
+```lean -show (name := lean_context_29_2)
+#check ZkStarks.AIRProtocolField
+```
+
+```leanOutput lean_context_29_2
+ZkStarks.AIRProtocolField (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] : Type
+```
+
+```lean -show (name := lean_context_29_3)
+#check ZkStarks.AIRPrimitiveRootFFTEnvironment
+```
+
+```leanOutput lean_context_29_3
+ZkStarks.AIRPrimitiveRootFFTEnvironment.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [Algebra (ZMod p) K]
+  {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p K M C) (Q_F : Finset K) : Type u_1
+```
+
+```lean -show (name := lean_context_29_4)
+#check ZkStarks.AIRFRIRootBaseEnvironment
+```
+
+```leanOutput lean_context_29_4
+ZkStarks.AIRFRIRootBaseEnvironment.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [Algebra (ZMod p) K]
+  {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p K M C) (Q_D : Finset (ZMod p)) : Type u_1
+```
+
+:::
+::::
+
 # Theorem 6 (AIR DEEP-ALI HVZK)
 
-Comparison note:
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `thm:zk:air`.
 
 This is the full linked verifier-view theorem for Protocol 3 followed by Protocol 2.
 
-Paper statement:
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
 
 The IOP from Protocol prot:deep\_ali is perfect honest-verifier zero-knowledge.
 
-Lean statement:
+:::
 
-```lean -show (name := lean_output_18_1)
+:::leanColumn
+Lean declaration
+
+```lean -show (name := lean_output_30_1)
 #check ZkStarks.theorem6_protocol3_hvzk
 ```
 
-```leanOutput lean_output_18_1
+```leanOutput lean_output_30_1
 ZkStarks.theorem6_protocol3_hvzk.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {Ksplit : Type u_1}
   [Field Ksplit] [DecidableEq Ksplit] [Algebra (ZMod p) Ksplit] [Algebra.IsIntegral (ZMod p) Ksplit]
   [FiniteDimensional (ZMod p) Ksplit] [Algebra (ZkStarks.AIRProtocolField p e) Ksplit]
@@ -1298,30 +2318,30 @@ ZkStarks.theorem6_protocol3_hvzk.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} 
     ZkStarks.airProtocol3FullHonestViewMeasure setup verifierCoins commitments w batchPart decomp
 ```
 
-Lean context:
+Lean context
 
-```lean -show (name := lean_context_18_1)
+```lean -show (name := lean_context_30_1)
 #check ZkStarks.AIRConstraintSystem
 ```
 
-```leanOutput lean_context_18_1
+```leanOutput lean_context_30_1
 ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
   (M C : ℕ) : Type u_1
 ```
 
-```lean -show (name := lean_context_18_2)
+```lean -show (name := lean_context_30_2)
 #check ZkStarks.AIRProtocolField
 ```
 
-```leanOutput lean_context_18_2
+```leanOutput lean_context_30_2
 ZkStarks.AIRProtocolField (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] : Type
 ```
 
-```lean -show (name := lean_context_18_3)
+```lean -show (name := lean_context_30_3)
 #check ZkStarks.AIRPaperProtocol3Setup
 ```
 
-```leanOutput lean_context_18_3
+```leanOutput lean_context_30_3
 ZkStarks.AIRPaperProtocol3Setup.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {Ksplit : Type u_1}
   [Field Ksplit] [DecidableEq Ksplit] [Algebra (ZMod p) Ksplit] [Algebra (ZkStarks.AIRProtocolField p e) Ksplit]
   [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit] {M C n_F n_D : ℕ}
@@ -1329,22 +2349,271 @@ ZkStarks.AIRPaperProtocol3Setup.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [
   (Q_F_base : Finset (ZkStarks.AIRProtocolField p e)) (Q_D : Finset (ZMod p)) : Type u_1
 ```
 
-```lean -show (name := lean_context_18_4)
+```lean -show (name := lean_context_30_4)
 #check ZkStarks.AIRProtocol3VerifierCoins
 ```
 
-```leanOutput lean_context_18_4
+```leanOutput lean_context_30_4
 ZkStarks.AIRProtocol3VerifierCoins.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (K : Type u_1)
   (Q_F : Finset K) (Q_D : Finset (ZMod p)) (n_F n_D : ℕ) : Type u_1
 ```
 
+:::
+::::
+
+# Other types of quotient decompositions
+
+:::claimMeta
+Coverage status is `documented`.
+
+The paper location is LaTeX label `s:other:decompositions`.
+
+This is a section container. The canonical and Lagrange formulas and theorems have separate ledger entries.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+Other types of quotient decompositions
+
+:::
+
+:::leanColumn
+Lean coverage
+
+This is a section container. The canonical and Lagrange formulas and theorems have separate ledger entries.
+
+:::
+::::
+
+# Canonical quotient decomposition
+
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `e:quotient:canonical`, PDF Equation (8).
+
+The listed Lean declarations compile and formalize this paper item.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+$$`q(X) = \sum_{i=1}^{d} X^{\hat k\cdot (i-1)} \cdot q_i(X),`
+
+:::
+
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_32_1)
+#check ZkStarks.canonicalDecompositionPolynomial
+```
+
+```leanOutput lean_output_32_1
+ZkStarks.canonicalDecompositionPolynomial {p : ℕ} [Fact (Nat.Prime p)] {e d : ℕ} (blockSize : ℕ)
+  (components : Fin d → Polynomial (GaloisField p e)) : Polynomial (GaloisField p e)
+```
+
+```lean -show (name := lean_output_32_2)
+#check ZkStarks.CanonicalDecomposition
+```
+
+```leanOutput lean_output_32_2
+ZkStarks.CanonicalDecomposition {p : ℕ} [Fact (Nat.Prime p)] {e d : ℕ} (blockSize : ℕ) : Type
+```
+
+:::
+::::
+
+# Canonical randomized decomposition identity
+
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `e:zk:quotient:canonical`, PDF Equation (8) after randomization.
+
+The listed Lean declarations compile and formalize this paper item.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+$$`q(X) = \sum_{i=1}^{d} X^{\hat k \cdot (i-1)} \cdot \hat q_i(X),`
+
+:::
+
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_33_1)
+#check ZkStarks.canonicalRandomizedComponents
+```
+
+```leanOutput lean_output_33_1
+ZkStarks.canonicalRandomizedComponents {p : ℕ} [Fact (Nat.Prime p)] {e d : ℕ} (blockSize : ℕ)
+  (randomizers : Fin (d - 1) → Polynomial (GaloisField p e)) (components : Fin d → Polynomial (GaloisField p e)) :
+  Fin d → Polynomial (GaloisField p e)
+```
+
+```lean -show (name := lean_output_33_2)
+#check ZkStarks.canonicalDecompositionPolynomial_randomizedComponents
+```
+
+```leanOutput lean_output_33_2
+ZkStarks.canonicalDecompositionPolynomial_randomizedComponents {p : ℕ} [Fact (Nat.Prime p)] {e d : ℕ} (blockSize : ℕ)
+  (randomizers : Fin (d - 1) → Polynomial (GaloisField p e)) (components : Fin d → Polynomial (GaloisField p e)) :
+  ZkStarks.canonicalDecompositionPolynomial blockSize
+      (ZkStarks.canonicalRandomizedComponents blockSize randomizers components) =
+    ZkStarks.canonicalDecompositionPolynomial blockSize components
+```
+
+:::
+::::
+
+# Canonical randomized quotient components
+
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `eq:canonical:randomized-quotients`.
+
+The listed Lean declarations compile and formalize this paper item.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+$$`\begin{aligned} \hat q_1(X) & = q_1(X) + X^{\hat k} \cdot t_1(X), \\ \hat q_2(X) & = q_2(X) + X^{\hat k} \cdot t_2(X) - t_1(X), \\\vdots&\\ \hat q_{d-1}(X) & = q_{d-1}(X) + X^{\hat k} \cdot t_{d-1}(X) - t_{d - 2}(X), \\\intertext{ and eventually } \hat q_{d}(X) & = q_{d}(X) - t_{d - 1}(X) \end{aligned}`
+
+:::
+
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_34_1)
+#check ZkStarks.canonicalRandomizationStep
+```
+
+```leanOutput lean_output_34_1
+ZkStarks.canonicalRandomizationStep {p : ℕ} [Fact (Nat.Prime p)] {e d : ℕ} (blockSize : ℕ) (i : Fin (d - 1))
+  (randomizer : Polynomial (GaloisField p e)) (components : Fin d → Polynomial (GaloisField p e)) :
+  Fin d → Polynomial (GaloisField p e)
+```
+
+```lean -show (name := lean_output_34_2)
+#check ZkStarks.canonicalRandomizedComponents
+```
+
+```leanOutput lean_output_34_2
+ZkStarks.canonicalRandomizedComponents {p : ℕ} [Fact (Nat.Prime p)] {e d : ℕ} (blockSize : ℕ)
+  (randomizers : Fin (d - 1) → Polynomial (GaloisField p e)) (components : Fin d → Polynomial (GaloisField p e)) :
+  Fin d → Polynomial (GaloisField p e)
+```
+
+```lean -show (name := lean_output_34_3)
+#check ZkStarks.canonicalDecompositionPolynomial_randomizedComponents
+```
+
+```leanOutput lean_output_34_3
+ZkStarks.canonicalDecompositionPolynomial_randomizedComponents {p : ℕ} [Fact (Nat.Prime p)] {e d : ℕ} (blockSize : ℕ)
+  (randomizers : Fin (d - 1) → Polynomial (GaloisField p e)) (components : Fin d → Polynomial (GaloisField p e)) :
+  ZkStarks.canonicalDecompositionPolynomial blockSize
+      (ZkStarks.canonicalRandomizedComponents blockSize randomizers components) =
+    ZkStarks.canonicalDecompositionPolynomial blockSize components
+```
+
+:::
+::::
+
+# Canonical quotient-randomizer bound
+
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `e:canonical:degfreedom:quotient`, PDF Equation (9).
+
+The listed Lean declarations compile and formalize this paper item.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+$$`n_F + n_D \leq h_p.`
+
+:::
+
+:::leanColumn
+Lean declaration
+
+```lean -show (name := lean_output_35_1)
+#check ZkStarks.CanonicalMaskingBounds
+```
+
+```leanOutput lean_output_35_1
+ZkStarks.CanonicalMaskingBounds (extensionDegree n_F n_D quotientFreedom witnessFreedom traceSize : ℕ) : Prop
+```
+
+:::
+::::
+
+# Canonical witness-randomizer bound
+
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `e:canonical:degfreedom:witness`, PDF Equation (10).
+
+The listed Lean declarations compile and formalize this paper item.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+$$`2 \cdot\left(e \cdot n_F + n_D\right) \leq h \leq |H|,`
+
+:::
+
+:::leanColumn
+Lean declaration
+
+```lean -show (name := lean_output_36_1)
+#check ZkStarks.CanonicalMaskingBounds
+```
+
+```leanOutput lean_output_36_1
+ZkStarks.CanonicalMaskingBounds (extensionDegree n_F n_D quotientFreedom witnessFreedom traceSize : ℕ) : Prop
+```
+
+:::
+::::
+
 # Lemma 4 (Canonical decomposition evaluation)
 
-Comparison note:
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `lem:canonicaldecomposition:evaluation`.
 
 The canonical path is packaged through the normalized quotient-randomizer interface.
 
-Paper statement:
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
 
 Fix $`\lambda \in F` and query sets $`Q_F` and $`Q_D` of size $`|Q_F|\leq n_F` and $`|Q_D|\leq n_D` such that Equations `e:canonical:degfreedom:quotient` and `e:canonical:degfreedom:witness` hold. Then the joint distribution of
 
@@ -1352,13 +2621,16 @@ $$`\begin{aligned} (\hat w_1(z), \hat w_1(g\cdot z),\ldots, \hat w_M(z),\hat w_M
 
 is independent of the witness polynomials $`(w_1(X), \ldots, w_M(X))`.
 
-Lean statements:
+:::
 
-```lean -show (name := lean_output_19_1)
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_37_1)
 #check ZkStarks.canonical_decomposition_lemma
 ```
 
-```leanOutput lean_output_19_1
+```leanOutput lean_output_37_1
 ZkStarks.canonical_decomposition_lemma (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [he : Fact (e > 0)] (H : Finset (ZMod p))
   (hdeg M d_air : ℕ) (_w _w_hat : Fin M → Polynomial (ZMod p)) (_q : Fin (d_air - 1) → Polynomial (GaloisField p e))
   (n_F n_D : ℕ) (qs : ZkStarks.QuerySet' p e H hdeg n_F n_D) (h_bound : e * n_F + n_D ≤ hdeg)
@@ -1366,11 +2638,11 @@ ZkStarks.canonical_decomposition_lemma (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) 
   ZkStarks.CanonicalJointDistributionIndependent H hdeg M d_air n_F n_D qs h_bound
 ```
 
-```lean -show (name := lean_output_19_2)
+```lean -show (name := lean_output_37_2)
 #check ZkStarks.canonicalNormalizedRandomizerQuotientMeasureInterface
 ```
 
-```leanOutput lean_output_19_2
+```leanOutput lean_output_37_2
 ZkStarks.canonicalNormalizedRandomizerQuotientMeasureInterface {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)]
   {H : Finset (ZMod p)} {hdeg M d_air n_F n_D : ℕ} (qs : ZkStarks.QuerySet' p e H hdeg n_F n_D)
   (h_bound : e * n_F + n_D ≤ hdeg) [MeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p hdeg)]
@@ -1384,13 +2656,13 @@ ZkStarks.canonicalNormalizedRandomizerQuotientMeasureInterface {p : ℕ} [Fact (
   ZkStarks.CanonicalQuotientMeasureInterface H hdeg M d_air n_F n_D qs h_bound
 ```
 
-```lean -show (name := lean_output_19_3)
-#check ZkStarks.canonicalNormalizedQuotientJointMeasure_witness_independent
+```lean -show (name := lean_output_37_3)
+#check ZkStarks.canonicalNormalizedQuotientJointProbabilityMeasure_witness_independent
 ```
 
-```leanOutput lean_output_19_3
-ZkStarks.canonicalNormalizedQuotientJointMeasure_witness_independent {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)]
-  {H : Finset (ZMod p)} {hdeg M d_air n_F n_D : ℕ} (qs : ZkStarks.QuerySet' p e H hdeg n_F n_D)
+```leanOutput lean_output_37_3
+ZkStarks.canonicalNormalizedQuotientJointProbabilityMeasure_witness_independent {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ}
+  [Fact (e > 0)] {H : Finset (ZMod p)} {hdeg M d_air n_F n_D : ℕ} (qs : ZkStarks.QuerySet' p e H hdeg n_F n_D)
   (h_bound : e * n_F + n_D ≤ hdeg) (w w' : Fin M → Polynomial (ZMod p))
   [MeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p hdeg)]
   [DiscreteMeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p hdeg)]
@@ -1400,218 +2672,459 @@ ZkStarks.canonicalNormalizedQuotientJointMeasure_witness_independent {p : ℕ} [
   [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationRange qs.Q_F hdeg)]
   [MeasurableSpace (ZkStarks.JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
   [MeasurableSpace (ZkStarks.CanonicalQuotientSpace p e d_air qs.Q_D)] :
-  ZkStarks.canonicalNormalizedQuotientJointMeasure qs w = ZkStarks.canonicalNormalizedQuotientJointMeasure qs w'
+  ZkStarks.canonicalNormalizedQuotientJointProbabilityMeasure qs w =
+    ZkStarks.canonicalNormalizedQuotientJointProbabilityMeasure qs w'
 ```
 
-Lean context:
+Lean context
 
-```lean -show (name := lean_context_19_1)
+```lean -show (name := lean_context_37_1)
 #check ZkStarks.QuerySet'
 ```
 
-```leanOutput lean_context_19_1
+```leanOutput lean_context_37_1
 ZkStarks.QuerySet' (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p)) (h n_F n_D : ℕ) : Type
 ```
 
-```lean -show (name := lean_context_19_2)
+```lean -show (name := lean_context_37_2)
 #check ZkStarks.Prob.PolynomialsDegreeLt
 ```
 
-```leanOutput lean_context_19_2
+```leanOutput lean_context_37_2
 ZkStarks.Prob.PolynomialsDegreeLt (p : ℕ) [Fact (Nat.Prime p)] (h : ℕ) : Type
 ```
 
-```lean -show (name := lean_context_19_3)
+```lean -show (name := lean_context_37_3)
 #check ZkStarks.Prob.EvaluationSpace
 ```
 
-```leanOutput lean_context_19_3
+```leanOutput lean_context_37_3
 ZkStarks.Prob.EvaluationSpace {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e)) : Type
 ```
 
-```lean -show (name := lean_context_19_4)
+```lean -show (name := lean_context_37_4)
 #check ZkStarks.Prob.EvaluationRange
 ```
 
-```leanOutput lean_context_19_4
+```leanOutput lean_context_37_4
 ZkStarks.Prob.EvaluationRange {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e))
   (h : ℕ) : Type
 ```
 
-# Canonical randomized quotient components
+:::
+::::
 
-Paper statement:
+# Theorem 7 (Canonical decomposition HVZK)
 
-$$`\begin{aligned} \hat q_1(X) & = q_1(X) + X^{\hat k} \cdot t_1(X), \\ \hat q_2(X) & = q_2(X) + X^{\hat k} \cdot t_2(X) - t_1(X), \\\vdots&\\ \hat q_{d-1}(X) & = q_{d-1}(X) + X^{\hat k} \cdot t_{d-1}(X) - t_{d - 2}(X), \\\intertext{ and eventually } \hat q_{d}(X) & = q_{d}(X) - t_{d - 1}(X) \end{aligned}`
+:::claimMeta
+Coverage status is `checked`.
 
-Lean statements:
+The paper location is LaTeX label `thm:zk:canonical`.
 
-```lean -show (name := lean_output_20_1)
-#check ZkStarks.canonicalQuotientRandomizerEvaluationMap
+The public theorem covers the sampled verifier coins, linked commitments and canonical openings, and the conditional Protocol 2 continuation.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+The IOP from Protocol prot:deep\_ali, with quotient decomposition e:zk:quotient:canonical instead of e:quotient:decomposition, is perfect honest-verifier zero-knowledge.
+
+:::
+
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_38_1)
+#check ZkStarks.theorem7_canonical_hvzk
 ```
 
-```leanOutput lean_output_20_1
-ZkStarks.canonicalQuotientRandomizerEvaluationMap {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] {d_air H_card : ℕ}
-  {Q_D : Finset (ZMod p)} :
-  ZkStarks.CanonicalQuotientRandomizerSpace p e d_air H_card → ZkStarks.CanonicalQuotientSpace p e d_air Q_D
-```
-
-```lean -show (name := lean_output_20_2)
-#check ZkStarks.canonicalQuotientRandomizerEvaluationMeasure
-```
-
-```leanOutput lean_output_20_2
-ZkStarks.canonicalQuotientRandomizerEvaluationMeasure {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)]
-  {d_air H_card : ℕ} {Q_D : Finset (ZMod p)} [MeasurableSpace (ZkStarks.CanonicalQuotientSpace p e d_air Q_D)] :
-  MeasureTheory.Measure (ZkStarks.CanonicalQuotientSpace p e d_air Q_D)
-```
-
-```lean -show (name := lean_output_20_3)
-#check ZkStarks.canonicalIndependentRandomizerJointMeasure
-```
-
-```leanOutput lean_output_20_3
-ZkStarks.canonicalIndependentRandomizerJointMeasure {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)]
-  {H : Finset (ZMod p)} {hdeg M d_air n_F n_D : ℕ} (qs : ZkStarks.QuerySet' p e H hdeg n_F n_D)
-  (w : Fin M → Polynomial (ZMod p)) [MeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p hdeg)]
+```leanOutput lean_output_38_1
+ZkStarks.theorem7_canonical_hvzk {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] {H : Finset (ZMod p)}
+  {hdeg M d_air n_F n_D : ℕ} {qs : ZkStarks.QuerySet' p e H hdeg n_F n_D} {h_bound : e * n_F + n_D ≤ hdeg}
+  (verifierCoins : MeasureTheory.Measure (ZkStarks.CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D))
+  (commitments :
+    ZkStarks.CanonicalLayerTwoTranscript p e M d_air qs.Q_F qs.Q_D → ZkStarks.AIRProtocol3OracleCommitments M d_air)
+  (w : Fin M → Polynomial (ZMod p))
+  (quotientLaw :
+    (coins : ZkStarks.CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D) →
+      ZkStarks.CanonicalVerifierCoinQuotientLaw coins)
+  (batchPart : ZkStarks.CanonicalProtocol3View p e M d_air n_F n_D qs.Q_F qs.Q_D → Polynomial (GaloisField p e))
+  (decomp : ZkStarks.Protocol2FRIDecomposition p e hdeg) [MeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p hdeg)]
   [DiscreteMeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p hdeg)]
   [MeasurableSpace (ZkStarks.Prob.EvaluationSpace qs.Q_F)]
   [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationSpace qs.Q_F)]
-  [MeasurableSpace (ZkStarks.JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
-  [MeasurableSpace (ZkStarks.CanonicalQuotientSpace p e d_air qs.Q_D)] :
-  MeasureTheory.Measure (ZkStarks.JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)
+  [MeasurableSpace (ZkStarks.CanonicalQuotientSpace p e d_air qs.Q_D)]
+  [MeasurableSpace (ZkStarks.JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)] :
+  ZkStarks.canonicalFullSimulatorVerifierViewMeasure verifierCoins commitments quotientLaw batchPart decomp =
+    ZkStarks.canonicalFullHonestVerifierViewMeasure verifierCoins commitments w quotientLaw batchPart decomp
 ```
 
-Lean context:
+```lean -show (name := lean_output_38_2)
+#check ZkStarks.CanonicalFullVerifierView
+```
 
-```lean -show (name := lean_context_20_1)
+```leanOutput lean_output_38_2
+ZkStarks.CanonicalFullVerifierView (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (M d_air n_F n_D : ℕ)
+  (Q_F : Finset (GaloisField p e)) (Q_D : Finset (ZMod p)) : Type
+```
+
+```lean -show (name := lean_output_38_3)
+#check ZkStarks.canonicalProtocol3ViewMeasure_simulator_correct
+```
+
+```leanOutput lean_output_38_3
+ZkStarks.canonicalProtocol3ViewMeasure_simulator_correct {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)]
+  {H : Finset (ZMod p)} {hdeg M d_air n_F n_D : ℕ} {qs : ZkStarks.QuerySet' p e H hdeg n_F n_D}
+  {h_bound : e * n_F + n_D ≤ hdeg}
+  (verifierCoins : MeasureTheory.Measure (ZkStarks.CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D))
+  (commitments :
+    ZkStarks.CanonicalLayerTwoTranscript p e M d_air qs.Q_F qs.Q_D → ZkStarks.AIRProtocol3OracleCommitments M d_air)
+  (w : Fin M → Polynomial (ZMod p))
+  (quotientLaw :
+    (coins : ZkStarks.CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D) →
+      ZkStarks.CanonicalVerifierCoinQuotientLaw coins)
+  [MeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p hdeg)]
+  [DiscreteMeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p hdeg)]
+  [MeasurableSpace (ZkStarks.Prob.EvaluationSpace qs.Q_F)]
+  [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationSpace qs.Q_F)]
+  [MeasurableSpace (ZkStarks.CanonicalQuotientSpace p e d_air qs.Q_D)]
+  [MeasurableSpace (ZkStarks.JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)] :
+  ZkStarks.canonicalProtocol3SimulatorViewMeasure verifierCoins commitments quotientLaw =
+    ZkStarks.canonicalProtocol3HonestViewMeasure verifierCoins commitments w quotientLaw
+```
+
+Lean context
+
+```lean -show (name := lean_context_38_1)
 #check ZkStarks.QuerySet'
 ```
 
-```leanOutput lean_context_20_1
+```leanOutput lean_context_38_1
 ZkStarks.QuerySet' (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p)) (h n_F n_D : ℕ) : Type
 ```
 
-```lean -show (name := lean_context_20_2)
+```lean -show (name := lean_context_38_2)
 #check ZkStarks.Prob.PolynomialsDegreeLt
 ```
 
-```leanOutput lean_context_20_2
+```leanOutput lean_context_38_2
 ZkStarks.Prob.PolynomialsDegreeLt (p : ℕ) [Fact (Nat.Prime p)] (h : ℕ) : Type
 ```
 
-```lean -show (name := lean_context_20_3)
+```lean -show (name := lean_context_38_3)
 #check ZkStarks.Prob.EvaluationSpace
 ```
 
-```leanOutput lean_context_20_3
+```leanOutput lean_context_38_3
 ZkStarks.Prob.EvaluationSpace {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e)) : Type
 ```
 
-```lean -show (name := lean_context_20_4)
+```lean -show (name := lean_context_38_4)
 #check ZkStarks.CanonicalQuotientSpace
 ```
 
-```leanOutput lean_context_20_4
+```leanOutput lean_context_38_4
 ZkStarks.CanonicalQuotientSpace (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (d : ℕ) (Q_D : Finset (ZMod p)) :
   Type
 ```
 
-# Theorem 7 (Canonical decomposition HVZK)
+:::
+::::
 
-Paper statement:
+# Lagrange quotient decomposition
 
-The IOP from Protocol prot:deep\_ali, with quotient decomposition e:zk:quotient:canonical instead of e:quotient:decomposition, is perfect honest-verifier zero-knowledge.
+:::claimMeta
+Coverage status is `checked`.
 
-Lean statements:
+The paper location is LaTeX label `e:Lagrange:decomposition`, PDF Equation (11).
 
-```lean -show (name := lean_output_21_1)
-#check ZkStarks.canonical_randomizer_layer_two_zk
+The listed Lean declarations compile and formalize this paper item.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+$$`\begin{aligned} q(X) &= \sum_{i=1}^{d} L_{H_i}(X) \cdot q_i(X), \end{aligned}`
+
+:::
+
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_39_1)
+#check ZkStarks.LagrangePaperQuotientDecompositionFacts
 ```
 
-```leanOutput lean_output_21_1
-ZkStarks.canonical_randomizer_layer_two_zk (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [he : Fact (e > 0)]
-  (H : Finset (ZMod p)) (hdeg M d_air n_F n_D : ℕ) (qs : ZkStarks.QuerySet' p e H hdeg n_F n_D)
-  (h_bound : e * n_F + n_D ≤ hdeg) (h_H_nonempty : H.Nonempty) (h_h_pos : hdeg > 0)
-  [MeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p hdeg)]
-  [DiscreteMeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p hdeg)]
-  [MeasurableSpace (ZkStarks.Prob.EvaluationSpace qs.Q_F)]
-  [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationSpace qs.Q_F)]
-  [MeasurableSpace (ZkStarks.Prob.EvaluationRange qs.Q_F hdeg)]
-  [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationRange qs.Q_F hdeg)]
-  [MeasurableSpace (ZkStarks.CanonicalQuotientSpace p e d_air qs.Q_D)]
-  [MeasurableSpace (ZkStarks.JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)] :
-  ZkStarks.CanonicalLayerTwoZK H hdeg M d_air n_F n_D qs h_bound
-    (ZkStarks.canonicalRandomizerQuotientMeasureInterface qs h_bound)
+```leanOutput lean_output_39_1
+ZkStarks.LagrangePaperQuotientDecompositionFacts {p : ℕ} [Fact (Nat.Prime p)] {e d : ℕ}
+  (q : Polynomial (GaloisField p e)) (components : Fin d → Polynomial (GaloisField p e))
+  (cosets : Fin d → Finset (ZMod p)) (selector_constants : Fin d → ZMod p) : Prop
 ```
 
-```lean -show (name := lean_output_21_2)
-#check ZkStarks.canonical_instantiate_normalized_randomizer_layer_two
+```lean -show (name := lean_output_39_2)
+#check ZkStarks.LagrangePaperQuotientDecompositionFacts.component_agree
 ```
 
-```leanOutput lean_output_21_2
-ZkStarks.canonical_instantiate_normalized_randomizer_layer_two {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)]
-  {H : Finset (ZMod p)} {hdeg M d_air n_F n_D : ℕ} {qs : ZkStarks.QuerySet' p e H hdeg n_F n_D}
-  {h_bound : e * n_F + n_D ≤ hdeg} {_h_H_nonempty : H.Nonempty} {_h_h_pos : hdeg > 0}
-  [MeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p hdeg)]
-  [DiscreteMeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p hdeg)]
-  [MeasurableSpace (ZkStarks.Prob.EvaluationSpace qs.Q_F)]
-  [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationSpace qs.Q_F)]
-  [MeasurableSpace (ZkStarks.Prob.EvaluationRange qs.Q_F hdeg)]
-  [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationRange qs.Q_F hdeg)]
-  [MeasurableSpace (ZkStarks.CanonicalQuotientSpace p e d_air qs.Q_D)]
-  [MeasurableSpace (ZkStarks.JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
-  [DiscreteMeasurableSpace (ZkStarks.JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
-  [DiscreteMeasurableSpace
-      (ZkStarks.JointEvaluationSpace p e qs.Q_F M × ZkStarks.CanonicalQuotientSpace p e d_air qs.Q_D)]
-  [MeasureTheory.SFinite ZkStarks.canonicalQuotientRandomizerEvaluationProbabilityMeasure]
-  (witness_only : ZkStarks.CanonicalProtocolZK H hdeg M d_air n_F n_D qs h_bound) :
-  ZkStarks.CanonicalLayerTwoZKResults H hdeg M d_air n_F n_D qs h_bound witness_only
-    ZkStarks.canonical_normalized_randomizer_layer_two_implementation
+```leanOutput lean_output_39_2
+ZkStarks.LagrangePaperQuotientDecompositionFacts.component_agree {p : ℕ} [Fact (Nat.Prime p)] {e d : ℕ}
+  {q : Polynomial (GaloisField p e)} {components : Fin d → Polynomial (GaloisField p e)}
+  {cosets : Fin d → Finset (ZMod p)} {selector_constants : Fin d → ZMod p}
+  (facts : ZkStarks.LagrangePaperQuotientDecompositionFacts q components cosets selector_constants) (i : Fin d)
+  (x : ZMod p) :
+  x ∈ cosets i →
+    Polynomial.eval ((algebraMap (ZMod p) (GaloisField p e)) x) q =
+      Polynomial.eval ((algebraMap (ZMod p) (GaloisField p e)) x) (components i)
 ```
 
-Lean context:
+:::
+::::
 
-```lean -show (name := lean_context_21_1)
-#check ZkStarks.QuerySet'
+# Lagrange selector formula
+
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `e:Lagrange:selector`, PDF Equation (12).
+
+The listed Lean declarations compile and formalize this paper item.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+$$`L_{H_i}(X) = c_i \cdot \prod_{j\neq i} v_{H_j}(X)`
+
+:::
+
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_40_1)
+#check ZkStarks.lagrangePaperSelectorFromCosets
 ```
 
-```leanOutput lean_context_21_1
-ZkStarks.QuerySet' (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p)) (h n_F n_D : ℕ) : Type
+```leanOutput lean_output_40_1
+ZkStarks.lagrangePaperSelectorFromCosets {p : ℕ} [Fact (Nat.Prime p)] {e d : ℕ} (cosets : Fin d → Finset (ZMod p))
+  (selector_constants : Fin d → ZMod p) : Fin d → Polynomial (GaloisField p e)
 ```
 
-```lean -show (name := lean_context_21_2)
-#check ZkStarks.Prob.PolynomialsDegreeLt
+```lean -show (name := lean_output_40_2)
+#check ZkStarks.LagrangePaperCosetSelectorData
 ```
 
-```leanOutput lean_context_21_2
-ZkStarks.Prob.PolynomialsDegreeLt (p : ℕ) [Fact (Nat.Prime p)] (h : ℕ) : Type
+```leanOutput lean_output_40_2
+ZkStarks.LagrangePaperCosetSelectorData {p : ℕ} [Fact (Nat.Prime p)] {d : ℕ} (cosets : Fin d → Finset (ZMod p))
+  (selector_constants : Fin d → ZMod p) : Prop
 ```
 
-```lean -show (name := lean_context_21_3)
-#check ZkStarks.Prob.EvaluationSpace
+:::
+::::
+
+# Lagrange randomized quotient components
+
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `e:zk:quotients:lagrange`, PDF Equation (13).
+
+The listed Lean declarations compile and formalize this paper item.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+$$`\begin{aligned} \hat q_i(X) &= q_i(X) + v_{H_i}(X) \cdot t_i(X) \in F[X]^{\lt  |H| + h_p}, \\\intertext{ with $t_i(X)\leftarrow F[X]^{\lt  h_p}$ and $h_p$ as specified below, and } \hat q_d(X) &= q_d(X) - v_{H_d}(X) \cdot \sum_{k=1}^{d-1} c_d^{-1}\cdot c_i\cdot t_i(X), \end{aligned}`
+
+:::
+
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_41_1)
+#check ZkStarks.RandomizedLagrangeComponents
 ```
 
-```leanOutput lean_context_21_3
-ZkStarks.Prob.EvaluationSpace {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e)) : Type
+```leanOutput lean_output_41_1
+ZkStarks.RandomizedLagrangeComponents (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p))
+  (hdeg d : ℕ) : Type
 ```
 
-```lean -show (name := lean_context_21_4)
-#check ZkStarks.Prob.EvaluationRange
+```lean -show (name := lean_output_41_2)
+#check ZkStarks.randomizedLagrangeComponentsOfFormula
 ```
 
-```leanOutput lean_context_21_4
-ZkStarks.Prob.EvaluationRange {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e))
-  (h : ℕ) : Type
+```leanOutput lean_output_41_2
+ZkStarks.randomizedLagrangeComponentsOfFormula {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] {H : Finset (ZMod p)}
+  {hdeg d : ℕ} (original_components : Fin d → Polynomial (GaloisField p e))
+  (randomizers : Fin (d - 1) → Polynomial (GaloisField p e)) (vanishing_polys : Fin d → Polynomial (ZMod p))
+  (selector_constants : Fin d → ZMod p) (h_randomizer_degree : ∀ (i : Fin (d - 1)), (randomizers i).degree < ↑hdeg) :
+  ZkStarks.RandomizedLagrangeComponents p e H hdeg d
 ```
+
+:::
+::::
+
+# Lagrange randomized decomposition identity
+
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `e:zk:quotient:lagrange`, PDF Equation (15).
+
+The listed Lean declarations compile and formalize this paper item.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+$$`q(X) = \sum_{i=1}^{d} L_{H_i}(X) \cdot \hat q_i(X).`
+
+:::
+
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_42_1)
+#check ZkStarks.lagrangeSelectorDecompositionPolynomial
+```
+
+```leanOutput lean_output_42_1
+ZkStarks.lagrangeSelectorDecompositionPolynomial {p : ℕ} [Fact (Nat.Prime p)] {e d : ℕ}
+  (selectors components : Fin d → Polynomial (GaloisField p e)) : Polynomial (GaloisField p e)
+```
+
+```lean -show (name := lean_output_42_2)
+#check ZkStarks.RandomizedLagrangeComponents.toPolynomialCorrectionsOfDecomposition
+```
+
+```leanOutput lean_output_42_2
+ZkStarks.RandomizedLagrangeComponents.toPolynomialCorrectionsOfDecomposition {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ}
+  [Fact (e > 0)] {H : Finset (ZMod p)} {hdeg d : ℕ} {selectors : Fin d → Polynomial (GaloisField p e)}
+  (components : ZkStarks.RandomizedLagrangeComponents p e H hdeg d)
+  (h_decomposition :
+    ZkStarks.lagrangeSelectorDecompositionPolynomial selectors components.randomized_components =
+      ZkStarks.lagrangeSelectorDecompositionPolynomial selectors components.original_components)
+  (identities :
+    ZkStarks.LagrangePaperSelectorIdentities selectors components.vanishing_polys components.selector_constants) :
+  ZkStarks.LagrangeSelectorPolynomialCorrections components.randomized_components components.original_components
+    components.vanishing_polys components.selector_constants
+```
+
+Lean context
+
+```lean -show (name := lean_context_42_1)
+#check ZkStarks.LagrangePaperSelectorIdentities
+```
+
+```leanOutput lean_context_42_1
+ZkStarks.LagrangePaperSelectorIdentities {p : ℕ} [Fact (Nat.Prime p)] {e d : ℕ}
+  (selectors : Fin d → Polynomial (GaloisField p e)) (vanishing_polys : Fin d → Polynomial (ZMod p))
+  (selector_constants : Fin d → ZMod p) : Prop
+```
+
+```lean -show (name := lean_context_42_2)
+#check ZkStarks.LagrangeSelectorPolynomialCorrections
+```
+
+```leanOutput lean_context_42_2
+ZkStarks.LagrangeSelectorPolynomialCorrections {p : ℕ} [Fact (Nat.Prime p)] {e hdeg d : ℕ}
+  (original_components original_components' : Fin d → Polynomial (GaloisField p e))
+  (vanishing_polys : Fin d → Polynomial (ZMod p)) (selector_constants : Fin d → ZMod p) : Type
+```
+
+:::
+::::
+
+# Lagrange quotient-randomizer bound
+
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `e:lagrange:degfreedom:quotient`, PDF Equation (16).
+
+The listed Lean declarations compile and formalize this paper item.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+$$`n_F + n_D \leq h_p,`
+
+:::
+
+:::leanColumn
+Lean declaration
+
+```lean -show (name := lean_output_43_1)
+#check ZkStarks.LagrangeMaskingBounds
+```
+
+```leanOutput lean_output_43_1
+ZkStarks.LagrangeMaskingBounds (extensionDegree n_F n_D quotientFreedom witnessFreedom traceSize : ℕ) : Prop
+```
+
+:::
+::::
+
+# Lagrange witness-randomizer bound
+
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `e:lagrange:degfreedom:witness`, PDF Equation (17).
+
+The listed Lean declarations compile and formalize this paper item.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+$$`2 \cdot\left(e \cdot n_F + n_D\right) \leq h \leq |H|.`
+
+:::
+
+:::leanColumn
+Lean declaration
+
+```lean -show (name := lean_output_44_1)
+#check ZkStarks.LagrangeMaskingBounds
+```
+
+```leanOutput lean_output_44_1
+ZkStarks.LagrangeMaskingBounds (extensionDegree n_F n_D quotientFreedom witnessFreedom traceSize : ℕ) : Prop
+```
+
+:::
+::::
 
 # Lemma 5 (Lagrange decomposition evaluation)
 
-Comparison note:
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `lem:lagrange:decomposition:evaluation`.
 
 The full Lean law samples one randomized-witness vector. A fixed verifier challenge and deterministic derivation compute the quotient and its Lagrange components from that same vector before selector masking. The simulator therefore proves the joint law instead of combining separate witness and quotient marginals.
 
-Paper statement:
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
 
 Fix $`\lambda \in F` and query sets $`Q_F` and $`Q_D` of size $`|Q_F|\leq n_F` and $`|Q_D|\leq n_D` such that Equations `e:lagrange:degfreedom:quotient` and `e:lagrange:degfreedom:witness` hold. Then the joint distribution of
 
@@ -1619,23 +3132,26 @@ $$`\begin{aligned} (\hat w_1(z), \hat w_1(g\cdot z),\ldots, \hat w_M(z),\hat w_M
 
 is independent of the witness polynomials $`(w_1(X), \ldots, w_M(X))`.
 
-Lean statements:
+:::
 
-```lean -show (name := lean_output_22_1)
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_45_1)
 #check ZkStarks.lagrange_evaluation_independent
 ```
 
-```leanOutput lean_output_22_1
+```leanOutput lean_output_45_1
 ZkStarks.lagrange_evaluation_independent (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [he : Fact (e > 0)] (H : Finset (ZMod p))
   (hdeg M d n_F n_D : ℕ) (qs : ZkStarks.QuerySet' p e H hdeg n_F n_D) (h_bound : e * n_F + n_D ≤ hdeg)
   (h_H_nonempty : H.Nonempty) (h_h_pos : hdeg > 0) : ZkStarks.LagrangeEvaluationIndependent p e H hdeg M d n_F n_D qs
 ```
 
-```lean -show (name := lean_output_22_2)
+```lean -show (name := lean_output_45_2)
 #check ZkStarks.lagrangeLayerTwoProbabilityMeasure_eq_of_randomized_components
 ```
 
-```leanOutput lean_output_22_2
+```leanOutput lean_output_45_2
 ZkStarks.lagrangeLayerTwoProbabilityMeasure_eq_of_randomized_components {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ}
   [Fact (e > 0)] {H : Finset (ZMod p)} {hdeg M d n_F n_D : ℕ} (qs : ZkStarks.QuerySet' p e H hdeg n_F n_D)
   (Q_quot : Finset (GaloisField p e)) (w : Fin M → Polynomial (ZMod p))
@@ -1657,11 +3173,11 @@ ZkStarks.lagrangeLayerTwoProbabilityMeasure_eq_of_randomized_components {p : ℕ
       components.selector_constants
 ```
 
-```lean -show (name := lean_output_22_3)
+```lean -show (name := lean_output_45_3)
 #check ZkStarks.lagrangeFullLayerTwoProjectedProbabilityMeasure_simulator_correct
 ```
 
-```leanOutput lean_output_22_3
+```leanOutput lean_output_45_3
 ZkStarks.lagrangeFullLayerTwoProjectedProbabilityMeasure_simulator_correct {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ}
   [Fact (e > 0)] {H : Finset (ZMod p)} {h h_p M d : ℕ} {g : GaloisField p e}
   {Q_F Q_all Q_quot : Finset (GaloisField p e)} {Q_D : Finset (ZMod p)}
@@ -1683,59 +3199,72 @@ ZkStarks.lagrangeFullLayerTwoProjectedProbabilityMeasure_simulator_correct {p : 
     ZkStarks.lagrangeFullLayerTwoHonestProjectedProbabilityMeasure witnessEmbed quotientEmbed w derivation
 ```
 
-Lean context:
+Lean context
 
-```lean -show (name := lean_context_22_1)
+```lean -show (name := lean_context_45_1)
 #check ZkStarks.QuerySet'
 ```
 
-```leanOutput lean_context_22_1
+```leanOutput lean_context_45_1
 ZkStarks.QuerySet' (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p)) (h n_F n_D : ℕ) : Type
 ```
 
-```lean -show (name := lean_context_22_2)
+```lean -show (name := lean_context_45_2)
 #check ZkStarks.Prob.PolynomialsDegreeLt
 ```
 
-```leanOutput lean_context_22_2
+```leanOutput lean_context_45_2
 ZkStarks.Prob.PolynomialsDegreeLt (p : ℕ) [Fact (Nat.Prime p)] (h : ℕ) : Type
 ```
 
-```lean -show (name := lean_context_22_3)
+```lean -show (name := lean_context_45_3)
 #check ZkStarks.Prob.EvaluationSpace
 ```
 
-```leanOutput lean_context_22_3
+```leanOutput lean_context_45_3
 ZkStarks.Prob.EvaluationSpace {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e)) : Type
 ```
 
-```lean -show (name := lean_context_22_4)
+```lean -show (name := lean_context_45_4)
 #check ZkStarks.Prob.EvaluationRange
 ```
 
-```leanOutput lean_context_22_4
+```leanOutput lean_context_45_4
 ZkStarks.Prob.EvaluationRange {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e))
   (h : ℕ) : Type
 ```
 
+:::
+::::
+
 # Theorem 8 (Lagrange decomposition HVZK)
 
-Comparison note:
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `thm:zk:lagrange`.
 
 The public theorem now covers Protocol 3 followed by Protocol 2. One simulator with no witness input samples both challenges and the ordered queries. The complete view retains them with the commitments and coupled Lagrange openings. The simulator then produces the conditional FRI transcript.
 
-Paper statement:
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
 
 The IOP from Protocol prot:deep\_ali, with quotient decomposition e:zk:quotient:lagrange instead of e:quotient:decomposition, is perfect honest-verifier zero-knowledge.
 
-Lean statement:
+:::
 
-```lean -show (name := lean_output_23_1)
-#check ZkStarks.theorem8_lagrange_modeled_hvzk
+:::leanColumn
+Lean declaration
+
+```lean -show (name := lean_output_46_1)
+#check ZkStarks.theorem8_lagrange_hvzk
 ```
 
-```leanOutput lean_output_23_1
-ZkStarks.theorem8_lagrange_modeled_hvzk (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [he : Fact (e > 0)] (H : Finset (ZMod p))
+```leanOutput lean_output_46_1
+ZkStarks.theorem8_lagrange_hvzk (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [he : Fact (e > 0)] (H : Finset (ZMod p))
   (h h_p M d : ℕ) (w : Fin M → Polynomial (ZMod p)) (n_F n_D : ℕ) (qs : ZkStarks.QuerySet' p e H h n_F n_D)
   (_h_component_bound : n_F + n_D ≤ h_p) (h_witness_bound : 2 * (e * n_F + n_D) ≤ h) (_h_trace_bound : h ≤ H.card)
   (_h_H_nonempty : H.Nonempty) (_h_h_pos : h > 0) (g : GaloisField p e)
@@ -1762,40 +3291,399 @@ ZkStarks.theorem8_lagrange_modeled_hvzk (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ)
     ZkStarks.lagrangeFullHonestVerifierViewMeasure ⋯ ⋯ verifierCoins commitments w derivation batchPart decomp
 ```
 
-Lean context:
+Lean context
 
-```lean -show (name := lean_context_23_1)
+```lean -show (name := lean_context_46_1)
 #check ZkStarks.QuerySet'
 ```
 
-```leanOutput lean_context_23_1
+```leanOutput lean_context_46_1
 ZkStarks.QuerySet' (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p)) (h n_F n_D : ℕ) : Type
 ```
 
-```lean -show (name := lean_context_23_2)
+```lean -show (name := lean_context_46_2)
 #check ZkStarks.LagrangeFullVerifierView
 ```
 
-```leanOutput lean_context_23_2
+```leanOutput lean_context_46_2
 ZkStarks.LagrangeFullVerifierView (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (M d n_F n_D : ℕ)
   (Q_F : Finset (GaloisField p e)) (Q_D : Finset (ZMod p)) : Type
 ```
 
-```lean -show (name := lean_context_23_3)
+```lean -show (name := lean_context_46_3)
 #check ZkStarks.LagrangeProtocol3VerifierCoins
 ```
 
-```leanOutput lean_context_23_3
+```leanOutput lean_context_46_3
 ZkStarks.LagrangeProtocol3VerifierCoins (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)]
   (Q_F : Finset (GaloisField p e)) (Q_D : Finset (ZMod p)) (n_F n_D : ℕ) : Type
 ```
 
-```lean -show (name := lean_context_23_4)
+```lean -show (name := lean_context_46_4)
 #check ZkStarks.LagrangeVerifierCoinDerivation
 ```
 
-```leanOutput lean_context_23_4
+```leanOutput lean_context_46_4
 ZkStarks.LagrangeVerifierCoinDerivation {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] {M d n_F n_D : ℕ}
   {Q_F Q_all : Finset (GaloisField p e)} {Q_D : Finset (ZMod p)}
   (coins : ZkStarks.LagrangeProtocol3VerifierCoins p e Q_F Q_D n_F n_D) : Type
 ```
+
+:::
+::::
+
+# Practical considerations
+
+:::claimMeta
+Coverage status is `documented`.
+
+The paper location is LaTeX label `s:practice`, PDF Section 5.
+
+Section 5 gives implementation and cost analysis. It does not state a formal zero-knowledge theorem.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+Practical considerations
+
+:::
+
+:::leanColumn
+Lean coverage
+
+Section 5 gives implementation and cost analysis. It does not state a formal zero-knowledge theorem.
+
+:::
+::::
+
+# Section 5 commitment and hashing claim
+
+:::claimMeta
+Coverage status is `documented`.
+
+The paper location is PDF Section 5, page 17, first two paragraphs.
+
+This is an implementation-cost claim about FRI commitments and wide traces. The repository does not model commitment cost.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+The source is identified by the paper locator above.
+
+:::
+
+:::leanColumn
+Lean coverage
+
+This is an implementation-cost claim about FRI commitments and wide traces. The repository does not model commitment cost.
+
+:::
+::::
+
+# Section 5 arithmetic cost estimates
+
+:::claimMeta
+Coverage status is `documented`.
+
+The paper location is PDF Section 5, pages 17 to 18.
+
+The FFT and arithmetic ratios are asymptotic estimates, not proof claims used by the Lean zero-knowledge results.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+The source is identified by the paper locator above.
+
+:::
+
+:::leanColumn
+Lean coverage
+
+The FFT and arithmetic ratios are asymptotic estimates, not proof claims used by the Lean zero-knowledge results.
+
+:::
+::::
+
+# Appendix A permutation arguments
+
+:::claimMeta
+Coverage status is `documented`.
+
+The paper location is LaTeX label `s:permutation`, PDF Appendix A.
+
+This section container includes formal constraint rows and separate documented statistical-ZK guidance.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+Permutation arguments
+
+:::
+
+:::leanColumn
+Lean coverage
+
+This section container includes formal constraint rows and separate documented statistical-ZK guidance.
+
+:::
+::::
+
+# Permutation grand-product identity
+
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `e:grand:product`, PDF Equation (18).
+
+The listed Lean declarations compile and formalize this paper item.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+$$`\prod_{x\in H} \frac{\alpha - w_1(x)}{\alpha - w_2(x)} = 1.`
+
+:::
+
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_51_1)
+#check ZkStarks.grandProductRatio
+```
+
+```leanOutput lean_output_51_1
+ZkStarks.grandProductRatio.{u_1, u_2} {ι : Type u_1} {F : Type u_2} [Field F] (H : Finset ι) (alpha : F)
+  (w₁ w₂ : ι → F) : F
+```
+
+```lean -show (name := lean_output_51_2)
+#check ZkStarks.grandProductRatio_eq_one_of_products_eq
+```
+
+```leanOutput lean_output_51_2
+ZkStarks.grandProductRatio_eq_one_of_products_eq.{u_1, u_2} {ι : Type u_1} {F : Type u_2} [Field F] (H : Finset ι)
+  (alpha : F) (w₁ w₂ : ι → F) (h_products : ∏ x ∈ H, (alpha - w₁ x) = ∏ x ∈ H, (alpha - w₂ x))
+  (h_denominator : ∏ x ∈ H, (alpha - w₂ x) ≠ 0) : ZkStarks.grandProductRatio H alpha w₁ w₂ = 1
+```
+
+:::
+::::
+
+# Running-product initial constraint
+
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `e:running:product:initial:constraint`, PDF Equation (19).
+
+The listed Lean declarations compile and formalize this paper item.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+$$`\begin{aligned} (Z(x) - 1) \cdot L_1(x) &= 0, \\ Z(g\cdot x)\cdot (\alpha - w_2(x)) &= Z(x)\cdot (\alpha - w_1(x)), \end{aligned}`
+
+:::
+
+:::leanColumn
+Lean declaration
+
+```lean -show (name := lean_output_52_1)
+#check ZkStarks.runningProductInitialConstraint
+```
+
+```leanOutput lean_output_52_1
+ZkStarks.runningProductInitialConstraint.{u_1} {F : Type u_1} [Field F] (L₁ Z : F) : Prop
+```
+
+:::
+::::
+
+# Running-product incremental constraint
+
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `e:running:product:incremental:constraint`, PDF Equation (20).
+
+The listed Lean declarations compile and formalize this paper item.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+$$`\begin{aligned} (Z(x) - 1) \cdot L_1(x) &= 0, \\ Z(g\cdot x)\cdot (\alpha - w_2(x)) &= Z(x)\cdot (\alpha - w_1(x)), \end{aligned}`
+
+:::
+
+:::leanColumn
+Lean declaration
+
+```lean -show (name := lean_output_53_1)
+#check ZkStarks.runningProductIncrementalConstraint
+```
+
+```leanOutput lean_output_53_1
+ZkStarks.runningProductIncrementalConstraint.{u_1} {F : Type u_1} [Field F] (alpha w₁ w₂ Z Znext : F) : Prop
+```
+
+:::
+::::
+
+# Original running-product critical-point failures
+
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is PDF Appendix A, pages 20 to 21, critical-point discussion.
+
+The listed Lean declarations compile and formalize this paper item.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+The source is identified by the paper locator above.
+
+:::
+
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_54_1)
+#check ZkStarks.originalRunningProduct_unsatisfiable_at_first_backward_critical_point
+```
+
+```leanOutput lean_output_54_1
+ZkStarks.originalRunningProduct_unsatisfiable_at_first_backward_critical_point.{u_1} {F : Type u_1} [Field F]
+  (alpha w₁ : F) (h₁ : w₁ ≠ alpha) :
+  ¬∃ Z Znext,
+      ZkStarks.runningProductInitialConstraint 1 Z ∧ ZkStarks.runningProductIncrementalConstraint alpha w₁ alpha Z Znext
+```
+
+```lean -show (name := lean_output_54_2)
+#check ZkStarks.originalRunningProduct_unsatisfiable_at_last_forward_critical_point
+```
+
+```leanOutput lean_output_54_2
+ZkStarks.originalRunningProduct_unsatisfiable_at_last_forward_critical_point.{u_1} {F : Type u_1} [Field F]
+  (alpha w₂ : F) (h₂ : w₂ ≠ alpha) :
+  ¬∃ Z Znext,
+      ZkStarks.runningProductInitialConstraint 1 Znext ∧
+        ZkStarks.runningProductIncrementalConstraint alpha alpha w₂ Z Znext
+```
+
+:::
+::::
+
+# Muted complete running-product constraint
+
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is PDF Appendix A, page 21, weakened complete constraint.
+
+The listed Lean declarations compile and formalize this paper item.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+The source is identified by the paper locator above.
+
+:::
+
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_55_1)
+#check ZkStarks.mutedRunningProductIncrementalConstraint
+```
+
+```leanOutput lean_output_55_1
+ZkStarks.mutedRunningProductIncrementalConstraint.{u_1} {F : Type u_1} [Field F] (alpha w₁ w₂ Z Znext : F) : Prop
+```
+
+```lean -show (name := lean_output_55_2)
+#check ZkStarks.mutedRunningProductIncrementalConstraint_iff_of_regular
+```
+
+```leanOutput lean_output_55_2
+ZkStarks.mutedRunningProductIncrementalConstraint_iff_of_regular.{u_1} {F : Type u_1} [Field F]
+  {alpha w₁ w₂ Z Znext : F} (h₁ : alpha - w₁ ≠ 0) (h₂ : alpha - w₂ ≠ 0) :
+  ZkStarks.mutedRunningProductIncrementalConstraint alpha w₁ w₂ Z Znext ↔
+    ZkStarks.runningProductIncrementalConstraint alpha w₁ w₂ Z Znext
+```
+
+```lean -show (name := lean_output_55_3)
+#check ZkStarks.mutedRunningProduct_accepts_first_backward_critical_point
+```
+
+```leanOutput lean_output_55_3
+ZkStarks.mutedRunningProduct_accepts_first_backward_critical_point.{u_1} {F : Type u_1} [Field F] (alpha w₁ Znext : F) :
+  ZkStarks.runningProductInitialConstraint 1 1 ∧
+    ZkStarks.mutedRunningProductIncrementalConstraint alpha w₁ alpha 1 Znext
+```
+
+```lean -show (name := lean_output_55_4)
+#check ZkStarks.mutedRunningProduct_accepts_last_forward_critical_point
+```
+
+```leanOutput lean_output_55_4
+ZkStarks.mutedRunningProduct_accepts_last_forward_critical_point.{u_1} {F : Type u_1} [Field F] (alpha w₂ Z : F) :
+  ZkStarks.runningProductInitialConstraint 1 1 ∧ ZkStarks.mutedRunningProductIncrementalConstraint alpha alpha w₂ Z 1
+```
+
+:::
+::::
+
+# Fractional-decomposition statistical-ZK guidance
+
+:::claimMeta
+Coverage status is `documented`.
+
+The paper location is PDF Appendix A, final paragraph on page 21.
+
+This is a recommendation about an engineering tradeoff and does not state a precise theorem.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+The source is identified by the paper locator above.
+
+:::
+
+:::leanColumn
+Lean coverage
+
+This is a recommendation about an engineering tradeoff and does not state a precise theorem.
+
+:::
+::::

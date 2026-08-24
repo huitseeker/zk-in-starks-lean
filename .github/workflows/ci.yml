@@ -14,25 +14,8 @@ concurrency:
 permissions: {}
 
 jobs:
-  build:
-    name: Lean build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          persist-credentials: false
-
-      - name: Build Lean project
-        uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9 # v1.5.0
-        with:
-          auto-config: false
-          build: true
-
   site:
-    name: Verso site
+    name: Strict project and site gate
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -41,6 +24,7 @@ jobs:
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Install site generation dependencies
         run: |
@@ -58,43 +42,23 @@ jobs:
           python3 -m pip install --user ./vendor/span-lea
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-      - name: Check LaTeX renderer
-        run: |
-          python3 - <<'PY'
-          from span.latexrender import has_renderer
-
-          if not has_renderer():
-              raise SystemExit("Span LaTeX renderer is unavailable")
-          PY
-
-      - name: Build Lean project
+      - name: Set up Lean and restore caches
         uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9 # v1.5.0
         with:
           auto-config: false
-          build: true
+          build: false
 
-      - name: Generate Verso comparison sources
+      - name: Run strict gate
         env:
           PAPER_TEX: paper/zk-in-starks/main.tex
           SPAN: span
-        run: python3 scripts/generate_verso_comparison.py
-
-      - name: Check generated Verso sources are fresh
-        run: git diff --exit-code -- ZkStarksCompare/Literate.lean
-
-      - name: Build Verso comparison executable
-        run: lake build generateZkStarksComparison
-
-      - name: Render static site
-        run: |
-          rm -rf build/verso-comparison
-          .lake/build/bin/generateZkStarksComparison --output build/verso-comparison
-          test -f build/verso-comparison/html-multi/index.html
+          SITE_OUTPUT: ${{ runner.temp }}/zk-starks-site
+        run: scripts/check.sh --site-output "$SITE_OUTPUT"
 
       - name: Upload site
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
-          path: build/verso-comparison/html-multi
+          path: ${{ runner.temp }}/zk-starks-site/html-multi
 
   zizmor:
     name: Workflow security
@@ -119,7 +83,7 @@ jobs:
   deploy:
     name: Deploy Pages
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
-    needs: [build, site, zizmor]
+    needs: [site, zizmor]
     runs-on: ubuntu-latest
     permissions:
       pages: write

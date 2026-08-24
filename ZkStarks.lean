@@ -14,6 +14,7 @@ import ZkStarks.Prob.AIRQuotient
 import ZkStarks.Prob.Canonical
 import ZkStarks.Lemmas.Canonical
 import ZkStarks.Lemmas.Lagrange
+import ZkStarks.Lemmas.Permutation
 import ZkStarks.Theorems.ToyZK
 import ZkStarks.Theorems.AIRZK
 import ZkStarks.Theorems.CanonicalZK
@@ -64,13 +65,3 @@ zero-knowledge.
 
 - Paper: "A note on adding zero-knowledge to STARK" (2024)
 -/
-
-namespace ZkStarks
-
-/-- Primary paper-facing theorem aliases for audit navigation. -/
-def paperFacingEntryPoints : List String :=
-  [ "ZkStarks.theorem4_protocol1_toy_iop_hvzk",
-    "ZkStarks.theorem6_protocol3_hvzk",
-    "ZkStarks.theorem8_lagrange_modeled_hvzk" ]
-
-end ZkStarks

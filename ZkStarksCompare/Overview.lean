@@ -5,43 +5,30 @@ open Verso.Genre.Manual.InlineLean
 
 #doc (Manual) "Overview" =>
 
-The comparison project has three inputs:
+The comparison reads the paper source at `paper/zk-in-starks/main.tex`, the
+Lean sources rooted at `ZkStarks.lean`, and the coverage ledger at
+`span/main.lea`.
 
-* the paper source at `../zk-in-starks-paper/main.tex`;
-* the Lean sources rooted at `ZkStarks.lean`;
-* the curated span ledger at `span/main.lea`.
+The reader-facing paper and formalization view is generated in
+`ZkStarksCompare/Literate.lean`. Its paper fragments, coverage status, source
+locations, scope notes, and Lean declaration signatures all come from the
+paper source and ledger. Live `#check` commands supply the declaration
+signatures.
 
-The main generated comparison file is:
+Span writes its alignment table, reading order, coverage statistics, and
+paper-facing dependency graph under `build/span/`. The graph directory also
+contains the rendered PDF and edge-provenance data.
 
-* `ZkStarksCompare/Literate.lean`: the reader-facing paper/formalization view,
-  regenerated from `span/main.lea`, extracted paper fragments, and live Lean
-  declaration signatures.
-
-The main generated provenance assets are:
-
-* `build/span/compare.txt`: the paper-to-Lean alignment table;
-* `build/span/order.txt`: paper reading order against dependency order;
-* `build/span/stats.json`: machine-readable coverage statistics;
-* `build/span/rendered/deps_statements_rendered.pdf`: the rendered
-  paper-facing dependency graph;
-* `build/span/rendered/deps_statements_rendered_edges.json`: provenance for
-  the displayed edges.
-
-Run the generator before building the Verso manual:
+Run the strict gate before committing a ledger, Lean, or documentation change.
+It validates the inventory, detects stale generated text, compiles all targets
+without warnings, renders the complete site, and checks its links and layout.
 
 ```
-python3 scripts/generate_verso_comparison.py
+scripts/check.sh
 ```
 
-Then build and render the manual:
+To keep a rendered site after the check, provide an empty output directory.
 
 ```
-lake update verso
-lake build generateZkStarksComparison
-lake exe generateZkStarksComparison --output build/verso-comparison
+scripts/check.sh --site-output build/verso-comparison
 ```
-
-The generated literate chapter copies the span-selected paper fragments into
-this repository, renders their mathematical text with KaTeX, and displays the
-current Lean declaration signatures collected with `#check`. Stale Lean anchors
-break generation, and CI checks that the tracked literate chapter is fresh.

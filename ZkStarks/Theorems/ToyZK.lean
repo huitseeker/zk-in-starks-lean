@@ -218,7 +218,7 @@ We define the actual measures used in honest execution and simulation.
 
 **Honest execution:** The prover computes ŵ_i = w_i + v_H · r_i with uniform randomizers r_i,
 then evaluates at points in the Galois closure of Q_F. This gives measure
-`honestTranscriptMeasure`. Normalized probability variants are exposed below
+`honestTranscriptCountingMeasure`. Normalized probability variants are exposed below
 for the theorem-level distribution statement.
 
 **Simulation:** The simulator samples uniform evaluations directly without knowing the witnesses.
@@ -238,9 +238,9 @@ transcript with embedded `Q_D`.
     - Each ŵ_i = w_i + v_H · r_i with r_i ~ Uniform(F_p[X]^{< hdeg})
     - The randomizers r_i are independent across witnesses
 
-    This equals `jointRandomizedWitnessEvaluationMeasure` on the Galois closure of Q_F. -/
+    This equals `jointRandomizedWitnessEvaluationCountingMeasure` on the Galois closure of Q_F. -/
 -- span: paper=prot:toy
-def honestTranscriptMeasure
+def honestTranscriptCountingMeasure
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     {H : Finset (ZMod p)}
     {hdeg : ℕ}
@@ -253,7 +253,7 @@ def honestTranscriptMeasure
     [MeasurableSpace (EvaluationSpace qs.Q_F)]
     [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)] :
     Measure (ProtocolTranscript p e M qs.Q_F) :=
-  jointRandomizedWitnessEvaluationMeasure H w qs.Q_F hdeg
+  jointRandomizedWitnessEvaluationCountingMeasure H w qs.Q_F hdeg
 
 /-- The simulator transcript measure for Protocol 1 (Toy IOP using FRI).
 
@@ -264,7 +264,7 @@ def honestTranscriptMeasure
     By Lemma 1 (Extension field evaluation), this equals the honest transcript measure
     (witness-independence). -/
 -- span: paper=prot:toy
-def simulatorTranscriptMeasure
+def simulatorTranscriptCountingMeasure
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     {H : Finset (ZMod p)}
     {hdeg : ℕ}
@@ -279,7 +279,7 @@ def simulatorTranscriptMeasure
   -- The simulator uses the zero witness; by witness independence
   -- (Lemma 1 (Extension field evaluation)),
   -- this produces the same distribution as any other witness
-  jointRandomizedWitnessEvaluationMeasure H (fun _ => 0) qs.Q_F hdeg
+  jointRandomizedWitnessEvaluationCountingMeasure H (fun _ => 0) qs.Q_F hdeg
 
 /-- The normalized honest transcript probability measure for Protocol 1 (Toy IOP using FRI). -/
 def honestTranscriptProbabilityMeasure
@@ -323,7 +323,7 @@ degree-reduction fact for `Q_F ∪ Q_D`, which is sharper than the earlier
 -/
 
 /-- Honest finite measure on the toy witness-query transcript including `Q_D`. -/
-def fullHonestTranscriptMeasure
+def fullHonestTranscriptCountingMeasure
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     {H : Finset (ZMod p)}
     {hdeg : ℕ}
@@ -336,10 +336,10 @@ def fullHonestTranscriptMeasure
     [MeasurableSpace (EvaluationSpace (toyWitnessQuerySet qs))]
     [DiscreteMeasurableSpace (EvaluationSpace (toyWitnessQuerySet qs))] :
     Measure (ToyFullWitnessTranscript M qs) :=
-  jointRandomizedWitnessEvaluationMeasure H w (toyWitnessQuerySet qs) hdeg
+  jointRandomizedWitnessEvaluationCountingMeasure H w (toyWitnessQuerySet qs) hdeg
 
 /-- Simulator finite measure on the toy witness-query transcript including `Q_D`. -/
-def fullSimulatorTranscriptMeasure
+def fullSimulatorTranscriptCountingMeasure
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     {H : Finset (ZMod p)}
     {hdeg : ℕ}
@@ -351,7 +351,7 @@ def fullSimulatorTranscriptMeasure
     [MeasurableSpace (EvaluationSpace (toyWitnessQuerySet qs))]
     [DiscreteMeasurableSpace (EvaluationSpace (toyWitnessQuerySet qs))] :
     Measure (ToyFullWitnessTranscript M qs) :=
-  jointRandomizedWitnessEvaluationMeasure H (fun _ => 0) (toyWitnessQuerySet qs) hdeg
+  jointRandomizedWitnessEvaluationCountingMeasure H (fun _ => 0) (toyWitnessQuerySet qs) hdeg
 
 /-- Honest normalized probability measure on the toy witness-query transcript including `Q_D`. -/
 def fullHonestTranscriptProbabilityMeasure
@@ -437,7 +437,7 @@ structure ToyProtocolZK
   /-- Simulator correctness: the simulator produces the same transcript distribution
       as honest execution.
 
-      This states that `simulatorTranscriptMeasure qs = honestTranscriptMeasure qs w`.
+      This states that `simulatorTranscriptCountingMeasure qs = honestTranscriptCountingMeasure qs w`.
       The equality follows from witness independence (Lemma 1 (Extension field evaluation)) on the joint measure:
       all witnesses produce the same randomized evaluation distribution. -/
   h_simulator_correct :
@@ -446,7 +446,7 @@ structure ToyProtocolZK
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [MeasurableSpace (EvaluationSpace qs.Q_F)]
     [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
-    simulatorTranscriptMeasure qs = honestTranscriptMeasure qs w
+    simulatorTranscriptCountingMeasure qs = honestTranscriptCountingMeasure qs w
 
   /-- Probability-level simulator correctness: the normalized simulator transcript
       distribution equals the normalized honest transcript distribution. -/
@@ -498,7 +498,7 @@ structure ToyFullWitnessProtocolZK
     [DiscreteMeasurableSpace (EvaluationSpace (toyWitnessQuerySet qs))]
     [MeasurableSpace (EvaluationRange (toyWitnessQuerySet qs) hdeg)]
     [DiscreteMeasurableSpace (EvaluationRange (toyWitnessQuerySet qs) hdeg)],
-    fullSimulatorTranscriptMeasure (M := M) qs = fullHonestTranscriptMeasure (M := M) qs w
+    fullSimulatorTranscriptCountingMeasure (M := M) qs = fullHonestTranscriptCountingMeasure (M := M) qs w
   /-- Probability-measure simulator correctness on `Q_F ∪ Q_D`. -/
   h_full_simulator_probability_correct :
     ∀ (w : Fin M → Polynomial (ZMod p)),
@@ -544,7 +544,7 @@ theorem toy_protocol_zk
     -- Use the joint measure witness independence lemma from the helper layer:
     -- the product measure over all witnesses is independent of the witness choice.
     symm
-    exact jointRandomizedWitnessEvaluationMeasure_witness_independent_of_card_mul_le
+    exact jointRandomizedWitnessEvaluationCountingMeasure_witness_independent_of_card_mul_le
       H w (fun _ => 0) qs.Q_F hdeg (qF_card_mul_le_h qs h_bound) qs.h_Q_F_disjoint
   · -- h_simulator_probability_correct: normalized simulator equals honest distribution
     intro w _ _ _ _
@@ -580,7 +580,7 @@ theorem toy_full_witness_protocol_zk
       h_full_simulator_probability_correct := ?_ }
   · intro w _ _ _ _ _ _
     symm
-    exact jointRandomizedWitnessEvaluationMeasure_witness_independent_of_degreeReduction
+    exact jointRandomizedWitnessEvaluationCountingMeasure_witness_independent_of_degreeReduction
       H w (fun _ => 0) (toyWitnessQuerySet qs) hdeg h_reduce h_disjoint
   · intro w _ _ _ _ _ _
     symm
@@ -680,7 +680,7 @@ challenge is the fixed honest-verifier value `λ`; and the Protocol 2 FRI view
 is produced from a uniform mask `R` (Lemma 2 (Decoupling Lemma)). The two
 layers are composed as a product, mirroring the canonical Layer 2
 composition. -/
-def protocol1FullHonestViewMeasure
+def protocol1FullHonestViewProbabilityMeasure
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     {H : Finset (ZMod p)} {hdeg n_F n_D : ℕ}
     (qs : QuerySet' p e H hdeg n_F n_D)
@@ -701,7 +701,7 @@ def protocol1FullHonestViewMeasure
 the witness-query transcript without the witness (Lemma 1 (Extension field
 evaluation)), and the Protocol 2 FRI view from a uniform mask and the claimed
 evaluations alone (Lemma 2 (Decoupling Lemma)). -/
-def protocol1FullSimulatorViewMeasure
+def protocol1FullSimulatorViewProbabilityMeasure
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     {H : Finset (ZMod p)} {hdeg n_F n_D : ℕ}
     (qs : QuerySet' p e H hdeg n_F n_D)
@@ -761,9 +761,9 @@ theorem theorem4_protocol1_toy_iop_hvzk
     [DiscreteMeasurableSpace (EvaluationSpace (toyWitnessQuerySet qs))]
     [MeasurableSpace (EvaluationRange (toyWitnessQuerySet qs) hdeg)]
     [DiscreteMeasurableSpace (EvaluationRange (toyWitnessQuerySet qs) hdeg)] :
-    protocol1FullSimulatorViewMeasure qs lambda
+    protocol1FullSimulatorViewProbabilityMeasure qs lambda
         (protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data') decomp =
-      protocol1FullHonestViewMeasure qs w lambda
+      protocol1FullHonestViewProbabilityMeasure qs w lambda
         (protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data) decomp := by
   -- Witness-query layer: the simulator and honest transcripts agree by
   -- Lemma 1 (Extension field evaluation) (witness independence over the mixed
@@ -785,7 +785,7 @@ theorem theorem4_protocol1_toy_iop_hvzk
       lambda data' data decomp h_w_deg' h_w_deg h_budget_pos
       h_qd_disjoint
       (fun i x => (h_qd_witness_eval i x).symm)
-  unfold protocol1FullSimulatorViewMeasure protocol1FullHonestViewMeasure
+  unfold protocol1FullSimulatorViewProbabilityMeasure protocol1FullHonestViewProbabilityMeasure
   rw [h_wit, h_fri]
 
 end FullVerifierView

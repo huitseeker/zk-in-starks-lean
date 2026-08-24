@@ -43,7 +43,7 @@ is independent of the (non-randomized) witness polynomials (w_1(X), ..., w_M(X))
 - Section "Canonical decomposition" in the paper
 -/
 
-variable {p : ℕ} [Fact p.Prime] {e : ℕ} [he : Fact (e > 0)]
+variable {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
 
 section CanonicalSetup
 
@@ -52,22 +52,168 @@ variable {hdeg : ℕ}           -- Randomization degree
 variable {n_F n_D : ℕ}        -- Query count bounds
 variable {d : ℕ}              -- Reduced degree
 
-/-- Canonical decomposition of the quotient polynomial.
-    Unlike FFT decomposition, this uses powers that are multiples of |H|:
-    q(X) = Σᵢ₌₁^{d-1} X^{(i-1)·|H|} · q_i(X^{|H|})
+/-- The right-hand side of Equation (8),
+`Σᵢ X^(k̂ * i) * qᵢ(X)`. -/
+-- span: paper=e:quotient:canonical
+def canonicalDecompositionPolynomial
+    (blockSize : ℕ)
+    (components : Fin d → Polynomial (GaloisField p e)) :
+    Polynomial (GaloisField p e) :=
+  ∑ i : Fin d, Polynomial.X ^ (blockSize * i.1) * components i
 
-    Each component q_i(X) has degree < |H|. -/
-structure CanonicalDecomposition where
-  /-- The quotient polynomial q(X) ∈ F[X]^{< (d-1)·|H|} -/
+/-- The paper's canonical decomposition with `d` consecutive coefficient
+blocks of size `blockSize`. -/
+structure CanonicalDecomposition (blockSize : ℕ) where
+  /-- The quotient polynomial `q(X)`. -/
   q : Polynomial (GaloisField p e)
-  /-- Decomposition components q_i(X) ∈ F[X]^{<|H|} -/
-  components : Fin (d - 1) → Polynomial (GaloisField p e)
-  /-- Canonical decomposition formula: q(X) = Σᵢ X^{(i-1)·|H|} · q_i(X^{|H|})
-      This expresses the quotient as a sum of components with shifted powers. -/
+  /-- The `d` consecutive canonical components. -/
+  components : Fin d → Polynomial (GaloisField p e)
+  /-- Equation (8). -/
   h_decomposition :
-    q = ∑ i : Fin (d - 1), (Polynomial.X ^ (i.1 * H.card)) * (components i).comp (Polynomial.X ^ H.card)
-  /-- Each component has degree < |H| -/
-  h_component_degree : ∀ i : Fin (d - 1), (components i).degree < H.card
+    q = canonicalDecompositionPolynomial blockSize components
+  /-- Each component has degree below the common block size. -/
+  h_component_degree : ∀ i : Fin d, (components i).degree < blockSize
+
+/-- The left component index affected by randomizer `i`. -/
+def canonicalRandomizerLeftIndex (i : Fin (d - 1)) : Fin d :=
+  ⟨i.1, lt_of_lt_of_le i.2 (Nat.sub_le d 1)⟩
+
+/-- The right component index affected by randomizer `i`. -/
+def canonicalRandomizerRightIndex (i : Fin (d - 1)) : Fin d :=
+  ⟨i.1 + 1, by omega⟩
+
+lemma canonicalRandomizerLeftIndex_lt_rightIndex (i : Fin (d - 1)) :
+    canonicalRandomizerLeftIndex i < canonicalRandomizerRightIndex i := by
+  simp [canonicalRandomizerLeftIndex, canonicalRandomizerRightIndex]
+
+/-- One adjacent randomization step from the paper. It adds `X^k̂ * tᵢ` to
+component `i` and subtracts the same `tᵢ` from component `i + 1`. -/
+-- span: paper=eq:canonical:randomized-quotients
+def canonicalRandomizationStep
+    (blockSize : ℕ)
+    (i : Fin (d - 1))
+    (randomizer : Polynomial (GaloisField p e))
+    (components : Fin d → Polynomial (GaloisField p e)) :
+    Fin d → Polynomial (GaloisField p e) :=
+  fun j =>
+    components j +
+      (if j = canonicalRandomizerLeftIndex i then
+        Polynomial.X ^ blockSize * randomizer else 0) -
+      (if j = canonicalRandomizerRightIndex i then randomizer else 0)
+
+omit [Fact (e > 0)] in
+/-- The left component in one canonical randomization step receives
+`X^k̂ * tᵢ`. -/
+lemma canonicalRandomizationStep_apply_castSucc
+    (blockSize : ℕ)
+    (i : Fin (d - 1))
+    (randomizer : Polynomial (GaloisField p e))
+    (components : Fin d → Polynomial (GaloisField p e)) :
+    canonicalRandomizationStep blockSize i randomizer components
+        (canonicalRandomizerLeftIndex i) =
+      components (canonicalRandomizerLeftIndex i) +
+        Polynomial.X ^ blockSize * randomizer := by
+  simp [canonicalRandomizationStep,
+    ne_of_lt (canonicalRandomizerLeftIndex_lt_rightIndex i)]
+
+omit [Fact (e > 0)] in
+/-- The right component in one canonical randomization step receives
+`-tᵢ`. -/
+lemma canonicalRandomizationStep_apply_succ
+    (blockSize : ℕ)
+    (i : Fin (d - 1))
+    (randomizer : Polynomial (GaloisField p e))
+    (components : Fin d → Polynomial (GaloisField p e)) :
+    canonicalRandomizationStep blockSize i randomizer components
+        (canonicalRandomizerRightIndex i) =
+      components (canonicalRandomizerRightIndex i) - randomizer := by
+  simp [canonicalRandomizationStep,
+    ne_of_gt (canonicalRandomizerLeftIndex_lt_rightIndex i)]
+
+omit [Fact (e > 0)] in
+/-- One adjacent randomization step preserves Equation (8). -/
+theorem canonicalDecompositionPolynomial_randomizationStep
+    (blockSize : ℕ)
+    (i : Fin (d - 1))
+    (randomizer : Polynomial (GaloisField p e))
+    (components : Fin d → Polynomial (GaloisField p e)) :
+    canonicalDecompositionPolynomial blockSize
+        (canonicalRandomizationStep blockSize i randomizer components) =
+      canonicalDecompositionPolynomial blockSize components := by
+  classical
+  unfold canonicalDecompositionPolynomial canonicalRandomizationStep
+  simp_rw [mul_sub, mul_add]
+  rw [Finset.sum_sub_distrib, Finset.sum_add_distrib]
+  simp
+  have h_exponent :
+      blockSize * (canonicalRandomizerLeftIndex i).1 + blockSize =
+        blockSize * (canonicalRandomizerRightIndex i).1 := by
+    simp [canonicalRandomizerLeftIndex, canonicalRandomizerRightIndex,
+      Nat.mul_succ]
+  rw [← mul_assoc, ← pow_add, h_exponent]
+  simp
+
+/-- Apply a list of adjacent paper randomizers in order. -/
+def canonicalApplyRandomizerList
+    (blockSize : ℕ)
+    (randomizers : Fin (d - 1) → Polynomial (GaloisField p e)) :
+    List (Fin (d - 1)) →
+      (Fin d → Polynomial (GaloisField p e)) →
+      Fin d → Polynomial (GaloisField p e)
+  | [], components => components
+  | i :: rest, components =>
+      canonicalApplyRandomizerList blockSize randomizers rest
+        (canonicalRandomizationStep blockSize i (randomizers i) components)
+
+omit [Fact (e > 0)] in
+/-- Any sequence of the paper's adjacent randomization steps preserves the
+canonical decomposition identity. -/
+theorem canonicalDecompositionPolynomial_applyRandomizerList
+    (blockSize : ℕ)
+    (randomizers : Fin (d - 1) → Polynomial (GaloisField p e))
+    (indices : List (Fin (d - 1)))
+    (components : Fin d → Polynomial (GaloisField p e)) :
+    canonicalDecompositionPolynomial blockSize
+        (canonicalApplyRandomizerList blockSize randomizers indices components) =
+      canonicalDecompositionPolynomial blockSize components := by
+  induction indices generalizing components with
+  | nil => rfl
+  | cons i rest ih =>
+      rw [canonicalApplyRandomizerList, ih,
+        canonicalDecompositionPolynomial_randomizationStep]
+
+/-- The randomized components in Equation (9), obtained by applying every
+adjacent randomizer once in component order. -/
+-- span: paper=e:zk:quotient:canonical
+def canonicalRandomizedComponents
+    (blockSize : ℕ)
+    (randomizers : Fin (d - 1) → Polynomial (GaloisField p e))
+    (components : Fin d → Polynomial (GaloisField p e)) :
+    Fin d → Polynomial (GaloisField p e) :=
+  canonicalApplyRandomizerList blockSize randomizers
+    (List.ofFn fun i : Fin (d - 1) => i) components
+
+omit [Fact (e > 0)] in
+/-- The full canonical randomization from Equation (9) preserves Equation (8). -/
+theorem canonicalDecompositionPolynomial_randomizedComponents
+    (blockSize : ℕ)
+    (randomizers : Fin (d - 1) → Polynomial (GaloisField p e))
+    (components : Fin d → Polynomial (GaloisField p e)) :
+    canonicalDecompositionPolynomial blockSize
+        (canonicalRandomizedComponents blockSize randomizers components) =
+      canonicalDecompositionPolynomial blockSize components :=
+  canonicalDecompositionPolynomial_applyRandomizerList
+    blockSize randomizers _ components
+
+/-- Equations (9) and (10), including the trace-size upper bound. -/
+structure CanonicalMaskingBounds
+    (extensionDegree n_F n_D quotientFreedom witnessFreedom traceSize : ℕ) : Prop where
+  /-- `n_F + n_D ≤ h_p`. -/
+  quotient : n_F + n_D ≤ quotientFreedom
+  /-- `2 * (e * n_F + n_D) ≤ h`. -/
+  witness : 2 * (extensionDegree * n_F + n_D) ≤ witnessFreedom
+  /-- `h ≤ |H|`. -/
+  trace : witnessFreedom ≤ traceSize
 
 -- Lemma 4 (Canonical decomposition evaluation):
 -- Fix the query sets Q_F and Q_D as in Lemma 3 (Quotient components).
@@ -101,14 +247,14 @@ structure CanonicalDecomposition where
 --
 -- 3. MEASURE: Canonical quotient evaluation measure
 --    Implemented by `Prob/Canonical.lean` as
---    `canonicalQuotientRandomizerEvaluationMeasure`.
+--    `canonicalQuotientRandomizerEvaluationCountingMeasure`.
 --    Represents: distribution of canonical quotient evaluations at points in Q_D
 --    Construction: pushforward of the paper's canonical quotient randomizers `t_i`,
 --    followed by the deterministic final-component reconstruction.
 --
 -- 4. MEASURE: Joint canonical measure
 --    Implemented by `Prob/Canonical.lean` as
---    `canonicalIndependentRandomizerJointMeasure`.
+--    `canonicalIndependentRandomizerJointCountingMeasure`.
 --    Represents: combined distribution of witness and canonical quotient evaluations
 --    Construction: should combine witness randomizers and quotient randomizers as in
 --    the paper, then push forward through the canonical transcript map.
@@ -223,7 +369,7 @@ def projectCanonicalToWitness {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
   t.witness_evals
 
 /-- The witness-only marginal of `μ_joint w` should equal the existing witness-only transcript
-    measure (`jointRandomizedWitnessEvaluationMeasure`). This field captures that compatibility.
+    measure (`jointRandomizedWitnessEvaluationCountingMeasure`). This field captures that compatibility.
 
     **Statement:** The marginal of `μ_joint w` projected onto witness component equals
     the witness-only transcript measure.
@@ -250,14 +396,14 @@ structure CanonicalMarginalCompatibility
       This ensures compatibility between the enriched model and the existing witness-only model.
 
       **Formal statement:**
-      `Measure.map projectCanonicalToWitness (q_interface.μ_joint w) = jointRandomizedWitnessEvaluationMeasure H w qs.Q_F hdeg`
+      `Measure.map projectCanonicalToWitness (q_interface.μ_joint w) = jointRandomizedWitnessEvaluationCountingMeasure H w qs.Q_F hdeg`
 
       **What this means:** If we project the enriched joint measure onto just the witness
       evaluations, we recover exactly the existing witness-only measure. -/
   h_marginal_compatible :
     ∀ (w : Fin M → Polynomial (ZMod p)),
     Measure.map projectCanonicalToWitness (q_interface.μ_joint w) =
-      jointRandomizedWitnessEvaluationMeasure H w qs.Q_F hdeg
+      jointRandomizedWitnessEvaluationCountingMeasure H w qs.Q_F hdeg
 
 -- Interface-level witness+quotient ZK surface for the canonical decomposition.
 --

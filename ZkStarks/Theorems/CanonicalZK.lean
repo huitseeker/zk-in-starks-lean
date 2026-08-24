@@ -131,7 +131,7 @@ The canonical path mirrors the witness+quotient structure used for AIR:
 
     **Note:** This only models witness evaluations. The full canonical protocol
     transcript includes quotient evaluations and FRI components. -/
-def canonicalHonestWitnessMeasure
+def canonicalHonestWitnessCountingMeasure
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     {H : Finset (ZMod p)}
     {hdeg : ℕ}
@@ -144,7 +144,7 @@ def canonicalHonestWitnessMeasure
     [MeasurableSpace (EvaluationSpace qs.Q_F)]
     [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)] :
     Measure (JointEvaluationSpace p e qs.Q_F M) :=
-  jointRandomizedWitnessEvaluationMeasure H w qs.Q_F hdeg
+  jointRandomizedWitnessEvaluationCountingMeasure H w qs.Q_F hdeg
 
 /-- The simulator witness evaluation measure for the canonical protocol.
 
@@ -152,7 +152,7 @@ def canonicalHonestWitnessMeasure
     evaluation distribution as honest execution by using zero witnesses.
 
     **Note:** This only models witness evaluations. -/
-def canonicalSimulatorWitnessMeasure
+def canonicalSimulatorWitnessCountingMeasure
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     {H : Finset (ZMod p)}
     {hdeg : ℕ}
@@ -164,7 +164,7 @@ def canonicalSimulatorWitnessMeasure
     [MeasurableSpace (EvaluationSpace qs.Q_F)]
     [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)] :
     Measure (JointEvaluationSpace p e qs.Q_F M) :=
-  jointRandomizedWitnessEvaluationMeasure H (fun _ => 0) qs.Q_F hdeg
+  jointRandomizedWitnessEvaluationCountingMeasure H (fun _ => 0) qs.Q_F hdeg
 
 /-- The normalized honest witness-evaluation probability measure for the canonical protocol. -/
 def canonicalHonestWitnessProbabilityMeasure
@@ -234,7 +234,7 @@ structure CanonicalProtocolZK
   /-- Simulator correctness: the simulator produces the same witness evaluation
       distribution as honest execution.
 
-      This states that `canonicalSimulatorWitnessMeasure qs = canonicalHonestWitnessMeasure qs w`.
+      This states that `canonicalSimulatorWitnessCountingMeasure qs = canonicalHonestWitnessCountingMeasure qs w`.
       The equality follows from witness independence (Lemma 1 (Extension field evaluation)).
 
       **Important limitation:** This field only equates the witness evaluation
@@ -249,7 +249,7 @@ structure CanonicalProtocolZK
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
     [MeasurableSpace (EvaluationSpace qs.Q_F)]
     [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
-    canonicalSimulatorWitnessMeasure qs = canonicalHonestWitnessMeasure qs w
+    canonicalSimulatorWitnessCountingMeasure qs = canonicalHonestWitnessCountingMeasure qs w
 
   /-- Probability-level simulator correctness: the normalized simulator witness
       distribution equals the normalized honest witness distribution. -/
@@ -301,7 +301,7 @@ theorem canonical_protocol_zk
     -- Use the joint measure witness independence lemma from the helper layer:
     -- the product measure over all witnesses is independent of the witness choice.
     symm
-    exact jointRandomizedWitnessEvaluationMeasure_witness_independent_of_card_mul_le
+    exact jointRandomizedWitnessEvaluationCountingMeasure_witness_independent_of_card_mul_le
       H w (fun _ => 0) qs.Q_F hdeg (qF_card_mul_le_h qs h_bound) qs.h_Q_F_disjoint
   · -- h_simulator_probability_correct: normalized simulator equals honest distribution
     intro w _ _ _ _
@@ -509,7 +509,7 @@ theorem canonical_layer_two_simulator_correct
 /-- Canonical Layer 1+2 ZK instantiated with the concrete paper-shaped
 independent quotient-randomizer law from `Prob/Canonical.lean`. -/
 -- span: paper=thm:zk:canonical
-theorem canonical_randomizer_layer_two_zk
+theorem canonical_randomizer_layer_two_hvzk
     (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
     (H : Finset (ZMod p))
     (hdeg : ℕ)
@@ -571,6 +571,329 @@ theorem canonical_randomizer_layer_two_simulator_correct
       (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (d_air := d_air)
       qs h_bound)
 
+/-! ## Full Protocol 3 and Protocol 2 verifier view
+
+The complete canonical view follows the paper's protocol order. The verifier
+samples the quotient challenge and ordered queries after the relevant oracle
+commitments. A coin-indexed quotient law produces the linked witness and
+canonical quotient openings. Protocol 2 then continues from that exact view.
+-/
+
+/-- Verifier randomness for canonical Protocol 3 and its Protocol 2
+continuation. The query functions preserve order and repetitions, while the
+finite sets in `QuerySet'` give their safe supports. -/
+structure CanonicalProtocol3VerifierCoins
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p))
+    (n_F n_D : ℕ) where
+  /-- Protocol 3 challenge sampled after the witness commitment. -/
+  quotient_challenge : GaloisField p e
+  /-- Ordered DEEP queries sampled after the quotient commitment. -/
+  deep_queries : Fin n_F → Q_F
+  /-- Protocol 2 batching challenge sampled after its mask commitment. -/
+  protocol2_lambda : GaloisField p e
+  /-- Ordered Protocol 2 FRI queries. -/
+  fri_queries : Fin n_D → Q_D
+
+noncomputable instance canonicalProtocol3VerifierCoinsMeasurableSpace
+    {Q_F : Finset (GaloisField p e)} {Q_D : Finset (ZMod p)} {n_F n_D : ℕ} :
+    MeasurableSpace (CanonicalProtocol3VerifierCoins p e Q_F Q_D n_F n_D) :=
+  ⊤
+
+instance canonicalProtocol3VerifierCoinsDiscreteMeasurableSpace
+    {Q_F : Finset (GaloisField p e)} {Q_D : Finset (ZMod p)} {n_F n_D : ℕ} :
+    DiscreteMeasurableSpace
+      (CanonicalProtocol3VerifierCoins p e Q_F Q_D n_F n_D) where
+  forall_measurableSet _ := MeasurableSpace.measurableSet_top
+
+/-- A canonical quotient law selected by one sampled verifier-coin value. The
+challenge equality records which Protocol 3 challenge indexes the supplied
+law. -/
+structure CanonicalVerifierCoinQuotientLaw
+    {H : Finset (ZMod p)}
+    {hdeg M d_air n_F n_D : ℕ}
+    {qs : QuerySet' p e H hdeg n_F n_D}
+    {h_bound : e * n_F + n_D ≤ hdeg}
+    (coins : CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D) where
+  /-- The challenge used to derive the canonical quotient components. -/
+  quotient_challenge : GaloisField p e
+  /-- The quotient law uses the challenge in this verifier-coin sample. -/
+  h_challenge : quotient_challenge = coins.quotient_challenge
+  /-- Joint witness and canonical quotient law for this challenge. -/
+  quotient_interface :
+    @CanonicalQuotientMeasureInterface
+      p _ e _ H hdeg M d_air n_F n_D qs h_bound
+
+/-- Canonical Protocol 3 through the query phase. Commitments, verifier coins,
+and all witness and quotient openings remain linked in one value. -/
+structure CanonicalProtocol3View
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
+    (M d_air n_F n_D : ℕ)
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p)) where
+  commitments : AIRProtocol3OracleCommitments M d_air
+  verifier_coins : CanonicalProtocol3VerifierCoins p e Q_F Q_D n_F n_D
+  query_and_quotient_values : CanonicalLayerTwoTranscript p e M d_air Q_F Q_D
+
+noncomputable instance canonicalProtocol3ViewMeasurableSpace
+    {M d_air n_F n_D : ℕ}
+    {Q_F : Finset (GaloisField p e)} {Q_D : Finset (ZMod p)} :
+    MeasurableSpace
+      (CanonicalProtocol3View p e M d_air n_F n_D Q_F Q_D) :=
+  ⊤
+
+instance canonicalProtocol3ViewDiscreteMeasurableSpace
+    {M d_air n_F n_D : ℕ}
+    {Q_F : Finset (GaloisField p e)} {Q_D : Finset (ZMod p)} :
+    DiscreteMeasurableSpace
+      (CanonicalProtocol3View p e M d_air n_F n_D Q_F Q_D) where
+  forall_measurableSet _ := MeasurableSpace.measurableSet_top
+
+/-- The complete verifier view for canonical Protocol 3 followed by Protocol 2. -/
+-- span: paper=thm:zk:canonical
+structure CanonicalFullVerifierView
+    (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
+    (M d_air n_F n_D : ℕ)
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p)) where
+  protocol3_view : CanonicalProtocol3View p e M d_air n_F n_D Q_F Q_D
+  protocol2_transcript : Protocol2FRIView p e Q_D
+
+noncomputable instance canonicalFullVerifierViewMeasurableSpace
+    {M d_air n_F n_D : ℕ}
+    {Q_F : Finset (GaloisField p e)} {Q_D : Finset (ZMod p)} :
+    MeasurableSpace
+      (CanonicalFullVerifierView p e M d_air n_F n_D Q_F Q_D) :=
+  ⊤
+
+instance canonicalFullVerifierViewDiscreteMeasurableSpace
+    {M d_air n_F n_D : ℕ}
+    {Q_F : Finset (GaloisField p e)} {Q_D : Finset (ZMod p)} :
+    DiscreteMeasurableSpace
+      (CanonicalFullVerifierView p e M d_air n_F n_D Q_F Q_D) where
+  forall_measurableSet _ := MeasurableSpace.measurableSet_top
+
+/-- Honest canonical Protocol 3 law for one witness family. Each sampled
+challenge selects its joint witness and quotient law before the linked view is
+assembled. -/
+noncomputable def canonicalProtocol3HonestViewMeasure
+    {H : Finset (ZMod p)}
+    {hdeg M d_air n_F n_D : ℕ}
+    {qs : QuerySet' p e H hdeg n_F n_D}
+    {h_bound : e * n_F + n_D ≤ hdeg}
+    (verifierCoins : Measure
+      (CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D))
+    (commitments :
+      CanonicalLayerTwoTranscript p e M d_air qs.Q_F qs.Q_D →
+        AIRProtocol3OracleCommitments M d_air)
+    (w : Fin M → Polynomial (ZMod p))
+    (quotientLaw :
+      ∀ coins : CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D,
+        @CanonicalVerifierCoinQuotientLaw
+          p _ e _ H hdeg M d_air n_F n_D qs h_bound coins)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)] :
+    Measure (CanonicalProtocol3View p e M d_air n_F n_D qs.Q_F qs.Q_D) :=
+  verifierCoins.bind fun coins =>
+    Measure.map
+      (fun transcript =>
+        { commitments := commitments transcript
+          verifier_coins := coins
+          query_and_quotient_values := transcript })
+      (canonicalLayerTwoHonestMeasure
+        qs w h_bound (quotientLaw coins).quotient_interface)
+
+/-- Witness-free simulator law for the complete canonical Protocol 3 query
+phase. -/
+noncomputable def canonicalProtocol3SimulatorViewMeasure
+    {H : Finset (ZMod p)}
+    {hdeg M d_air n_F n_D : ℕ}
+    {qs : QuerySet' p e H hdeg n_F n_D}
+    {h_bound : e * n_F + n_D ≤ hdeg}
+    (verifierCoins : Measure
+      (CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D))
+    (commitments :
+      CanonicalLayerTwoTranscript p e M d_air qs.Q_F qs.Q_D →
+        AIRProtocol3OracleCommitments M d_air)
+    (quotientLaw :
+      ∀ coins : CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D,
+        @CanonicalVerifierCoinQuotientLaw
+          p _ e _ H hdeg M d_air n_F n_D qs h_bound coins)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)] :
+    Measure (CanonicalProtocol3View p e M d_air n_F n_D qs.Q_F qs.Q_D) :=
+  verifierCoins.bind fun coins =>
+    Measure.map
+      (fun transcript =>
+        { commitments := commitments transcript
+          verifier_coins := coins
+          query_and_quotient_values := transcript })
+      (canonicalLayerTwoSimulatorMeasure
+        qs h_bound (quotientLaw coins).quotient_interface)
+
+/-- The canonical Protocol 3 query-phase simulator produces the same linked
+view as the honest prover. -/
+theorem canonicalProtocol3ViewMeasure_simulator_correct
+    {H : Finset (ZMod p)}
+    {hdeg M d_air n_F n_D : ℕ}
+    {qs : QuerySet' p e H hdeg n_F n_D}
+    {h_bound : e * n_F + n_D ≤ hdeg}
+    (verifierCoins : Measure
+      (CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D))
+    (commitments :
+      CanonicalLayerTwoTranscript p e M d_air qs.Q_F qs.Q_D →
+        AIRProtocol3OracleCommitments M d_air)
+    (w : Fin M → Polynomial (ZMod p))
+    (quotientLaw :
+      ∀ coins : CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D,
+        @CanonicalVerifierCoinQuotientLaw
+          p _ e _ H hdeg M d_air n_F n_D qs h_bound coins)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)] :
+    canonicalProtocol3SimulatorViewMeasure
+        verifierCoins commitments quotientLaw =
+      canonicalProtocol3HonestViewMeasure
+        verifierCoins commitments w quotientLaw := by
+  apply Measure.bind_congr_right
+  filter_upwards [] with coins
+  let assemble :
+      CanonicalLayerTwoTranscript p e M d_air qs.Q_F qs.Q_D →
+        CanonicalProtocol3View p e M d_air n_F n_D qs.Q_F qs.Q_D :=
+    fun transcript =>
+      { commitments := commitments transcript
+        verifier_coins := coins
+        query_and_quotient_values := transcript }
+  exact congrArg (Measure.map assemble)
+    (canonical_layer_two_simulator_correct
+      p e H hdeg M d_air w n_F n_D qs h_bound
+      (quotientLaw coins).quotient_interface).symm
+
+/-- Complete honest canonical verifier-view law. Protocol 2 is sampled
+conditionally on the exact linked Protocol 3 view. -/
+noncomputable def canonicalFullHonestVerifierViewMeasure
+    {H : Finset (ZMod p)}
+    {hdeg M d_air n_F n_D : ℕ}
+    {qs : QuerySet' p e H hdeg n_F n_D}
+    {h_bound : e * n_F + n_D ≤ hdeg}
+    (verifierCoins : Measure
+      (CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D))
+    (commitments :
+      CanonicalLayerTwoTranscript p e M d_air qs.Q_F qs.Q_D →
+        AIRProtocol3OracleCommitments M d_air)
+    (w : Fin M → Polynomial (ZMod p))
+    (quotientLaw :
+      ∀ coins : CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D,
+        @CanonicalVerifierCoinQuotientLaw
+          p _ e _ H hdeg M d_air n_F n_D qs h_bound coins)
+    (batchPart :
+      CanonicalProtocol3View p e M d_air n_F n_D qs.Q_F qs.Q_D →
+        Polynomial (GaloisField p e))
+    (decomp : Protocol2FRIDecomposition p e hdeg)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)] :
+    Measure (CanonicalFullVerifierView p e M d_air n_F n_D qs.Q_F qs.Q_D) :=
+  (canonicalProtocol3HonestViewMeasure
+    verifierCoins commitments w quotientLaw).bind fun protocol3View =>
+      Measure.map
+        (fun protocol2 =>
+          { protocol3_view := protocol3View
+            protocol2_transcript := protocol2 })
+        (protocol2FRIViewProbabilityMeasure
+          (p := p) (e := e) (H := H) (hdeg := hdeg)
+          qs.Q_D (batchPart protocol3View) decomp)
+
+/-- One simulator with no witness input for the complete canonical Protocol 3
+and Protocol 2 verifier view. -/
+noncomputable def canonicalFullSimulatorVerifierViewMeasure
+    {H : Finset (ZMod p)}
+    {hdeg M d_air n_F n_D : ℕ}
+    {qs : QuerySet' p e H hdeg n_F n_D}
+    {h_bound : e * n_F + n_D ≤ hdeg}
+    (verifierCoins : Measure
+      (CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D))
+    (commitments :
+      CanonicalLayerTwoTranscript p e M d_air qs.Q_F qs.Q_D →
+        AIRProtocol3OracleCommitments M d_air)
+    (quotientLaw :
+      ∀ coins : CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D,
+        @CanonicalVerifierCoinQuotientLaw
+          p _ e _ H hdeg M d_air n_F n_D qs h_bound coins)
+    (batchPart :
+      CanonicalProtocol3View p e M d_air n_F n_D qs.Q_F qs.Q_D →
+        Polynomial (GaloisField p e))
+    (decomp : Protocol2FRIDecomposition p e hdeg)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)] :
+    Measure (CanonicalFullVerifierView p e M d_air n_F n_D qs.Q_F qs.Q_D) :=
+  (canonicalProtocol3SimulatorViewMeasure
+    verifierCoins commitments quotientLaw).bind fun protocol3View =>
+      Measure.map
+        (fun protocol2 =>
+          { protocol3_view := protocol3View
+            protocol2_transcript := protocol2 })
+        (protocol2FRIViewProbabilityMeasure
+          (p := p) (e := e) (H := H) (hdeg := hdeg)
+          qs.Q_D (batchPart protocol3View) decomp)
+
+/-- Theorem 7 at the paper's full scope. The simulator measure has no witness
+input. Its equality retains verifier coins, oracle commitments, all canonical
+witness and quotient openings, and the conditional Protocol 2 FRI transcript. -/
+-- span: paper=thm:zk:canonical
+theorem theorem7_canonical_hvzk
+    {H : Finset (ZMod p)}
+    {hdeg M d_air n_F n_D : ℕ}
+    {qs : QuerySet' p e H hdeg n_F n_D}
+    {h_bound : e * n_F + n_D ≤ hdeg}
+    (verifierCoins : Measure
+      (CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D))
+    (commitments :
+      CanonicalLayerTwoTranscript p e M d_air qs.Q_F qs.Q_D →
+        AIRProtocol3OracleCommitments M d_air)
+    (w : Fin M → Polynomial (ZMod p))
+    (quotientLaw :
+      ∀ coins : CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D,
+        @CanonicalVerifierCoinQuotientLaw
+          p _ e _ H hdeg M d_air n_F n_D qs h_bound coins)
+    (batchPart :
+      CanonicalProtocol3View p e M d_air n_F n_D qs.Q_F qs.Q_D →
+        Polynomial (GaloisField p e))
+    (decomp : Protocol2FRIDecomposition p e hdeg)
+    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
+    [MeasurableSpace (EvaluationSpace qs.Q_F)]
+    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
+    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
+    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)] :
+    canonicalFullSimulatorVerifierViewMeasure
+        verifierCoins commitments quotientLaw batchPart decomp =
+      canonicalFullHonestVerifierViewMeasure
+        verifierCoins commitments w quotientLaw batchPart decomp := by
+  unfold canonicalFullSimulatorVerifierViewMeasure
+    canonicalFullHonestVerifierViewMeasure
+  rw [canonicalProtocol3ViewMeasure_simulator_correct
+    verifierCoins commitments w quotientLaw]
+
 /-- Deterministic FRI/batching maps preserve the modeled Layer 1+2 canonical ZK
 distribution.
 
@@ -622,7 +945,7 @@ the witness-only model, with the same witness-evaluation marginal.
     equals the witness-only transcript measure.
 
     **Statement:** `Measure.map projectCanonicalWitness (canonicalLayerTwoHonestMeasure ...)`
-    equals `canonicalHonestWitnessMeasure ...`.
+    equals `canonicalHonestWitnessCountingMeasure ...`.
 
     **Proof:** By definition of `canonicalLayerTwoHonestMeasure` and the marginal compatibility
     property of the interface. -/
@@ -647,9 +970,9 @@ theorem canonical_layer_two_honest_projection
       _ _ _ _ _ _ q_interface) :
     -- Projecting enriched honest measure recovers witness-only honest measure
     Measure.map projectCanonicalToWitness (canonicalLayerTwoHonestMeasure qs w h_bound q_interface) =
-      canonicalHonestWitnessMeasure qs w := by
+      canonicalHonestWitnessCountingMeasure qs w := by
   -- Proof: By definition of canonicalLayerTwoHonestMeasure and marginal compatibility.
-  simp only [canonicalLayerTwoHonestMeasure, canonicalHonestWitnessMeasure]
+  simp only [canonicalLayerTwoHonestMeasure, canonicalHonestWitnessCountingMeasure]
   -- The marginal compatibility field gives exactly this equality
   exact marg_compat.h_marginal_compatible w
 
@@ -659,7 +982,7 @@ theorem canonical_layer_two_honest_projection
     the marginal compatibility property.
 
     **Statement:** `Measure.map projectCanonicalWitness (canonicalLayerTwoSimulatorMeasure ...)`
-    equals `canonicalSimulatorWitnessMeasure ...`.
+    equals `canonicalSimulatorWitnessCountingMeasure ...`.
 
     **Proof:** By definition and marginal compatibility applied to zero witnesses. -/
 theorem canonical_layer_two_simulator_projection
@@ -682,402 +1005,12 @@ theorem canonical_layer_two_simulator_projection
       _ _ _ _ _ _ q_interface) :
     -- Projecting enriched simulator measure recovers witness-only simulator measure
     Measure.map projectCanonicalToWitness (canonicalLayerTwoSimulatorMeasure qs h_bound q_interface) =
-      canonicalSimulatorWitnessMeasure qs := by
+      canonicalSimulatorWitnessCountingMeasure qs := by
   -- Proof: By definition of canonicalLayerTwoSimulatorMeasure and marginal compatibility.
-  simp only [canonicalLayerTwoSimulatorMeasure, canonicalSimulatorWitnessMeasure]
+  simp only [canonicalLayerTwoSimulatorMeasure, canonicalSimulatorWitnessCountingMeasure]
   -- The marginal compatibility applied to zero witnesses gives this equality
   exact marg_compat.h_marginal_compatible (fun _ => 0)
 
-/-! ## Conservative Extension Adapter
-
-These declarations show that a canonical witness+quotient law with the correct
-witness marginal recovers the witness-only theorem by projection. The normalized
-implementation in `Prob/Canonical.lean` supplies the required marginal
-compatibility.
--/
-
-/-- Projection package showing that a canonical witness+quotient model preserves
-    the witness-only marginal theorem. -/
-structure CanonicalConservativeExtension
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (hdeg : ℕ)
-    (M : ℕ)
-    (d_air : ℕ)
-    (n_F n_D : ℕ)
-    (qs : QuerySet' p e H hdeg n_F n_D)
-    (h_bound : e * n_F + n_D ≤ hdeg)
-    -- Layer 1: Already proved witness-only ZK
-    (witness_only : CanonicalProtocolZK H hdeg M d_air n_F n_D qs h_bound)
-    -- Layer 2 conditional dependencies
-    (q_interface : @CanonicalQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound)
-    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
-    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
-    (layer_two : CanonicalLayerTwoZK H hdeg M d_air n_F n_D qs h_bound q_interface)
-    (marg_compat : @CanonicalMarginalCompatibility p _ e _ H hdeg M d_air n_F n_D qs h_bound
-      _ _ _ _ _ _ q_interface) where
-  /-- The enriched simulator-correctness theorem:
-      enriched honest measure equals enriched simulator measure. -/
-  h_enriched_simulator_correct :
-    ∀ (w : Fin M → Polynomial (ZMod p)),
-    canonicalLayerTwoHonestMeasure qs w h_bound q_interface = canonicalLayerTwoSimulatorMeasure qs h_bound q_interface
-  /-- The honest projection theorem:
-      projecting enriched honest measure recovers witness-only honest measure. -/
-  h_honest_projection :
-    ∀ (w : Fin M → Polynomial (ZMod p)),
-    Measure.map projectCanonicalToWitness (canonicalLayerTwoHonestMeasure qs w h_bound q_interface) =
-      canonicalHonestWitnessMeasure qs w
-  /-- The simulator projection theorem:
-      projecting enriched simulator measure recovers witness-only simulator measure. -/
-  h_simulator_projection :
-    Measure.map projectCanonicalToWitness (canonicalLayerTwoSimulatorMeasure qs h_bound q_interface) =
-      canonicalSimulatorWitnessMeasure qs
-  /-- Witness-only simulator correctness recovered by projecting the enriched
-      equality through the witness component. -/
-  h_conservative_extension :
-    ∀ (w : Fin M → Polynomial (ZMod p)),
-    canonicalHonestWitnessMeasure qs w = canonicalSimulatorWitnessMeasure qs
-
-/-- Build the canonical projection package by composing enriched simulator
-    correctness with the honest and simulator marginal equalities. -/
-theorem canonical_conservative_extension
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    {H : Finset (ZMod p)}
-    {hdeg : ℕ}
-    {M : ℕ}
-    {d_air : ℕ}
-    {n_F n_D : ℕ}
-    {qs : QuerySet' p e H hdeg n_F n_D}
-    {h_bound : e * n_F + n_D ≤ hdeg}
-    {_h_H_nonempty : H.Nonempty}
-    {_h_h_pos : hdeg > 0}
-    -- Layer 1: Already proved witness-only ZK
-    (witness_only : CanonicalProtocolZK H hdeg M d_air n_F n_D qs h_bound)
-    -- Layer 2 conditional dependencies
-    (q_interface : @CanonicalQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound)
-    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
-    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
-    (layer_two : CanonicalLayerTwoZK H hdeg M d_air n_F n_D qs h_bound q_interface)
-    (marg_compat : @CanonicalMarginalCompatibility p _ e _ H hdeg M d_air n_F n_D qs h_bound
-      _ _ _ _ _ _ q_interface) :
-    CanonicalConservativeExtension H hdeg M d_air n_F n_D qs h_bound witness_only q_interface layer_two marg_compat := by
-  constructor
-  · -- h_enriched_simulator_correct: Use enriched simulator correctness
-    intro w
-    apply canonical_layer_two_simulator_correct
-  · -- h_honest_projection: Use honest projection theorem
-    intro w
-    apply canonical_layer_two_honest_projection
-    all_goals assumption
-  · -- h_simulator_projection: Use simulator projection theorem
-    apply canonical_layer_two_simulator_projection
-    all_goals assumption
-  · -- h_conservative_extension: The key result by composing the square
-    intro w
-    -- Transitivity of the three equalities in the commutative square
-    calc
-      canonicalHonestWitnessMeasure qs w
-          = Measure.map projectCanonicalToWitness (canonicalLayerTwoHonestMeasure qs w h_bound q_interface) := by
-            symm
-            apply canonical_layer_two_honest_projection
-            all_goals assumption
-      _ = Measure.map projectCanonicalToWitness (canonicalLayerTwoSimulatorMeasure qs h_bound q_interface) := by
-            rw [canonical_layer_two_simulator_correct]
-      _ = canonicalSimulatorWitnessMeasure qs := by
-            apply canonical_layer_two_simulator_projection
-            all_goals assumption
-
-/-! ## Typed Handoff for Canonical Implementations
-
-`CanonicalLayerTwoImplementation` bundles a quotient interface and marginal
-compatibility proof. `canonical_instantiate_layer_two` converts that bundle into
-the theorem-layer Layer 1+2 ZK consequences. Deterministic FRI/batching maps are
-covered separately by pushforward.
--/
-
-/-- Structure: Complete Layer 2 Implementation for Canonical.
-
-    This structure represents a **complete implementation** of the Layer 2
-    (canonical quotient evaluation) measure layer. A `Prob/` implementation would
-    construct this structure by:
-    1. Defining concrete `μ_quotient` and `μ_joint` measures
-    2. Proving `h_interface`: they satisfy `CanonicalQuotientMeasureInterface`
-    3. Proving `h_marginal_compat`: they satisfy `CanonicalMarginalCompatibility`
-
-    **This is the typed handoff point.** Once this structure is constructed,
-    `canonical_instantiate_layer_two` yields all theorem-layer ZK guarantees.
-
-    **Fields:**
-    - `h_interface`: The quotient measures satisfy the interface obligations
-    - `h_marginal_compat`: The joint measure projects correctly to witness-only
-
-    **Usage:**
-    ```lean
-    -- Prob/ code constructs this:
-    let impl := CanonicalLayerTwoImplementation my_quotient_measure my_joint_measure ...
-    -- Then gets all theorems:
-    have zk_results := canonical_instantiate_layer_two impl ...
-    ``` -/
-structure CanonicalLayerTwoImplementation
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (hdeg : ℕ)
-    (M : ℕ)
-    (d_air : ℕ)
-    (n_F n_D : ℕ)
-    (qs : QuerySet' p e H hdeg n_F n_D)
-    (h_bound : e * n_F + n_D ≤ hdeg)
-    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [MeasurableSpace (EvaluationSpace qs.Q_F)]
-    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
-    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
-    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)] where
-  /-- The quotient interface implementation.
-      Provides concrete `μ_quotient` and `μ_joint` with witness-independence proofs. -/
-  h_interface :
-    @CanonicalQuotientMeasureInterface p _ e _ H hdeg M d_air n_F n_D qs h_bound
-  /-- The marginal compatibility proof.
-      Shows that the joint measure projects correctly to the witness-only measure. -/
-  h_marginal_compat :
-    @CanonicalMarginalCompatibility p _ e _ H hdeg M d_air n_F n_D qs h_bound
-      _ _ _ _ _ _ h_interface
-
-/-- Structure: Complete ZK Results from Layer 2 Instantiation (Canonical).
-
-    This structure packages **all theorem-layer ZK guarantees** that follow from
-    supplying a complete Layer 2 implementation.
-
-    **Fields:**
-    - `h_layer_two_zk`: The enriched Layer 1+2 ZK structure
-    - `h_conservative_ext`: The witness-only simulator-correctness theorem recovered
-      from the enriched model by projection
-    - `h_deterministic_layer_three_available`: documentation marker that
-      deterministic Layer 3 maps are already handled by pushforward.
-
-    **Note:** The `h_deterministic_layer_three_available` field is not a proof
-    obligation. -/
-structure CanonicalLayerTwoZKResults
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (hdeg : ℕ)
-    (M : ℕ)
-    (d_air : ℕ)
-    (n_F n_D : ℕ)
-    (qs : QuerySet' p e H hdeg n_F n_D)
-    (h_bound : e * n_F + n_D ≤ hdeg)
-    {_h_H_nonempty : H.Nonempty}
-    {_h_h_pos : hdeg > 0}
-    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [MeasurableSpace (EvaluationSpace qs.Q_F)]
-    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
-    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
-    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
-    -- Layer 1: Already proved
-    (witness_only : CanonicalProtocolZK H hdeg M d_air n_F n_D qs h_bound)
-    -- Layer 2: Implementation supplied
-    (layer_two_impl : CanonicalLayerTwoImplementation H hdeg M d_air n_F n_D qs h_bound) where
-  /-- The enriched Layer 1+2 ZK result.
-      Witness + canonical quotient evaluations are witness-independent. -/
-  h_layer_two_zk :
-    CanonicalLayerTwoZK H hdeg M d_air n_F n_D qs h_bound layer_two_impl.h_interface
-  /-- The conservative extension result.
-      This is the witness-only simulator-correctness theorem recovered from the
-      enriched model by projection. -/
-  h_conservative_ext :
-    ∀ (w : Fin M → Polynomial (ZMod p)),
-      canonicalHonestWitnessMeasure qs w = canonicalSimulatorWitnessMeasure qs
-  /-- **Deterministic Layer 3 Route (FRI / Batching)**
-
-      The current formalization handles:
-      - Layer 1 (witness evaluations): PROVED via corrected range-valued
-        Lemma 1 (Extension field evaluation)
-      - Layer 2 (canonical quotient evaluations): PROVED via the supplied implementation
-
-      Deterministic transcript maps out of this Layer 1+2 law are handled by
-      pushforward. This field is a documentation marker, not an extra proof
-      obligation. -/
-  h_deterministic_layer_three_available : Unit
-
-/-- Theorem: Instantiate all Layer 1+2 ZK results from a complete implementation.
-
-    This is the **canonical theorem-layer entry point** for `Prob/`
-    canonical quotient-measure implementations.
-
-    **Input:** A complete `CanonicalLayerTwoImplementation` providing:
-    - Concrete `μ_quotient` and `μ_joint` measures
-    - Proofs of `CanonicalQuotientMeasureInterface` obligations
-    - Proofs of `CanonicalMarginalCompatibility`
-
-    **Output:** A `CanonicalLayerTwoZKResults` structure containing:
-    - Enriched Layer 1+2 ZK (`h_layer_two_zk`)
-    - Conservative extension to witness-only (`h_conservative_ext`)
-    - Explicit documentation that deterministic Layer 3 maps are available
-
-    **Usage Pattern (Prob/ Code):**
-    ```lean
-    -- 1. Define concrete measures
-    def my_μ_quotient := ...
-    def my_μ_joint := ...
-
-    -- 2. Prove interface obligations
-    instance : CanonicalQuotientMeasureInterface ... where
-      μ_quotient := my_μ_quotient
-      μ_joint := my_μ_joint
-      ...
-
-    -- 3. Prove marginal compatibility
-    instance : CanonicalMarginalCompatibility ... where
-      h_marginal_compatible := ...
-
-    -- 4. Construct implementation bundle
-    def my_impl := CanonicalLayerTwoImplementation.mk (by infer_instance) (by infer_instance)
-
-    -- 5. Get all theorem-layer results
-    def my_zk := canonical_instantiate_layer_two (canonical_protocol_zk ...) my_impl
-    ```
-
-    **What is achieved:** Full Layer 1+2 ZK for witness + canonical quotient evaluations.
-
-    **Layer 3 status:** deterministic FRI maps are handled by pushforward. -/
-def canonical_instantiate_layer_two
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    {H : Finset (ZMod p)}
-    {hdeg : ℕ}
-    {M : ℕ}
-    {d_air : ℕ}
-    {n_F n_D : ℕ}
-    {qs : QuerySet' p e H hdeg n_F n_D}
-    {h_bound : e * n_F + n_D ≤ hdeg}
-    {_h_H_nonempty : H.Nonempty}
-    {_h_h_pos : hdeg > 0}
-    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [MeasurableSpace (EvaluationSpace qs.Q_F)]
-    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
-    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
-    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
-    -- Layer 1: Already proved witness-only ZK
-    (witness_only : CanonicalProtocolZK H hdeg M d_air n_F n_D qs h_bound)
-    -- Layer 2: Implementation supplied
-    (layer_two_impl : CanonicalLayerTwoImplementation H hdeg M d_air n_F n_D qs h_bound) :
-    @CanonicalLayerTwoZKResults p _ e _ H hdeg M d_air n_F n_D qs h_bound
-      _h_H_nonempty _h_h_pos
-      _ _ _ _ _ _ witness_only layer_two_impl := by
-  -- Construct Layer 2 ZK result from the interface
-  have h_layer_two : CanonicalLayerTwoZK H hdeg M d_air n_F n_D qs h_bound layer_two_impl.h_interface :=
-    canonical_layer_two_zk p e H hdeg M d_air (fun _ => 0) n_F n_D qs h_bound
-      _h_H_nonempty _h_h_pos layer_two_impl.h_interface
-  have h_marginal :
-      @CanonicalMarginalCompatibility p _ e _ H hdeg M d_air n_F n_D qs h_bound
-        _ _ _ _ _ _ layer_two_impl.h_interface :=
-    layer_two_impl.h_marginal_compat
-  have h_conservative :
-      ∀ (w : Fin M → Polynomial (ZMod p)),
-        canonicalHonestWitnessMeasure qs w = canonicalSimulatorWitnessMeasure qs := by
-    intro w
-    calc
-      canonicalHonestWitnessMeasure qs w
-          = Measure.map projectCanonicalToWitness
-              (canonicalLayerTwoHonestMeasure qs w h_bound layer_two_impl.h_interface) := by
-              symm
-              exact canonical_layer_two_honest_projection
-                (w := w) (q_interface := layer_two_impl.h_interface) h_marginal
-      _ = Measure.map projectCanonicalToWitness
-            (canonicalLayerTwoSimulatorMeasure qs h_bound layer_two_impl.h_interface) := by
-              rw [canonical_layer_two_simulator_correct p e H hdeg M d_air w n_F n_D qs h_bound
-                layer_two_impl.h_interface]
-      _ = canonicalSimulatorWitnessMeasure qs := by
-              exact canonical_layer_two_simulator_projection
-                (q_interface := layer_two_impl.h_interface) h_marginal
-  -- Package all results
-  exact {
-    h_layer_two_zk := h_layer_two,
-    h_conservative_ext := h_conservative,
-    h_deterministic_layer_three_available := ()
-  }
-
-/-- Concrete canonical Layer 2 implementation using the normalized quotient-randomizer
-law from `Prob/Canonical.lean`.
-
-This is the conservative-extension-ready variant: the quotient side has total
-mass `1`, so the witness marginal of the joint Layer 1+2 law is exactly the
-existing witness-only law. -/
-def canonical_normalized_randomizer_layer_two_implementation
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    {H : Finset (ZMod p)}
-    {hdeg : ℕ}
-    {M : ℕ}
-    {d_air : ℕ}
-    {n_F n_D : ℕ}
-    {qs : QuerySet' p e H hdeg n_F n_D}
-    {h_bound : e * n_F + n_D ≤ hdeg}
-    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [MeasurableSpace (EvaluationSpace qs.Q_F)]
-    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
-    [MeasurableSpace (EvaluationRange qs.Q_F hdeg)]
-    [DiscreteMeasurableSpace (EvaluationRange qs.Q_F hdeg)]
-    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
-    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
-    [DiscreteMeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
-    [DiscreteMeasurableSpace
-      (JointEvaluationSpace p e qs.Q_F M × CanonicalQuotientSpace p e d_air qs.Q_D)]
-    [SFinite (canonicalQuotientRandomizerEvaluationProbabilityMeasure
-      (p := p) (e := e) (d_air := d_air) (H_card := H.card) (Q_D := qs.Q_D))] :
-    CanonicalLayerTwoImplementation H hdeg M d_air n_F n_D qs h_bound where
-  h_interface :=
-    canonicalNormalizedRandomizerQuotientMeasureInterface
-      (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (d_air := d_air)
-      qs h_bound
-  h_marginal_compat :=
-    canonicalNormalizedRandomizerMarginalCompatibility
-      (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (d_air := d_air)
-      qs h_bound
-
-/-- Instantiate all canonical Layer 1+2 theorem-layer results using the concrete
-normalized quotient-randomizer implementation. -/
--- span: paper=thm:zk:canonical
-def canonical_instantiate_normalized_randomizer_layer_two
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    {H : Finset (ZMod p)}
-    {hdeg : ℕ}
-    {M : ℕ}
-    {d_air : ℕ}
-    {n_F n_D : ℕ}
-    {qs : QuerySet' p e H hdeg n_F n_D}
-    {h_bound : e * n_F + n_D ≤ hdeg}
-    {_h_H_nonempty : H.Nonempty}
-    {_h_h_pos : hdeg > 0}
-    [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [MeasurableSpace (EvaluationSpace qs.Q_F)]
-    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)]
-    [MeasurableSpace (EvaluationRange qs.Q_F hdeg)]
-    [DiscreteMeasurableSpace (EvaluationRange qs.Q_F hdeg)]
-    [MeasurableSpace (CanonicalQuotientSpace p e d_air qs.Q_D)]
-    [MeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
-    [DiscreteMeasurableSpace (JointCanonicalSpace p e M d_air qs.Q_F qs.Q_D)]
-    [DiscreteMeasurableSpace
-      (JointEvaluationSpace p e qs.Q_F M × CanonicalQuotientSpace p e d_air qs.Q_D)]
-    [SFinite (canonicalQuotientRandomizerEvaluationProbabilityMeasure
-      (p := p) (e := e) (d_air := d_air) (H_card := H.card) (Q_D := qs.Q_D))]
-    (witness_only : CanonicalProtocolZK H hdeg M d_air n_F n_D qs h_bound) :
-    @CanonicalLayerTwoZKResults p _ e _ H hdeg M d_air n_F n_D qs h_bound
-      _h_H_nonempty _h_h_pos
-      _ _ _ _ _ _ witness_only
-      (canonical_normalized_randomizer_layer_two_implementation
-        (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (d_air := d_air)
-        (n_F := n_F) (n_D := n_D) (qs := qs) (h_bound := h_bound)) :=
-  canonical_instantiate_layer_two
-    (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (d_air := d_air)
-    (n_F := n_F) (n_D := n_D) (qs := qs) (h_bound := h_bound)
-    (witness_only := witness_only)
-    (layer_two_impl :=
-      canonical_normalized_randomizer_layer_two_implementation
-        (p := p) (e := e) (H := H) (hdeg := hdeg) (M := M) (d_air := d_air)
-        (n_F := n_F) (n_D := n_D) (qs := qs) (h_bound := h_bound))
 
 end CanonicalZKProof
 
