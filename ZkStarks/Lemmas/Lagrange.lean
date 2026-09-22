@@ -8,6 +8,7 @@ import ZkStarks.Prob.Uniform
 import ZkStarks.Lemmas.Evaluation
 import ZkStarks.Lemmas.Decoupling
 import ZkStarks.Theorems.CanonicalZK
+import ZkStarks.Framework.ObservationZK
 
 noncomputable section
 open scoped BigOperators ENNReal Classical
@@ -4569,6 +4570,70 @@ theorem lagrangeProtocol3ViewMeasure_simulator_correct
       witnessEmbed quotientEmbed w (derivation coins).toCoupledQuotientDerivation
       h_reduce h_disjoint)
 
+/-- The Lagrange observation theorem at the complete Protocol 3 query view.
+The simulator measure has no witness input. -/
+theorem lagrangeProtocol3View_hvzk
+    {H : Finset (ZMod p)}
+    {h h_p M d n_F n_D : ℕ}
+    {g : GaloisField p e}
+    {Q_F Q_all Q_quot : Finset (GaloisField p e)}
+    {Q_D : Finset (ZMod p)}
+    (witnessEmbed : LagrangeFullWitnessQueryEmbedding p e g Q_F Q_all Q_D)
+    (quotientEmbed : LagrangeFullQuotientQueryEmbedding p e Q_F Q_quot Q_D)
+    (verifierCoins : Measure
+      (LagrangeProtocol3VerifierCoins p e Q_F Q_D n_F n_D))
+    (commitments :
+      LagrangeFullLayerTwoTranscript p e M d Q_F Q_D →
+        AIRProtocol3OracleCommitments M d)
+    (derivation : ∀ coins : LagrangeProtocol3VerifierCoins p e Q_F Q_D n_F n_D,
+      LagrangeVerifierCoinDerivation
+        (p := p) (e := e) (M := M) (d := d) (Q_all := Q_all) coins)
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q_all)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q_all)]
+    [MeasurableSpace (EvaluationRange Q_all h)]
+    [DiscreteMeasurableSpace (EvaluationRange Q_all h)]
+    [MeasurableSpace (Fin (d - 1) → LagrangeRandomizerPolynomial p e h_p)]
+    [DiscreteMeasurableSpace (Fin (d - 1) → LagrangeRandomizerPolynomial p e h_p)]
+    [MeasurableSpace (LagrangeQuotientEvaluationSpace p e d Q_quot)]
+    (h_reduce : EvaluationRangeDegreeReduction Q_all h)
+    (h_disjoint : ∀ q ∈ Q_all,
+      q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
+    PerfectHVZKAt
+      (fun w : Fin M → Polynomial (ZMod p) =>
+        lagrangeProtocol3HonestViewMeasure
+          (p := p) (e := e) (H := H) (h := h) (h_p := h_p)
+          witnessEmbed quotientEmbed verifierCoins commitments w derivation)
+      (lagrangeProtocol3SimulatorViewMeasure
+        (p := p) (e := e) (H := H) (h := h) (h_p := h_p)
+        witnessEmbed quotientEmbed verifierCoins commitments derivation) := by
+  intro w
+  exact (lagrangeProtocol3ViewMeasure_simulator_correct
+    (p := p) (e := e) (H := H) (h := h) (h_p := h_p)
+    witnessEmbed quotientEmbed verifierCoins commitments w derivation
+    h_reduce h_disjoint).symm
+
+/-- The common conditional Protocol 2 step used after a Lagrange Protocol 3
+view. -/
+noncomputable def lagrangeProtocol2Continuation
+    {H : Finset (ZMod p)}
+    {h M d n_F n_D : ℕ}
+    {Q_F : Finset (GaloisField p e)}
+    {Q_D : Finset (ZMod p)}
+    (batchPart : LagrangeProtocol3View p e M d n_F n_D Q_F Q_D →
+      Polynomial (GaloisField p e))
+    (decomp : Protocol2FRIDecomposition p e h)
+    (protocol3View : LagrangeProtocol3View p e M d n_F n_D Q_F Q_D) :
+    Measure (LagrangeFullVerifierView p e M d n_F n_D Q_F Q_D) :=
+  Measure.map
+    (fun protocol2 =>
+      { protocol3_view := protocol3View
+        protocol2_transcript := protocol2 })
+    (protocol2FRIViewProbabilityMeasure
+      (p := p) (e := e) (H := H) (hdeg := h)
+      Q_D (batchPart protocol3View) decomp)
+
 /-- Complete honest verifier view law. Protocol 2 is sampled conditionally on the
 exact linked Protocol 3 view. -/
 noncomputable def lagrangeFullHonestVerifierViewMeasure
@@ -4602,14 +4667,7 @@ noncomputable def lagrangeFullHonestVerifierViewMeasure
   (lagrangeProtocol3HonestViewMeasure
     (p := p) (e := e) (H := H) (h := h) (h_p := h_p)
     witnessEmbed quotientEmbed verifierCoins commitments w derivation).bind
-      fun protocol3View =>
-        Measure.map
-          (fun protocol2 =>
-            { protocol3_view := protocol3View
-              protocol2_transcript := protocol2 })
-          (protocol2FRIViewProbabilityMeasure
-            (p := p) (e := e) (H := H) (hdeg := h)
-            Q_D (batchPart protocol3View) decomp)
+      (lagrangeProtocol2Continuation (H := H) (Q_D := Q_D) batchPart decomp)
 
 /-- One simulator with no witness input for the complete Lagrange Protocol 3 and
 Protocol 2 verifier view. -/
@@ -4643,14 +4701,56 @@ noncomputable def lagrangeFullSimulatorVerifierViewMeasure
   (lagrangeProtocol3SimulatorViewMeasure
     (p := p) (e := e) (H := H) (h := h) (h_p := h_p)
     witnessEmbed quotientEmbed verifierCoins commitments derivation).bind
-      fun protocol3View =>
-        Measure.map
-          (fun protocol2 =>
-            { protocol3_view := protocol3View
-              protocol2_transcript := protocol2 })
-          (protocol2FRIViewProbabilityMeasure
-            (p := p) (e := e) (H := H) (hdeg := h)
-            Q_D (batchPart protocol3View) decomp)
+      (lagrangeProtocol2Continuation (H := H) (Q_D := Q_D) batchPart decomp)
+
+/-- The Lagrange observation theorem for the linked Protocol 3 view followed by
+the shared conditional Protocol 2 continuation. -/
+theorem lagrangeFullVerifierView_hvzk
+    {H : Finset (ZMod p)}
+    {h h_p M d n_F n_D : ℕ}
+    {g : GaloisField p e}
+    {Q_F Q_all Q_quot : Finset (GaloisField p e)}
+    {Q_D : Finset (ZMod p)}
+    (witnessEmbed : LagrangeFullWitnessQueryEmbedding p e g Q_F Q_all Q_D)
+    (quotientEmbed : LagrangeFullQuotientQueryEmbedding p e Q_F Q_quot Q_D)
+    (verifierCoins : Measure
+      (LagrangeProtocol3VerifierCoins p e Q_F Q_D n_F n_D))
+    (commitments :
+      LagrangeFullLayerTwoTranscript p e M d Q_F Q_D →
+        AIRProtocol3OracleCommitments M d)
+    (derivation : ∀ coins : LagrangeProtocol3VerifierCoins p e Q_F Q_D n_F n_D,
+      LagrangeVerifierCoinDerivation
+        (p := p) (e := e) (M := M) (d := d) (Q_all := Q_all) coins)
+    (batchPart : LagrangeProtocol3View p e M d n_F n_D Q_F Q_D →
+      Polynomial (GaloisField p e))
+    (decomp : Protocol2FRIDecomposition p e h)
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q_all)]
+    [DiscreteMeasurableSpace (EvaluationSpace Q_all)]
+    [MeasurableSpace (EvaluationRange Q_all h)]
+    [DiscreteMeasurableSpace (EvaluationRange Q_all h)]
+    [MeasurableSpace (Fin (d - 1) → LagrangeRandomizerPolynomial p e h_p)]
+    [DiscreteMeasurableSpace (Fin (d - 1) → LagrangeRandomizerPolynomial p e h_p)]
+    [MeasurableSpace (LagrangeQuotientEvaluationSpace p e d Q_quot)]
+    (h_reduce : EvaluationRangeDegreeReduction Q_all h)
+    (h_disjoint : ∀ q ∈ Q_all,
+      q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
+    PerfectHVZKAt
+      (fun w : Fin M → Polynomial (ZMod p) =>
+        lagrangeFullHonestVerifierViewMeasure
+          (p := p) (e := e) (H := H) (h := h) (h_p := h_p)
+          witnessEmbed quotientEmbed verifierCoins commitments w derivation batchPart decomp)
+      (lagrangeFullSimulatorVerifierViewMeasure
+        (p := p) (e := e) (H := H) (h := h) (h_p := h_p)
+        witnessEmbed quotientEmbed verifierCoins commitments derivation batchPart decomp) := by
+  unfold lagrangeFullHonestVerifierViewMeasure
+    lagrangeFullSimulatorVerifierViewMeasure
+  exact (lagrangeProtocol3View_hvzk
+    (p := p) (e := e) (H := H) (h := h) (h_p := h_p)
+    witnessEmbed quotientEmbed verifierCoins commitments derivation
+    h_reduce h_disjoint).bind
+      (lagrangeProtocol2Continuation (H := H) (Q_D := Q_D) batchPart decomp)
 
 /-- The corrected Lemma 5 law followed by the full Protocol 2 theorem. The
 complete honest verifier view equals one simulator law with no witness input. -/
@@ -4693,12 +4793,10 @@ theorem lagrangeFullVerifierViewMeasure_simulator_correct
       lagrangeFullHonestVerifierViewMeasure
         (p := p) (e := e) (H := H) (h := h) (h_p := h_p)
         witnessEmbed quotientEmbed verifierCoins commitments w derivation batchPart decomp := by
-  unfold lagrangeFullSimulatorVerifierViewMeasure
-    lagrangeFullHonestVerifierViewMeasure
-  rw [lagrangeProtocol3ViewMeasure_simulator_correct
+  exact (lagrangeFullVerifierView_hvzk
     (p := p) (e := e) (H := H) (h := h) (h_p := h_p)
-    witnessEmbed quotientEmbed verifierCoins commitments w derivation
-    h_reduce h_disjoint]
+    witnessEmbed quotientEmbed verifierCoins commitments derivation
+    batchPart decomp h_reduce h_disjoint w).symm
 
 /-- Source-law pushforward for the full queried Lagrange transcript. -/
 def lagrangeFullLayerTwoTranscriptMeasure
