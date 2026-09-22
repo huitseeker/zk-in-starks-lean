@@ -27,7 +27,7 @@ The main paper-facing declarations are:
 | Protocol 1 (Toy IOP using FRI) / Theorem 4 | `theorem4_protocol1_toy_iop_hvzk` in `ZkStarks.Theorems.ToyZK` | Full linked verifier view with witness queries, the batching challenge, and the Protocol 2 transcript. |
 | Protocol 3 (IOP for AIR using DEEP-ALI) / Lemma 3 (Quotient components) | `ZkStarks.Lemmas.AIR`, `ZkStarks.Lemmas.AIRSemantics`, `ZkStarks.Prob.AIRPaper` | Paper-shaped AIR semantics, `Qbar` reconstruction, quotient transcript maps, and Layer 2 measure pushforwards over the paper's abstract field setup. |
 | Protocol 3 (IOP for AIR using DEEP-ALI) / Theorem 6 | `theorem6_protocol3_hvzk` in `ZkStarks.Theorems.AIRZK` | Full linked verifier view with commitments, sampled challenges and queries, witness and quotient openings, and the Protocol 2 transcript. |
-| Lemma 4 / Theorem 7 | `theorem7_canonical_hvzk` in `ZkStarks.Theorems.CanonicalZK` | Full linked canonical verifier view with commitments, sampled challenges and queries, coupled witness and quotient openings, and the Protocol 2 transcript. |
+| Lemma 4 / Theorem 7 | `canonicalAIR_transcript_simulator_correct` and `theorem7_canonical_hvzk` in `ZkStarks.Theorems.CanonicalAIRIntegration` | Joint openings from the blinded AIR witness, quotient division, and independent masks. The verifier-view theorem uses supplied commitment encodings and a conditional Protocol 2 continuation. |
 | Lemma 5 / Theorem 8 | `theorem8_lagrange_hvzk` in `ZkStarks.Lemmas.Lagrange` | Full linked Lagrange verifier view with commitments, sampled challenges and queries, coupled witness and quotient openings, and the Protocol 2 transcript. |
 
 ## Paper-level hypotheses
@@ -93,6 +93,7 @@ ZkStarks/
 │   ├── AIRSatisfaction.lean
 │   ├── AIRSemantics.lean
 │   ├── Canonical.lean
+│   ├── CanonicalMasking.lean
 │   ├── Decoupling.lean
 │   ├── EnvelopeDescent.lean
 │   ├── Evaluation.lean
@@ -100,6 +101,7 @@ ZkStarks/
 │   └── Permutation.lean
 └── Theorems/
     ├── AIRZK.lean
+    ├── CanonicalAIRIntegration.lean
     ├── CanonicalZK.lean
     └── ToyZK.lean
 ZkStarksCompare/              # Verso crosswalk source

@@ -18,6 +18,7 @@ import ZkStarks.Lemmas.Permutation
 import ZkStarks.Theorems.ToyZK
 import ZkStarks.Theorems.AIRZK
 import ZkStarks.Theorems.CanonicalZK
+import ZkStarks.Theorems.CanonicalAIRIntegration
 
 /-! # ZK in STARKs: Formalization
 
@@ -35,8 +36,9 @@ by Ulrich Haböck and Al Kindi.
   `ZkStarks.Prob.AIRPaper`, and `ZkStarks.Theorems.AIRZK`:
   Protocol 3 (IOP for AIR using DEEP-ALI), Lemma 3 (Quotient components),
   and Theorem 6 (perfect honest-verifier zero-knowledge)
-- `ZkStarks.Lemmas.Canonical`, `ZkStarks.Prob.Canonical`, and
-  `ZkStarks.Theorems.CanonicalZK`: the canonical decomposition theorem path
+- `ZkStarks.Lemmas.CanonicalMasking` and
+  `ZkStarks.Theorems.CanonicalAIRIntegration`: Lemma 4 and Theorem 7 for
+  the canonical decomposition
 - `ZkStarks.Lemmas.Lagrange`: Lemma 5 and Theorem 8 for the Lagrange
   decomposition path
 

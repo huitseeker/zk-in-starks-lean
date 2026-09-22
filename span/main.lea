@@ -370,15 +370,15 @@
         "lem:canonicaldecomposition:evaluation"
       ],
       "lean_decls": [
-        "ZkStarks.canonical_decomposition_lemma",
-        "ZkStarks.canonicalNormalizedRandomizerQuotientMeasureInterface",
-        "ZkStarks.canonicalNormalizedQuotientJointProbabilityMeasure_witness_independent"
+        "ZkStarks.canonicalAIR_transcript_simulator_correct",
+        "ZkStarks.canonicalPolynomialMaskLaw_eq_of_sum_eq",
+        "ZkStarks.canonicalAIRHonestTranscript_eq_map"
       ],
-      "note": "The canonical path is packaged through the normalized quotient-randomizer interface.",
+      "note": "The joint opening law is derived from AIR satisfaction, the two masking budgets, and the prover's polynomial sampling.",
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `lem:canonicaldecomposition:evaluation`",
       "confidence": 0.98,
-      "scope_note": "The canonical path is packaged through the normalized quotient-randomizer interface."
+      "scope_note": "The joint opening law is derived from AIR satisfaction, the two masking budgets, and the prover's polynomial sampling."
     },
     {
       "id": "align:eq-canonical-randomized-quotients",
@@ -406,14 +406,14 @@
       ],
       "lean_decls": [
         "ZkStarks.theorem7_canonical_hvzk",
-        "ZkStarks.CanonicalFullVerifierView",
-        "ZkStarks.canonicalProtocol3ViewMeasure_simulator_correct"
+        "ZkStarks.CanonicalAIRPhase3View",
+        "ZkStarks.canonicalAIR_simulator_interpolants"
       ],
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `thm:zk:canonical`",
       "confidence": 0.98,
-      "note": "The public theorem covers the sampled verifier coins, linked commitments and canonical openings, and the conditional Protocol 2 continuation.",
-      "scope_note": "The public theorem covers the sampled verifier coins, linked commitments and canonical openings, and the conditional Protocol 2 continuation."
+      "note": "The opening law is derived from the prover's sampling. The verifier-view equality uses commitment encodings and a batch polynomial supplied as functions of the phase-three view; correspondence to concrete commitments and the full FRI polynomial state is outside this theorem.",
+      "scope_note": "The opening law is derived from the prover's sampling. The verifier-view equality uses commitment encodings and a batch polynomial supplied as functions of the phase-three view; correspondence to concrete commitments and the full FRI polynomial state is outside this theorem."
     },
     {
       "id": "align:lemma5-lagrange-decomposition",
