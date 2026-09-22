@@ -6,6 +6,7 @@ import ZkStarks.ExtensionField
 import ZkStarks.Prob.Uniform
 import ZkStarks.Lemmas.Evaluation
 import ZkStarks.Lemmas.AIR
+import ZkStarks.Lemmas.CanonicalMasking
 
 noncomputable section
 open scoped BigOperators ENNReal
@@ -190,8 +191,9 @@ def canonicalRandomizedComponents
     (randomizers : Fin (d - 1) → Polynomial (GaloisField p e))
     (components : Fin d → Polynomial (GaloisField p e)) :
     Fin d → Polynomial (GaloisField p e) :=
-  canonicalApplyRandomizerList blockSize randomizers
-    (List.ofFn fun i : Fin (d - 1) => i) components
+  match d with
+  | 0 => components
+  | _ + 1 => canonicalMaskValues (Polynomial.X ^ blockSize) components randomizers
 
 omit [Fact (e > 0)] in
 /-- The full canonical randomization from Equation (9) preserves Equation (8). -/
@@ -201,9 +203,13 @@ theorem canonicalDecompositionPolynomial_randomizedComponents
     (components : Fin d → Polynomial (GaloisField p e)) :
     canonicalDecompositionPolynomial blockSize
         (canonicalRandomizedComponents blockSize randomizers components) =
-      canonicalDecompositionPolynomial blockSize components :=
-  canonicalDecompositionPolynomial_applyRandomizerList
-    blockSize randomizers _ components
+      canonicalDecompositionPolynomial blockSize components := by
+  cases d with
+  | zero => rfl
+  | succ n =>
+      simpa [canonicalRandomizedComponents, canonicalDecompositionPolynomial,
+        canonicalValueSum, pow_mul] using
+        canonicalValueSum_mask (Polynomial.X ^ blockSize) components randomizers
 
 /-- Equations (9) and (10), including the trace-size upper bound. -/
 structure CanonicalMaskingBounds

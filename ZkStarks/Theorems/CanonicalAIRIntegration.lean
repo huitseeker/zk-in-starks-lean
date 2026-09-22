@@ -354,7 +354,8 @@ def CanonicalAIRDecomposition.ofSatisfaction
 def canonicalAIRMaskedPolynomials (k : ℕ)
     (components : Fin (n + 1) → Polynomial (GaloisField p e))
     (t : Fin n → Polynomial.degreeLT (GaloisField p e) hp) :=
-  canonicalMaskValues (Polynomial.X ^ k) components (fun i => (t i).val)
+  canonicalRandomizedComponents (d := n + 1) k
+    (fun i => (t (Fin.cast (Nat.succ_sub_one n) i)).val) components
 
 omit [Fact (e > 0)] in
 lemma canonicalAIRMaskedPolynomials_eval (k : ℕ)
@@ -373,8 +374,8 @@ lemma canonicalAIRMaskedPolynomials_eval (k : ℕ)
         Fin.cons (α := fun _ => Q → GaloisField p e) 0 (canonicalPolynomialMaskValues Q t) i z := by
     refine Fin.cases ?_ (fun j => ?_) i <;> simp [canonicalPolynomialMaskValues]
   funext i z
-  simp [canonicalAIRMaskedPolynomials, canonicalMaskValues, Polynomial.eval_add,
-    Polynomial.eval_mul, Polynomial.eval_sub, hsnoc, hcons]
+  simp [canonicalAIRMaskedPolynomials, canonicalRandomizedComponents, canonicalMaskValues,
+    Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_sub, hsnoc, hcons]
 
 section Laws
 
