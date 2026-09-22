@@ -370,15 +370,16 @@
         "lem:canonicaldecomposition:evaluation"
       ],
       "lean_decls": [
+        "ZkStarks.theorem7_canonical_opening_hvzk",
         "ZkStarks.canonicalAIR_transcript_simulator_correct",
         "ZkStarks.canonicalPolynomialMaskLaw_eq_of_sum_eq",
         "ZkStarks.canonicalAIRHonestTranscript_eq_map"
       ],
-      "note": "The joint opening law is derived from AIR satisfaction, the two masking budgets, and the prover's polynomial sampling.",
+      "note": "The joint opening law follows from AIR satisfaction and the two masking budgets. theorem7_canonical_opening_hvzk packages it as one simulator law for every valid witness.",
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `lem:canonicaldecomposition:evaluation`",
       "confidence": 0.98,
-      "scope_note": "The joint opening law is derived from AIR satisfaction, the two masking budgets, and the prover's polynomial sampling."
+      "scope_note": "The joint opening law follows from AIR satisfaction and the two masking budgets. theorem7_canonical_opening_hvzk packages it as one simulator law for every valid witness."
     },
     {
       "id": "align:eq-canonical-randomized-quotients",
@@ -405,6 +406,8 @@
         "thm:zk:canonical"
       ],
       "lean_decls": [
+        "ZkStarks.theorem7_canonical_phase3_hvzk",
+        "ZkStarks.theorem7_canonical_phase3_hvzk_continue",
         "ZkStarks.theorem7_canonical_hvzk",
         "ZkStarks.CanonicalAIRPhase3View",
         "ZkStarks.canonicalAIR_simulator_interpolants"
@@ -412,8 +415,8 @@
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `thm:zk:canonical`",
       "confidence": 0.98,
-      "note": "The opening law is derived from the prover's sampling. The verifier-view equality uses commitment encodings and a batch polynomial supplied as functions of the phase-three view; correspondence to concrete commitments and the full FRI polynomial state is outside this theorem.",
-      "scope_note": "The opening law is derived from the prover's sampling. The verifier-view equality uses commitment encodings and a batch polynomial supplied as functions of the phase-three view; correspondence to concrete commitments and the full FRI polynomial state is outside this theorem."
+      "note": "The phase-three observation theorem adds public coins and commitment encodings computed from the joint openings. The continuation theorem applies the same later kernel to the honest and simulated laws. It does not construct concrete commitments or a full FRI polynomial state.",
+      "scope_note": "The phase-three observation theorem adds public coins and commitment encodings computed from the joint openings. The continuation theorem applies the same later kernel to the honest and simulated laws. It does not construct concrete commitments or a full FRI polynomial state."
     },
     {
       "id": "align:lemma5-lagrange-decomposition",
@@ -441,6 +444,8 @@
         "thm:zk:lagrange"
       ],
       "lean_decls": [
+        "ZkStarks.lagrangeProtocol3View_hvzk",
+        "ZkStarks.lagrangeFullVerifierView_hvzk",
         "ZkStarks.theorem8_lagrange_hvzk"
       ],
       "context_decls": [
@@ -449,11 +454,11 @@
         "ZkStarks.LagrangeProtocol3VerifierCoins",
         "ZkStarks.LagrangeVerifierCoinDerivation"
       ],
-      "note": "The public theorem now covers Protocol 3 followed by Protocol 2. One simulator with no witness input samples both challenges and the ordered queries. The complete view retains them with the commitments and coupled Lagrange openings. The simulator then produces the conditional FRI transcript.",
+      "note": "The Lagrange path uses the same observation definition and common continuation rule as the canonical path. One simulator with no witness input covers the linked view. The Lagrange masking proof remains separate.",
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `thm:zk:lagrange`",
       "confidence": 0.98,
-      "scope_note": "The public theorem now covers Protocol 3 followed by Protocol 2. One simulator with no witness input samples both challenges and the ordered queries. The complete view retains them with the commitments and coupled Lagrange openings. The simulator then produces the conditional FRI transcript."
+      "scope_note": "The Lagrange path uses the same observation definition and common continuation rule as the canonical path. One simulator with no witness input covers the linked view. The Lagrange masking proof remains separate."
     },
     {
       "id": "paper:section-bscr",

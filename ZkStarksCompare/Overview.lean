@@ -28,7 +28,8 @@ weighted sum of all component openings at that point. An *adjacent mask* adds a
 random polynomial to one component and subtracts the matching weighted value
 from the next component. The weighted sum stays fixed. The *joint opening law*
 is the probability distribution of all witness and quotient openings that the
-verifier sees in one run.
+verifier sees in one run. `PerfectHVZKAt` states that every valid witness gives
+the same view law as one simulator that has no witness input.
 
 The proof can be read in this order:
 
@@ -38,14 +39,17 @@ The proof can be read in this order:
    aggregate quotient openings.
 3. `canonicalAIR_transcript_simulator_correct` combines the witness masking and
    quotient masking results into one joint opening law.
-4. `theorem7_canonical_hvzk` applies the same supplied continuation to the
-   honest and simulated opening laws.
+4. `theorem7_canonical_opening_hvzk` states that law with `PerfectHVZKAt`.
+5. `theorem7_canonical_phase3_hvzk` adds the public coins and commitment
+   encodings computed from the openings.
+6. `theorem7_canonical_phase3_hvzk_continue` applies one common continuation
+   to both phase three laws.
 
-The fourth result is conditional. The supplied continuation only receives the
-view whose law has already been proved equal. This models later work that can
-be computed from that view. It does not construct a Merkle commitment to the
-full polynomial state or run a complete FRI protocol. The generated entry for
-Theorem 7 shows the exact Lean signature and repeats this scope limit.
+A *common continuation* is one later measure kernel applied to both equal view
+laws. Its input is the stated view, which is the theorem's *security boundary*.
+The continuation theorem does not construct a Merkle commitment to the full
+polynomial state or run a complete FRI protocol. The Lagrange path uses the
+same observation definition and continuation rule with its own masking proof.
 
 Span writes its alignment table, reading order, coverage statistics, and
 paper-facing dependency graph under `build/span/`. The graph directory also

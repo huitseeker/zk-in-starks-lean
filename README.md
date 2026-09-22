@@ -27,8 +27,8 @@ The main paper-facing declarations are:
 | Protocol 1 (Toy IOP using FRI) / Theorem 4 | `theorem4_protocol1_toy_iop_hvzk` in `ZkStarks.Theorems.ToyZK` | Full linked verifier view with witness queries, the batching challenge, and the Protocol 2 transcript. |
 | Protocol 3 (IOP for AIR using DEEP-ALI) / Lemma 3 (Quotient components) | `ZkStarks.Lemmas.AIR`, `ZkStarks.Lemmas.AIRSemantics`, `ZkStarks.Prob.AIRPaper` | Paper-shaped AIR semantics, `Qbar` reconstruction, quotient transcript maps, and Layer 2 measure pushforwards over the paper's abstract field setup. |
 | Protocol 3 (IOP for AIR using DEEP-ALI) / Theorem 6 | `theorem6_protocol3_hvzk` in `ZkStarks.Theorems.AIRZK` | Full linked verifier view with commitments, sampled challenges and queries, witness and quotient openings, and the Protocol 2 transcript. |
-| Lemma 4 / Theorem 7 | `canonicalAIR_transcript_simulator_correct` and `theorem7_canonical_hvzk` in `ZkStarks.Theorems.CanonicalAIRIntegration` | Joint openings from the blinded AIR witness, quotient division, and independent masks. The verifier-view theorem uses supplied commitment encodings and a conditional Protocol 2 continuation. |
-| Lemma 5 / Theorem 8 | `theorem8_lagrange_hvzk` in `ZkStarks.Lemmas.Lagrange` | Full linked Lagrange verifier view with commitments, sampled challenges and queries, coupled witness and quotient openings, and the Protocol 2 transcript. |
+| Lemma 4 / Theorem 7 | `theorem7_canonical_opening_hvzk`, `theorem7_canonical_phase3_hvzk`, and `theorem7_canonical_phase3_hvzk_continue` in `ZkStarks.Theorems.CanonicalAIRIntegration` | The opening theorem gives one simulator law for every valid AIR witness. The phase-three theorem adds public coins and commitment encodings computed from those openings. The continuation theorem is conditional on using only that view. |
+| Lemma 5 / Theorem 8 | `lagrangeProtocol3View_hvzk`, `lagrangeFullVerifierView_hvzk`, and `theorem8_lagrange_hvzk` in `ZkStarks.Lemmas.Lagrange` | The Lagrange path uses the same observation definition and continuation rule. Its algebraic masking proof remains separate from the canonical proof. |
 
 ## Paper-level hypotheses
 
@@ -59,6 +59,9 @@ distribution-equality arguments precisely.
 | `Layer 3` | Deterministic FRI/batching transcript maps associated with Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]). |
 | `pushforward` | The measure-theoretic form of the paper's statement that applying the same deterministic transcript map to equal input distributions gives equal transcript distributions. |
 | `projection` | A Lean lemma showing how a witness-plus-quotient transcript recovers its witness-query marginal. |
+| `PerfectHVZKAt` | Exact equality between the honest view law for every valid witness and one simulator law that has no witness input. |
+| `common continuation` | The same later measure kernel applied to equal honest and simulated view laws. The kernel receives only the stated view. |
+| `security boundary` | The exact verifier view covered by an observation theorem. The theorem makes no claim about hidden state outside that view. |
 | `typed interface` / `paper setup` | A bundle of hypotheses that the paper quantifies over abstractly, such as the finite field `K`, splitting of `v_D(X^d)`, primitive root data, query-set safety, and quotient decomposition facts. |
 
 Thus a Lean theorem named with `Layer 2` is not asserting a new paper theorem.
@@ -79,6 +82,8 @@ unless a paper theorem explicitly depends on them.
 ZkStarks/
 ├── Basics.lean
 ├── ExtensionField.lean
+├── Framework/
+│   └── ObservationZK.lean
 ├── LagrangeCode.lean
 ├── Polynomials.lean
 ├── Prob.lean

@@ -2607,7 +2607,7 @@ Coverage status is `checked`.
 
 The paper location is LaTeX label `lem:canonicaldecomposition:evaluation`.
 
-The joint opening law is derived from AIR satisfaction, the two masking budgets, and the prover's polynomial sampling.
+The joint opening law follows from AIR satisfaction and the two masking budgets. theorem7\_canonical\_opening\_hvzk packages it as one simulator law for every valid witness.
 
 :::
 
@@ -2627,10 +2627,26 @@ is independent of the witness polynomials $`(w_1(X), \ldots, w_M(X))`.
 Lean declarations
 
 ```lean -show (name := lean_output_37_1)
-#check ZkStarks.canonicalAIR_transcript_simulator_correct
+#check ZkStarks.theorem7_canonical_opening_hvzk
 ```
 
 ```leanOutput lean_output_37_1
+ZkStarks.theorem7_canonical_opening_hvzk {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
+  {h n_F n_D M C hp : ℕ} (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hg : g ≠ 0)
+  (hH : Finset.image (fun x => g * x) H = H) (qs : ZkStarks.QuerySet' p e H h n_F n_D)
+  (h_budget : 2 * (e * n_F + n_D) ≤ h) (hp_budget : n_F + n_D ≤ hp)
+  (challenges : ZkStarks.AIRChallenges (GaloisField p e))
+  (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i)) (k n : ℕ) :
+  ZkStarks.PerfectHVZKAt (ZkStarks.canonicalAIRHonestOpeningMeasure air g hH qs challenges constraintPoly h_tied k n hp)
+    (ZkStarks.canonicalAIRSimulatorTranscript air g qs challenges k n hp)
+```
+
+```lean -show (name := lean_output_37_2)
+#check ZkStarks.canonicalAIR_transcript_simulator_correct
+```
+
+```leanOutput lean_output_37_2
 ZkStarks.canonicalAIR_transcript_simulator_correct {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
   {h n_F n_D M C hp : ℕ} (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hg : g ≠ 0)
   (hH : Finset.image (fun x => g * x) H = H) (qs : ZkStarks.QuerySet' p e H h n_F n_D)
@@ -2645,11 +2661,11 @@ ZkStarks.canonicalAIR_transcript_simulator_correct {p e : ℕ} [Fact (Nat.Prime 
     ZkStarks.canonicalAIRSimulatorTranscript air g qs challenges k n hp
 ```
 
-```lean -show (name := lean_output_37_2)
+```lean -show (name := lean_output_37_3)
 #check ZkStarks.canonicalPolynomialMaskLaw_eq_of_sum_eq
 ```
 
-```leanOutput lean_output_37_2
+```leanOutput lean_output_37_3
 ZkStarks.canonicalPolynomialMaskLaw_eq_of_sum_eq.{u_2} {n : ℕ} {F : Type u_2} [Field F] {hp : ℕ} [Fintype F]
   [MeasurableSpace F] [MeasurableSpace ↥(Polynomial.degreeLT F hp)]
   [DiscreteMeasurableSpace ↥(Polynomial.degreeLT F hp)] (Q : Finset F) (hQ : Q.card ≤ hp) (a : { x // x ∈ Q } → F)
@@ -2660,11 +2676,11 @@ ZkStarks.canonicalPolynomialMaskLaw_eq_of_sum_eq.{u_2} {n : ℕ} {F : Type u_2} 
       (ZkStarks.canonicalUniformMasks (↥(Polynomial.degreeLT F hp)) n)
 ```
 
-```lean -show (name := lean_output_37_3)
+```lean -show (name := lean_output_37_4)
 #check ZkStarks.canonicalAIRHonestTranscript_eq_map
 ```
 
-```leanOutput lean_output_37_3
+```leanOutput lean_output_37_4
 ZkStarks.canonicalAIRHonestTranscript_eq_map {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
   {h n_F n_D M : ℕ} (g : ZMod p) (qs : ZkStarks.QuerySet' p e H h n_F n_D) (w : Fin M → Polynomial (ZMod p))
   (k n hp : ℕ)
@@ -2719,7 +2735,7 @@ Coverage status is `checked`.
 
 The paper location is LaTeX label `thm:zk:canonical`.
 
-The opening law is derived from the prover's sampling. The verifier-view equality uses commitment encodings and a batch polynomial supplied as functions of the phase-three view; correspondence to concrete commitments and the full FRI polynomial state is outside this theorem.
+The phase-three observation theorem adds public coins and commitment encodings computed from the joint openings. The continuation theorem applies the same later kernel to the honest and simulated laws. It does not construct concrete commitments or a full FRI polynomial state.
 
 :::
 
@@ -2735,10 +2751,56 @@ The IOP from Protocol prot:deep\_ali, with quotient decomposition e:zk:quotient:
 Lean declarations
 
 ```lean -show (name := lean_output_38_1)
-#check ZkStarks.theorem7_canonical_hvzk
+#check ZkStarks.theorem7_canonical_phase3_hvzk
 ```
 
 ```leanOutput lean_output_38_1
+ZkStarks.theorem7_canonical_phase3_hvzk {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
+  {h n_F n_D M C n hp : ℕ} (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hg : g ≠ 0)
+  (hH : Finset.image (fun x => g * x) H = H) (qs : ZkStarks.QuerySet' p e H h n_F n_D)
+  (h_budget : 2 * (e * n_F + n_D) ≤ h) (hp_budget : n_F + n_D ≤ hp)
+  (verifierCoins : MeasureTheory.Measure (ZkStarks.CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D))
+  (commitments :
+    ZkStarks.AIRLayerTwoQueryTranscript (GaloisField p e) M (n + 1) qs.Q_F qs.Q_D →
+      ZkStarks.AIRProtocol3OracleCommitments M (n + 1))
+  (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i)) (k : ℕ) :
+  ZkStarks.PerfectHVZKAt
+    (fun w => ZkStarks.canonicalAIRHonestPhase3 air g hH qs verifierCoins commitments constraintPoly h_tied ↑w ⋯ k hp)
+    (ZkStarks.canonicalAIRSimulatorPhase3 air g qs verifierCoins commitments k hp)
+```
+
+```lean -show (name := lean_output_38_2)
+#check ZkStarks.theorem7_canonical_phase3_hvzk_continue
+```
+
+```leanOutput lean_output_38_2
+ZkStarks.theorem7_canonical_phase3_hvzk_continue {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
+  {h n_F n_D M C n hp : ℕ} (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hg : g ≠ 0)
+  (hH : Finset.image (fun x => g * x) H = H) (qs : ZkStarks.QuerySet' p e H h n_F n_D)
+  (h_budget : 2 * (e * n_F + n_D) ≤ h) (hp_budget : n_F + n_D ≤ hp)
+  (verifierCoins : MeasureTheory.Measure (ZkStarks.CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D))
+  (commitments :
+    ZkStarks.AIRLayerTwoQueryTranscript (GaloisField p e) M (n + 1) qs.Q_F qs.Q_D →
+      ZkStarks.AIRProtocol3OracleCommitments M (n + 1))
+  (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i)) (k : ℕ)
+  (batchPart : ZkStarks.CanonicalAIRPhase3View qs M n → Polynomial (GaloisField p e))
+  (decomp : ZkStarks.Protocol2FRIDecomposition p e h) :
+  ZkStarks.PerfectHVZKAt
+    (fun w =>
+      ZkStarks.canonicalAIRContinueView qs M n
+        (ZkStarks.canonicalAIRHonestPhase3 air g hH qs verifierCoins commitments constraintPoly h_tied ↑w ⋯ k hp)
+        batchPart decomp)
+    (ZkStarks.canonicalAIRContinueView qs M n
+      (ZkStarks.canonicalAIRSimulatorPhase3 air g qs verifierCoins commitments k hp) batchPart decomp)
+```
+
+```lean -show (name := lean_output_38_3)
+#check ZkStarks.theorem7_canonical_hvzk
+```
+
+```leanOutput lean_output_38_3
 ZkStarks.theorem7_canonical_hvzk {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
   {h n_F n_D M C n hp : ℕ} (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hg : g ≠ 0)
   (hH : Finset.image (fun x => g * x) H = H) (qs : ZkStarks.QuerySet' p e H h n_F n_D)
@@ -2760,20 +2822,20 @@ ZkStarks.theorem7_canonical_hvzk {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
       (ZkStarks.canonicalAIRSimulatorPhase3 air g qs verifierCoins commitments k hp) batchPart decomp
 ```
 
-```lean -show (name := lean_output_38_2)
+```lean -show (name := lean_output_38_4)
 #check ZkStarks.CanonicalAIRPhase3View
 ```
 
-```leanOutput lean_output_38_2
+```leanOutput lean_output_38_4
 ZkStarks.CanonicalAIRPhase3View {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)} {h n_F n_D : ℕ}
   (qs : ZkStarks.QuerySet' p e H h n_F n_D) (M n : ℕ) : Type
 ```
 
-```lean -show (name := lean_output_38_3)
+```lean -show (name := lean_output_38_5)
 #check ZkStarks.canonicalAIR_simulator_interpolants
 ```
 
-```leanOutput lean_output_38_3
+```leanOutput lean_output_38_5
 ZkStarks.canonicalAIR_simulator_interpolants {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
   {h n_F n_D n : ℕ} (qs : ZkStarks.QuerySet' p e H h n_F n_D) (h_budget : 2 * (e * n_F + n_D) ≤ h)
   (h_upper : h ≤ H.card) (values : Fin (n + 1) → { x // x ∈ ZkStarks.toyWitnessQuerySet qs } → GaloisField p e) :
@@ -3232,7 +3294,7 @@ Coverage status is `checked`.
 
 The paper location is LaTeX label `thm:zk:lagrange`.
 
-The public theorem now covers Protocol 3 followed by Protocol 2. One simulator with no witness input samples both challenges and the ordered queries. The complete view retains them with the commitments and coupled Lagrange openings. The simulator then produces the conditional FRI transcript.
+The Lagrange path uses the same observation definition and common continuation rule as the canonical path. One simulator with no witness input covers the linked view. The Lagrange masking proof remains separate.
 
 :::
 
@@ -3245,13 +3307,78 @@ The IOP from Protocol prot:deep\_ali, with quotient decomposition e:zk:quotient:
 :::
 
 :::leanColumn
-Lean declaration
+Lean declarations
 
 ```lean -show (name := lean_output_46_1)
-#check ZkStarks.theorem8_lagrange_hvzk
+#check ZkStarks.lagrangeProtocol3View_hvzk
 ```
 
 ```leanOutput lean_output_46_1
+ZkStarks.lagrangeProtocol3View_hvzk {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] {H : Finset (ZMod p)}
+  {h h_p M d n_F n_D : ℕ} {g : GaloisField p e} {Q_F Q_all Q_quot : Finset (GaloisField p e)} {Q_D : Finset (ZMod p)}
+  (witnessEmbed : ZkStarks.LagrangeFullWitnessQueryEmbedding p e g Q_F Q_all Q_D)
+  (quotientEmbed : ZkStarks.LagrangeFullQuotientQueryEmbedding p e Q_F Q_quot Q_D)
+  (verifierCoins : MeasureTheory.Measure (ZkStarks.LagrangeProtocol3VerifierCoins p e Q_F Q_D n_F n_D))
+  (commitments : ZkStarks.LagrangeFullLayerTwoTranscript p e M d Q_F Q_D → ZkStarks.AIRProtocol3OracleCommitments M d)
+  (derivation :
+    (coins : ZkStarks.LagrangeProtocol3VerifierCoins p e Q_F Q_D n_F n_D) →
+      ZkStarks.LagrangeVerifierCoinDerivation coins)
+  [MeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p h)]
+  [DiscreteMeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p h)]
+  [MeasurableSpace (ZkStarks.Prob.EvaluationSpace Q_all)]
+  [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationSpace Q_all)]
+  [MeasurableSpace (ZkStarks.Prob.EvaluationRange Q_all h)]
+  [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationRange Q_all h)]
+  [MeasurableSpace (Fin (d - 1) → ZkStarks.LagrangeRandomizerPolynomial p e h_p)]
+  [DiscreteMeasurableSpace (Fin (d - 1) → ZkStarks.LagrangeRandomizerPolynomial p e h_p)]
+  [MeasurableSpace (ZkStarks.LagrangeQuotientEvaluationSpace p e d Q_quot)]
+  (h_reduce : ZkStarks.Prob.EvaluationRangeDegreeReduction Q_all h)
+  (h_disjoint : ∀ q ∈ Q_all, q ∉ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) H) :
+  ZkStarks.PerfectHVZKAt
+    (fun w =>
+      ZkStarks.lagrangeProtocol3HonestViewMeasure witnessEmbed quotientEmbed verifierCoins commitments w derivation)
+    (ZkStarks.lagrangeProtocol3SimulatorViewMeasure witnessEmbed quotientEmbed verifierCoins commitments derivation)
+```
+
+```lean -show (name := lean_output_46_2)
+#check ZkStarks.lagrangeFullVerifierView_hvzk
+```
+
+```leanOutput lean_output_46_2
+ZkStarks.lagrangeFullVerifierView_hvzk {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] {H : Finset (ZMod p)}
+  {h h_p M d n_F n_D : ℕ} {g : GaloisField p e} {Q_F Q_all Q_quot : Finset (GaloisField p e)} {Q_D : Finset (ZMod p)}
+  (witnessEmbed : ZkStarks.LagrangeFullWitnessQueryEmbedding p e g Q_F Q_all Q_D)
+  (quotientEmbed : ZkStarks.LagrangeFullQuotientQueryEmbedding p e Q_F Q_quot Q_D)
+  (verifierCoins : MeasureTheory.Measure (ZkStarks.LagrangeProtocol3VerifierCoins p e Q_F Q_D n_F n_D))
+  (commitments : ZkStarks.LagrangeFullLayerTwoTranscript p e M d Q_F Q_D → ZkStarks.AIRProtocol3OracleCommitments M d)
+  (derivation :
+    (coins : ZkStarks.LagrangeProtocol3VerifierCoins p e Q_F Q_D n_F n_D) →
+      ZkStarks.LagrangeVerifierCoinDerivation coins)
+  (batchPart : ZkStarks.LagrangeProtocol3View p e M d n_F n_D Q_F Q_D → Polynomial (GaloisField p e))
+  (decomp : ZkStarks.Protocol2FRIDecomposition p e h) [MeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p h)]
+  [DiscreteMeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p h)]
+  [MeasurableSpace (ZkStarks.Prob.EvaluationSpace Q_all)]
+  [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationSpace Q_all)]
+  [MeasurableSpace (ZkStarks.Prob.EvaluationRange Q_all h)]
+  [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationRange Q_all h)]
+  [MeasurableSpace (Fin (d - 1) → ZkStarks.LagrangeRandomizerPolynomial p e h_p)]
+  [DiscreteMeasurableSpace (Fin (d - 1) → ZkStarks.LagrangeRandomizerPolynomial p e h_p)]
+  [MeasurableSpace (ZkStarks.LagrangeQuotientEvaluationSpace p e d Q_quot)]
+  (h_reduce : ZkStarks.Prob.EvaluationRangeDegreeReduction Q_all h)
+  (h_disjoint : ∀ q ∈ Q_all, q ∉ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) H) :
+  ZkStarks.PerfectHVZKAt
+    (fun w =>
+      ZkStarks.lagrangeFullHonestVerifierViewMeasure witnessEmbed quotientEmbed verifierCoins commitments w derivation
+        batchPart decomp)
+    (ZkStarks.lagrangeFullSimulatorVerifierViewMeasure witnessEmbed quotientEmbed verifierCoins commitments derivation
+      batchPart decomp)
+```
+
+```lean -show (name := lean_output_46_3)
+#check ZkStarks.theorem8_lagrange_hvzk
+```
+
+```leanOutput lean_output_46_3
 ZkStarks.theorem8_lagrange_hvzk (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [he : Fact (e > 0)] (H : Finset (ZMod p))
   (h h_p M d : ℕ) (w : Fin M → Polynomial (ZMod p)) (n_F n_D : ℕ) (qs : ZkStarks.QuerySet' p e H h n_F n_D)
   (_h_component_bound : n_F + n_D ≤ h_p) (h_witness_bound : 2 * (e * n_F + n_D) ≤ h) (_h_trace_bound : h ≤ H.card)
