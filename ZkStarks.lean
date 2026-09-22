@@ -3,6 +3,7 @@ import ZkStarks.LagrangeCode
 import ZkStarks.Polynomials
 import ZkStarks.ExtensionField
 import ZkStarks.Prob
+import ZkStarks.Framework.ObservationZK
 import ZkStarks.Lemmas.Evaluation
 import ZkStarks.Lemmas.Decoupling
 import ZkStarks.Lemmas.AIR
