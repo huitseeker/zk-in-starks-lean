@@ -18,20 +18,12 @@ open ZkStarks.Prob
 
 namespace ZkStarks
 
-/-! # Theorem 7: Zero-Knowledge for Canonical Decomposition
+/-! # Canonical decomposition: conditional transcript composition
 
-**PAPER REFERENCE:** Theorem 7 from "A note on adding zero-knowledge to STARK"
-
-**Paper Claim:**
-The IOP from Protocol 3 (IOP for AIR using DEEP-ALI) with canonical quotient decomposition is perfect honest-verifier zero-knowledge.
-
-**FORMALIZATION STATUS:**
-- Witness uniformity: proved from Lemma 1 (Extension field evaluation)
-- Simulator correctness: proved via witness independence
-
-**Gaps from paper:**
-- The joint distribution claim from Lemma 4 is not represented
-- Q_D is missing from the evaluation distribution claim
+The witness-evaluation results follow from Lemma 1. Composition with quotient
+openings uses `CanonicalQuotientMeasureInterface`, whose hypotheses include
+joint witness-independence. Deterministic transcript maps and the conditional
+Protocol 2 law preserve the resulting equality of distributions.
 -/
 
 variable {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
@@ -856,11 +848,10 @@ noncomputable def canonicalFullSimulatorVerifierViewMeasure
           (p := p) (e := e) (H := H) (hdeg := hdeg)
           qs.Q_D (batchPart protocol3View) decomp)
 
-/-- Theorem 7 at the paper's full scope. The simulator measure has no witness
-input. Its equality retains verifier coins, oracle commitments, all canonical
-witness and quotient openings, and the conditional Protocol 2 FRI transcript. -/
--- span: paper=thm:zk:canonical
-theorem theorem7_canonical_hvzk
+/-- Compose a supplied quotient law with verifier coins, commitment encodings,
+and the conditional Protocol 2 law. Joint witness-independence is a hypothesis
+of the quotient law. -/
+theorem canonical_full_view_simulator_correct_of_quotient_law
     {H : Finset (ZMod p)}
     {hdeg M d_air n_F n_D : ℕ}
     {qs : QuerySet' p e H hdeg n_F n_D}
