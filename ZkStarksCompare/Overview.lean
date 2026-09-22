@@ -15,6 +15,38 @@ locations, scope notes, and Lean declaration signatures all come from the
 paper source and ledger. Live `#check` commands supply the declaration
 signatures.
 
+# Canonical decomposition reading guide
+
+The paper uses canonical decomposition to split one AIR quotient polynomial
+into smaller component polynomials. Lemma 4 says that the verifier learns no
+more from the opened components than it learns from their weighted sum. Theorem
+7 uses this fact in the zero-knowledge proof.
+
+The Lean proof uses the following terms. An *opening* is a polynomial value at
+a point chosen by the verifier. The *aggregate quotient opening* is the
+weighted sum of all component openings at that point. An *adjacent mask* adds a
+random polynomial to one component and subtracts the matching weighted value
+from the next component. The weighted sum stays fixed. The *joint opening law*
+is the probability distribution of all witness and quotient openings that the
+verifier sees in one run.
+
+The proof can be read in this order:
+
+1. `canonicalPolynomialMaskLaw_eq_of_sum_eq` proves that two component families
+   with the same aggregate openings have the same masked opening law.
+2. `CanonicalAIRDecomposition.ofSatisfaction` connects the AIR relation to the
+   aggregate quotient openings.
+3. `canonicalAIR_transcript_simulator_correct` combines the witness masking and
+   quotient masking results into one joint opening law.
+4. `theorem7_canonical_hvzk` applies the same supplied continuation to the
+   honest and simulated opening laws.
+
+The fourth result is conditional. The supplied continuation only receives the
+view whose law has already been proved equal. This models later work that can
+be computed from that view. It does not construct a Merkle commitment to the
+full polynomial state or run a complete FRI protocol. The generated entry for
+Theorem 7 shows the exact Lean signature and repeats this scope limit.
+
 Span writes its alignment table, reading order, coverage statistics, and
 paper-facing dependency graph under `build/span/`. The graph directory also
 contains the rendered PDF and edge-provenance data.
