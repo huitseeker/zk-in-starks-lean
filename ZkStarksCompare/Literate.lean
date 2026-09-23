@@ -2607,7 +2607,7 @@ Coverage status is `checked`.
 
 The paper location is LaTeX label `lem:canonicaldecomposition:evaluation`.
 
-The joint opening law follows from AIR satisfaction and the two masking budgets. theorem7\_canonical\_opening\_hvzk packages it as one simulator law for every valid witness.
+The joint opening measure follows from AIR satisfaction and the two masking budgets. `theorem7\_canonical\_opening\_hvzk` states that it equals one simulator measure for every valid witness.
 
 :::
 
@@ -2735,7 +2735,7 @@ Coverage status is `checked`.
 
 The paper location is LaTeX label `thm:zk:canonical`.
 
-The phase-three observation theorem adds public coins and commitment encodings computed from the joint openings. The continuation theorem applies the same later kernel to the honest and simulated laws. It does not construct concrete commitments or a full FRI polynomial state.
+`theorem7\_canonical\_phase3\_hvzk` adds verifier coins and commitment encodings computed from the joint openings. `theorem7\_canonical\_phase3\_hvzk\_continue` applies the same next step to the honest and simulator measures. Concrete commitment schemes and a full FRI state are outside these theorems.
 
 :::
 
@@ -3294,7 +3294,7 @@ Coverage status is `checked`.
 
 The paper location is LaTeX label `thm:zk:lagrange`.
 
-The Lagrange path uses the same observation definition and common continuation rule as the canonical path. One simulator with no witness input covers the linked view. The Lagrange masking proof remains separate.
+`lagrangeProtocol3View\_hvzk` states that the honest measure for every witness equals one simulator measure. `lagrangeFullVerifierView\_hvzk` applies the same Protocol 2 step to both measures. The Lagrange masking proof is separate.
 
 :::
 

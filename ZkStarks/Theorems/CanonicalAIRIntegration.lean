@@ -606,7 +606,7 @@ theorem canonicalAIR_transcript_simulator_correct
       constraintPoly h_tied w k]
   rfl
 
-/-- The honest opening law for one valid witness and one fixed quotient
+/-- The honest opening measure for one valid witness and one fixed quotient
 challenge. -/
 def canonicalAIRHonestOpeningMeasure
     (air : AIRConstraintSystem p (GaloisField p e) M C)
@@ -620,8 +620,8 @@ def canonicalAIRHonestOpeningMeasure
     (CanonicalAIRDecomposition.ofSatisfaction air g hH challenges constraintPoly h_tied
       w.1 (w.2 challenges) h k n).components
 
-/-- Theorem 7 at the joint opening boundary. The simulator measure has no
-witness input. -/
+/-- For every valid witness, the joint opening view in Theorem 7 has the same
+measure as the simulator view. The simulator has no witness input. -/
 theorem theorem7_canonical_opening_hvzk
     (air : AIRConstraintSystem p (GaloisField p e) M C)
     (g : ZMod p) (hg : g ≠ 0) (hH : H.image (g * ·) = H)
@@ -638,8 +638,8 @@ theorem theorem7_canonical_opening_hvzk
   exact canonicalAIR_transcript_simulator_correct air g hg hH qs h_budget hp_budget
     challenges constraintPoly h_tied w.1 (w.2 challenges) k n
 
-/-- Any common continuation from the joint opening view preserves Theorem 7.
-This result is conditional on the continuation using only that view. -/
+/-- Theorem 7 remains true after the honest and simulator measures use the same
+continuation. The continuation can use only the joint opening view. -/
 theorem theorem7_canonical_opening_hvzk_continue
     {NextView : Type*} [MeasurableSpace NextView]
     (air : AIRConstraintSystem p (GaloisField p e) M C)
@@ -675,14 +675,15 @@ lemma canonicalAIRHonestTranscript_isProbabilityMeasure
   rw [canonicalAIRHonestTranscript, Measure.bind_apply MeasurableSet.univ AEMeasurable.of_discrete]
   simp [Measure.map_apply Measurable.of_discrete MeasurableSet.univ]
 
-/-- Verifier coins, commitment encodings, and all paper openings. -/
+/-- The Protocol 3 view contains verifier coins, commitment encodings, and all
+openings from the paper. -/
 abbrev CanonicalAIRPhase3View (qs : QuerySet' p e H h n_F n_D) (M n : ℕ) :=
   CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D ×
     (AIRProtocol3OracleCommitments M (n + 1) ×
       AIRLayerTwoQueryTranscript (GaloisField p e) M (n + 1) qs.Q_F qs.Q_D)
 
-/-- Attach the conditional Protocol 2 law. The batch polynomial is supplied
-as a function of the phase-three view. -/
+/-- Attach the Protocol 2 measure to a Protocol 3 view. The caller supplies the
+batch polynomial as a function of that view. -/
 def canonicalAIRContinueView
     (qs : QuerySet' p e H h n_F n_D) (M n : ℕ)
     (mu : Measure (CanonicalAIRPhase3View qs M n))
@@ -720,8 +721,9 @@ def canonicalAIRSimulatorPhase3
     Measure.map (fun transcript => (coins, commitments transcript, transcript))
       (canonicalAIRSimulatorTranscript air g qs ⟨coins.quotient_challenge⟩ k n hp)
 
-/-- Theorem 7 at the complete phase-three opening boundary, including public
-verifier coins and commitment encodings computed from the openings. -/
+/-- The honest and simulator measures for the full Protocol 3 view are equal.
+This view includes verifier coins and commitment encodings computed from the
+openings. -/
 theorem theorem7_canonical_phase3_hvzk
     (air : AIRConstraintSystem p (GaloisField p e) M C)
     (g : ZMod p) (hg : g ≠ 0) (hH : H.image (g * ·) = H)
@@ -744,9 +746,9 @@ theorem theorem7_canonical_phase3_hvzk
   rw [canonicalAIR_transcript_simulator_correct air g hg hH qs h_budget hp_budget
     ⟨coins.quotient_challenge⟩ constraintPoly h_tied w.1 (w.2 _)]
 
-/-- A common conditional continuation from the phase-three view preserves
-Theorem 7. This statement does not assert that the continuation implements a
-concrete FRI protocol or commitment scheme. -/
+/-- Theorem 7 remains true after both Protocol 3 measures use the same
+continuation. This theorem does not show that the continuation implements FRI
+or a commitment scheme. -/
 theorem theorem7_canonical_phase3_hvzk_continue
     (air : AIRConstraintSystem p (GaloisField p e) M C)
     (g : ZMod p) (hg : g ≠ 0) (hH : H.image (g * ·) = H)
@@ -776,9 +778,9 @@ theorem theorem7_canonical_phase3_hvzk_continue
           (protocol2FRIViewProbabilityMeasure
             (H := H) qs.Q_D (batchPart view) decomp))
 
-/-- Theorem 7 for the modeled verifier view. AIR satisfaction and the masking
-budgets determine the opening law. Commitment encodings and the conditional
-Protocol 2 continuation are supplied as functions of that view. -/
+/-- Theorem 7 for the verifier view modeled here. AIR satisfaction and the
+masking budgets determine the opening measure. The caller supplies commitment
+encodings and the Protocol 2 step as functions of that view. -/
 -- span: paper=thm:zk:canonical
 theorem theorem7_canonical_hvzk
     (air : AIRConstraintSystem p (GaloisField p e) M C)

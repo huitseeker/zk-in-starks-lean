@@ -5,23 +5,24 @@ open MeasureTheory
 
 namespace ZkStarks
 
-/-! # Equality at an observation boundary
+/-! # Equality of verifier views
 
-These definitions state perfect honest-verifier zero knowledge for one chosen
-view. The simulator measure has no witness input. Later protocol steps preserve
-the equality when both sides use the same map or measure kernel. -/
+`PerfectHVZKAt` states perfect honest-verifier zero knowledge for one verifier
+view. For every witness, the honest view measure equals the measure produced by
+a simulator with no witness input. The `map` and `bind` theorems preserve this
+equality when both measures use the same next step. -/
 
 variable {Witness View NextView : Type*}
 variable [MeasurableSpace View] [MeasurableSpace NextView]
 
-/-- The honest view law is the same witness-independent measure for every
-valid witness represented by `Witness`. -/
+/-- `PerfectHVZKAt honest simulator` means that `honest witness` equals
+`simulator` for every witness. -/
 def PerfectHVZKAt
     (honest : Witness → Measure View) (simulator : Measure View) : Prop :=
   ∀ witness, honest witness = simulator
 
-/-- Applying the same deterministic observation to equal view laws preserves
-perfect honest-verifier zero knowledge. -/
+/-- The honest and simulator measures remain equal after the same deterministic
+function is applied to both. -/
 theorem PerfectHVZKAt.map
     {honest : Witness → Measure View} {simulator : Measure View}
     (h : PerfectHVZKAt honest simulator) (observe : View → NextView) :
@@ -31,9 +32,9 @@ theorem PerfectHVZKAt.map
   intro witness
   exact congrArg (Measure.map observe) (h witness)
 
-/-- Applying the same conditional continuation to equal view laws preserves
-perfect honest-verifier zero knowledge. The continuation receives only `View`,
-so it cannot inspect the witness or hidden honest state. -/
+/-- The honest and simulator measures remain equal after both use the same
+continuation. The continuation receives `View` and cannot read the witness or
+other honest prover state. -/
 theorem PerfectHVZKAt.bind
     {honest : Witness → Measure View} {simulator : Measure View}
     (h : PerfectHVZKAt honest simulator)
