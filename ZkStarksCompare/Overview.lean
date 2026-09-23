@@ -50,9 +50,10 @@ The proof can be read in this order:
 `PerfectHVZKAt` is equality between the honest and simulator measures for one
 verifier view. A *continuation* is a function from that view to the measure for
 the next protocol step. Measure equality is preserved because both sides use
-the same function. The continuation theorem does not build a Merkle commitment
-or a full FRI protocol. The Lagrange proof uses the same definition with a
-separate masking proof.
+the same function. `PerfectHVZKAt` does not require total mass one or place a
+bound on simulator running time. The continuation theorem does not build a
+Merkle commitment or a full FRI protocol. The Lagrange proof uses the same
+definition with a separate masking proof.
 
 Span writes its alignment table, reading order, coverage statistics, and
 paper-facing dependency graph under `build/span/`. The graph directory also
