@@ -59,7 +59,7 @@ distribution-equality arguments precisely.
 | `Layer 3` | Deterministic FRI/batching transcript maps associated with Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]). |
 | `pushforward` | The measure-theoretic form of the paper's statement that applying the same deterministic transcript map to equal input distributions gives equal transcript distributions. |
 | `projection` | A Lean lemma showing how a witness-plus-quotient transcript recovers its witness-query marginal. |
-| `PerfectHVZKAt` | The honest measure for every valid witness equals one simulator measure. The simulator has no witness input. |
+| `PerfectHVZKAt` | The honest measure for every valid witness equals one simulator measure. The simulator has no witness input. The definition does not require total mass one or place a bound on simulator running time. |
 | `continuation` | A function from the current verifier view to the measure for the next protocol step. The honest and simulator measures use the same function. |
 | `typed interface` / `paper setup` | A bundle of hypotheses that the paper quantifies over abstractly, such as the finite field `K`, splitting of `v_D(X^d)`, primitive root data, query-set safety, and quotient decomposition facts. |
 

@@ -10,13 +10,16 @@ namespace ZkStarks
 `PerfectHVZKAt` states perfect honest-verifier zero knowledge for one verifier
 view. For every witness, the honest view measure equals the measure produced by
 a simulator with no witness input. The `map` and `bind` theorems preserve this
-equality when both measures use the same next step. -/
+equality when both measures use the same next step. This definition does not
+require either measure to have total mass one and makes no claim about simulator
+running time. -/
 
 variable {Witness View NextView : Type*}
 variable [MeasurableSpace View] [MeasurableSpace NextView]
 
 /-- `PerfectHVZKAt honest simulator` means that `honest witness` equals
-`simulator` for every witness. -/
+`simulator` for every witness. Probability normalization and simulator running
+time are separate properties. -/
 def PerfectHVZKAt
     (honest : Witness → Measure View) (simulator : Measure View) : Prop :=
   ∀ witness, honest witness = simulator
