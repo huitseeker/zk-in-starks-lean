@@ -26,30 +26,33 @@ The Lean proof uses the following terms. An *opening* is a polynomial value at
 a point chosen by the verifier. The *aggregate quotient opening* is the
 weighted sum of all component openings at that point. An *adjacent mask* adds a
 random polynomial to one component and subtracts the matching weighted value
-from the next component. The weighted sum stays fixed. The *joint opening law*
-is the probability distribution of all witness and quotient openings that the
-verifier sees in one run. `PerfectHVZKAt` states that every valid witness gives
-the same view law as one simulator that has no witness input.
+from the next component. The weighted sum stays fixed. The *joint opening
+measure* is the probability measure of all witness and quotient openings that
+the verifier sees in one run. `PerfectHVZKAt` states that this measure equals
+one simulator measure for every valid witness. The simulator has no witness
+input.
 
 The proof can be read in this order:
 
 1. `canonicalPolynomialMaskLaw_eq_of_sum_eq` proves that two component families
-   with the same aggregate openings have the same masked opening law.
+   with the same aggregate openings have the same masked opening measure.
 2. `CanonicalAIRDecomposition.ofSatisfaction` connects the AIR relation to the
    aggregate quotient openings.
 3. `canonicalAIR_transcript_simulator_correct` combines the witness masking and
-   quotient masking results into one joint opening law.
-4. `theorem7_canonical_opening_hvzk` states that law with `PerfectHVZKAt`.
+   quotient masking results into one joint opening measure.
+4. `theorem7_canonical_opening_hvzk` states that measure equality with
+   `PerfectHVZKAt`.
 5. `theorem7_canonical_phase3_hvzk` adds the public coins and commitment
    encodings computed from the openings.
-6. `theorem7_canonical_phase3_hvzk_continue` applies one common continuation
-   to both phase three laws.
+6. `theorem7_canonical_phase3_hvzk_continue` applies the same continuation to
+   both Protocol 3 measures.
 
-A *common continuation* is one later measure kernel applied to both equal view
-laws. Its input is the stated view, which is the theorem's *security boundary*.
-The continuation theorem does not construct a Merkle commitment to the full
-polynomial state or run a complete FRI protocol. The Lagrange path uses the
-same observation definition and continuation rule with its own masking proof.
+`PerfectHVZKAt` is equality between the honest and simulator measures for one
+verifier view. A *continuation* is a function from that view to the measure for
+the next protocol step. Measure equality is preserved because both sides use
+the same function. The continuation theorem does not build a Merkle commitment
+or a full FRI protocol. The Lagrange proof uses the same definition with a
+separate masking proof.
 
 Span writes its alignment table, reading order, coverage statistics, and
 paper-facing dependency graph under `build/span/`. The graph directory also

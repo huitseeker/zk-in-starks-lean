@@ -375,11 +375,11 @@
         "ZkStarks.canonicalPolynomialMaskLaw_eq_of_sum_eq",
         "ZkStarks.canonicalAIRHonestTranscript_eq_map"
       ],
-      "note": "The joint opening law follows from AIR satisfaction and the two masking budgets. theorem7_canonical_opening_hvzk packages it as one simulator law for every valid witness.",
+      "note": "The joint opening measure follows from AIR satisfaction and the two masking budgets. `theorem7_canonical_opening_hvzk` states that it equals one simulator measure for every valid witness.",
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `lem:canonicaldecomposition:evaluation`",
       "confidence": 0.98,
-      "scope_note": "The joint opening law follows from AIR satisfaction and the two masking budgets. theorem7_canonical_opening_hvzk packages it as one simulator law for every valid witness."
+      "scope_note": "The joint opening measure follows from AIR satisfaction and the two masking budgets. `theorem7_canonical_opening_hvzk` states that it equals one simulator measure for every valid witness."
     },
     {
       "id": "align:eq-canonical-randomized-quotients",
@@ -415,8 +415,8 @@
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `thm:zk:canonical`",
       "confidence": 0.98,
-      "note": "The phase-three observation theorem adds public coins and commitment encodings computed from the joint openings. The continuation theorem applies the same later kernel to the honest and simulated laws. It does not construct concrete commitments or a full FRI polynomial state.",
-      "scope_note": "The phase-three observation theorem adds public coins and commitment encodings computed from the joint openings. The continuation theorem applies the same later kernel to the honest and simulated laws. It does not construct concrete commitments or a full FRI polynomial state."
+      "note": "`theorem7_canonical_phase3_hvzk` adds verifier coins and commitment encodings computed from the joint openings. `theorem7_canonical_phase3_hvzk_continue` applies the same next step to the honest and simulator measures. Concrete commitment schemes and a full FRI state are outside these theorems.",
+      "scope_note": "`theorem7_canonical_phase3_hvzk` adds verifier coins and commitment encodings computed from the joint openings. `theorem7_canonical_phase3_hvzk_continue` applies the same next step to the honest and simulator measures. Concrete commitment schemes and a full FRI state are outside these theorems."
     },
     {
       "id": "align:lemma5-lagrange-decomposition",
@@ -454,11 +454,11 @@
         "ZkStarks.LagrangeProtocol3VerifierCoins",
         "ZkStarks.LagrangeVerifierCoinDerivation"
       ],
-      "note": "The Lagrange path uses the same observation definition and common continuation rule as the canonical path. One simulator with no witness input covers the linked view. The Lagrange masking proof remains separate.",
+      "note": "`lagrangeProtocol3View_hvzk` states that the honest measure for every witness equals one simulator measure. `lagrangeFullVerifierView_hvzk` applies the same Protocol 2 step to both measures. The Lagrange masking proof is separate.",
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `thm:zk:lagrange`",
       "confidence": 0.98,
-      "scope_note": "The Lagrange path uses the same observation definition and common continuation rule as the canonical path. One simulator with no witness input covers the linked view. The Lagrange masking proof remains separate."
+      "scope_note": "`lagrangeProtocol3View_hvzk` states that the honest measure for every witness equals one simulator measure. `lagrangeFullVerifierView_hvzk` applies the same Protocol 2 step to both measures. The Lagrange masking proof is separate."
     },
     {
       "id": "paper:section-bscr",

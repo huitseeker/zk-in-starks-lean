@@ -4570,8 +4570,8 @@ theorem lagrangeProtocol3ViewMeasure_simulator_correct
       witnessEmbed quotientEmbed w (derivation coins).toCoupledQuotientDerivation
       h_reduce h_disjoint)
 
-/-- The Lagrange observation theorem at the complete Protocol 3 query view.
-The simulator measure has no witness input. -/
+/-- For every witness, the honest measure for the Lagrange Protocol 3 view
+equals the simulator measure. The simulator has no witness input. -/
 theorem lagrangeProtocol3View_hvzk
     {H : Finset (ZMod p)}
     {h h_p M d n_F n_D : ℕ}
@@ -4614,8 +4614,7 @@ theorem lagrangeProtocol3View_hvzk
     witnessEmbed quotientEmbed verifierCoins commitments w derivation
     h_reduce h_disjoint).symm
 
-/-- The common conditional Protocol 2 step used after a Lagrange Protocol 3
-view. -/
+/-- The Protocol 2 measure used after the Lagrange Protocol 3 view. -/
 noncomputable def lagrangeProtocol2Continuation
     {H : Finset (ZMod p)}
     {h M d n_F n_D : ℕ}
@@ -4703,8 +4702,8 @@ noncomputable def lagrangeFullSimulatorVerifierViewMeasure
     witnessEmbed quotientEmbed verifierCoins commitments derivation).bind
       (lagrangeProtocol2Continuation (H := H) (Q_D := Q_D) batchPart decomp)
 
-/-- The Lagrange observation theorem for the linked Protocol 3 view followed by
-the shared conditional Protocol 2 continuation. -/
+/-- The honest and simulator measures remain equal after both use the same
+Protocol 2 continuation. -/
 theorem lagrangeFullVerifierView_hvzk
     {H : Finset (ZMod p)}
     {h h_p M d n_F n_D : ℕ}
