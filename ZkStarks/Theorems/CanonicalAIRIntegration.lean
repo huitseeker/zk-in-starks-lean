@@ -208,7 +208,8 @@ lemma canonicalAIR_observation_law
     Measure.map (jointRandomizedWitnessEvaluationFun H w Q)
         (canonicalAIRWitnessMaskMeasure p h M) =
       jointRandomizedWitnessEvaluationProbabilityMeasure H w Q h := by
-  rw [canonicalAIRWitnessMaskMeasure, Measure.map_smul]
+  rw [canonicalAIRWitnessMaskMeasure,
+    Measure.map_smul _ (Measurable.of_discrete.aemeasurable)]
   rfl
 
 /-- The AIR determines the overall quotient values from the enlarged witness
@@ -258,7 +259,6 @@ lemma canonicalAIRDecomposition_total
       (vanishingPoly.eval_eq_zero_iff_mem.mp heq)
   have heq := congrArg (fun f : Polynomial (GaloisField p e) => f.eval z.val)
     (data.quotient_identity r)
-  dsimp only at heq
   rw [Polynomial.eval_mul, airOverallConstraintPoly_eval air g challenges constraintPoly
     h_tied (canonicalAIRRandomizedWitness H w r)] at heq
   have hcur : witnessEvalAt (K := GaloisField p e) (canonicalAIRRandomizedWitness H w r) z.val =
@@ -276,7 +276,7 @@ lemma canonicalAIRDecomposition_total
   rw [canonicalAIRTotal, eq_div_iff hz]
   rw [overallConstraintAt_eq_fromWitnessValues, hcur, hshift] at heq
   convert heq using 1
-  simp [canonicalDecompositionPolynomial, Polynomial.eval_finset_sum, pow_mul, mul_comm]
+  simp [canonicalDecompositionPolynomial, Polynomial.eval_finsetSum, pow_mul, mul_comm]
 
 /-- Extract consecutive coefficient blocks by division by `X^k`. The final
 block contains the remaining quotient. -/
@@ -301,7 +301,7 @@ lemma canonicalAIRBlocks_decomposition (k n : ℕ) (q : Polynomial (GaloisField 
   | zero => simp [canonicalAIRBlocks, canonicalDecompositionPolynomial]
   | succ n ih =>
       rw [canonicalAIRBlocks, canonicalDecompositionPolynomial_cons, ih]
-      exact Polynomial.modByMonic_add_div q (Polynomial.monic_X_pow k)
+      exact Polynomial.modByMonic_add_div q (Polynomial.X ^ k)
 
 omit [Fact (e > 0)] in
 lemma canonicalAIRBlocks_degree_lt (k n : ℕ) (q : Polynomial (GaloisField p e))
@@ -399,7 +399,7 @@ local instance : Fintype (Polynomial.degreeLT (GaloisField p e) hp) :=
 
 lemma canonicalAIRWitnessMaskMeasure_isProbabilityMeasure :
     IsProbabilityMeasure (canonicalAIRWitnessMaskMeasure p h M) := by
-  letI : ∀ _ : Fin M, SigmaFinite (uniformPolynomialCountingMeasure p h) :=
+  let : ∀ _ : Fin M, SigmaFinite (uniformPolynomialCountingMeasure p h) :=
     fun _ => inferInstanceAs (SigmaFinite (Measure.count : Measure (PolynomialsDegreeLt p h)))
   have hmass : (Measure.pi (fun _ : Fin M => uniformPolynomialCountingMeasure p h)) Set.univ =
       (Fintype.card (Fin M → PolynomialsDegreeLt p h) : ENNReal) := by
@@ -668,8 +668,8 @@ lemma canonicalAIRHonestTranscript_isProbabilityMeasure
     (components : (Fin M → PolynomialsDegreeLt p h) →
       Fin (n + 1) → Polynomial (GaloisField p e)) :
     IsProbabilityMeasure (canonicalAIRHonestTranscript g qs w k n hp components) := by
-  letI := canonicalAIRWitnessMaskMeasure_isProbabilityMeasure (p := p) (h := h) (M := M)
-  letI := canonicalUniformMasks_isProbabilityMeasure (n := n)
+  let := canonicalAIRWitnessMaskMeasure_isProbabilityMeasure (p := p) (h := h) (M := M)
+  let := canonicalUniformMasks_isProbabilityMeasure (n := n)
     (Polynomial.degreeLT (GaloisField p e) hp)
   constructor
   rw [canonicalAIRHonestTranscript, Measure.bind_apply MeasurableSet.univ AEMeasurable.of_discrete]

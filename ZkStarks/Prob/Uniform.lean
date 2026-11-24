@@ -107,7 +107,7 @@ def PolynomialsDegreeLt.fromCoeffs {p : ℕ} [Fact p.Prime] {h : ℕ}
   ⟨∑ i : Fin h, Polynomial.monomial i.val (coeffs i), by
     rw [Polynomial.degree_lt_iff_coeff_zero]
     intro m hm
-    rw [Polynomial.finset_sum_coeff]
+    rw [Polynomial.finsetSum_coeff]
     apply Finset.sum_eq_zero
     intro i _
     rw [Polynomial.coeff_monomial]
@@ -133,7 +133,7 @@ lemma PolynomialsDegreeLt.fromCoeffs_toCoeffs {p : ℕ} [Fact p.Prime] {h : ℕ}
   change (∑ i : Fin h, Polynomial.monomial i.val (poly.val.coeff i.val)).coeff m = poly.val.coeff m
   by_cases hm : m < h
   · let i : Fin h := ⟨m, hm⟩
-    rw [Polynomial.finset_sum_coeff]
+    rw [Polynomial.finsetSum_coeff]
     rw [Finset.sum_eq_single i]
     · simp [i]
     · intro j _ hji
@@ -147,7 +147,7 @@ lemma PolynomialsDegreeLt.fromCoeffs_toCoeffs {p : ℕ} [Fact p.Prime] {h : ℕ}
       have hdeg : poly.val.degree < h := poly.2
       rw [Polynomial.degree_lt_iff_coeff_zero] at hdeg
       exact hdeg m (le_of_not_gt hm)
-    rw [Polynomial.finset_sum_coeff, hzero]
+    rw [Polynomial.finsetSum_coeff, hzero]
     apply Finset.sum_eq_zero
     intro i _
     rw [Polynomial.coeff_monomial]
@@ -165,7 +165,7 @@ def PolynomialsDegreeLt.equivFun {p : ℕ} [Fact p.Prime] {h : ℕ} :
   right_inv coeffs := by
     -- Proof that toCoeffs ∘ fromCoeffs = id
     funext i
-    simp [toCoeffs, fromCoeffs, Polynomial.finset_sum_coeff, Polynomial.coeff_monomial]
+    simp [toCoeffs, fromCoeffs, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial]
     -- After simplification, we have a sum over Fin h where each term is:
     -- if x.val = i.val then coeffs x else 0
     -- Only x = i contributes, giving coeffs i
@@ -476,14 +476,14 @@ def EvaluationRangeDegreeReduction
 lemma eval₂_modByMonic_eq_of_eval₂_eq_zero
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     {P f : Polynomial (ZMod p)} {x : GaloisField p e}
-    (hP : P.Monic)
+    (_hP : P.Monic)
     (hx : P.eval₂ (algebraMap (ZMod p) (GaloisField p e)) x = 0) :
     (f %ₘ P).eval₂ (algebraMap (ZMod p) (GaloisField p e)) x =
       f.eval₂ (algebraMap (ZMod p) (GaloisField p e)) x := by
   have h := congrArg
     (fun poly : Polynomial (ZMod p) =>
       poly.eval₂ (algebraMap (ZMod p) (GaloisField p e)) x)
-    (Polynomial.modByMonic_add_div f hP)
+    (Polynomial.modByMonic_add_div f P)
   change (f %ₘ P + P * (f /ₘ P)).eval₂
       (algebraMap (ZMod p) (GaloisField p e)) x =
     f.eval₂ (algebraMap (ZMod p) (GaloisField p e)) x at h
@@ -576,7 +576,7 @@ lemma galoisClosureMinpolyProduct_eval₂_eq_zero
     Finset.mem_range] at hq
   rcases hq with ⟨x, hxQ, i, _hi, rfl⟩
   rw [galoisClosureMinpolyProduct]
-  rw [Polynomial.eval₂_finset_prod]
+  rw [Polynomial.eval₂_finsetProd]
   exact Finset.prod_eq_zero hxQ (minpoly_eval₂_frobenius_pow_eq_zero x i)
 
 /-- The paper-shaped degree-reduction theorem for base-field evaluations.
@@ -927,7 +927,7 @@ lemma galoisClosure_disjoint_from_trace_image
   rcases hq with ⟨x, hxQ, i, hi, hqi⟩
   rcases Finset.mem_image.mp hqH with ⟨a, haH, hqa⟩
   have hpow_ext : x ^ (p ^ e) = x := by
-    haveI : Fintype (GaloisField p e) := Fintype.ofFinite (GaloisField p e)
+    have : Fintype (GaloisField p e) := Fintype.ofFinite (GaloisField p e)
     have h_card : Fintype.card (GaloisField p e) = p ^ e := by
       rw [Nat.card_eq_fintype_card.symm]
       exact GaloisField.card p e (ne_of_gt he.1)
@@ -1111,12 +1111,16 @@ lemma map_uniformEvaluationRangeProbabilityMeasure_affine_eq
     Measure.map (evaluationAffineRangeMap H w Q h h_reduce h_nonzero)
         (uniformEvaluationRangeProbabilityMeasure Q h) =
       uniformEvaluationRangeProbabilityMeasure Q h := by
-  rw [uniformEvaluationRangeProbabilityMeasure, Measure.map_smul]
+  rw [uniformEvaluationRangeProbabilityMeasure,
+    Measure.map_smul _ (Measurable.of_discrete.aemeasurable)]
   rw [show
       Measure.map (evaluationAffineRangeMap H w Q h h_reduce h_nonzero) Measure.count =
         Measure.count by
-      simpa [evaluationAffineRangeEquiv] using
-        map_count_eq_of_equiv (evaluationAffineRangeEquiv H w Q h h_reduce h_nonzero)]
+      have hcount := map_count_eq_of_equiv
+        (evaluationAffineRangeEquiv H w Q h h_reduce h_nonzero)
+      change Measure.map (evaluationAffineRangeMap H w Q h h_reduce h_nonzero) Measure.count =
+        Measure.count at hcount
+      exact hcount]
 
 /-- Counting measure on the corrected evaluation range is invariant under the
     affine randomized-witness transport. -/
@@ -1133,8 +1137,11 @@ lemma map_count_EvaluationRange_affine_eq
     Measure.map (evaluationAffineRangeMap H w Q h h_reduce h_nonzero)
         (Measure.count : Measure (EvaluationRange Q h)) =
       Measure.count := by
-  simpa [evaluationAffineRangeEquiv] using
-    map_count_eq_of_equiv (evaluationAffineRangeEquiv H w Q h h_reduce h_nonzero)
+  have hcount := map_count_eq_of_equiv
+    (evaluationAffineRangeEquiv H w Q h h_reduce h_nonzero)
+  change Measure.map (evaluationAffineRangeMap H w Q h h_reduce h_nonzero)
+      (Measure.count : Measure (EvaluationRange Q h)) = Measure.count at hcount
+  exact hcount
 
 lemma card_eq_card_mul_of_constant_fibers
     {α β : Type*} [Fintype α] [Fintype β]
@@ -1238,8 +1245,8 @@ lemma map_normalizedCount_eq_normalizedCount_of_constant_fibers
     (hf : ∀ y, Fintype.card { x // f x = y } = k) :
     Measure.map f (((Fintype.card α : ENNReal)⁻¹) • Measure.count) =
       (((Fintype.card β : ENNReal)⁻¹) • Measure.count) := by
-  rw [Measure.map_smul, map_count_eq_smul_count_of_constant_fibers (f := f) (k := k) (hf := hf),
-    smul_smul]
+  rw [Measure.map_smul _ (Measurable.of_discrete.aemeasurable),
+    map_count_eq_smul_count_of_constant_fibers (f := f) (k := k) (hf := hf), smul_smul]
   have hcard : Fintype.card α = Fintype.card β * k :=
     card_eq_card_mul_of_constant_fibers (f := f) (k := k) hf
   have hk0 : (k : ℝ≥0∞) ≠ 0 := by
@@ -1410,7 +1417,7 @@ theorem randomizedWitnessEvaluationCountingMeasure_eq_smul_uniformRangeAmbient
             (fun y : EvaluationRange Q h =>
               evaluationAffineEquiv H w Q h_nonzero (EvaluationRange.inclusion Q h y))
             (Measure.count : Measure (EvaluationRange Q h)) := by
-              rw [Measure.map_smul]
+              rw [Measure.map_smul _ (Measurable.of_discrete.aemeasurable)]
     _ = k • Measure.map (EvaluationRange.inclusion Q h)
             (Measure.map (evaluationAffineRangeMap H w Q h h_reduce h_nonzero)
               (Measure.count : Measure (EvaluationRange Q h))) := by
@@ -1682,7 +1689,7 @@ lemma zero_positions_card_le_of_distance
   -- Use the filter_card_add_filter_neg_card_eq_card lemma directly
   have h_card : (Finset.univ.filter (fun j => Matrix.mulVec G y j = 0)).card +
       (Finset.univ.filter (fun j => ¬(Matrix.mulVec G y j = 0))).card = m := by
-    simp [Finset.filter_card_add_filter_neg_card_eq_card, Finset.card_univ]
+    simp [Finset.card_filter_add_card_filter_not]
   have h_pos : (Finset.univ.filter (fun j => Matrix.mulVec G y j ≠ 0)).card ≥ d := hG y hy
   have h_neg_eq : (Finset.univ.filter (fun j => ¬(Matrix.mulVec G y j = 0))).card =
       (Finset.univ.filter (fun j => Matrix.mulVec G y j ≠ 0)).card := by
@@ -1707,7 +1714,7 @@ lemma card_eval_zero_le_natDegree_of_injective
     (Finset.univ.filter (fun i : Fin m => Polynomial.eval (αs i) f = 0)).card ≤ f.natDegree := by
   exact (Finset.card_image_of_injOn fun _ _ _ _ h => h_inj h).symm.trans_le
     (Polynomial.card_le_degree_of_subset_roots fun _ ha => by
-      obtain ⟨_, hi, rfl⟩ := Finset.mem_image.1 ha
+      obtain ⟨_, hi, rfl⟩ := Finset.mem_image.1 (Finset.mem_val.mp ha)
       simp [Polynomial.mem_roots hf, (Finset.mem_filter.1 hi).2])
 
 /-- Reed–Solomon distance bound: every nonzero codeword has Hamming weight ≥ m - n + 1.
@@ -1753,7 +1760,7 @@ lemma reed_solomon_distance
       have hx3 :
           Polynomial.eval (αs i) f
             = ∑ j : Fin (k+1), x j * (αs i) ^ (j : ℕ) := by
-        simp [f, Polynomial.eval_finset_sum, Polynomial.eval_C, Polynomial.eval_X,
+        simp [f, Polynomial.eval_finsetSum, Polynomial.eval_C, Polynomial.eval_X,
               Polynomial.eval_pow, Polynomial.eval_mul]
       calc
         Matrix.mulVec (reedSolomonMatrix (m:=m) (n:=k+1) αs) x i
@@ -1763,11 +1770,11 @@ lemma reed_solomon_distance
     -- Prove f ≠ 0 when x ≠ 0 (since some coefficient is nonzero)
     have hf_ne : f ≠ 0 := by
       obtain ⟨j0, hj0⟩ : ∃ j : Fin (k + 1), x j ≠ 0 := by
-        by_contra hall; push_neg at hall
+        by_contra hall; push Not at hall
         exact hx (funext (by intro j; simp [hall j]))
       have hcoeff : f.coeff (j0 : ℕ) = x j0 := by
         have hsum : f.coeff (j0 : ℕ) = ∑ i : Fin (k + 1), if (j0 : ℕ) = (i : ℕ) then x i else 0 := by
-          simp [f, Polynomial.finset_sum_coeff]
+          simp [f, Polynomial.finsetSum_coeff]
         rw [hsum]
         rw [Finset.sum_eq_single j0]
         · simp
@@ -1785,7 +1792,7 @@ lemma reed_solomon_distance
       intro N hNk
       -- For N > k, the coefficient is 0 since we only sum up to k
       have hcoeff_sum : f.coeff N = ∑ j : Fin (k+1), if N = (j : ℕ) then x j else 0 := by
-        simp [f, Polynomial.finset_sum_coeff]
+        simp [f, Polynomial.finsetSum_coeff]
       have hall_zero : ∀ j : Fin (k+1), (if N = (j : ℕ) then x j else 0 : F) = 0 := by
         intro j
         have hj : (j : ℕ) ≤ k := Nat.le_of_lt_succ j.is_lt
@@ -1811,7 +1818,7 @@ lemma reed_solomon_distance
       have : Z.card ≤ f.natDegree := by simpa [Z] using h_card_zeros_le
       exact this.trans hdeg
     have h_partition :=
-      (Finset.filter_card_add_filter_neg_card_eq_card
+      (Finset.card_filter_add_card_filter_not
         (s := (Finset.univ : Finset (Fin m)))
         (p := fun i : Fin m =>
           Matrix.mulVec (reedSolomonMatrix (m:=m) (n:=k+1) αs) x i = 0))
@@ -1874,9 +1881,11 @@ lemma reedSolomonMatrix_surjective
   change Matrix.mulVec (reedSolomonMatrix αs) x = y
   -- We need to show that (evalCode αs) ⇀ₑ x = Matrix.mulVec (reedSolomonMatrix αs) x
   have h_eq : (evalCode αs) ⇀ₑ x = Matrix.mulVec (reedSolomonMatrix αs) x := by
-    rw [evalCode_encode_eq_eval, eval_vec_eq_vandermonde_mul]
-    . funext i
-      simp [reedSolomonMatrix, vandermonde, Mat.mulVec_apply]
+    have h1 := evalCode_encode_eq_eval (F := F) αs x
+    have h2 := eval_vec_eq_vandermonde_mul (F := F) αs x
+    rw [h1, h2]
+    funext i
+    simp [reedSolomonMatrix, vandermonde, Mat.mulVec_apply]
   -- From hx we have (fun x => (evalCode αs) ⇀ₑ x) x = y, which simplifies to (evalCode αs) ⇀ₑ x = y
   have hx_simplified : (evalCode αs) ⇀ₑ x = y := by
     simpa using hx

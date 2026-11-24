@@ -14,9 +14,9 @@ set_option linter.tacticAnalysis.introMerge false
 set_option linter.tacticAnalysis.rwMerge false
 set_option linter.tacticAnalysis.mergeWithGrind false
 set_option linter.tacticAnalysis.terminalToGrind false
-set_option linter.tacticAnalysis.omegaToCutsat false
+set_option linter.tacticAnalysis.omegaToLia false
 set_option linter.tacticAnalysis.regressions.linarithToGrind false
-set_option linter.tacticAnalysis.regressions.omegaToCutsat false
+set_option linter.tacticAnalysis.regressions.omegaToLia false
 set_option linter.tacticAnalysis.regressions.ringToGrind false
 #doc (Manual) "Paper claim ledger" =>
 
@@ -681,7 +681,7 @@ ZkStarks.randomizerSpace.{u_1} {F : Type u_1} [Field F] (H : Finset F) (h : ℕ)
 
 ```leanOutput lean_output_11_2
 ZkStarks.evalMap.kernel_eq_ideal_vanishing.{u_1} {F : Type u_1} [Field F] {Q : Finset F} [DecidableEq F] :
-  LinearMap.ker (ZkStarks.evalMap Q) = Submodule.restrictScalars F (Ideal.span {ZkStarks.vanishingPoly Q})
+  (ZkStarks.evalMap Q).ker = Submodule.restrictScalars F (Ideal.span {ZkStarks.vanishingPoly Q})
 ```
 
 Lean context
@@ -699,7 +699,7 @@ ZkStarks.vanishingPoly.{u_1} {F : Type u_1} [Field F] (S : Finset F) : Polynomia
 ```
 
 ```leanOutput lean_context_11_2
-ZkStarks.evalMap.{u_1} {F : Type u_1} [Field F] (Q : Finset F) : Polynomial F →ₗ[F] { x // x ∈ Q } → F
+ZkStarks.evalMap.{u_1} {F : Type u_1} [Field F] (Q : Finset F) : Polynomial F →ₗ[F] ↥Q → F
 ```
 
 :::
@@ -830,7 +830,7 @@ ZkStarks.Prob.randomizedWitnessEvaluationProbabilityMeasure_eq_uniformRangeAmbie
   [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationRange Q h)]
   (h_reduce : ZkStarks.Prob.EvaluationRangeDegreeReduction Q h)
   (h_nonzero :
-    ∀ (q : { x // x ∈ ZkStarks.Prob.galoisClosure Q }),
+    ∀ (q : ↥(ZkStarks.Prob.galoisClosure Q)),
       Polynomial.eval₂ (algebraMap (ZMod p) (GaloisField p e)) (↑q) (ZkStarks.vanishingPoly H) ≠ 0) :
   ZkStarks.Prob.randomizedWitnessEvaluationProbabilityMeasure H w Q h =
     MeasureTheory.Measure.map (ZkStarks.Prob.EvaluationRange.inclusion Q h)
@@ -909,9 +909,9 @@ ZkStarks.paperMaskBatchTranscriptProbabilityMeasure_eq_of_protocol2_deep_quotien
   (data : ZkStarks.Protocol2DeepQuotientData points values w_hat)
   (data' : ZkStarks.Protocol2DeepQuotientData points values w_hat')
   (cert : ZkStarks.Protocol2BatchDifferenceCertificate lambda data data')
-  (h_qd_disjoint : ∀ (x : { x // x ∈ Q_D }) (j : Fin m), (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ points j)
+  (h_qd_disjoint : ∀ (x : ↥Q_D) (j : Fin m), (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ points j)
   (h_qd_witness_eval :
-    ∀ (i : Fin M) (x : { x // x ∈ Q_D }),
+    ∀ (i : Fin M) (x : ↥Q_D),
       Polynomial.eval₂ (algebraMap (ZMod p) (GaloisField p e)) ((algebraMap (ZMod p) (GaloisField p e)) ↑x) (w_hat i) =
         Polynomial.eval₂ (algebraMap (ZMod p) (GaloisField p e)) ((algebraMap (ZMod p) (GaloisField p e)) ↑x)
           (w_hat' i)) :
@@ -1027,9 +1027,9 @@ ZkStarks.protocol2FRIViewProbabilityMeasure_eq_of_protocol2_inputs {p : ℕ} [Fa
   (data' : ZkStarks.Protocol2DeepQuotientData points values w_hat')
   (decomp : ZkStarks.Protocol2FRIDecomposition p e hdeg) (h_w_deg : ∀ (i : Fin M), (w_hat i).natDegree < H.card + hdeg)
   (h_w_deg' : ∀ (i : Fin M), (w_hat' i).natDegree < H.card + hdeg) (h_budget_pos : 2 ≤ H.card + hdeg)
-  (h_qd_disjoint : ∀ (x : { x // x ∈ Q_D }) (j : Fin m), (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ points j)
+  (h_qd_disjoint : ∀ (x : ↥Q_D) (j : Fin m), (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ points j)
   (h_qd_witness_eval :
-    ∀ (i : Fin M) (x : { x // x ∈ Q_D }),
+    ∀ (i : Fin M) (x : ↥Q_D),
       Polynomial.eval₂ (algebraMap (ZMod p) (GaloisField p e)) ((algebraMap (ZMod p) (GaloisField p e)) ↑x) (w_hat i) =
         Polynomial.eval₂ (algebraMap (ZMod p) (GaloisField p e)) ((algebraMap (ZMod p) (GaloisField p e)) ↑x)
           (w_hat' i)) :
@@ -1124,9 +1124,9 @@ ZkStarks.paperMaskBatchTranscriptProbabilityMeasure_eq_of_protocol2_deep_quotien
   (data : ZkStarks.Protocol2DeepQuotientData points values w_hat)
   (data' : ZkStarks.Protocol2DeepQuotientData points values w_hat')
   (cert : ZkStarks.Protocol2BatchDifferenceCertificate lambda data data')
-  (h_qd_disjoint : ∀ (x : { x // x ∈ Q_D }) (j : Fin m), (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ points j)
+  (h_qd_disjoint : ∀ (x : ↥Q_D) (j : Fin m), (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ points j)
   (h_qd_witness_eval :
-    ∀ (i : Fin M) (x : { x // x ∈ Q_D }),
+    ∀ (i : Fin M) (x : ↥Q_D),
       Polynomial.eval₂ (algebraMap (ZMod p) (GaloisField p e)) ((algebraMap (ZMod p) (GaloisField p e)) ↑x) (w_hat i) =
         Polynomial.eval₂ (algebraMap (ZMod p) (GaloisField p e)) ((algebraMap (ZMod p) (GaloisField p e)) ↑x)
           (w_hat' i)) :
@@ -1204,9 +1204,9 @@ ZkStarks.theorem4_protocol1_toy_iop_hvzk {M p : ℕ} [Fact (Nat.Prime p)] {e : �
   (data' : ZkStarks.Protocol2DeepQuotientData points values w_hat')
   (decomp : ZkStarks.Protocol2FRIDecomposition p e hdeg) (h_w_deg : ∀ (i : Fin M), (w_hat i).natDegree < H.card + hdeg)
   (h_w_deg' : ∀ (i : Fin M), (w_hat' i).natDegree < H.card + hdeg) (h_budget_pos : 2 ≤ H.card + hdeg)
-  (h_qd_disjoint : ∀ (x : { x // x ∈ qs.Q_D }) (j : Fin m), (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ points j)
+  (h_qd_disjoint : ∀ (x : ↥qs.Q_D) (j : Fin m), (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ points j)
   (h_qd_witness_eval :
-    ∀ (i : Fin M) (x : { x // x ∈ qs.Q_D }),
+    ∀ (i : Fin M) (x : ↥qs.Q_D),
       Polynomial.eval₂ (algebraMap (ZMod p) (GaloisField p e)) ((algebraMap (ZMod p) (GaloisField p e)) ↑x) (w_hat i) =
         Polynomial.eval₂ (algebraMap (ZMod p) (GaloisField p e)) ((algebraMap (ZMod p) (GaloisField p e)) ↑x)
           (w_hat' i))
@@ -1773,7 +1773,7 @@ ZkStarks.airPaperLayerTwoJointMeasure_witness_independent.{u_1} {p : ℕ} [Fact 
   [DecidableEq K] [Algebra (ZMod p) K] {M C : ℕ} {air : ZkStarks.AIRConstraintSystem p K M C} {H : Finset (ZMod p)}
   {g : ZMod p} {Q_F : Finset K} {Q_D : Finset (ZMod p)} (challenges : ZkStarks.AIRChallenges K)
   (data : ZkStarks.AIRLayerTwoCosetReconstructionData air H g Q_F Q_D)
-  [MeasurableSpace ({ x // x ∈ data.Qbar } → ZkStarks.WitnessValueVector K M)]
+  [MeasurableSpace (↥data.Qbar → ZkStarks.WitnessValueVector K M)]
   (bar_interface : ZkStarks.AIRQbarWitnessMeasureInterface data) (w w' : Fin M → Polynomial (ZMod p)) :
   ZkStarks.airPaperLayerTwoJointMeasure challenges data bar_interface w =
     ZkStarks.airPaperLayerTwoJointMeasure challenges data bar_interface w'
@@ -2052,8 +2052,7 @@ ZkStarks.qbarMinpolyProduct.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} 
 ```leanOutput lean_output_27_2
 ZkStarks.qbarMinpolyProduct_isCoprime_vanishingPoly_of_eval₂_ne_zero.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1}
   [Field K] [Algebra (ZMod p) K] [Algebra.IsIntegral (ZMod p) K] {H : Finset (ZMod p)} {Qbar : Finset K}
-  (h_nonzero :
-    ∀ (z : { x // x ∈ Qbar }), Polynomial.eval₂ (algebraMap (ZMod p) K) (↑z) (ZkStarks.vanishingPoly H) ≠ 0) :
+  (h_nonzero : ∀ (z : ↥Qbar), Polynomial.eval₂ (algebraMap (ZMod p) K) (↑z) (ZkStarks.vanishingPoly H) ≠ 0) :
   IsCoprime (ZkStarks.qbarMinpolyProduct Qbar) (ZkStarks.vanishingPoly H)
 ```
 
@@ -2126,7 +2125,7 @@ ZkStarks.airQbarWitnessMeasureInterfaceOfSplittingFieldFullQueryDomainsExactBudg
   [MeasurableSpace (Fin M → ZkStarks.Prob.PolynomialsDegreeLt p (ZkStarks.airLayerTwoMaskingBudget air n_F n_D))]
   [DiscreteMeasurableSpace
       (Fin M → ZkStarks.Prob.PolynomialsDegreeLt p (ZkStarks.airLayerTwoMaskingBudget air n_F n_D))]
-  [MeasurableSpace ({ x // x ∈ env.toCosetReconstructionData.Qbar } → ZkStarks.WitnessValueVector Ksplit M)]
+  [MeasurableSpace (↥env.toCosetReconstructionData.Qbar → ZkStarks.WitnessValueVector Ksplit M)]
   (h_nF : Q_F_base.card ≤ n_F) (h_nD : Q_D.card ≤ n_D)
   (h_QF_subset : Q_F_base ⊆ ZkStarks.airDeepFullQueryDomain Ksplit air.reducedDegree H D g ζ)
   (h_QD_subset : Q_D ⊆ ZkStarks.airFRIFullQueryDomain Ksplit air.reducedDegree H D g ζ rootBase) :
@@ -2168,7 +2167,7 @@ ZkStarks.AIRProtocolField (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)
 ZkStarks.AIRQbarWitnessMeasureInterface.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [DecidableEq K]
   [Algebra (ZMod p) K] {M C : ℕ} {air : ZkStarks.AIRConstraintSystem p K M C} {H : Finset (ZMod p)} {g : ZMod p}
   {Q_F : Finset K} {Q_D : Finset (ZMod p)} (data : ZkStarks.AIRLayerTwoCosetReconstructionData air H g Q_F Q_D)
-  [MeasurableSpace ({ x // x ∈ data.Qbar } → ZkStarks.WitnessValueVector K M)] : Type u_1
+  [MeasurableSpace (↥data.Qbar → ZkStarks.WitnessValueVector K M)] : Type u_1
 ```
 
 :::
@@ -2668,8 +2667,8 @@ ZkStarks.canonicalAIR_transcript_simulator_correct {p e : ℕ} [Fact (Nat.Prime 
 ```leanOutput lean_output_37_3
 ZkStarks.canonicalPolynomialMaskLaw_eq_of_sum_eq.{u_2} {n : ℕ} {F : Type u_2} [Field F] {hp : ℕ} [Fintype F]
   [MeasurableSpace F] [MeasurableSpace ↥(Polynomial.degreeLT F hp)]
-  [DiscreteMeasurableSpace ↥(Polynomial.degreeLT F hp)] (Q : Finset F) (hQ : Q.card ≤ hp) (a : { x // x ∈ Q } → F)
-  (q q' : Fin (n + 1) → { x // x ∈ Q } → F) (h : ZkStarks.canonicalValueSum a q' = ZkStarks.canonicalValueSum a q) :
+  [DiscreteMeasurableSpace ↥(Polynomial.degreeLT F hp)] (Q : Finset F) (hQ : Q.card ≤ hp) (a : ↥Q → F)
+  (q q' : Fin (n + 1) → ↥Q → F) (h : ZkStarks.canonicalValueSum a q' = ZkStarks.canonicalValueSum a q) :
   MeasureTheory.Measure.map (fun t => ZkStarks.canonicalMaskValues a q (ZkStarks.canonicalPolynomialMaskValues Q t))
       (ZkStarks.canonicalUniformMasks (↥(Polynomial.degreeLT F hp)) n) =
     MeasureTheory.Measure.map (fun t => ZkStarks.canonicalMaskValues a q' (ZkStarks.canonicalPolynomialMaskValues Q t))
@@ -2838,10 +2837,9 @@ ZkStarks.CanonicalAIRPhase3View {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] 
 ```leanOutput lean_output_38_5
 ZkStarks.canonicalAIR_simulator_interpolants {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
   {h n_F n_D n : ℕ} (qs : ZkStarks.QuerySet' p e H h n_F n_D) (h_budget : 2 * (e * n_F + n_D) ≤ h)
-  (h_upper : h ≤ H.card) (values : Fin (n + 1) → { x // x ∈ ZkStarks.toyWitnessQuerySet qs } → GaloisField p e) :
+  (h_upper : h ≤ H.card) (values : Fin (n + 1) → ↥(ZkStarks.toyWitnessQuerySet qs) → GaloisField p e) :
   ∃ components,
-    ∀ (i : Fin (n + 1)) (z : { x // x ∈ ZkStarks.toyWitnessQuerySet qs }),
-      Polynomial.eval ↑z ↑(components i) = values i z
+    ∀ (i : Fin (n + 1)) (z : ↥(ZkStarks.toyWitnessQuerySet qs)), Polynomial.eval ↑z ↑(components i) = values i z
 ```
 
 Lean context

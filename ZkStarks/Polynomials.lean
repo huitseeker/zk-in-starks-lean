@@ -278,7 +278,7 @@ lemma dim_eq {H : Finset F} {h : ℕ} (_hH : H.Nonempty) :
     have h_cancel : x.val = y.val := by
       apply (mul_left_injective₀ h_vanishing_ne_zero)
       simpa using h_eq
-    exact Subtype.eq h_cancel
+    exact Subtype.ext h_cancel
 
   -- Step 2: Use the linear equivalence to show equal dimensions
   have h_finrank_eq : Module.finrank F (LinearMap.range ((LinearMap.mulLeft F (vanishingPoly H)).comp (Polynomial.degreeLT F h).subtype)) =

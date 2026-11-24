@@ -188,7 +188,8 @@ theorem canonicalPolynomialMaskLaw_eq_of_sum_eq
       add_comm delta (canonicalPolynomialMaskValues Q t)]
   have he : Measure.map translate (canonicalUniformMasks (Polynomial.degreeLT F hp) n) =
       canonicalUniformMasks (Polynomial.degreeLT F hp) n := by
-    rw [canonicalUniformMasks, Measure.map_smul, Prob.map_count_eq_of_equiv]
+    rw [canonicalUniformMasks, Measure.map_smul _ (Measurable.of_discrete.aemeasurable),
+      Prob.map_count_eq_of_equiv]
   have hf : (fun t : Fin n → Polynomial.degreeLT F hp =>
         canonicalMaskValues a q (canonicalPolynomialMaskValues Q t)) =
       (fun t => canonicalMaskValues a q' (canonicalPolynomialMaskValues Q t)) ∘ translate :=

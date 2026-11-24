@@ -5,9 +5,12 @@ open Verso.Genre Manual
 
 def comparisonCss := include_str "comparison.css"
 
-def config : Config :=
-  Config.addKaTeX <| Config.addSearch {
-    extraCssFiles := #[("zk-starks-comparison.css", comparisonCss)]
-  }
+def comparisonCssFile : CssFile where
+  filename := "zk-starks-comparison.css"
+  contents := { css := comparisonCss }
 
-def main := manualMain (%doc ZkStarksCompare) (config := config)
+def config : RenderConfig :=
+  { extraCssFiles := { comparisonCssFile } }
+
+def main (args : List String) : IO UInt32 :=
+  manualMain (%doc ZkStarksCompare) (options := args) (config := config)

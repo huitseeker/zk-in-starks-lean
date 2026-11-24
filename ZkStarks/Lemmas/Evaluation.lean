@@ -394,24 +394,25 @@ lemma jointRandomizedWitnessEvaluationCountingMeasure_eq_pi
           ((uniformPolynomialCountingMeasure p h).map
             (fun r : PolynomialsDegreeLt p h => randomizedWitnessEvaluationFun H (w i) Q r.val)) := by
     intro i
-    haveI : IsFiniteMeasure (uniformPolynomialCountingMeasure p h) := by
+    have : IsFiniteMeasure (uniformPolynomialCountingMeasure p h) := by
       dsimp [uniformPolynomialCountingMeasure]
       infer_instance
-    haveI : IsFiniteMeasure
+    have : IsFiniteMeasure
         ((uniformPolynomialCountingMeasure p h).map
           (fun r : PolynomialsDegreeLt p h => randomizedWitnessEvaluationFun H (w i) Q r.val)) := by
       exact Measure.isFiniteMeasure_map (uniformPolynomialCountingMeasure p h) _
     infer_instance
-  letI : ∀ i : Fin M,
+  let : ∀ i : Fin M,
       SigmaFinite
         ((uniformPolynomialCountingMeasure p h).map
           (fun r : PolynomialsDegreeLt p h => randomizedWitnessEvaluationFun H (w i) Q r.val)) := h_sigma
-  simpa [jointRandomizedWitnessEvaluationCountingMeasure, jointRandomizedWitnessEvaluationFun,
-    randomizedWitnessEvaluationCountingMeasure] using
-    (Measure.pi_map_pi
-      (μ := fun _ : Fin M => uniformPolynomialCountingMeasure p h)
-      (f := fun i (r : PolynomialsDegreeLt p h) => randomizedWitnessEvaluationFun H (w i) Q r.val)
-      h_meas)
+  dsimp only [jointRandomizedWitnessEvaluationCountingMeasure,
+    jointRandomizedWitnessEvaluationFun, randomizedWitnessEvaluationCountingMeasure,
+    JointEvaluationSpace]
+  exact Measure.pi_map_pi
+    (μ := fun _ : Fin M => uniformPolynomialCountingMeasure p h)
+    (f := fun i (r : PolynomialsDegreeLt p h) => randomizedWitnessEvaluationFun H (w i) Q r.val)
+    h_meas
 
 lemma jointRandomizedWitnessEvaluationCountingMeasure_congr
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
@@ -428,7 +429,7 @@ lemma jointRandomizedWitnessEvaluationCountingMeasure_congr
     jointRandomizedWitnessEvaluationCountingMeasure H w Q h =
       jointRandomizedWitnessEvaluationCountingMeasure H w' Q h := by
   rw [jointRandomizedWitnessEvaluationCountingMeasure_eq_pi, jointRandomizedWitnessEvaluationCountingMeasure_eq_pi]
-  simp [funext hμ]
+  exact congrArg Measure.pi (funext hμ)
 
 lemma jointRandomizedWitnessEvaluationCountingMeasure_map_eval
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
@@ -447,17 +448,17 @@ lemma jointRandomizedWitnessEvaluationCountingMeasure_map_eval
   classical
   let μ : Fin M → Measure (EvaluationSpace Q) :=
     fun j => randomizedWitnessEvaluationCountingMeasure H (w j) Q h
-  haveI : IsFiniteMeasure (uniformPolynomialCountingMeasure p h) := by
+  have : IsFiniteMeasure (uniformPolynomialCountingMeasure p h) := by
     dsimp [uniformPolynomialCountingMeasure]
     infer_instance
-  haveI : ∀ j : Fin M, IsFiniteMeasure (μ j) := by
+  have : ∀ j : Fin M, IsFiniteMeasure (μ j) := by
     intro j
     change IsFiniteMeasure
       (Measure.map
         (fun r : PolynomialsDegreeLt p h => randomizedWitnessEvaluationFun H (w j) Q r.val)
         (uniformPolynomialCountingMeasure p h))
     exact Measure.isFiniteMeasure_map (uniformPolynomialCountingMeasure p h) _
-  haveI : ∀ j : Fin M, SigmaFinite (μ j) := by
+  have : ∀ j : Fin M, SigmaFinite (μ j) := by
     intro j
     infer_instance
   rw [jointRandomizedWitnessEvaluationCountingMeasure_eq_pi]
@@ -523,12 +524,12 @@ lemma jointRandomizedWitnessEvaluationCountingMeasure_univ
   rw [jointRandomizedWitnessEvaluationCountingMeasure,
     Measure.map_apply_of_aemeasurable (AEMeasurable.of_discrete : AEMeasurable _ _)
       MeasurableSet.univ, Set.preimage_univ]
-  haveI : IsFiniteMeasure (uniformPolynomialCountingMeasure p h) := by
+  have : IsFiniteMeasure (uniformPolynomialCountingMeasure p h) := by
     dsimp [uniformPolynomialCountingMeasure]
     infer_instance
-  haveI : SigmaFinite (uniformPolynomialCountingMeasure p h) := by
+  have : SigmaFinite (uniformPolynomialCountingMeasure p h) := by
     infer_instance
-  haveI : ∀ i : Fin M, SigmaFinite (uniformPolynomialCountingMeasure p h) := by
+  have : ∀ i : Fin M, SigmaFinite (uniformPolynomialCountingMeasure p h) := by
     intro i
     infer_instance
   rw [Measure.pi_univ]

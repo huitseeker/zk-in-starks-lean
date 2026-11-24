@@ -230,7 +230,7 @@ lemma AIRQuotientWitness.quotient_eval_eq_sum_components
     qw.quotient.eval z =
       ∑ j : Fin air.reducedDegree,
         z ^ j.1 * (qw.components j).eval (z ^ air.reducedDegree) := by
-  rw [qw.h_decomposition, Polynomial.eval_finset_sum]
+  rw [qw.h_decomposition, Polynomial.eval_finsetSum]
   simp [Polynomial.eval_comp, Polynomial.eval_pow, Polynomial.eval_X]
 
 /-- Protocol 3 (IOP for AIR using DEEP-ALI) verifier identity at a DEEP query point.
@@ -2250,7 +2250,7 @@ lemma protocolEnvelopeRoots_card_bound
         ≤ Q_D.card + (Q_D.image (fun x => (g ^ d_air) * x)).card := by
           exact Finset.card_union_le _ _
       _ ≤ Q_D.card + Q_D.card := by
-          exact add_le_add_left h_img _
+          exact add_le_add_right h_img Q_D.card
       _ = 2 * Q_D.card := by ring
   have h_sum12 :
       d_air * (airQ1 (p := p) (e := e) g Q_F).card + d_air * (airQ2 g d_air Q_D).card ≤
@@ -2309,7 +2309,7 @@ lemma airQ2_card_bound
       ≤ Q_D.card + (Q_D.image (fun x => (g ^ d_air) * x)).card := by
         exact Finset.card_union_le _ _
     _ ≤ Q_D.card + Q_D.card := by
-        exact add_le_add_left h_img _
+        exact add_le_add_right h_img Q_D.card
     _ = 2 * Q_D.card := by ring
 
 omit [Fact p.Prime] in
@@ -2637,9 +2637,9 @@ lemma protocolEnvelopeSplittingField_splits
     (d_air : ℕ)
     (Q_F : Finset (AIRProtocolField p e))
     (Q_D : Finset (ZMod p)) :
-    (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).Splits
+    ((protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).map
       (algebraMap (AIRProtocolField p e)
-        (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).SplittingField) := by
+        (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).SplittingField)).Splits := by
   exact Polynomial.SplittingField.splits
     (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D)
 
@@ -2695,24 +2695,23 @@ lemma protocolEnvelopeSplittingField_exists_friRoot
       (Polynomial.X_pow_sub_C_ne_zero h_d_pos
         (embedBasePoint (K := AIRProtocolField p e) x.1))
   have hfactor_splits :
-      factor.Splits (algebraMap (AIRProtocolField p e) P.SplittingField) := by
-    exact Polynomial.splits_of_splits_of_dvd
-      (algebraMap (AIRProtocolField p e) P.SplittingField)
-      hP_ne
-      (Polynomial.SplittingField.splits P)
-      h_factor_dvd_P
+      (factor.map (algebraMap (AIRProtocolField p e) P.SplittingField)).Splits := by
+    refine Polynomial.Splits.of_dvd (Polynomial.SplittingField.splits P) ?_ ?_
+    · exact (Polynomial.map_ne_zero_iff
+        (algebraMap (AIRProtocolField p e) P.SplittingField).injective).mpr hP_ne
+    · exact Polynomial.map_dvd (algebraMap (AIRProtocolField p e) P.SplittingField) h_factor_dvd_P
   have hfactor_degree_ne : factor.degree ≠ 0 := by
     change (Polynomial.X ^ d_air -
       Polynomial.C (embedBasePoint (K := AIRProtocolField p e) x.1)).degree ≠ 0
     rw [Polynomial.degree_X_pow_sub_C h_d_pos]
     exact_mod_cast (Nat.ne_of_gt h_d_pos)
-  obtain ⟨y, hy⟩ := Polynomial.exists_root_of_splits
-    (algebraMap (AIRProtocolField p e) P.SplittingField)
-    hfactor_splits
-    hfactor_degree_ne
-  refine ⟨y, ?_⟩
-  change y ^ d_air = embedBasePoint (K := P.SplittingField) x.1
+  have hy := Polynomial.eval_rootOfSplits hfactor_splits (by
+    simpa using hfactor_degree_ne)
+  refine ⟨Polynomial.rootOfSplits hfactor_splits (by
+    simpa using hfactor_degree_ne), ?_⟩
   rw [← sub_eq_zero]
+  simp only [embedBasePoint]
+  rw [IsScalarTower.algebraMap_apply (ZMod p) (AIRProtocolField p e) P.SplittingField]
   simpa [factor, P, embedBasePoint] using hy
 
 /-- A canonical, noncomputable choice of FRI root bases in the envelope splitting field. -/
@@ -3294,7 +3293,7 @@ lemma airQ3EnvelopeValues_disjoint_of_badTargetAvoidance
 
 /-- Build finite envelope trace exclusions from bad-set avoidance by the sampled
 DEEP and FRI query sets. -/
-def AIREnvelopeTraceExclusion.ofBadSetAvoidance
+theorem AIREnvelopeTraceExclusion.ofBadSetAvoidance
     {Ksplit : Type*}
     [Field Ksplit]
     [DecidableEq Ksplit]
@@ -3326,7 +3325,7 @@ def AIREnvelopeTraceExclusion.ofBadSetAvoidance
       (p := p) (e := e) h_QD_Q3_avoid
 
 /-- Combined-target variant of `AIREnvelopeTraceExclusion.ofBadSetAvoidance`. -/
-def AIREnvelopeTraceExclusion.ofCombinedBadSetAvoidance
+theorem AIREnvelopeTraceExclusion.ofCombinedBadSetAvoidance
     {Ksplit : Type*}
     [Field Ksplit]
     [DecidableEq Ksplit]
@@ -3355,7 +3354,7 @@ def AIREnvelopeTraceExclusion.ofCombinedBadSetAvoidance
 
 /-- Build finite envelope trace exclusions from query sets contained in the
 envelope-safe domains. -/
-def AIREnvelopeTraceExclusion.ofEnvelopeQueryDomains
+theorem AIREnvelopeTraceExclusion.ofEnvelopeQueryDomains
     {Ksplit : Type*}
     [Field Ksplit]
     [DecidableEq Ksplit]
@@ -3384,7 +3383,7 @@ def AIREnvelopeTraceExclusion.ofEnvelopeQueryDomains
 
 /-- Finite envelope-value exclusions imply the pointwise trace-avoidance predicate
 used by the `Qbar` certificate. -/
-def AIREnvelopeTraceAvoidance.ofTraceExclusion
+theorem AIREnvelopeTraceAvoidance.ofTraceExclusion
     {Ksplit : Type*}
     [Field Ksplit]
     [DecidableEq Ksplit]
@@ -3618,7 +3617,7 @@ noncomputable def protocolAlgebraicClosurePrimitiveRoot
     protocolField_natCast_ne_zero_of_zmod_ne_zero (p := p) (e := e) h_degree_base_nonzero
   haveI : NeZero (d_air : AIRProtocolField p e) := ⟨h_protocol_ne⟩
   exact Classical.choose
-    (HasEnoughRootsOfUnity.exists_primitiveRoot (AIRProtocolAlgebraicClosure p e) d_air)
+    (HasEnoughRootsOfUnity.exists_isPrimitiveRoot (AIRProtocolAlgebraicClosure p e) d_air)
 
 lemma protocolAlgebraicClosurePrimitiveRoot_isPrimitiveRoot
     (d_air : ℕ)
@@ -3629,9 +3628,9 @@ lemma protocolAlgebraicClosurePrimitiveRoot_isPrimitiveRoot
   have h_protocol_ne :
       (d_air : AIRProtocolField p e) ≠ 0 :=
     protocolField_natCast_ne_zero_of_zmod_ne_zero (p := p) (e := e) h_degree_base_nonzero
-  haveI : NeZero (d_air : AIRProtocolField p e) := ⟨h_protocol_ne⟩
+  have : NeZero (d_air : AIRProtocolField p e) := ⟨h_protocol_ne⟩
   exact Classical.choose_spec
-    (HasEnoughRootsOfUnity.exists_primitiveRoot (AIRProtocolAlgebraicClosure p e) d_air)
+    (HasEnoughRootsOfUnity.exists_isPrimitiveRoot (AIRProtocolAlgebraicClosure p e) d_air)
 
 /-- Existence of FRI `d`-th roots in the protocol algebraic closure. -/
 lemma protocolAlgebraicClosure_exists_friRoot
@@ -3860,8 +3859,8 @@ structure AIRVDPowerSplittingFieldSetup
     (d : ℕ)
     (D : Finset (ZMod p)) where
   h_vD_power_splits :
-    (protocolVDPowerPolynomial (p := p) (e := e) d D).Splits
-      (algebraMap (AIRProtocolField p e) Ksplit)
+    ((protocolVDPowerPolynomial (p := p) (e := e) d D).map
+      (algebraMap (AIRProtocolField p e) Ksplit)).Splits
 
 /-- Paper field package for Lemma 3 (Quotient components).
 
@@ -3882,8 +3881,8 @@ structure AIRPaperFieldSetup
     (D : Finset (ZMod p)) where
   /-- The paper's polynomial `v_D(X^d)` splits in the selected finite field `K`. -/
   h_vD_power_splits :
-    (protocolVDPowerPolynomial (p := p) (e := e) air.reducedDegree D).Splits
-      (algebraMap (AIRProtocolField p e) Ksplit)
+    ((protocolVDPowerPolynomial (p := p) (e := e) air.reducedDegree D).map
+      (algebraMap (AIRProtocolField p e) Ksplit)).Splits
   /-- The reduced degree `d` is positive. -/
   h_degree_pos : 0 < air.reducedDegree
   /-- Primitive `d`-th root used to form the quotient-recovery subgroup `U = {ζ^i}`. -/
@@ -3892,7 +3891,7 @@ structure AIRPaperFieldSetup
   h_primitive : IsPrimitiveRoot ζ air.reducedDegree
 
 /-- Forget the paper field package down to the `v_D(X^d)` splitting setup. -/
-def AIRPaperFieldSetup.toVDPowerSplittingFieldSetup
+theorem AIRPaperFieldSetup.toVDPowerSplittingFieldSetup
     {M C : ℕ}
     {Ksplit : Type*}
     [Field Ksplit]
@@ -3908,7 +3907,7 @@ def AIRPaperFieldSetup.toVDPowerSplittingFieldSetup
 
 /-- The canonical Mathlib splitting field of `v_D(X^d)` satisfies the paper's
 splitting-field setup obligation for that polynomial. -/
-def protocolVDPowerMathlibSplittingFieldSetup
+theorem protocolVDPowerMathlibSplittingFieldSetup
     (d : ℕ)
     (D : Finset (ZMod p)) :
     AIRVDPowerSplittingFieldSetup
@@ -4007,25 +4006,20 @@ lemma AIRVDPowerSplittingFieldSetup.exists_rootBase
     simpa [P] using
       protocolVDPowerPolynomial_ne_zero (p := p) (e := e) h_d_pos D
   have hfactor_splits :
-      factor.Splits (algebraMap (AIRProtocolField p e) Ksplit) := by
-    exact Polynomial.splits_of_splits_of_dvd
-      (algebraMap (AIRProtocolField p e) Ksplit)
-      hP_ne
-      setup.h_vD_power_splits
-      h_factor_dvd_P
+      (factor.map (algebraMap (AIRProtocolField p e) Ksplit)).Splits := by
+    refine Polynomial.Splits.of_dvd setup.h_vD_power_splits ?_ ?_
+    · exact (Polynomial.map_ne_zero_iff
+        (algebraMap (AIRProtocolField p e) Ksplit).injective).mpr hP_ne
+    · exact Polynomial.map_dvd (algebraMap (AIRProtocolField p e) Ksplit) h_factor_dvd_P
   have hfactor_degree_ne : factor.degree ≠ 0 := by
     change (Polynomial.X ^ d -
       Polynomial.C (embedBasePoint (K := AIRProtocolField p e) x.1)).degree ≠ 0
     rw [Polynomial.degree_X_pow_sub_C h_d_pos]
     exact_mod_cast (Nat.ne_of_gt h_d_pos)
-  obtain ⟨y, hy⟩ := Polynomial.exists_root_of_splits
-    (algebraMap (AIRProtocolField p e) Ksplit)
-    hfactor_splits
-    hfactor_degree_ne
-  refine ⟨y, ?_⟩
-  change y ^ d =
-    algebraMap (AIRProtocolField p e) Ksplit
-      (embedBasePoint (K := AIRProtocolField p e) x.1)
+  have hy := Polynomial.eval_rootOfSplits hfactor_splits (by
+    simpa using hfactor_degree_ne)
+  refine ⟨Polynomial.rootOfSplits hfactor_splits (by
+    simpa using hfactor_degree_ne), ?_⟩
   rw [← sub_eq_zero]
   simpa [factor] using hy
 
@@ -4063,7 +4057,7 @@ lemma AIRVDPowerSplittingFieldSetup.rootBase_pow
       algebraMap (AIRProtocolField p e) Ksplit
         (embedBasePoint (K := AIRProtocolField p e) x) := by
   unfold AIRVDPowerSplittingFieldSetup.rootBase
-  rw [dif_pos hx]
+  rw [dite_eq_left hx]
   exact Classical.choose_spec
     (setup.exists_rootBase (p := p) (e := e) h_d_pos ⟨x, hx⟩)
 
@@ -4245,7 +4239,7 @@ lemma airFRIFullQueryDomain_subset_baseDomain
 
 /-- Build finite envelope trace exclusions from query sets contained in the full
 paper-safe domains. -/
-def AIREnvelopeTraceExclusion.ofFullQueryDomains
+theorem AIREnvelopeTraceExclusion.ofFullQueryDomains
     {Ksplit : Type*}
     [Field Ksplit]
     [DecidableEq Ksplit]
@@ -4306,7 +4300,7 @@ lemma coset_avoids_trace_of_not_mem_recoveryCosetTraceBadBases
 This is the intended Lane D handoff for query-set sampling: prove lifted DEEP query bases
 and chosen FRI root bases avoid `recoveryCosetTraceBadBases`, and the quantified recovery
 coset avoidance follows automatically. -/
-def AIRRecoveryCosetAvoidance.ofBadBaseExclusion
+theorem AIRRecoveryCosetAvoidance.ofBadBaseExclusion
     {M C : ℕ}
     {Ksplit : Type*}
     [Field Ksplit]
@@ -4367,7 +4361,7 @@ structure AIRQuerySamplingConditions
     ∀ x : Q_D,
       roots.friRootBase x ∉ recoveryCosetTraceBadBases (p := p) Ksplit air H Q_D roots
 
-def AIRQuerySamplingConditions.toProtocolSideConditions
+theorem AIRQuerySamplingConditions.toProtocolSideConditions
     {M C : ℕ}
     {Ksplit : Type*}
     [Field Ksplit]
@@ -4388,7 +4382,7 @@ def AIRQuerySamplingConditions.toProtocolSideConditions
   h_QF_zero_not_mem := sampling.h_QF_zero_not_mem
   h_QD_zero_not_mem := sampling.h_QD_zero_not_mem
 
-def AIRQuerySamplingConditions.toRecoveryCosetAvoidance
+theorem AIRQuerySamplingConditions.toRecoveryCosetAvoidance
     {M C : ℕ}
     {Ksplit : Type*}
     [Field Ksplit]
@@ -4415,7 +4409,7 @@ def AIRQuerySamplingConditions.toRecoveryCosetAvoidance
 The sampler supplies concrete `Q_F ⊆ F \ (\bar D ∪ H ∪ bad)` and
 `Q_D ⊆ D \ bad`. The FRI root-base function may be global; it only has to agree with
 the packaged root choices on the selected `Q_D`. -/
-def AIRQuerySamplingConditions.ofPaperQueryDomains
+theorem AIRQuerySamplingConditions.ofPaperQueryDomains
     {M C : ℕ}
     {Ksplit : Type*}
     [Field Ksplit]
@@ -4478,7 +4472,7 @@ def AIRQuerySamplingConditions.ofPaperQueryDomains
 
 The full domains combine the existing recovery-coset restrictions with the
 envelope-safe restrictions required by the `Qbar` measure certificate. -/
-def AIRQuerySamplingConditions.ofPaperFullQueryDomains
+theorem AIRQuerySamplingConditions.ofPaperFullQueryDomains
     {M C : ℕ}
     {Ksplit : Type*}
     [Field Ksplit]
@@ -4521,7 +4515,7 @@ def AIRQuerySamplingConditions.ofPaperFullQueryDomains
 This is the paper-facing version of `ofPaperQueryDomains`: the sampler and the
 semantic reconstruction environment use the same abstractly supplied root data,
 so no equality bridge to a separately chosen root package is needed. -/
-def AIRQuerySamplingConditions.ofPaperQueryDomainsProvider
+theorem AIRQuerySamplingConditions.ofPaperQueryDomainsProvider
     {M C : ℕ}
     {Ksplit : Type*}
     [Field Ksplit]
@@ -4568,7 +4562,7 @@ def AIRQuerySamplingConditions.ofPaperQueryDomainsProvider
     h_QF_subset h_QD_subset
 
 /-- Full paper-safe query-domain constructor using a global root provider. -/
-def AIRQuerySamplingConditions.ofPaperFullQueryDomainsProvider
+theorem AIRQuerySamplingConditions.ofPaperFullQueryDomainsProvider
     {M C : ℕ}
     {Ksplit : Type*}
     [Field Ksplit]
@@ -4657,7 +4651,7 @@ structure AIRPaperQuerySetSetup
 
 /-- The paper query-set package implies the existing sampling-condition
 interface used by the reconstruction machinery. -/
-def AIRPaperQuerySetSetup.toSamplingConditions
+theorem AIRPaperQuerySetSetup.toSamplingConditions
     {M C : ℕ}
     {Ksplit : Type*}
     [Field Ksplit]

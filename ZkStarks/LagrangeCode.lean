@@ -67,7 +67,9 @@ def evalCode {m n : ℕ} (α : EvalPoints m F) : LinearCode F :=
 
 lemma evalCode_encode_eq_eval {m n : ℕ} (α : EvalPoints m F) (x : Vec F n) :
     (evalCode α) ⇀ₑ x = fun i : Fin m => evalPolyOfVec x (α i) := by
-  simpa [evalCode, encode] using (eval_vec_eq_vandermonde_mul (F := F) α x).symm
+  have h := (eval_vec_eq_vandermonde_mul (F := F) α x).symm
+  simp [evalCode, encode] at h ⊢
+  exact h
 
 /-- Zero-extend a coefficient vector on `Fin m` to one on `Fin h`. -/
 def zeroExtendVec {m h : ℕ} (_hm : m ≤ h) (x : Vec F m) : Vec F h :=
@@ -106,9 +108,11 @@ lemma evalCode_zeroExtend_eq
     {m h : ℕ} (α : EvalPoints m F) (hm : m ≤ h) (x : Vec F m) :
     (evalCode (F := F) (n := h) α) ⇀ₑ (zeroExtendVec (F := F) hm x) =
       (evalCode (F := F) (n := m) α) ⇀ₑ x := by
-  ext i
-  rw [evalCode_encode_eq_eval, evalCode_encode_eq_eval]
-  simpa using (evalPolyOfVec_zeroExtend (F := F) hm x (α i))
+  change (fun i : Fin m => (Matrix.mulVec (vandermonde (F := F) α) (zeroExtendVec (F := F) hm x)) i) =
+    (fun i : Fin m => (Matrix.mulVec (vandermonde (F := F) α) x) i)
+  funext i
+  rw [← eval_vec_eq_vandermonde_mul, ← eval_vec_eq_vandermonde_mul]
+  exact evalPolyOfVec_zeroExtend (F := F) hm x (α i)
 
 end Vandermonde
 
@@ -122,12 +126,12 @@ def polyOfVec (x : Vec F n) : Polynomial F :=
 
 lemma polyOfVec_eval (x : Vec F n) (β : F) :
     (polyOfVec x).eval β = evalPolyOfVec x β := by
-  simp [polyOfVec, Polynomial.eval_finset_sum, evalPolyOfVec]
+  simp [polyOfVec, Polynomial.eval_finsetSum, evalPolyOfVec]
 
 lemma polyOfVec_degree_lt (x : Vec F n) : (polyOfVec x).degree < n := by
   rw [polyOfVec, Polynomial.degree_lt_iff_coeff_zero]
   intro m hm
-  rw [Polynomial.finset_sum_coeff]
+  rw [Polynomial.finsetSum_coeff]
   refine Finset.sum_eq_zero ?_
   intro i _
   rw [Polynomial.coeff_monomial]
@@ -184,8 +188,13 @@ lemma lagrangeBasis_eval_eq_one
   have h_lagrange : ∀ i : Fin m, i ≠ j → (α j - α i) / (α j - α i) = 1 := by
     intro i hi
     exact div_self (sub_ne_zero_of_ne (Ne.symm (hDistinct i j hi)))
-  convert Finset.prod_eq_one ?_
-  aesop
+  unfold lagrangeBasisEvalDirect
+  apply Finset.prod_eq_one
+  intro i _
+  by_cases h : i = j
+  · simp [h]
+  · rw [ite_eq_right h]
+    exact h_lagrange i h
 
 lemma lagrangeBasis_eval_eq_zero
     (α : EvalPoints m F) (_hDistinct : ∀ i j, i ≠ j → α i ≠ α j)
@@ -280,15 +289,18 @@ theorem lagrange_interp (α : EvalPoints m F) (y : Vec F m)
     intro a _ b _ hab
     by_contra hne
     exact hDistinct a b hne hab
-  ext idx
-  simp only [evalCode_encode_eq_eval]
+  change (fun i : Fin m =>
+      (Matrix.mulVec (vandermonde (F := F) α) (lagrangeInterp (n := n) α y)) i) = y
+  funext idx
+  rw [← eval_vec_eq_vandermonde_mul]
+  change evalPolyOfVec (lagrangeInterp (n := n) α y) (α idx) = y idx
   rw [evalPolyOfVec_lagrangeInterp α y (α idx) hn h_inj]
   have h_basis_eval (j : Fin m) :
       (Lagrange.basis Finset.univ α j).eval (α idx) = if j = idx then 1 else 0 := by
     by_cases hji : j = idx
     · simp [hji]
       exact Lagrange.eval_basis_self h_inj (Finset.mem_univ idx)
-    · rw [if_neg hji]
+    · rw [ite_eq_right hji]
       exact Lagrange.eval_basis_of_ne hji (Finset.mem_univ idx)
   simp_rw [h_basis_eval]
   simp [Finset.sum_ite_eq']
@@ -301,12 +313,13 @@ theorem evalCode_surjective_of_le (α : EvalPoints m F)
     Function.Surjective (fun x : Vec F n => (evalCode (n := n) α) ⇀ₑ x) := by
   intro y
   use zeroExtendVec (F := F) hle (lagrangeInterp (n := m) α y)
-  calc
-    (evalCode (n := n) α) ⇀ₑ zeroExtendVec (F := F) hle (lagrangeInterp (n := m) α y)
-      = (evalCode (n := m) α) ⇀ₑ (lagrangeInterp (n := m) α y) := by
-          exact evalCode_zeroExtend_eq α hle (lagrangeInterp (n := m) α y)
-    _ = y := by
-          exact lagrange_interp (n := m) α y hDistinct le_rfl
+  have h1 :
+      (evalCode (n := n) α) ⇀ₑ zeroExtendVec (F := F) hle (lagrangeInterp (n := m) α y)
+        = (evalCode (n := m) α) ⇀ₑ (lagrangeInterp (n := m) α y) :=
+    evalCode_zeroExtend_eq α hle (lagrangeInterp (n := m) α y)
+  change (evalCode (n := n) α) ⇀ₑ zeroExtendVec (F := F) hle (lagrangeInterp (n := m) α y) = y
+  rw [h1]
+  exact lagrange_interp (n := m) α y hDistinct le_rfl
 
 lemma evalPolyOfVec_sub (x y : Vec F n) (β : F) :
     evalPolyOfVec (x - y) β = evalPolyOfVec x β - evalPolyOfVec y β := by
@@ -345,7 +358,8 @@ theorem evalCode_not_injective_of_gt (α : EvalPoints m F) (h : m < n) :
   have h_inj_lin : Function.Injective f := by
     intro x y hxy
     apply h_inj
-    simpa [f, evalCode, encode] using hxy
+    simp [f, evalCode, encode] at hxy ⊢
+    exact hxy
   have h_rank := LinearMap.finrank_le_finrank_of_injective h_inj_lin
   rw [Module.finrank_fin_fun, Module.finrank_fin_fun] at h_rank
   omega
@@ -356,7 +370,7 @@ theorem evalCode_injective_iff (α : EvalPoints m F)
   constructor
   · intro h_inj
     by_contra h_gt
-    push_neg at h_gt
+    push Not at h_gt
     exact evalCode_not_injective_of_gt α h_gt h_inj
   · intro h_le
     exact evalCode_injective_of_le α hDistinct h_le

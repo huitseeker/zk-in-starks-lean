@@ -152,14 +152,14 @@ This is the generic semantic-field version used by the paper-shaped `Qbar`
 correction argument. -/
 lemma qbar_eval₂_modByMonic_eq_of_eval₂_eq_zero
     {P f : Polynomial (ZMod p)} {x : K}
-    (hP : P.Monic)
+    (_hP : P.Monic)
     (hx : P.eval₂ (algebraMap (ZMod p) K) x = 0) :
     (f %ₘ P).eval₂ (algebraMap (ZMod p) K) x =
       f.eval₂ (algebraMap (ZMod p) K) x := by
   have h := congrArg
     (fun poly : Polynomial (ZMod p) =>
       poly.eval₂ (algebraMap (ZMod p) K) x)
-    (Polynomial.modByMonic_add_div f hP)
+    (Polynomial.modByMonic_add_div f P)
   change (f %ₘ P + P * (f /ₘ P)).eval₂
       (algebraMap (ZMod p) K) x =
     f.eval₂ (algebraMap (ZMod p) K) x at h
@@ -233,7 +233,7 @@ lemma qbarMinpolyProduct_eval₂_eq_zero
     {Qbar : Finset K} (z : Qbar) :
     (qbarMinpolyProduct (p := p) Qbar).eval₂
       (algebraMap (ZMod p) K) z.1 = 0 := by
-  rw [qbarMinpolyProduct, Polynomial.eval₂_finset_prod]
+  rw [qbarMinpolyProduct, Polynomial.eval₂_finsetProd]
   refine Finset.prod_eq_zero z.2 ?_
   rw [← Polynomial.aeval_def, minpoly.aeval]
 
@@ -522,16 +522,16 @@ lemma qbarRandomizerTranslation_map_pi_uniformPolynomialCountingMeasure
             (fun r : PolynomialsDegreeLt p h => PolynomialsDegreeLt.add r (delta i))
             (uniformPolynomialCountingMeasure p h)) := by
     intro i
-    haveI : IsFiniteMeasure (uniformPolynomialCountingMeasure p h) := by
+    have : IsFiniteMeasure (uniformPolynomialCountingMeasure p h) := by
       dsimp [uniformPolynomialCountingMeasure]
       infer_instance
-    haveI : IsFiniteMeasure
+    have : IsFiniteMeasure
         (Measure.map
           (fun r : PolynomialsDegreeLt p h => PolynomialsDegreeLt.add r (delta i))
           (uniformPolynomialCountingMeasure p h)) := by
       exact Measure.isFiniteMeasure_map (uniformPolynomialCountingMeasure p h) _
     infer_instance
-  letI : ∀ i : Fin M,
+  let : ∀ i : Fin M,
       SigmaFinite
         (Measure.map
           (fun r : PolynomialsDegreeLt p h => PolynomialsDegreeLt.add r (delta i))
@@ -552,8 +552,11 @@ lemma qbarRandomizerTranslation_map_pi_uniformPolynomialCountingMeasure
     _ = Measure.pi (fun _ : Fin M => uniformPolynomialCountingMeasure p h) := by
         congr
         funext i
-        simpa [uniformPolynomialCountingMeasure, polynomialDegreeLtTranslation] using
-          (map_count_eq_of_equiv (polynomialDegreeLtTranslation (p := p) (h := h) (delta i)))
+        have hmap := map_count_eq_of_equiv
+          (polynomialDegreeLtTranslation (p := p) (h := h) (delta i))
+        change Measure.map (fun r : PolynomialsDegreeLt p h =>
+          PolynomialsDegreeLt.add r (delta i)) Measure.count = Measure.count at hmap
+        simpa [uniformPolynomialCountingMeasure] using hmap
 
 /-- Generalized Lemma 1 (Extension field evaluation) over an arbitrary semantic field and enlarged query
 environment.
@@ -582,8 +585,9 @@ theorem qbarRandomizedWitnessCountingMeasure_witness_independent
           qbarRandomizedWitnessOracle (M := M) (h := h) H Qbar w' (T r) := by
     funext r z i
     have hdi := h_delta i z
-    simp [qbarRandomizedWitnessOracle, T, qbarRandomizerTranslation,
-      PolynomialsDegreeLt.add, Polynomial.eval₂_add, mul_add] at hdi ⊢
+    simp only [qbarRandomizedWitnessOracle, T, qbarRandomizerTranslation,
+      Equiv.coe_fn_mk, PolynomialsDegreeLt.add_val] at hdi ⊢
+    simp [Polynomial.eval₂_add, mul_add] at hdi ⊢
     rw [hdi]
     ring
   calc
@@ -929,7 +933,6 @@ envelope. Unlike the minpoly-product certificate, its degree obligation is the
 paper's bound `2·d·(e·n_F + n_D) + n_D ≤ h` directly. -/
 def qbarBaseFieldEnvelopeVanishingInverseCertificate
     {M C : ℕ}
-    [DecidableEq Ksplit]
     {air : AIRConstraintSystem p Ksplit M C}
     {H : Finset (ZMod p)}
     {g : ZMod p}
