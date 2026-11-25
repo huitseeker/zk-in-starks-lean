@@ -15,5 +15,11 @@ lean_lib ZkStarks
 
 lean_lib ZkStarksCompare
 
+@[default_target]
+lean_lib Challenge
+
+@[default_target]
+lean_lib Solution
+
 lean_exe generateZkStarksComparison where
   root := `ZkStarksCompare.Main
