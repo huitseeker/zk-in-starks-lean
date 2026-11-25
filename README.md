@@ -10,8 +10,10 @@ claims. It is not a production STARK implementation, a Fiat-Shamir proof, a
 soundness analysis, or a concrete parameter-selection project.
 
 The proved formalization contains no explicit `sorry`s. `Challenge.lean` has two
-deliberate placeholders for [Lean's Comparator](https://github.com/leanprover/comparator),
-and `Solution.lean` supplies their checked proofs.
+deliberate placeholders for [Lean's Comparator][comparator], and `Solution.lean`
+supplies their checked proofs.
+
+[comparator]: https://lean-lang.org/doc/reference/latest/ValidatingProofs/#gold-standard-comparator-and-external-checkers
 
 In the [paper and Lean crosswalk](https://www.garillot.net/zk-in-starks-lean/),
 readers can compare each paper item with its coverage status and checked Lean
