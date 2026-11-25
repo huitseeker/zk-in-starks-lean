@@ -171,9 +171,10 @@ alignment:
         budget e * |Q| ≤ h and trace disjointness, the randomized
         evaluation law is independent of the witness. The Solution
         delegates to the development's checked theorem, and the two
-        statements were verified to elaborate identically. The local
-        comparator run still fails one deep recursive constant comparison;
-        the submission must wait for that to pass.
+        statements were verified to elaborate identically. A local
+        unsandboxed Comparator run accepts the pair and the default Lean
+        kernel accepts the solution. Palomar's sandboxed preflight is still
+        required before submission.
     - source: "Lemma 1 (extension field evaluation), joint normalized form"
       lean: "ZkStarksPaper.jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_card_mul_le"
       module: "Challenge / Solution"
@@ -182,7 +183,7 @@ alignment:
         Comparator pair. The normalized joint law for a column of M
         witnesses, the ledger's checked declaration for the paper's
         lem:evaluation item. The Solution delegates to the development's
-        checked theorem; same local comparator caveat as above.
+        checked theorem; the same local Comparator result applies.
     - source: "Lemma 2 (decoupling lemma) / Protocol 2 (FRI batch evaluation proof with zk)"
       lean: "ZkStarks.paperMaskBatchTranscriptProbabilityMeasure_eq_of_protocol2_deep_quotient_agreement"
       module: "ZkStarks.Lemmas.Decoupling"

@@ -69,19 +69,8 @@ abbrev PolynomialsDegreeLt (p : ℕ) [Fact p.Prime] (h : ℕ) : Type :=
 build the polynomial Σᵢ cᵢ·Xⁱ -/
 def PolynomialsDegreeLt.fromCoeffs {p : ℕ} [Fact p.Prime] {h : ℕ}
     (coeffs : Fin h → ZMod p) : PolynomialsDegreeLt p h :=
-  ⟨∑ i : Fin h, Polynomial.monomial i.val (coeffs i), by
-    rw [Polynomial.degree_lt_iff_coeff_zero]
-    intro m hm
-    rw [Polynomial.finsetSum_coeff]
-    apply Finset.sum_eq_zero
-    intro i _
-    rw [Polynomial.coeff_monomial, Finsupp.single_apply]
-    split_ifs with h_eq
-    · -- Case: m = i.val, but i.val < h ≤ m, contradiction
-      omega
-    · -- Case: m ≠ i.val, coefficient is 0
-      rfl
-  ⟩
+  let poly := (Polynomial.degreeLTEquiv (ZMod p) h).symm coeffs
+  ⟨poly.val, Polynomial.mem_degreeLT.mp poly.property⟩
 
 /-- Extract coefficients from a polynomial of degree < h -/
 def PolynomialsDegreeLt.toCoeffs {p : ℕ} [Fact p.Prime] {h : ℕ}
@@ -94,33 +83,12 @@ lemma PolynomialsDegreeLt.fromCoeffs_toCoeffs {p : ℕ} [Fact p.Prime] {h : ℕ}
     (poly : PolynomialsDegreeLt p h) :
     PolynomialsDegreeLt.fromCoeffs (PolynomialsDegreeLt.toCoeffs poly) = poly := by
   apply Subtype.ext
-  ext m
-  change (∑ i : Fin h, Polynomial.monomial i.val (poly.val.coeff i.val)).coeff m =
-    poly.val.coeff m
-  by_cases hm : m < h
-  · let i : Fin h := ⟨m, hm⟩
-    rw [Polynomial.finsetSum_coeff]
-    rw [Finset.sum_eq_single i]
-    · simp [i]
-    · intro j _ hji
-      have hne : j.val ≠ m := by
-        intro h_eq
-        apply hji
-        exact Fin.eq_of_val_eq (h_eq.trans rfl)
-      simp [Polynomial.coeff_monomial, hne]
-    · simp [i]
-  · have hzero : poly.val.coeff m = 0 := by
-      have hdeg : poly.val.degree < h := poly.2
-      rw [Polynomial.degree_lt_iff_coeff_zero] at hdeg
-      exact hdeg m (le_of_not_gt hm)
-    rw [Polynomial.finsetSum_coeff, hzero]
-    apply Finset.sum_eq_zero
-    intro i _
-    rw [Polynomial.coeff_monomial]
-    by_cases h_eq : i.val = m
-    · exfalso
-      exact hm (h_eq.symm ▸ i.is_lt)
-    · simp [h_eq]
+  let poly' : ↥(Polynomial.degreeLT (ZMod p) h) :=
+    ⟨poly.val, Polynomial.mem_degreeLT.mpr poly.property⟩
+  change ((Polynomial.degreeLTEquiv (ZMod p) h).symm
+    ((Polynomial.degreeLTEquiv (ZMod p) h) poly')).val = poly'.val
+  exact congrArg Subtype.val
+    ((Polynomial.degreeLTEquiv (ZMod p) h).symm_apply_apply poly')
 
 /-- Randomizers of degree below `h` are equivalent to their coefficient
 vectors, so the sample space is finite. -/
@@ -131,19 +99,9 @@ def PolynomialsDegreeLt.equivFun {p : ℕ} [Fact p.Prime] {h : ℕ} :
   left_inv poly := by
     simpa using PolynomialsDegreeLt.fromCoeffs_toCoeffs poly
   right_inv coeffs := by
-    funext i
-    simp [toCoeffs, fromCoeffs, Polynomial.coeff_monomial, Finsupp.single_apply]
-    rw [Finset.sum_eq_single i]
-    · simp
-    · intro x hx_ne _
-      have h_ne : x.val ≠ i.val := by
-        intro h_eq
-        have h_x_eq_i : x = i := by
-          apply Fin.eq_of_val_eq
-          exact h_eq
-        contradiction
-      simp [h_ne]
-    · simp
+    change (Polynomial.degreeLTEquiv (ZMod p) h)
+      ((Polynomial.degreeLTEquiv (ZMod p) h).symm coeffs) = coeffs
+    exact (Polynomial.degreeLTEquiv (ZMod p) h).apply_symm_apply coeffs
 
 instance {p : ℕ} [Fact p.Prime] {h : ℕ} : Fintype (PolynomialsDegreeLt p h) := by
   have h_eq : PolynomialsDegreeLt p h ≃ (Fin h → ZMod p) := PolynomialsDegreeLt.equivFun
