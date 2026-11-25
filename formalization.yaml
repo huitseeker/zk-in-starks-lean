@@ -62,6 +62,54 @@ status:
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "ZkStarks.lemma1_extension_field_evaluation"
+      file: "ZkStarks/Lemmas/Evaluation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "ZkStarks.Prob.witness_independence_of_card_mul_le"
+      file: "ZkStarks/Lemmas/Evaluation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "ZkStarks.jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_card_mul_le"
+      file: "ZkStarks/Lemmas/Evaluation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "ZkStarks.paperMaskBatchTranscriptProbabilityMeasure_eq_of_protocol2_deep_quotient_agreement"
+      file: "ZkStarks/Lemmas/Decoupling.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "ZkStarks.theorem4_protocol1_toy_iop_hvzk"
+      file: "ZkStarks/Theorems/ToyZK.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "ZkStarks.quotient_components_lemma"
+      file: "ZkStarks/Lemmas/AIR.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "ZkStarks.theorem6_protocol3_hvzk"
+      file: "ZkStarks/Theorems/AIRZK.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "ZkStarks.theorem7_canonical_hvzk"
+      file: "ZkStarks/Theorems/CanonicalAIRIntegration.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "ZkStarks.theorem8_lagrange_hvzk"
+      file: "ZkStarks/Lemmas/Lagrange.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
 
 automation:
   methods:
