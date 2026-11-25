@@ -154,6 +154,14 @@ review:
 alignment:
   namespace: "ZkStarksPaper"
   statements:
+    - source: "Lemma 1 (extension field evaluation), range-valued uniformity"
+      lean: "ZkStarks.lemma1_extension_field_evaluation"
+      module: "ZkStarks.Lemmas.Evaluation"
+      status: "proved"
+      note: >-
+        The corrected range-valued evaluation law under the paper's mixed
+        extension/base query budget. The fidelity difference from the printed
+        statement is described above.
     - source: "Lemma 1 (extension field evaluation), witness independence"
       lean: "ZkStarksPaper.witness_independence_of_card_mul_le"
       module: "Challenge / Solution"
@@ -164,9 +172,8 @@ alignment:
         evaluation law is independent of the witness. The Solution
         delegates to the development's checked theorem, and the two
         statements were verified to elaborate identically. The local
-        comparator run still fails one deep recursive constant
-        comparison (see PALOMAR.md); the submission must wait for that
-        to pass.
+        comparator run still fails one deep recursive constant comparison;
+        the submission must wait for that to pass.
     - source: "Lemma 1 (extension field evaluation), joint normalized form"
       lean: "ZkStarksPaper.jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_card_mul_le"
       module: "Challenge / Solution"
@@ -176,6 +183,14 @@ alignment:
         witnesses, the ledger's checked declaration for the paper's
         lem:evaluation item. The Solution delegates to the development's
         checked theorem; same local comparator caveat as above.
+    - source: "Lemma 2 (decoupling lemma) / Protocol 2 (FRI batch evaluation proof with zk)"
+      lean: "ZkStarks.paperMaskBatchTranscriptProbabilityMeasure_eq_of_protocol2_deep_quotient_agreement"
+      module: "ZkStarks.Lemmas.Decoupling"
+      status: "proved"
+      note: >-
+        Proves equality of the pre-FRI batch transcript laws. The companion
+        theorem deterministic_simulator_correct_of_pretranscript_eq transports
+        that equality through any deterministic FRI transcript map.
     - source: "Theorem 4 (perfect honest-verifier zero-knowledge, Protocol 1)"
       lean: "ZkStarks.theorem4_protocol1_toy_iop_hvzk"
       module: "ZkStarks.Theorems.ToyZK"
@@ -184,8 +199,15 @@ alignment:
         Present in the development and kernel-checked. Its bundled
         statement signatures (QuerySet', Protocol2DeepQuotientData,
         Protocol2FRIDecomposition hypotheses) are not yet
-        Comparator-comparable without a statement-layer refactor; see
-        PALOMAR.md.
+        Comparator-comparable without a statement-layer refactor.
+    - source: "Protocol 3 (IOP for AIR using DEEP-ALI) / Lemma 3 (quotient components)"
+      lean: "ZkStarks.quotient_components_lemma"
+      module: "ZkStarks.Lemmas.AIR"
+      status: "proved"
+      note: >-
+        Formalizes the quotient-component identity in the paper-shaped AIR
+        semantics. airPaperLayerTwoJointMeasure_witness_independent supplies
+        the corresponding Layer 2 distributional result.
     - source: "Theorem 6 (perfect honest-verifier zero-knowledge, Protocol 3)"
       lean: "ZkStarks.theorem6_protocol3_hvzk"
       module: "ZkStarks.Theorems.AIRZK"
@@ -194,13 +216,13 @@ alignment:
         Present in the development and kernel-checked; same bundled
         signature caveat as Theorem 4.
     - source: "Lemma 4 / Theorem 7 (canonical decomposition)"
-      lean: "ZkStarks.theorem7_canonical_opening_hvzk"
+      lean: "ZkStarks.theorem7_canonical_hvzk"
       module: "ZkStarks.Theorems.CanonicalAIRIntegration"
       status: "proved"
       note: >-
-        Present in the development and kernel-checked; same bundled
-        signature caveat as Theorem 4. Phase 3 and continuation variants
-        accompany it.
+        The full paper-tagged theorem. Opening, Phase 3, and continuation
+        variants provide its intermediate layers; the same bundled signature
+        caveat as Theorem 4 applies.
     - source: "Lemma 5 / Theorem 8 (Lagrange decomposition)"
       lean: "ZkStarks.theorem8_lagrange_hvzk"
       module: "ZkStarks.Lemmas.Lagrange"
