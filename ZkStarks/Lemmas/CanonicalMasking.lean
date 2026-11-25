@@ -121,7 +121,7 @@ theorem canonicalUniformMasks_isProbabilityMeasure
     (A : Type*) [Fintype A] [Nonempty A] [MeasurableSpace A] :
     IsProbabilityMeasure (canonicalUniformMasks A n) := by
   constructor
-  rw [canonicalUniformMasks, Measure.smul_apply]
+  rw [canonicalUniformMasks, smul_apply]
   have hpos : 0 < Fintype.card (Fin n → A) := Fintype.card_pos_iff.mpr inferInstance
   simpa using ENNReal.inv_mul_cancel
     (by exact_mod_cast Nat.ne_of_gt hpos)

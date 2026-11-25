@@ -472,7 +472,7 @@ lemma uniformEvaluationProbabilityMeasure_isProbabilityMeasure
     [DiscreteMeasurableSpace (EvaluationSpace Q)] :
     IsProbabilityMeasure (uniformEvaluationProbabilityMeasure Q) := by
   constructor
-  rw [uniformEvaluationProbabilityMeasure, Measure.smul_apply]
+  rw [uniformEvaluationProbabilityMeasure, smul_apply]
   have h_univ :
       (Measure.count : Measure (EvaluationSpace Q)) Set.univ = Fintype.card (EvaluationSpace Q) := by
     simp
@@ -491,7 +491,7 @@ lemma uniformEvaluationProbabilityMeasure_apply_singleton
     (x : EvaluationSpace Q) :
     uniformEvaluationProbabilityMeasure Q {x} =
       (Fintype.card (EvaluationSpace Q) : ENNReal)⁻¹ := by
-  rw [uniformEvaluationProbabilityMeasure, Measure.smul_apply]
+  rw [uniformEvaluationProbabilityMeasure, smul_apply]
   simp
 
 lemma randomizedWitnessEvaluationCountingMeasure_univ
@@ -546,7 +546,7 @@ lemma jointRandomizedWitnessEvaluationProbabilityMeasure_isProbabilityMeasure
     [DiscreteMeasurableSpace (EvaluationSpace Q)] :
     IsProbabilityMeasure (jointRandomizedWitnessEvaluationProbabilityMeasure H w Q h) := by
   constructor
-  rw [jointRandomizedWitnessEvaluationProbabilityMeasure, Measure.smul_apply,
+  rw [jointRandomizedWitnessEvaluationProbabilityMeasure, smul_apply,
     jointRandomizedWitnessEvaluationCountingMeasure_univ]
   have h_card_pos : 0 < Fintype.card (Fin M → PolynomialsDegreeLt p h) :=
     Fintype.card_pos_iff.mpr inferInstance

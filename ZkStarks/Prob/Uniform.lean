@@ -110,7 +110,7 @@ def PolynomialsDegreeLt.fromCoeffs {p : ℕ} [Fact p.Prime] {h : ℕ}
     rw [Polynomial.finsetSum_coeff]
     apply Finset.sum_eq_zero
     intro i _
-    rw [Polynomial.coeff_monomial]
+    rw [Polynomial.coeff_monomial, Finsupp.single_apply]
     split_ifs with h_eq
     · -- Case: m = i.val, but i.val < h ≤ m, contradiction
       omega
@@ -165,7 +165,7 @@ def PolynomialsDegreeLt.equivFun {p : ℕ} [Fact p.Prime] {h : ℕ} :
   right_inv coeffs := by
     -- Proof that toCoeffs ∘ fromCoeffs = id
     funext i
-    simp [toCoeffs, fromCoeffs, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial]
+    simp [toCoeffs, fromCoeffs, Polynomial.coeff_monomial, Finsupp.single_apply]
     -- After simplification, we have a sum over Fin h where each term is:
     -- if x.val = i.val then coeffs x else 0
     -- Only x = i contributes, giving coeffs i
@@ -1208,7 +1208,7 @@ lemma map_count_eq_smul_count_of_constant_fibers
   have hcardNat : Nat.card (f ⁻¹' s) = Nat.card s * k := by
     simpa [Fintype.card_subtype, Nat.card_eq_fintype_card] using hcard
   rw [Measure.map_apply_of_aemeasurable (Measurable.of_discrete.aemeasurable) hs,
-    Measure.smul_apply,
+    smul_apply,
     Measure.count_apply_finite' (s_fin := Set.toFinite (f ⁻¹' s)) hpre,
     Measure.count_apply_finite' (s_fin := Set.toFinite s) hs]
   rw [← Set.ncard_eq_toFinset_card (f ⁻¹' s), ← Set.ncard_eq_toFinset_card s]
@@ -1774,7 +1774,7 @@ lemma reed_solomon_distance
         exact hx (funext (by intro j; simp [hall j]))
       have hcoeff : f.coeff (j0 : ℕ) = x j0 := by
         have hsum : f.coeff (j0 : ℕ) = ∑ i : Fin (k + 1), if (j0 : ℕ) = (i : ℕ) then x i else 0 := by
-          simp [f, Polynomial.finsetSum_coeff]
+          simp [f]
         rw [hsum]
         rw [Finset.sum_eq_single j0]
         · simp
@@ -1792,7 +1792,7 @@ lemma reed_solomon_distance
       intro N hNk
       -- For N > k, the coefficient is 0 since we only sum up to k
       have hcoeff_sum : f.coeff N = ∑ j : Fin (k+1), if N = (j : ℕ) then x j else 0 := by
-        simp [f, Polynomial.finsetSum_coeff]
+        simp [f]
       have hall_zero : ∀ j : Fin (k+1), (if N = (j : ℕ) then x j else 0 : F) = 0 := by
         intro j
         have hj : (j : ℕ) ≤ k := Nat.le_of_lt_succ j.is_lt

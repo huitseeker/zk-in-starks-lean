@@ -405,7 +405,7 @@ lemma canonicalAIRWitnessMaskMeasure_isProbabilityMeasure :
       (Fintype.card (Fin M → PolynomialsDegreeLt p h) : ENNReal) := by
     simp [Measure.pi_univ, uniformPolynomialCountingMeasure]
   constructor
-  rw [canonicalAIRWitnessMaskMeasure, Measure.smul_apply, hmass]
+  rw [canonicalAIRWitnessMaskMeasure, smul_apply, hmass]
   exact ENNReal.inv_mul_cancel (by exact_mod_cast Fintype.card_ne_zero)
     (ENNReal.natCast_ne_top _)
 

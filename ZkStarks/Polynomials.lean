@@ -46,7 +46,7 @@ lemma degree_eq_card {S : Finset F} : (vanishingPoly S).degree = S.card := by
     -- Use the induction hypothesis via vanishingPoly S'
     rw [← vanishingPoly] at *
     rw [degree_mul, degree_X_sub_C, ih]
-    all_goals simp [ha]; ring
+    simp [ha]; ring
 
 /-- The vanishing polynomial vanishes on every element of the set. -/
 lemma vanishes_on {S : Finset F} (s : F) (hs : s ∈ S) : (vanishingPoly S).eval s = 0 := by

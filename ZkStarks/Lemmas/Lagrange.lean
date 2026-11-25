@@ -858,7 +858,7 @@ lemma lagrangeSelectorRandomizerProbabilityMeasure_isProbabilityMeasure
       (lagrangeSelectorRandomizerProbabilityMeasure
         (p := p) (e := e) (hdeg := hdeg) (d := d)) := by
   constructor
-  rw [lagrangeSelectorRandomizerProbabilityMeasure, Measure.smul_apply]
+  rw [lagrangeSelectorRandomizerProbabilityMeasure, smul_apply]
   have h_card_pos :
       0 < Fintype.card (Fin (d - 1) → LagrangeRandomizerPolynomial p e hdeg) :=
     Fintype.card_pos_iff.mpr inferInstance

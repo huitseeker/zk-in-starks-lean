@@ -118,7 +118,7 @@ lemma canonicalQuotientRandomizerProbabilityMeasure_isProbabilityMeasure
       (canonicalQuotientRandomizerProbabilityMeasure
         (p := p) (e := e) (d_air := d_air) (H_card := H_card)) := by
   constructor
-  rw [canonicalQuotientRandomizerProbabilityMeasure, Measure.smul_apply]
+  rw [canonicalQuotientRandomizerProbabilityMeasure, smul_apply]
   have h_card_pos :
       0 < Fintype.card (CanonicalQuotientRandomizerSpace p e d_air H_card) :=
     Fintype.card_pos_iff.mpr inferInstance

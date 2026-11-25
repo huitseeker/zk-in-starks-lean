@@ -141,7 +141,7 @@ lemma polyOfVec_injective : Function.Injective (polyOfVec (F := F) (n := n)) := 
   intro x y hxy
   ext j
   replace hxy := congrArg (fun p => p.coeff j) hxy
-  simp [polyOfVec, Polynomial.coeff_monomial, Finset.sum_ite_eq', Fin.val_inj] at hxy
+  simp [polyOfVec, Polynomial.coeff_monomial, Finsupp.single_apply, Fin.val_inj] at hxy
   simpa using hxy
 
 lemma poly_eq_zero_of_distinct_roots {p : Polynomial F} {m : ℕ} {α : Fin m → F}
