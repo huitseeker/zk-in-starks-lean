@@ -1,7 +1,10 @@
-import Mathlib.Algebra.MvPolynomial.Eval
-import Mathlib.Algebra.MvPolynomial.Degrees
-import Mathlib.LinearAlgebra.Lagrange
-import ZkStarks.Lemmas.AIRSemantics
+module
+public import Mathlib.Algebra.MvPolynomial.Eval
+public import Mathlib.Algebra.MvPolynomial.Degrees
+public import Mathlib.LinearAlgebra.Lagrange
+public import ZkStarks.Lemmas.AIRSemantics
+public section
+@[expose] section
 
 noncomputable section
 open scoped BigOperators

@@ -1,25 +1,28 @@
-import ZkStarks.Basics
-import ZkStarks.LagrangeCode
-import ZkStarks.Polynomials
-import ZkStarks.ExtensionField
-import ZkStarks.Prob
-import ZkStarks.Framework.ObservationZK
-import ZkStarks.Lemmas.Evaluation
-import ZkStarks.Lemmas.Decoupling
-import ZkStarks.Lemmas.AIR
-import ZkStarks.Lemmas.AIRSemantics
-import ZkStarks.Lemmas.AIRSatisfaction
-import ZkStarks.Lemmas.EnvelopeDescent
-import ZkStarks.Prob.AIRPaper
-import ZkStarks.Prob.AIRQuotient
-import ZkStarks.Prob.Canonical
-import ZkStarks.Lemmas.Canonical
-import ZkStarks.Lemmas.Lagrange
-import ZkStarks.Lemmas.Permutation
-import ZkStarks.Theorems.ToyZK
-import ZkStarks.Theorems.AIRZK
-import ZkStarks.Theorems.CanonicalZK
-import ZkStarks.Theorems.CanonicalAIRIntegration
+module
+public import ZkStarks.Basics
+public import ZkStarks.LagrangeCode
+public import ZkStarks.Polynomials
+public import ZkStarks.ExtensionField
+public import ZkStarks.Prob
+public import ZkStarks.Framework.ObservationZK
+public import ZkStarks.Lemmas.Evaluation
+public import ZkStarks.Lemmas.Decoupling
+public import ZkStarks.Lemmas.AIR
+public import ZkStarks.Lemmas.AIRSemantics
+public import ZkStarks.Lemmas.AIRSatisfaction
+public import ZkStarks.Lemmas.EnvelopeDescent
+public import ZkStarks.Prob.AIRPaper
+public import ZkStarks.Prob.AIRQuotient
+public import ZkStarks.Prob.Canonical
+public import ZkStarks.Lemmas.Canonical
+public import ZkStarks.Lemmas.Lagrange
+public import ZkStarks.Lemmas.Permutation
+public import ZkStarks.Theorems.ToyZK
+public import ZkStarks.Theorems.AIRZK
+public import ZkStarks.Theorems.CanonicalZK
+public import ZkStarks.Theorems.CanonicalAIRIntegration
+public section
+@[expose] section
 
 /-! # ZK in STARKs: Formalization
 

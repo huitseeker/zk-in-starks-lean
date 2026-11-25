@@ -1,12 +1,15 @@
-import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
-import Mathlib.MeasureTheory.Measure.Count
-import Mathlib.Data.Fintype.Card
-import Mathlib.LinearAlgebra.Dimension.Finite
-import Mathlib.LinearAlgebra.Lagrange
-import ZkStarks.Basics
-import ZkStarks.Polynomials
-import ZkStarks.ExtensionField
-import ZkStarks.LagrangeCode
+module
+public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+public import Mathlib.MeasureTheory.Measure.Count
+public import Mathlib.Data.Fintype.Card
+public import Mathlib.LinearAlgebra.Dimension.Finite
+public import Mathlib.LinearAlgebra.Lagrange
+public import ZkStarks.Basics
+public import ZkStarks.Polynomials
+public import ZkStarks.ExtensionField
+public import ZkStarks.LagrangeCode
+public section
+@[expose] section
 
 /-! # Uniform Distributions and Evaluation Measures
 

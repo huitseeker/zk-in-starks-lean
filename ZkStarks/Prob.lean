@@ -1,7 +1,10 @@
-import ZkStarks.Prob.ProductMeasure
-import ZkStarks.Prob.Uniform
-import ZkStarks.Prob.AIRPaper
-import ZkStarks.Prob.Canonical
+module
+public import ZkStarks.Prob.ProductMeasure
+public import ZkStarks.Prob.Uniform
+public import ZkStarks.Prob.AIRPaper
+public import ZkStarks.Prob.Canonical
+public section
+@[expose] section
 
 /-! # Probabilistic Calculus for ZK-STARKs
 

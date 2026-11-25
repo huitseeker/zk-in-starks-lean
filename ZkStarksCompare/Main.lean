@@ -1,5 +1,8 @@
-import VersoManual
-import ZkStarksCompare
+module
+public import VersoManual
+public import ZkStarksCompare
+public section
+@[expose] section
 
 open Verso.Genre Manual
 

@@ -1,7 +1,10 @@
-import ZkStarks.Lemmas.AIRSemantics
-import Mathlib.Algebra.Polynomial.Lifts
-import Mathlib.Algebra.CharP.Frobenius
-import Mathlib.FieldTheory.Finite.Basic
+module
+public import ZkStarks.Lemmas.AIRSemantics
+public import Mathlib.Algebra.Polynomial.Lifts
+public import Mathlib.Algebra.CharP.Frobenius
+public import Mathlib.FieldTheory.Finite.Basic
+public section
+@[expose] section
 
 noncomputable section
 open scoped BigOperators
@@ -278,7 +281,7 @@ lemma protocolEnvelopePolynomial_lifts
   rw [Polynomial.coeff_map, frobeniusRingHom_apply] at hcoeff
   exact hcoeff
 
-private noncomputable def baseFieldEnvelopePolynomialAux
+noncomputable def baseFieldEnvelopePolynomialAux
     (g : ZMod p)
     (d_air : ℕ)
     (h_d_pos : 0 < d_air)

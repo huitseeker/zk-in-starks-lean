@@ -1,8 +1,11 @@
-import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
-import Mathlib.MeasureTheory.Constructions.Pi
-import Mathlib.Probability.UniformOn
-import Mathlib.Basic.ENNReal.Basic
-import Mathlib.Data.Set.Card
+module
+public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.Probability.UniformOn
+public import Mathlib.Basic.ENNReal.Basic
+public import Mathlib.Data.Set.Card
+public section
+@[expose] section
 
 noncomputable section
 

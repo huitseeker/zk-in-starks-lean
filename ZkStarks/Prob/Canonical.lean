@@ -1,5 +1,8 @@
-import Mathlib.MeasureTheory.Measure.Prod
-import ZkStarks.Lemmas.Canonical
+module
+public import Mathlib.MeasureTheory.Measure.Prod
+public import ZkStarks.Lemmas.Canonical
+public section
+@[expose] section
 
 noncomputable section
 open scoped BigOperators ENNReal

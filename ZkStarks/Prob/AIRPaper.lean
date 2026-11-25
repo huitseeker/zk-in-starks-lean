@@ -1,8 +1,11 @@
-import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
-import ZkStarks.Lemmas.AIRSemantics
-import ZkStarks.Lemmas.AIR
-import ZkStarks.Lemmas.EnvelopeDescent
-import ZkStarks.Prob.Uniform
+module
+public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+public import ZkStarks.Lemmas.AIRSemantics
+public import ZkStarks.Lemmas.AIR
+public import ZkStarks.Lemmas.EnvelopeDescent
+public import ZkStarks.Prob.Uniform
+public section
+@[expose] section
 
 noncomputable section
 open scoped BigOperators

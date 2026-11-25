@@ -1,4 +1,6 @@
-import VersoManual
+module
+public import VersoManual
+public section
 
 open Verso.Doc Elab
 
@@ -15,7 +17,7 @@ block_extension Block.claimMeta where
       pure <| html%{<div class="claim-meta">{... ← content.mapM go}</div>}
 
 @[directive]
-def claimMeta : DirectiveExpanderOf Unit
+meta def claimMeta : DirectiveExpanderOf Unit
   | (), stxs => do
     let args ← stxs.mapM elabBlock
     ``(Block.other Block.claimMeta #[$args,*])
@@ -31,7 +33,7 @@ block_extension Block.claimComparison where
       pure <| html%{<div class="claim-comparison">{... ← content.mapM go}</div>}
 
 @[directive]
-def claimComparison : DirectiveExpanderOf Unit
+meta def claimComparison : DirectiveExpanderOf Unit
   | (), stxs => do
     let args ← stxs.mapM elabBlock
     ``(Block.other Block.claimComparison #[$args,*])
@@ -47,7 +49,7 @@ block_extension Block.paperColumn where
       pure <| html%{<div class="paper-column">{... ← content.mapM go}</div>}
 
 @[directive]
-def paperColumn : DirectiveExpanderOf Unit
+meta def paperColumn : DirectiveExpanderOf Unit
   | (), stxs => do
     let args ← stxs.mapM elabBlock
     ``(Block.other Block.paperColumn #[$args,*])
@@ -63,7 +65,7 @@ block_extension Block.leanColumn where
       pure <| html%{<div class="lean-column">{... ← content.mapM go}</div>}
 
 @[directive]
-def leanColumn : DirectiveExpanderOf Unit
+meta def leanColumn : DirectiveExpanderOf Unit
   | (), stxs => do
     let args ← stxs.mapM elabBlock
     ``(Block.other Block.leanColumn #[$args,*])

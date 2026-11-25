@@ -1,11 +1,14 @@
-import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
-import Mathlib.MeasureTheory.Constructions.Pi
-import Mathlib.Probability.Independence.Basic
-import ZkStarks.Basics
-import ZkStarks.Polynomials
-import ZkStarks.ExtensionField
-import ZkStarks.Prob.ProductMeasure
-import ZkStarks.Prob.Uniform
+module
+public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.Probability.Independence.Basic
+public import ZkStarks.Basics
+public import ZkStarks.Polynomials
+public import ZkStarks.ExtensionField
+public import ZkStarks.Prob.ProductMeasure
+public import ZkStarks.Prob.Uniform
+public section
+@[expose] section
 
 /-! # Lemma 1 (Extension field evaluation)
 

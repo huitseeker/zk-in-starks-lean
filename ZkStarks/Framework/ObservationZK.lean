@@ -1,4 +1,7 @@
-import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+module
+public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+public section
+@[expose] section
 
 noncomputable section
 open MeasureTheory

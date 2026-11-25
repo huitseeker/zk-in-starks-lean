@@ -1,8 +1,11 @@
-import ZkStarks.Lemmas.CanonicalMasking
-import ZkStarks.Lemmas.AIRSatisfaction
-import ZkStarks.Lemmas.Lagrange
-import ZkStarks.Theorems.ToyZK
-import ZkStarks.Framework.ObservationZK
+module
+public import ZkStarks.Lemmas.CanonicalMasking
+public import ZkStarks.Lemmas.AIRSatisfaction
+public import ZkStarks.Lemmas.Lagrange
+public import ZkStarks.Theorems.ToyZK
+public import ZkStarks.Framework.ObservationZK
+public section
+@[expose] section
 
 noncomputable section
 open scoped BigOperators ENNReal Classical

@@ -1,10 +1,13 @@
-import Mathlib.MeasureTheory.Measure.Prod
-import ZkStarks.Basics
-import ZkStarks.ExtensionField
-import ZkStarks.Prob.Uniform
-import ZkStarks.Lemmas.Evaluation
-import ZkStarks.Lemmas.AIR
-import ZkStarks.Lemmas.AIRSemantics
+module
+public import Mathlib.MeasureTheory.Measure.Prod
+public import ZkStarks.Basics
+public import ZkStarks.ExtensionField
+public import ZkStarks.Prob.Uniform
+public import ZkStarks.Lemmas.Evaluation
+public import ZkStarks.Lemmas.AIR
+public import ZkStarks.Lemmas.AIRSemantics
+public section
+@[expose] section
 
 /-! # AIR Quotient Randomizer Foundations
 
