@@ -116,7 +116,7 @@ scripts/check.sh              # Strict project and site gate
 
 ## Build and verification
 
-You need Lean 4.24.0 and the matching Mathlib and Verso releases. To compile
+You need Lean 4.36.0 and the matching Mathlib and Verso releases. To compile
 every module reachable from the root import, run:
 
 ```bash

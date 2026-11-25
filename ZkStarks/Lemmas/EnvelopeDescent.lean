@@ -72,7 +72,7 @@ lemma mem_range_algebraMap_zmod_of_pow_eq_self
     have hp1 : (1 : ℕ) ≠ p := ((Fact.out (p := p.Prime)).one_lt.ne').symm
     have hcoeff : q.coeff p = 1 := by
       simp only [q, Polynomial.coeff_sub, Polynomial.coeff_X_pow_self,
-        Polynomial.coeff_X, if_neg hp1, sub_zero]
+        Polynomial.coeff_X, ite_eq_right hp1, sub_zero]
     have : q.coeff p = 0 := by rw [hq0]; simp
     rw [hcoeff] at this
     exact one_ne_zero this

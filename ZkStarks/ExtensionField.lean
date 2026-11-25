@@ -113,8 +113,8 @@ lemma invariant_under_galois (Q : Finset (GaloisField p e)) :
   · exact Nat.mod_lt _ he.1
   · -- Need to show: y^(p^(k+i)) = y^(p^((k+i) % e))
     -- Key property: For any element in F_{p^e}, x^(p^e) = x (Frobenius periodicity)
-    haveI : Finite (GaloisField p e) := by infer_instance
-    haveI : Fintype (GaloisField p e) := Fintype.ofFinite (GaloisField p e)
+    have : Finite (GaloisField p e) := by infer_instance
+    have : Fintype (GaloisField p e) := Fintype.ofFinite (GaloisField p e)
     have h_card : Fintype.card (GaloisField p e) = p ^ e := by
       rw [Nat.card_eq_fintype_card.symm]
       exact GaloisField.card p e (ne_of_gt he.1)
@@ -286,8 +286,8 @@ lemma mem_frobeniusOrbit_iff {x z : GaloisField p e} :
 
 lemma frobenius_periodic (x : GaloisField p e) :
     x ^ (p ^ e) = x := by
-  haveI : Finite (GaloisField p e) := by infer_instance
-  haveI : Fintype (GaloisField p e) := Fintype.ofFinite (GaloisField p e)
+  have : Finite (GaloisField p e) := by infer_instance
+  have : Fintype (GaloisField p e) := Fintype.ofFinite (GaloisField p e)
   have h_card : Fintype.card (GaloisField p e) = p ^ e := by
     rw [Nat.card_eq_fintype_card.symm]
     exact GaloisField.card p e (ne_of_gt he.1)

@@ -11,9 +11,8 @@ block_extension Block.claimMeta where
       pure <| .seq <| ← content.mapM fun block => do
         pure <| .seq #[← go block, .raw "\n"]
   toHtml :=
-    open Verso.Output.Html in
     some <| fun _ go _ _ content => do
-      pure <| {{<div class="claim-meta">{{← content.mapM go}}</div>}}
+      pure <| html%{<div class="claim-meta">{... ← content.mapM go}</div>}
 
 @[directive]
 def claimMeta : DirectiveExpanderOf Unit
@@ -28,9 +27,8 @@ block_extension Block.claimComparison where
       pure <| .seq <| ← content.mapM fun block => do
         pure <| .seq #[← go block, .raw "\n"]
   toHtml :=
-    open Verso.Output.Html in
     some <| fun _ go _ _ content => do
-      pure <| {{<div class="claim-comparison">{{← content.mapM go}}</div>}}
+      pure <| html%{<div class="claim-comparison">{... ← content.mapM go}</div>}
 
 @[directive]
 def claimComparison : DirectiveExpanderOf Unit
@@ -45,9 +43,8 @@ block_extension Block.paperColumn where
       pure <| .seq <| ← content.mapM fun block => do
         pure <| .seq #[← go block, .raw "\n"]
   toHtml :=
-    open Verso.Output.Html in
     some <| fun _ go _ _ content => do
-      pure <| {{<div class="claim-column paper-column">{{← content.mapM go}}</div>}}
+      pure <| html%{<div class="paper-column">{... ← content.mapM go}</div>}
 
 @[directive]
 def paperColumn : DirectiveExpanderOf Unit
@@ -62,9 +59,8 @@ block_extension Block.leanColumn where
       pure <| .seq <| ← content.mapM fun block => do
         pure <| .seq #[← go block, .raw "\n"]
   toHtml :=
-    open Verso.Output.Html in
     some <| fun _ go _ _ content => do
-      pure <| {{<div class="claim-column lean-column">{{← content.mapM go}}</div>}}
+      pure <| html%{<div class="lean-column">{... ← content.mapM go}</div>}
 
 @[directive]
 def leanColumn : DirectiveExpanderOf Unit

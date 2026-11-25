@@ -224,7 +224,7 @@ lemma airOverallConstraintPoly_eval
     (x : K) :
     (airOverallConstraintPoly (K := K) air g challenges constraintPoly w).eval x =
       overallConstraintAt (K := K) air g challenges w x := by
-  rw [airOverallConstraintPoly, Polynomial.eval_finset_sum]
+  rw [airOverallConstraintPoly, Polynomial.eval_finsetSum]
   apply Finset.sum_congr rfl
   intro i _
   rw [Polynomial.eval_mul, Polynomial.eval_C]

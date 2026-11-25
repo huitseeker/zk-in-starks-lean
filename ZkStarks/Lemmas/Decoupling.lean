@@ -158,7 +158,7 @@ lemma maskPolynomialSourceProbabilityMeasure_map_equiv
       maskPolynomialSourceProbabilityMeasure
         (p := p) (H := H) (hdeg := hdeg) h_mask_degree_pos := by
   rw [maskPolynomialSourceProbabilityMeasure, uniformPolynomialProbabilityMeasure,
-    Measure.map_smul]
+    Measure.map_smul _ (Measurable.of_discrete.aemeasurable)]
   rw [map_count_eq_of_equiv T]
 
 /-- Deterministic map from a sampled mask polynomial to the Lemma 2 (Decoupling Lemma) pre-FRI
@@ -397,7 +397,8 @@ lemma extensionMaskPolynomialSourceProbabilityMeasure_map_translate
     Measure.map (extensionMaskSourceTranslate (p := p) (e := e) delta)
         (extensionMaskPolynomialSourceProbabilityMeasure (p := p) (e := e) N) =
       extensionMaskPolynomialSourceProbabilityMeasure (p := p) (e := e) N := by
-  rw [extensionMaskPolynomialSourceProbabilityMeasure, Measure.map_smul]
+  rw [extensionMaskPolynomialSourceProbabilityMeasure,
+    Measure.map_smul _ (Measurable.of_discrete.aemeasurable)]
   rw [map_count_eq_of_equiv (extensionMaskSourceTranslate (p := p) (e := e) delta)]
 
 /-- Paper-correct pre-FRI map for Lemma 2 (Decoupling Lemma).
@@ -544,7 +545,7 @@ lemma protocol2DeepQuotientBatchPart_eval_eq_of_qd_agreement
       (protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data').eval
         (algebraMap (ZMod p) (GaloisField p e) x.1) := by
   have _he_used := he
-  simp [protocol2DeepQuotientBatchPart, Polynomial.eval_finset_sum, Polynomial.eval_smul]
+  simp [protocol2DeepQuotientBatchPart, Polynomial.eval_finsetSum, Polynomial.eval_smul]
   apply Finset.sum_congr rfl
   intro i _
   congr 1

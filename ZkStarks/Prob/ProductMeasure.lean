@@ -1,7 +1,7 @@
 import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.Probability.UniformOn
-import Mathlib.Data.ENNReal.Basic
+import Mathlib.Basic.ENNReal.Basic
 import Mathlib.Data.Set.Card
 
 noncomputable section
@@ -54,9 +54,13 @@ theorem uniform_product_first_coord_bound {m n : ℕ} [NeZero m] [NeZero n]
     (P : Fin m → Prop) (p : ℝ≥0∞)
     (h : uniformOn (Set.univ : Set (Fin m)) { i | P i } ≤ p) :
     uniformOn (Set.univ : Set (Fin m × Fin n)) { ω | P ω.1 } ≤ p := by
-  convert h using 1
-  convert uniform_product_cylinder { i : Fin m | P i } using 1
-  infer_instance
+  have hcyl :
+      uniformOn (Set.univ : Set (Fin m × Fin n)) { ω | P ω.1 } =
+        uniformOn (Set.univ : Set (Fin m)) { i | P i } := by
+    simpa only [Set.mem_ofPred_eq] using
+      uniform_product_cylinder (m := m) (n := n) { i : Fin m | P i }
+  rw [hcyl]
+  exact h
 
 /-- The coordinate marginal of a finite product probability measure is the
 corresponding factor measure. -/

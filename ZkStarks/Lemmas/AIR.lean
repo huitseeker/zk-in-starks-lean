@@ -111,7 +111,7 @@ lemma QuotientDecomposition.eval_eq_sum_components
     qd.q.eval z =
       ∑ i : Fin d,
         z ^ (i.1 * H.card) * (qd.components i).eval (z ^ d) := by
-  rw [qd.h_decomposition, Polynomial.eval_finset_sum]
+  rw [qd.h_decomposition, Polynomial.eval_finsetSum]
   simp [Polynomial.eval_comp, Polynomial.eval_pow, Polynomial.eval_X]
 
 -- ADAPTER INTERFACE: Quotient Evaluation Measure

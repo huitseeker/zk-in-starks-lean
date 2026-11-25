@@ -415,7 +415,7 @@ structure LagrangePaperCosetSelectorData
 
 /-- Denominator-constancy normalization data is one sufficient way to build the
 paper-level selector package, but it is not required by the paper-facing API. -/
-def LagrangePaperCosetSelectorData.ofNormalizationData
+theorem LagrangePaperCosetSelectorData.ofNormalizationData
     {d : ℕ}
     {cosets : Fin d → Finset (ZMod p)}
     {selector_constants : Fin d → ZMod p}
@@ -490,7 +490,7 @@ lemma lagrangeBaseSelectorDecomposition_eval_of_mem_coset
       (selectors i).map (algebraMap (ZMod p) (GaloisField p e)) *
         components i).eval (algebraMap (ZMod p) (GaloisField p e) x) =
       (components k).eval (algebraMap (ZMod p) (GaloisField p e) x) := by
-  rw [Polynomial.eval_finset_sum]
+  rw [Polynomial.eval_finsetSum]
   calc
     (∑ i : Fin d,
         ((selectors i).map (algebraMap (ZMod p) (GaloisField p e)) *
@@ -858,7 +858,7 @@ lemma lagrangeSelectorRandomizerProbabilityMeasure_isProbabilityMeasure
       (lagrangeSelectorRandomizerProbabilityMeasure
         (p := p) (e := e) (hdeg := hdeg) (d := d)) := by
   constructor
-  rw [lagrangeSelectorRandomizerProbabilityMeasure, Measure.smul_apply]
+  rw [lagrangeSelectorRandomizerProbabilityMeasure, smul_apply]
   have h_card_pos :
       0 < Fintype.card (Fin (d - 1) → LagrangeRandomizerPolynomial p e hdeg) :=
     Fintype.card_pos_iff.mpr inferInstance
@@ -874,7 +874,7 @@ lemma lagrangeSelectorRandomizerProbabilityMeasure_univ
     [MeasurableSpace (Fin (d - 1) → LagrangeRandomizerPolynomial p e hdeg)] :
     lagrangeSelectorRandomizerProbabilityMeasure
         (p := p) (e := e) (hdeg := hdeg) (d := d) Set.univ = 1 := by
-  haveI : IsProbabilityMeasure
+  have : IsProbabilityMeasure
       (lagrangeSelectorRandomizerProbabilityMeasure
         (p := p) (e := e) (hdeg := hdeg) (d := d)) :=
     lagrangeSelectorRandomizerProbabilityMeasure_isProbabilityMeasure
@@ -914,12 +914,19 @@ lemma lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure_isProbabili
       (lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
         (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
         original_components vanishing_polys selector_constants) := by
-  haveI : IsProbabilityMeasure
+  have : IsProbabilityMeasure
       (lagrangeSelectorRandomizerProbabilityMeasure
         (p := p) (e := e) (hdeg := hdeg) (d := d)) :=
     lagrangeSelectorRandomizerProbabilityMeasure_isProbabilityMeasure
       (p := p) (e := e) (hdeg := hdeg) (d := d)
-  exact Measure.isProbabilityMeasure_map AEMeasurable.of_discrete
+  change IsProbabilityMeasure
+    (Measure.map
+      (lagrangeSelectorRandomizedQuotientEvaluationMap
+        (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
+        original_components vanishing_polys selector_constants)
+      (lagrangeSelectorRandomizerProbabilityMeasure
+        (p := p) (e := e) (hdeg := hdeg) (d := d)))
+  infer_instance
 
 /-- The normalized Lagrange quotient-evaluation law has total mass one. -/
 lemma lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure_univ
@@ -934,7 +941,7 @@ lemma lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure_univ
     lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
         (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
         original_components vanishing_polys selector_constants Set.univ = 1 := by
-  haveI : IsProbabilityMeasure
+  have : IsProbabilityMeasure
       (lagrangeSelectorRandomizedQuotientEvaluationProbabilityMeasure
         (p := p) (e := e) (hdeg := hdeg) (d := d) (Q := Q)
         original_components vanishing_polys selector_constants) :=
@@ -995,7 +1002,8 @@ lemma lagrangeSelectorRandomizerProbabilityMeasure_map_equiv
           (p := p) (e := e) (hdeg := hdeg) (d := d)) =
       lagrangeSelectorRandomizerProbabilityMeasure
         (p := p) (e := e) (hdeg := hdeg) (d := d) := by
-  rw [lagrangeSelectorRandomizerProbabilityMeasure, Measure.map_smul]
+  rw [lagrangeSelectorRandomizerProbabilityMeasure,
+    Measure.map_smul _ (Measurable.of_discrete.aemeasurable)]
   rw [map_count_eq_of_equiv T]
 
 /-- Measure-level selector-randomization criterion.
@@ -2057,9 +2065,10 @@ def LagrangePaperCosetDecompositionFacts.toDecompositionData
     facts.h_selector_normalized facts.h_q_degree facts.h_decomp_degree
     facts.h_component_agree facts.h_final_coset_nonempty
 
+omit [Fact (e > 0)] in
 /-- Build coset/decomposition facts from selector normalization data plus the
 remaining quotient/component agreement and degree bounds. -/
-def LagrangePaperCosetDecompositionFacts.ofNormalizationData
+theorem LagrangePaperCosetDecompositionFacts.ofNormalizationData
     {d : ℕ}
     (q : Polynomial (GaloisField p e))
     (components : Fin d → Polynomial (GaloisField p e))
@@ -2092,12 +2101,13 @@ def LagrangePaperCosetDecompositionFacts.ofNormalizationData
   h_component_agree := h_component_agree
   h_final_coset_nonempty := h_final_coset_nonempty
 
+omit [Fact (e > 0)] in
 /-- Build coset/decomposition facts from the paper-level coset selector package.
 
 This is the paper-faithful route: the normalized product-form selectors are
 assumed as in Lemma 5 / Theorem 8, without requiring any stronger concrete
 coset instantiation. -/
-def LagrangePaperCosetDecompositionFacts.ofCosetSelectorData
+theorem LagrangePaperCosetDecompositionFacts.ofCosetSelectorData
     {d : ℕ}
     (q : Polynomial (GaloisField p e))
     (components : Fin d → Polynomial (GaloisField p e))
@@ -2187,9 +2197,10 @@ lemma LagrangePaperQuotientDecompositionFacts.component_agree
             (p := p) (e := e) cosets selector_constants components
             facts.selectorData.h_selector_normalized i hx
 
+omit [Fact (e > 0)] in
 /-- Convert the paper decomposition identity package into the lower-level
 coset/decomposition facts used by the theorem wrappers. -/
-def LagrangePaperQuotientDecompositionFacts.toCosetDecompositionFacts
+theorem LagrangePaperQuotientDecompositionFacts.toCosetDecompositionFacts
     {d : ℕ}
     {q : Polynomial (GaloisField p e)}
     {components : Fin d → Polynomial (GaloisField p e)}
@@ -2345,9 +2356,10 @@ structure LagrangeSelectorFinalIsolation
               lagrangeLiftedCorrection (p := p) (e := e) correction j h_j
           else 0)
 
+omit [Fact (e > 0)] in
 /-- First-component correction data plus final isolation gives the full
 `LagrangeSelectorFinalIsolation` package. -/
-def LagrangeSelectorFirstCorrections.toFinalIsolation
+theorem LagrangeSelectorFirstCorrections.toFinalIsolation
     {hdeg d : ℕ}
     {selectors : Fin d → Polynomial (GaloisField p e)}
     {original_components original_components' :
@@ -2374,6 +2386,7 @@ def LagrangeSelectorFirstCorrections.toFinalIsolation
   h_first_poly := first.h_first_poly
   h_final_isolated := h_final_isolated
 
+omit [Fact (e > 0)] in
 /-- First-component corrections plus equality of the selector decomposition sums
 derive the final-component isolation used in the paper.
 
@@ -2381,7 +2394,7 @@ This is the algebraic heart of Lemma 5 / Theorem 8: the paper keeps
 `Σ_i L_i q_i` fixed while translating the first `d - 1` components by
 `v_{H_i} · t_i`; since there is a unique final component, it must absorb the
 negative selector-weighted sum of those same corrections. -/
-def LagrangeSelectorFirstCorrections.toFinalIsolationOfDecomposition
+theorem LagrangeSelectorFirstCorrections.toFinalIsolationOfDecomposition
     {hdeg d : ℕ}
     {selectors : Fin d → Polynomial (GaloisField p e)}
     {original_components original_components' :
@@ -2496,7 +2509,7 @@ lemma lagrange_selector_isolated_sum_eq_weighted_sum
         apply Finset.sum_congr rfl
         intro j _hj
         by_cases h_j : j.val < d - 1
-        · rw [dif_pos h_j, dif_pos h_j]
+        · rw [dite_eq_left h_j, dite_eq_left h_j]
           rw [identities.h_selector_product final h_final j h_j]
         · simp [h_j]
     _ =
@@ -2775,7 +2788,7 @@ def LagrangeSelectorPolynomialCorrections.toComponentAbsorption
             else 0)).eval z.1 := by
       simpa using h_eval
     rw [h_eval']
-    simp only [Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_finset_sum,
+    simp only [Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_finsetSum,
       Polynomial.eval_map]
     congr 1
     congr 1
@@ -3557,11 +3570,11 @@ lemma lagrangeFullWitnessMixedQueryVanishingProduct_eval₂_eq_zero
   rcases hx with (hxF | hxShifted) | ⟨a, haQD, rfl⟩
   · apply mul_eq_zero_of_left
     apply mul_eq_zero_of_left
-    rw [galoisClosureMinpolyProduct, Polynomial.eval₂_finset_prod]
+    rw [galoisClosureMinpolyProduct, Polynomial.eval₂_finsetProd]
     exact Finset.prod_eq_zero hxF (minpoly_eval₂_frobenius_pow_eq_zero x i)
   · apply mul_eq_zero_of_left
     apply mul_eq_zero_of_right
-    rw [galoisClosureMinpolyProduct, Polynomial.eval₂_finset_prod]
+    rw [galoisClosureMinpolyProduct, Polynomial.eval₂_finsetProd]
     exact Finset.prod_eq_zero (Finset.mem_image.mpr hxShifted)
       (minpoly_eval₂_frobenius_pow_eq_zero x i)
   · apply mul_eq_zero_of_right
@@ -3569,7 +3582,7 @@ lemma lagrangeFullWitnessMixedQueryVanishingProduct_eval₂_eq_zero
         (algebraMap (ZMod p) (GaloisField p e))
         ((algebraMap (ZMod p) (GaloisField p e)) a ^ p ^ i) = 0
     rw [algebraMap_zmod_pow_pow_eq_self (p := p) (e := e) a i]
-    rw [vanishingPoly, Polynomial.eval₂_finset_prod]
+    rw [vanishingPoly, Polynomial.eval₂_finsetProd]
     exact Finset.prod_eq_zero haQD (by simp)
 
 /-- Degree reduction for the full Lagrange witness query set under Equation
@@ -3747,7 +3760,7 @@ structure LagrangeFullWitnessQueryEmbedding
 
 /-- Canonical paper-shaped witness query embedding for Lemma 5 / Theorem 8,
 using `Q_F ∪ g·Q_F ∪ embedded(Q_D)` as the enlarged query set. -/
-def lagrangeFullWitnessQueryEmbeddingOfQuerySet
+theorem lagrangeFullWitnessQueryEmbeddingOfQuerySet
     (g : GaloisField p e)
     (Q_F : Finset (GaloisField p e))
     (Q_D : Finset (ZMod p)) :
@@ -3856,7 +3869,7 @@ structure LagrangeFullQuotientQueryEmbedding
 
 /-- Canonical paper-shaped quotient query embedding for Lemma 5 / Theorem 8,
 using `Q_F ∪ embedded(Q_D)` as the quotient query set. -/
-def lagrangeFullQuotientQueryEmbeddingOfQuerySet
+theorem lagrangeFullQuotientQueryEmbeddingOfQuerySet
     (Q_F : Finset (GaloisField p e))
     (Q_D : Finset (ZMod p)) :
     LagrangeFullQuotientQueryEmbedding p e Q_F

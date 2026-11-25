@@ -46,7 +46,7 @@ lemma degree_eq_card {S : Finset F} : (vanishingPoly S).degree = S.card := by
     -- Use the induction hypothesis via vanishingPoly S'
     rw [← vanishingPoly] at *
     rw [degree_mul, degree_X_sub_C, ih]
-    all_goals simp [ha]; ring
+    simp [ha]; ring
 
 /-- The vanishing polynomial vanishes on every element of the set. -/
 lemma vanishes_on {S : Finset F} (s : F) (hs : s ∈ S) : (vanishingPoly S).eval s = 0 := by
@@ -278,7 +278,7 @@ lemma dim_eq {H : Finset F} {h : ℕ} (_hH : H.Nonempty) :
     have h_cancel : x.val = y.val := by
       apply (mul_left_injective₀ h_vanishing_ne_zero)
       simpa using h_eq
-    exact Subtype.eq h_cancel
+    exact Subtype.ext h_cancel
 
   -- Step 2: Use the linear equivalence to show equal dimensions
   have h_finrank_eq : Module.finrank F (LinearMap.range ((LinearMap.mulLeft F (vanishingPoly H)).comp (Polynomial.degreeLT F h).subtype)) =

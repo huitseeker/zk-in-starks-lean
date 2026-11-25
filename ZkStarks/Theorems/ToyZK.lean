@@ -111,14 +111,14 @@ lemma toyMixedQueryVanishingProduct_eval₂_eq_zero
   rw [toyMixedQueryVanishingProduct, Polynomial.eval₂_mul]
   rcases hx with hxF | ⟨a, haQD, rfl⟩
   · apply mul_eq_zero_of_left
-    rw [galoisClosureMinpolyProduct, Polynomial.eval₂_finset_prod]
+    rw [galoisClosureMinpolyProduct, Polynomial.eval₂_finsetProd]
     exact Finset.prod_eq_zero hxF (minpoly_eval₂_frobenius_pow_eq_zero x i)
   · apply mul_eq_zero_of_right
     change (vanishingPoly qs.Q_D).eval₂
         (algebraMap (ZMod p) (GaloisField p e))
         ((algebraMap (ZMod p) (GaloisField p e)) a ^ p ^ i) = 0
     rw [algebraMap_zmod_pow_pow_eq_self (p := p) (e := e) a i]
-    rw [vanishingPoly, Polynomial.eval₂_finset_prod]
+    rw [vanishingPoly, Polynomial.eval₂_finsetProd]
     exact Finset.prod_eq_zero haQD (by simp)
 
 lemma toyWitnessQuerySet_degreeReduction

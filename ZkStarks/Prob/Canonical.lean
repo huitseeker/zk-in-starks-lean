@@ -118,7 +118,7 @@ lemma canonicalQuotientRandomizerProbabilityMeasure_isProbabilityMeasure
       (canonicalQuotientRandomizerProbabilityMeasure
         (p := p) (e := e) (d_air := d_air) (H_card := H_card)) := by
   constructor
-  rw [canonicalQuotientRandomizerProbabilityMeasure, Measure.smul_apply]
+  rw [canonicalQuotientRandomizerProbabilityMeasure, smul_apply]
   have h_card_pos :
       0 < Fintype.card (CanonicalQuotientRandomizerSpace p e d_air H_card) :=
     Fintype.card_pos_iff.mpr inferInstance
@@ -134,7 +134,7 @@ lemma canonicalQuotientRandomizerProbabilityMeasure_univ
     {d_air H_card : ℕ} :
     canonicalQuotientRandomizerProbabilityMeasure
         (p := p) (e := e) (d_air := d_air) (H_card := H_card) Set.univ = 1 := by
-  haveI : IsProbabilityMeasure
+  have : IsProbabilityMeasure
       (canonicalQuotientRandomizerProbabilityMeasure
         (p := p) (e := e) (d_air := d_air) (H_card := H_card)) :=
     canonicalQuotientRandomizerProbabilityMeasure_isProbabilityMeasure
@@ -170,12 +170,18 @@ lemma canonicalQuotientRandomizerEvaluationProbabilityMeasure_isProbabilityMeasu
     IsProbabilityMeasure
       (canonicalQuotientRandomizerEvaluationProbabilityMeasure
         (p := p) (e := e) (d_air := d_air) (H_card := H_card) (Q_D := Q_D)) := by
-  haveI : IsProbabilityMeasure
+  have : IsProbabilityMeasure
       (canonicalQuotientRandomizerProbabilityMeasure
         (p := p) (e := e) (d_air := d_air) (H_card := H_card)) :=
     canonicalQuotientRandomizerProbabilityMeasure_isProbabilityMeasure
       (p := p) (e := e) (d_air := d_air) (H_card := H_card)
-  exact Measure.isProbabilityMeasure_map AEMeasurable.of_discrete
+  change IsProbabilityMeasure
+    (Measure.map
+      (canonicalQuotientRandomizerEvaluationMap
+        (p := p) (e := e) (d_air := d_air) (H_card := H_card) (Q_D := Q_D))
+      (canonicalQuotientRandomizerProbabilityMeasure (p := p) (e := e)
+        (d_air := d_air) (H_card := H_card)))
+  infer_instance
 
 /-- The normalized canonical quotient-evaluation law has total mass one. -/
 lemma canonicalQuotientRandomizerEvaluationProbabilityMeasure_univ
@@ -184,7 +190,7 @@ lemma canonicalQuotientRandomizerEvaluationProbabilityMeasure_univ
     canonicalQuotientRandomizerEvaluationProbabilityMeasure
         (p := p) (e := e) (d_air := d_air) (H_card := H_card) (Q_D := Q_D)
         Set.univ = 1 := by
-  haveI : IsProbabilityMeasure
+  have : IsProbabilityMeasure
       (canonicalQuotientRandomizerEvaluationProbabilityMeasure
         (p := p) (e := e) (d_air := d_air) (H_card := H_card) (Q_D := Q_D)) :=
     canonicalQuotientRandomizerEvaluationProbabilityMeasure_isProbabilityMeasure
@@ -340,7 +346,7 @@ theorem map_projectCanonicalToWitness_canonicalNormalizedQuotientJointProbabilit
               (p := p) (e := e) (d_air := d_air) (H_card := H.card) (Q_D := qs.Q_D))) =
         jointRandomizedWitnessEvaluationCountingMeasure H w qs.Q_F hdeg
     rw [projectCanonicalToWitness_comp_canonicalPairToJoint]
-    haveI : IsProbabilityMeasure
+    have : IsProbabilityMeasure
         (canonicalQuotientRandomizerEvaluationProbabilityMeasure
           (p := p) (e := e) (d_air := d_air) (H_card := H.card) (Q_D := qs.Q_D)) :=
       canonicalQuotientRandomizerEvaluationProbabilityMeasure_isProbabilityMeasure
@@ -514,7 +520,7 @@ lemma canonicalNormalizedRandomizerQuotientMeasureInterface_quotient_univ
     (p := p) (e := e) (d_air := d_air) (H_card := H.card) (Q_D := qs.Q_D)
 
 /-- The normalized canonical interface satisfies exact marginal compatibility. -/
-def canonicalNormalizedRandomizerMarginalCompatibility
+theorem canonicalNormalizedRandomizerMarginalCompatibility
     {H : Finset (ZMod p)}
     {hdeg M d_air n_F n_D : ℕ}
     (qs : QuerySet' p e H hdeg n_F n_D)
