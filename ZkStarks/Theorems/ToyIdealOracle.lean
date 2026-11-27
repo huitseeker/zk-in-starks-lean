@@ -65,7 +65,7 @@ def project (v : View (M := M) queries) : QueryView (M := M) queries :=
 /-- Both the witness oracles and the mask oracle are sampled before the
 independent query choices and batching challenge. -/
 def honestLaw
-    (points : ∀ c, Fin n_F → (queries c).Q_F) (lambda : Coins → GaloisField p e)
+    (points : ∀ c, Fin n_F ≃ (queries c).Q_F) (lambda : Coins → GaloisField p e)
     (coins : Measure Coins) (w : Fin M → Polynomial (ZMod p)) : Measure (View (M := M) queries) :=
   protocol2PreQueryLaw (H := H) (hdeg := h) (fun c => (queries c).Q_D) lambda
     (fun c j => (points c j).val) (canonicalAIRWitnessMaskMeasure p h M) coins
@@ -75,7 +75,7 @@ def honestLaw
 /-- The simulator presamples coins, samples the zero-witness opening law,
 constructs interpolating surrogates, and runs the masked batch experiment. -/
 def simulatorLaw
-    (points : ∀ c, Fin n_F → (queries c).Q_F) (lambda : Coins → GaloisField p e)
+    (points : ∀ c, Fin n_F ≃ (queries c).Q_F) (lambda : Coins → GaloisField p e)
     (coins : Measure Coins) : Measure (View (M := M) queries) :=
   coins.bind fun c =>
     (jointRandomizedWitnessEvaluationProbabilityMeasure H (fun _ : Fin M => 0)
@@ -86,7 +86,7 @@ def simulatorLaw
               (protocol2Surrogates (toyWitnessQuerySet (queries c)) (values queries c v))))
 
 lemma honestLaw_isProbabilityMeasure
-    (points : ∀ c, Fin n_F → (queries c).Q_F) (lambda : Coins → GaloisField p e)
+    (points : ∀ c, Fin n_F ≃ (queries c).Q_F) (lambda : Coins → GaloisField p e)
     (coins : Measure Coins) [IsProbabilityMeasure coins] (w : Fin M → Polynomial (ZMod p)) :
     IsProbabilityMeasure (honestLaw queries points lambda coins w) := by
   let := canonicalAIRWitnessMaskMeasure_isProbabilityMeasure (p := p) (h := h) (M := M)
@@ -102,7 +102,7 @@ lemma honestLaw_isProbabilityMeasure
 
 omit [Countable Coins] in
 lemma simulatorLaw_isProbabilityMeasure
-    (points : ∀ c, Fin n_F → (queries c).Q_F) (lambda : Coins → GaloisField p e)
+    (points : ∀ c, Fin n_F ≃ (queries c).Q_F) (lambda : Coins → GaloisField p e)
     (coins : Measure Coins) [IsProbabilityMeasure coins] :
     IsProbabilityMeasure (simulatorLaw (M := M) queries points lambda coins) := by
   let := canonicalAIRWitnessMaskMeasure_isProbabilityMeasure (p := p) (h := h) (M := M)
@@ -125,7 +125,7 @@ lemma simulatorLaw_isProbabilityMeasure
 replaces its observation law; Lemma 2 replaces the conditional full batch law.
 Verifier queries may vary with the recorded independent coins. -/
 theorem honestLaw_eq_simulatorLaw
-    (points : ∀ c, Fin n_F → (queries c).Q_F) (lambda : Coins → GaloisField p e)
+    (points : ∀ c, Fin n_F ≃ (queries c).Q_F) (lambda : Coins → GaloisField p e)
     (coins : Measure Coins) [IsProbabilityMeasure coins]
     (hbudget : e * n_F + n_D ≤ h)
     (hsafe : ∀ c (x : (queries c).Q_D) j,
@@ -174,7 +174,7 @@ theorem theorem4_protocol1_toy_iop_hvzk
     {Coins Next : Type*} [MeasurableSpace Coins] [DiscreteMeasurableSpace Coins]
     [Countable Coins] [MeasurableSpace Next]
     (queries : Coins → QuerySet' p e H h n_F n_D)
-    (points : ∀ c, Fin n_F → (queries c).Q_F) (lambda : Coins → GaloisField p e)
+    (points : ∀ c, Fin n_F ≃ (queries c).Q_F) (lambda : Coins → GaloisField p e)
     (coins : Measure Coins) [IsProbabilityMeasure coins]
     (hbudget : e * n_F + n_D ≤ h)
     (hsafe : ∀ c (x : (queries c).Q_D) j,
