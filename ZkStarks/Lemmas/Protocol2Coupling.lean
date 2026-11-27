@@ -153,20 +153,21 @@ theorem protocol2FamilyMaskLaw_eq
   rw [Polynomial.eval_sub, protocol2FamilyBatch_eval_eq lambda points polynomials polynomials'
     _ (hsafe x) hdeep (fun i => hfri i x), sub_self]
 
+lemma extensionMaskPolynomialSourceProbabilityMeasure_isProbabilityMeasure (B : ℕ) :
+    IsProbabilityMeasure (extensionMaskPolynomialSourceProbabilityMeasure (p := p) (e := e) B) := by
+  constructor
+  rw [extensionMaskPolynomialSourceProbabilityMeasure, smul_apply]
+  simp only [Measure.count_univ, ENat.card_eq_coe_fintype_card, ENat.toENNReal_coe, smul_eq_mul]
+  exact ENNReal.inv_mul_cancel
+    (by exact_mod_cast (Fintype.card_ne_zero (α := ExtensionMaskPolynomialSource p e B)))
+    (ENNReal.natCast_ne_top _)
+
 lemma paperMaskBatchTranscriptProbabilityMeasure_isProbabilityMeasure
     (Q_D : Finset (ZMod p)) (batchPart : Polynomial (GaloisField p e)) :
     IsProbabilityMeasure
       (paperMaskBatchTranscriptProbabilityMeasure (H := H) (hdeg := hdeg) Q_D batchPart) := by
-  have hsource : IsProbabilityMeasure
-      (extensionMaskPolynomialSourceProbabilityMeasure (p := p) (e := e) (H.card + hdeg - 1)) := by
-    constructor
-    rw [extensionMaskPolynomialSourceProbabilityMeasure, smul_apply]
-    simp only [Measure.count_univ, ENat.card_eq_coe_fintype_card, ENat.toENNReal_coe,
-      smul_eq_mul]
-    exact ENNReal.inv_mul_cancel
-      (by exact_mod_cast (Fintype.card_ne_zero (α := ExtensionMaskPolynomialSource p e
-        (H.card + hdeg - 1))))
-      (ENNReal.natCast_ne_top _)
+  let := extensionMaskPolynomialSourceProbabilityMeasure_isProbabilityMeasure
+    (p := p) (e := e) (H.card + hdeg - 1)
   unfold paperMaskBatchTranscriptProbabilityMeasure
   infer_instance
 
@@ -238,4 +239,63 @@ theorem protocol2CoupledLaw_factor
       rfl
 
 end Coupling
+
+section OracleOrder
+
+variable {p e : ℕ} [Fact p.Prime] [Fact (e > 0)]
+variable {H : Finset (ZMod p)} {hdeg m k : ℕ}
+variable {S Coins T : Type*} [MeasurableSpace S] [DiscreteMeasurableSpace S]
+variable [MeasurableSpace Coins] [DiscreteMeasurableSpace Coins] [MeasurableSpace T]
+variable {V : Coins → Type*} [∀ c, MeasurableSpace (V c)]
+
+/-- Honest oracle order: sample the full prover state and the mask polynomial
+before any of the independent verifier choices. Query sets and batching
+challenges can vary with those choices. -/
+def protocol2PreQueryLaw
+    (Q_D : Coins → Finset (ZMod p)) (lambda : Coins → GaloisField p e)
+    (points : Coins → Fin k → GaloisField p e)
+    (mu : Measure S) (coins : Measure Coins)
+    (observe : ∀ c, S → V c) (polynomials : S → Fin m → Polynomial (GaloisField p e))
+    (render : ∀ c, V c × MaskBatchTranscript p e (Q_D c) → T) : Measure T :=
+  mu.bind fun s =>
+    (extensionMaskPolynomialSourceProbabilityMeasure (p := p) (e := e)
+      (H.card + hdeg - 1)).bind fun R =>
+        coins.bind fun c => Measure.dirac (render c (observe c s,
+          paperMaskBatchTranscriptMap (H := H) (hdeg := hdeg) (Q_D c)
+            (protocol2FamilyBatch (lambda c) (points c) (polynomials s)) R))
+
+/-- Independence permits presampling verifier choices in the simulator. This
+identity does not change when the honest prover fixes either oracle. -/
+theorem protocol2PreQueryLaw_eq_conditional
+    [Countable S] [Countable Coins]
+    (Q_D : Coins → Finset (ZMod p)) (lambda : Coins → GaloisField p e)
+    (points : Coins → Fin k → GaloisField p e)
+    (mu : Measure S) [IsProbabilityMeasure mu] (coins : Measure Coins) [IsProbabilityMeasure coins]
+    (observe : ∀ c, S → V c) (polynomials : S → Fin m → Polynomial (GaloisField p e))
+    (render : ∀ c, V c × MaskBatchTranscript p e (Q_D c) → T)
+    (hrender : ∀ c, Measurable (render c)) :
+    protocol2PreQueryLaw (H := H) (hdeg := hdeg) Q_D lambda points mu coins observe polynomials render =
+      coins.bind (fun c => Measure.map (render c)
+        (protocol2CoupledLaw (H := H) (hdeg := hdeg) (Q_D c) (lambda c) (points c)
+          mu (observe c) polynomials)) := by
+  let := extensionMaskPolynomialSourceProbabilityMeasure_isProbabilityMeasure
+    (p := p) (e := e) (H.card + hdeg - 1)
+  unfold protocol2PreQueryLaw
+  conv_lhs =>
+    enter [2, s]
+    rw [Measure.bind_comm Measurable.of_discrete]
+  rw [Measure.bind_comm Measurable.of_discrete]
+  apply Measure.bind_congr_right
+  filter_upwards [] with c
+  rw [protocol2CoupledLaw,
+    Measure.map_bind Measurable.of_discrete.aemeasurable (hrender c).aemeasurable]
+  apply Measure.bind_congr_right
+  filter_upwards [] with s
+  rw [paperMaskBatchTranscriptProbabilityMeasure,
+    Measure.map_map (hrender c) Measurable.of_discrete,
+    Measure.map_map ((hrender c).comp Measurable.of_discrete) Measurable.of_discrete,
+    Measure.bind_dirac_eq_map _ Measurable.of_discrete]
+  rfl
+
+end OracleOrder
 end ZkStarks
