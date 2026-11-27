@@ -799,14 +799,6 @@ lemma restrictedEvaluationMapToRange_zero_fiber_card_ne_zero
     ⟨⟨PolynomialsDegreeLt.zero (p := p) (h := h), rfl⟩⟩
   exact Fintype.card_ne_zero
 
-/-- The evaluation map restricted to orbit representatives.
-    This is the honest version with the correct codomain dimension for surjectivity. -/
-def restrictedEvalMapOnReps
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (Q : Finset (GaloisField p e)) (h : ℕ) :
-    PolynomialsDegreeLt p h → (OrbitRepSpace Q → GaloisField p e) :=
-  fun r rep => r.val.eval₂ (algebraMap (ZMod p) (GaloisField p e)) rep.val
-
 end UniformityTheorem
 
 section IndependenceTheorem
