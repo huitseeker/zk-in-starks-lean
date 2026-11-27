@@ -1,8 +1,0 @@
-{
-  "paper:remark-evaluation": "Paper-half by design. The Lean formalization uses the Lemma 1 evaluation-map interface and simulator measures rather than a separate theorem for this prose remark.",
-  "paper:remark-decoupling": "Paper-half by design. Deterministic post-processing is represented by ZkStarks.deterministic_simulator_correct_of_pretranscript_eq in the Lemma 2 alignment.",
-  "paper:remark-air-zk": "Paper-half by design. The remark concerns efficient construction of query-root sets and is not a named Lean theorem in the ZK proof spine.",
-  "align:lemma1-extension-field-evaluation": "The Lean theorem proves range-valued uniformity and witness independence for the paper-shaped mixed extension/base query budget.",
-  "align:lemma3-air-quotient-components": "The AIR theorem path models Layer 2 with a paper-shaped quotient-measure interface, not a production FRI implementation.",
-  "align:lemma4-canonical-decomposition": "The canonical path is packaged through the normalized quotient-randomizer interface."
-}

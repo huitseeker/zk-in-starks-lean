@@ -1,0 +1,167 @@
+module
+public import ZkStarks.Lemmas.Decoupling
+public import Mathlib.LinearAlgebra.Lagrange
+public import Mathlib.Algebra.MonoidAlgebra.Cardinal
+public section
+@[expose] section
+
+noncomputable section
+open scoped BigOperators Classical
+open Polynomial MeasureTheory
+
+namespace ZkStarks
+
+instance maskBatchTranscriptCountable
+    {p e : ℕ} [Fact p.Prime] [Fact (e > 0)] (Q_D : Finset (ZMod p)) :
+    Countable (MaskBatchTranscript p e Q_D) := by
+  have hinj : Function.Injective
+      (fun t : MaskBatchTranscript p e Q_D => (t.mask_evals, t.batch_poly)) := by
+    rintro ⟨a, b⟩ ⟨a', b'⟩ h
+    obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
+    rfl
+  exact hinj.countable
+
+section Quotients
+
+variable {F : Type*} [Field F] {B : ℕ}
+
+def protocol2FamilyQuotient (f : Polynomial F) (z : F) : Polynomial F :=
+  f /ₘ (Polynomial.X - Polynomial.C z)
+
+lemma protocol2FamilyQuotient_identity (f : Polynomial F) (z : F) :
+    (Polynomial.X - Polynomial.C z) * protocol2FamilyQuotient f z =
+      f - Polynomial.C (f.eval z) := by
+  have h := Polynomial.modByMonic_add_div f (Polynomial.X - Polynomial.C z)
+  rw [Polynomial.modByMonic_X_sub_C_eq_C_eval] at h
+  exact eq_sub_iff_add_eq.mpr (by simpa only [protocol2FamilyQuotient, add_comm] using h)
+
+lemma protocol2FamilyQuotient_eval_eq
+    (f f' : Polynomial F) (z x : F) (hx : x ≠ z)
+    (hdeep : f.eval z = f'.eval z) (hfri : f.eval x = f'.eval x) :
+    (protocol2FamilyQuotient f z).eval x = (protocol2FamilyQuotient f' z).eval x := by
+  have h := congrArg (fun q : Polynomial F => q.eval x) (protocol2FamilyQuotient_identity f z)
+  have h' := congrArg (fun q : Polynomial F => q.eval x) (protocol2FamilyQuotient_identity f' z)
+  simp only [Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C] at h h'
+  exact mul_left_cancel₀ (sub_ne_zero.mpr hx) (by rw [h, h', hdeep, hfri])
+
+lemma protocol2FamilyQuotient_degree (f : Polynomial F) (z : F)
+    (hf : f.degree < B) : (protocol2FamilyQuotient f z).degree < (B - 1 : ℕ) := by
+  by_cases hz : protocol2FamilyQuotient f z = 0
+  · rw [hz, Polynomial.degree_zero]
+    exact WithBot.bot_lt_coe _
+  have hf0 : f ≠ 0 := by
+    intro h
+    exact hz (by simp [protocol2FamilyQuotient, h])
+  have hge : (Polynomial.X - Polynomial.C z).degree ≤ f.degree :=
+    le_of_not_gt (fun h => hz ((Polynomial.divByMonic_eq_zero_iff
+      (Polynomial.monic_X_sub_C z)).mpr h))
+  have hadd := Polynomial.degree_add_divByMonic (Polynomial.monic_X_sub_C z) hge
+  change _ + (protocol2FamilyQuotient f z).degree = _ at hadd
+  rw [Polynomial.degree_X_sub_C, Polynomial.degree_eq_natDegree hf0,
+    Polynomial.degree_eq_natDegree hz] at hadd
+  rw [Polynomial.degree_eq_natDegree hf0] at hf
+  have hn : 1 + (protocol2FamilyQuotient f z).natDegree = f.natDegree := by exact_mod_cast hadd
+  have hB : f.natDegree < B := by exact_mod_cast hf
+  rw [Polynomial.degree_eq_natDegree hz]
+  exact_mod_cast (show (protocol2FamilyQuotient f z).natDegree < B - 1 by omega)
+
+end Quotients
+
+section Algebra
+
+variable {F I : Type*} [Field F] [Fintype I] {m B : ℕ}
+
+/-- Each batch claim selects its own oracle and evaluation point. A fixed
+enumeration assigns distinct batching powers, starting at one. -/
+def protocol2ClaimBatch (lambda : F) (family : I → Fin m) (points : I → F)
+    (polynomials : Fin m → Polynomial F) : Polynomial F :=
+  ∑ j, lambda ^ ((Fintype.equivFin I j).val + 1) •
+    protocol2FamilyQuotient (polynomials (family j)) (points j)
+
+lemma protocol2ClaimBatch_mem_degreeLT
+    (lambda : F) (family : I → Fin m) (points : I → F)
+    (polynomials : Fin m → Polynomial F)
+    (hdegree : ∀ i, (polynomials i).degree < B) :
+    protocol2ClaimBatch lambda family points polynomials ∈ Polynomial.degreeLT F (B - 1) := by
+  apply Submodule.sum_mem
+  intro j _
+  apply Submodule.smul_mem
+  exact Polynomial.mem_degreeLT.mpr (protocol2FamilyQuotient_degree _ _ (hdegree (family j)))
+
+lemma protocol2ClaimBatch_eval_eq
+    (lambda : F) (family : I → Fin m) (points : I → F)
+    (polynomials polynomials' : Fin m → Polynomial F) (x : F)
+    (hsafe : ∀ j, x ≠ points j)
+    (hdeep : ∀ j, (polynomials (family j)).eval (points j) =
+      (polynomials' (family j)).eval (points j))
+    (hfri : ∀ i, (polynomials i).eval x = (polynomials' i).eval x) :
+    (protocol2ClaimBatch lambda family points polynomials).eval x =
+      (protocol2ClaimBatch lambda family points polynomials').eval x := by
+  simp only [protocol2ClaimBatch, Polynomial.eval_finsetSum, Polynomial.eval_smul]
+  apply Finset.sum_congr rfl
+  intro j _
+  congr 1
+  exact protocol2FamilyQuotient_eval_eq _ _ _ _ (hsafe j) (hdeep j) (hfri (family j))
+
+/-- Interpolate each oracle on its own required query set. Shifted witness
+claims and powered FFT claims need not belong to every oracle's domain. -/
+def protocol2ClaimSurrogates (Q : Fin m → Finset F)
+    (values : (i : Fin m) → Q i → F) (i : Fin m) : Polynomial F :=
+  Lagrange.interpolate (Finset.univ : Finset (Q i)) Subtype.val (values i)
+
+lemma protocol2ClaimSurrogates_eval (Q : Fin m → Finset F)
+    (values : (i : Fin m) → Q i → F) (i : Fin m) (z : Q i) :
+    (protocol2ClaimSurrogates Q values i).eval z.val = values i z :=
+  Lagrange.eval_interpolate_at_node (values i)
+    (fun _ _ _ _ h => Subtype.ext h) (Finset.mem_univ z)
+
+lemma protocol2ClaimSurrogates_degree (Q : Fin m → Finset F)
+    (hQ : ∀ i, (Q i).card ≤ B) (values : (i : Fin m) → Q i → F) (i : Fin m) :
+    (protocol2ClaimSurrogates Q values i).degree < B := by
+  have h := Lagrange.degree_interpolate_lt (s := (Finset.univ : Finset (Q i)))
+    (v := (Subtype.val : Q i → F)) (r := values i)
+    (show Set.InjOn (Subtype.val : Q i → F) (Finset.univ : Finset (Q i)) from
+      fun _ _ _ _ h => Subtype.ext h)
+  apply h.trans_le
+  exact_mod_cast (show (Finset.univ : Finset (Q i)).card ≤ B by simpa using hQ i)
+
+end Algebra
+
+section Coupling
+
+variable {p e : ℕ} [Fact p.Prime] [Fact (e > 0)]
+variable {H : Finset (ZMod p)} {hdeg m : ℕ} {I : Type*} [Fintype I]
+
+/-- Lemma 2 for the full batch with claim-specific oracle indices and points. -/
+theorem protocol2ClaimMaskLaw_eq
+    (Q_D : Finset (ZMod p)) (lambda : GaloisField p e)
+    (family : I → Fin m) (points : I → GaloisField p e)
+    (polynomials polynomials' : Fin m → Polynomial (GaloisField p e))
+    (hdegree : ∀ i, (polynomials i).degree < H.card + hdeg)
+    (hdegree' : ∀ i, (polynomials' i).degree < H.card + hdeg)
+    (hsafe : ∀ (x : Q_D) j, algebraMap (ZMod p) (GaloisField p e) x.val ≠ points j)
+    (hdeep : ∀ j, (polynomials (family j)).eval (points j) =
+      (polynomials' (family j)).eval (points j))
+    (hfri : ∀ i (x : Q_D),
+      (polynomials i).eval (algebraMap (ZMod p) (GaloisField p e) x.val) =
+        (polynomials' i).eval (algebraMap (ZMod p) (GaloisField p e) x.val)) :
+    paperMaskBatchTranscriptProbabilityMeasure (H := H) (hdeg := hdeg) Q_D
+        (protocol2ClaimBatch lambda family points polynomials) =
+      paperMaskBatchTranscriptProbabilityMeasure (H := H) (hdeg := hdeg) Q_D
+        (protocol2ClaimBatch lambda family points polynomials') := by
+  let delta : ExtensionMaskPolynomialSource p e (H.card + hdeg - 1) :=
+    ⟨protocol2ClaimBatch lambda family points polynomials -
+      protocol2ClaimBatch lambda family points polynomials',
+      (Polynomial.degreeLT (GaloisField p e) (H.card + hdeg - 1)).sub_mem
+        (protocol2ClaimBatch_mem_degreeLT lambda family points polynomials hdegree)
+        (protocol2ClaimBatch_mem_degreeLT lambda family points polynomials' hdegree')⟩
+  apply paperMaskBatchTranscriptProbabilityMeasure_eq_of_bounded_vanishing_difference
+    Q_D _ _ delta rfl
+  intro x
+  change Polynomial.eval _ (protocol2ClaimBatch lambda family points polynomials -
+    protocol2ClaimBatch lambda family points polynomials') = 0
+  rw [Polynomial.eval_sub, protocol2ClaimBatch_eval_eq lambda family points polynomials polynomials'
+    _ (hsafe x) hdeep (fun i => hfri i x), sub_self]
+
+end Coupling
+end ZkStarks

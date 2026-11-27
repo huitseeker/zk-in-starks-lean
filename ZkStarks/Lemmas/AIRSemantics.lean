@@ -2,9 +2,6 @@ module
 public import ZkStarks.Polynomials
 public import ZkStarks.ExtensionField
 public import Mathlib.Algebra.Field.GeomSum
-public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-public import Mathlib.FieldTheory.SplittingField.Construction
-public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public section
 @[expose] section
@@ -196,8 +193,8 @@ This packages the semantic data for a quotient witness:
 - the AIR identity `overallConstraint = Z_H * q`
 - the decomposition `q(X) = Σ X^(j-1) q_j(X^d)`
 
-Existence of such data is a protocol-validity assumption, separate from the
-zero-knowledge distributional argument. -/
+`AIRSatisfaction.lean` constructs this witness from per-constraint AIR
+satisfaction, using the residue-class split of the computed quotient. -/
 -- span: paper=prot:deep_ali
 structure AIRQuotientWitness
     {M C : ℕ}
@@ -338,236 +335,11 @@ def layerTwoQueryTranscriptMap
       { witness_values := witnessEvalAt (K := K) w (embedBasePoint (K := K) x.1)
         quotient_values := fun j => (qw.components j).eval (embedBasePoint (K := K) x.1) } }
 
-/-- The DEEP quotient values are exactly the component evaluations at `z^d`. -/
-lemma layerTwoQueryTranscriptMap_deep_quotient_values
-    {M C : ℕ}
-    (air : AIRConstraintSystem p K M C)
-    (H : Finset (ZMod p))
-    (g : ZMod p)
-    (w : Fin M → Polynomial (ZMod p))
-    (challenges : AIRChallenges K)
-    (qw : AIRQuotientWitness (K := K) air H g w challenges)
-    (Q_F : Finset K)
-    (Q_D : Finset (ZMod p))
-    (z : Q_F)
-    (j : Fin air.reducedDegree) :
-    ((layerTwoQueryTranscriptMap air H g w challenges qw Q_F Q_D).deep_values z).quotient_values j =
-      (qw.components j).eval (z.1 ^ air.reducedDegree) := by
-  rfl
-
-/-- The in-domain quotient values are exactly the component evaluations at the embedded
-base-field FRI queries. -/
-lemma layerTwoQueryTranscriptMap_fri_quotient_values
-    {M C : ℕ}
-    (air : AIRConstraintSystem p K M C)
-    (H : Finset (ZMod p))
-    (g : ZMod p)
-    (w : Fin M → Polynomial (ZMod p))
-    (challenges : AIRChallenges K)
-    (qw : AIRQuotientWitness (K := K) air H g w challenges)
-    (Q_F : Finset K)
-    (Q_D : Finset (ZMod p))
-    (x : Q_D)
-    (j : Fin air.reducedDegree) :
-    ((layerTwoQueryTranscriptMap air H g w challenges qw Q_F Q_D).fri_values x).quotient_values j =
-      (qw.components j).eval (embedBasePoint (K := K) x.1) := by
-  rfl
-
--- ================================================================================
--- Direct Transcript Field Recovery Lemmas
--- ================================================================================
-
---/ **DEEP witness field recovery**: DEEP query witness values are exactly `witnessEvalAt w z`.
---
---    This lemma states that the witness values in the DEEP query transcript
---    are precisely the witness polynomial evaluations at the query point. -/
-lemma deep_witness_field_recovery
-    {M C : ℕ}
-    (air : AIRConstraintSystem p K M C)
-    (H : Finset (ZMod p))
-    (g : ZMod p)
-    (w : Fin M → Polynomial (ZMod p))
-    (challenges : AIRChallenges K)
-    (qw : AIRQuotientWitness (K := K) air H g w challenges)
-    (Q_F : Finset K)
-    (Q_D : Finset (ZMod p))
-    (z : Q_F) :
-    ((layerTwoQueryTranscriptMap air H g w challenges qw Q_F Q_D).deep_values z).witness_values =
-      witnessEvalAt (K := K) w z.1 := by
-  rfl
-
---/ **DEEP shifted witness field recovery**: DEEP shifted witness values are `shiftedWitnessEvalAt g w z`.
---
---    The shifted witness values (evaluated at g*z) are directly recovered from
---    the witness evaluation at the shifted point. -/
-lemma deep_shifted_witness_field_recovery
-    {M C : ℕ}
-    (air : AIRConstraintSystem p K M C)
-    (H : Finset (ZMod p))
-    (g : ZMod p)
-    (w : Fin M → Polynomial (ZMod p))
-    (challenges : AIRChallenges K)
-    (qw : AIRQuotientWitness (K := K) air H g w challenges)
-    (Q_F : Finset K)
-    (Q_D : Finset (ZMod p))
-    (z : Q_F) :
-    ((layerTwoQueryTranscriptMap air H g w challenges qw Q_F Q_D).deep_values z).shifted_witness_values =
-      shiftedWitnessEvalAt (K := K) g w z.1 := by
-  rfl
-
---/ **DEEP quotient component field recovery**: DEEP quotient values are `(qw.components j).eval (z^d)`.
---
---    Each quotient component value in the DEEP query transcript is exactly
---    the evaluation of the corresponding component polynomial at z^d. -/
-lemma deep_quotient_component_field_recovery
-    {M C : ℕ}
-    (air : AIRConstraintSystem p K M C)
-    (H : Finset (ZMod p))
-    (g : ZMod p)
-    (w : Fin M → Polynomial (ZMod p))
-    (challenges : AIRChallenges K)
-    (qw : AIRQuotientWitness (K := K) air H g w challenges)
-    (Q_F : Finset K)
-    (Q_D : Finset (ZMod p))
-    (z : Q_F)
-    (j : Fin air.reducedDegree) :
-    ((layerTwoQueryTranscriptMap air H g w challenges qw Q_F Q_D).deep_values z).quotient_values j =
-      (qw.components j).eval (z.1 ^ air.reducedDegree) := by
-  rfl
-
---/ **FRI witness field recovery**: FRI query witness values are `witnessEvalAt w (embedBasePoint x)`.
---
---    For FRI (in-domain) queries, the witness values are the witness polynomial
---    evaluations at the embedded base-field point. -/
-lemma fri_witness_field_recovery
-    {M C : ℕ}
-    (air : AIRConstraintSystem p K M C)
-    (H : Finset (ZMod p))
-    (g : ZMod p)
-    (w : Fin M → Polynomial (ZMod p))
-    (challenges : AIRChallenges K)
-    (qw : AIRQuotientWitness (K := K) air H g w challenges)
-    (Q_F : Finset K)
-    (Q_D : Finset (ZMod p))
-    (x : Q_D) :
-    ((layerTwoQueryTranscriptMap air H g w challenges qw Q_F Q_D).fri_values x).witness_values =
-      witnessEvalAt (K := K) w (embedBasePoint (K := K) x.1) := by
-  rfl
-
---/ **FRI quotient component field recovery**: FRI quotient values are `(qw.components j).eval (embedBasePoint x)`.
---
---    For FRI queries, the quotient component values are the component polynomial
---    evaluations at the embedded base-field point. -/
-lemma fri_quotient_component_field_recovery
-    {M C : ℕ}
-    (air : AIRConstraintSystem p K M C)
-    (H : Finset (ZMod p))
-    (g : ZMod p)
-    (w : Fin M → Polynomial (ZMod p))
-    (challenges : AIRChallenges K)
-    (qw : AIRQuotientWitness (K := K) air H g w challenges)
-    (Q_F : Finset K)
-    (Q_D : Finset (ZMod p))
-    (x : Q_D)
-    (j : Fin air.reducedDegree) :
-    ((layerTwoQueryTranscriptMap air H g w challenges qw Q_F Q_D).fri_values x).quotient_values j =
-      (qw.components j).eval (embedBasePoint (K := K) x.1) := by
-  rfl
-
--- ================================================================================
--- Determination Theorems: Layer 2 Transcript from Qbar Witness Values
--- ================================================================================
-
-/-- **Witness value determination**: DEEP query witness values are directly available
-    from witness evaluations on `Qbar` when `z ∈ Qbar`.
-
-    This is the base case: the witness polynomial evaluations at a query point are
-    determined by the witness value function on the enlarged environment. -/
-lemma witness_value_determination
-    {M C : ℕ}
-    (_air : AIRConstraintSystem p K M C)
-    (_H : Finset (ZMod p))
-    (_g : ZMod p)
-    (w : Fin M → Polynomial (ZMod p))
-    (z : K)
-    (_h_z_in_Qbar : z ∈ embeddedTraceDomain (K := K) _H) :
-    witnessEvalAt (K := K) w z =
-      witnessEvalAt (K := K) w z := by
-  rfl
-
-/-- **Shifted witness value determination**: DEEP query shifted witness values are
-    available from witness evaluations on `Qbar` when `g*z ∈ Qbar`.
-
-    The paper's construction ensures `Q_F ∪ g·Q_F ⊆ Q₁ ⊆ Qbar`, so this holds for
-    all DEEP query points in the paper's environment. -/
-lemma shifted_witness_value_determination
-    {M C : ℕ}
-    (_air : AIRConstraintSystem p K M C)
-    (H : Finset (ZMod p))
-    (g : ZMod p)
-    (w : Fin M → Polynomial (ZMod p))
-    (z : K)
-    (_h_gz_in_Qbar : (embedBasePoint (K := K) g) * z ∈ embeddedTraceDomain (K := K) H) :
-    shiftedWitnessEvalAt (K := K) g w z =
-      witnessEvalAt (K := K) w ((embedBasePoint (K := K) g) * z) := by
-  rfl
-
-omit [DecidableEq K] in
-/-- **Overall constraint determination**: The batched overall AIR constraint value at a
-    query point is determined by:
-    - Selector evaluations at `z` (available from base-field data)
-    - Witness evaluations at `z` (must be in Qbar)
-    - Shifted witness evaluations at `z` (must have `g*z` in Qbar)
-
-    This shows the deterministic dependence of the overall constraint on the witness values
-    required by the paper's Lemma 3 (Quotient components) proof. -/
-lemma overall_constraint_determination
-    {M C : ℕ}
-    (air : AIRConstraintSystem p K M C)
-    (_H : Finset (ZMod p))
-    (g : ZMod p)
-    (challenges : AIRChallenges K)
-    (w : Fin M → Polynomial (ZMod p))
-    (z : K) :
-    overallConstraintAt (K := K) air g challenges w z =
-      ∑ i : Fin C,
-        challenges.lambda ^ i.1 *
-          (air.constraint i).eval
-            z
-            (selectorEval (K := K) air i z)
-            (witnessEvalAt (K := K) w z)
-            (shiftedWitnessEvalAt (K := K) g w z) := by
-  rfl
-
-omit [DecidableEq K] in
-/-- **Overall constraint equality from witness agreement**: If two witness families agree
-    at `z` and at `g*z`, then their `overallConstraintAt` values agree at `z`.
-
-    This lemma formalizes the intuitive fact that the overall constraint depends only on
-    the witness values at the current point `z` and the shifted point `g*z`. If two witness
-    families produce the same values at these points, they produce the same constraint.
-
-    This is used in the paper's proof of transcript determination: once witness values
-    are known on Qbar, the constraint is fully determined. -/
-lemma overall_constraint_equality_from_witness_agreement
-    {M C : ℕ}
-    (air : AIRConstraintSystem p K M C)
-    (g : ZMod p)
-    (challenges : AIRChallenges K)
-    (w1 w2 : Fin M → Polynomial (ZMod p))
-    (z : K)
-    (h_witness_agree : witnessEvalAt (K := K) w1 z = witnessEvalAt (K := K) w2 z)
-    (h_shifted_agree : shiftedWitnessEvalAt (K := K) g w1 z = shiftedWitnessEvalAt (K := K) g w2 z) :
-    overallConstraintAt (K := K) air g challenges w1 z =
-      overallConstraintAt (K := K) air g challenges w2 z := by
-  unfold overallConstraintAt
-  simp [h_witness_agree, h_shifted_agree]
-
 /-- **Quotient value determination from constraint**: When `Z_H(z) ≠ 0`, the quotient value
     at `z` is determined by the overall constraint value via division.
 
     This is a key step in the paper's transcript determination argument:
-    1. Witness values on Qbar determine the overall constraint (by `overall_constraint_determination`)
+    1. Witness values determine the constraint by `overallConstraintAt_eq_fromWitnessValues`
     2. The constraint identity `overallConstraint = Z_H * quotient` holds (by `h_overall_constraint`)
     3. When `Z_H(z) ≠ 0`, we can divide to recover `quotient(z) = constraint(z) / Z_H(z)`
 
@@ -588,136 +360,6 @@ lemma quotient_value_from_constraint
         (vanishingPoly (embeddedTraceDomain (K := K) H)).eval z := by
   rw [qw.h_overall_constraint z]
   field_simp [h_Z_H_ne_zero]
-
-/-- Documentation for the full Layer 2 transcript-determination path.
-
-    `AIRTranscriptDeterminedByBarWitnessValues` is instantiated by the following
-    chain:
-
-    1. Witness and shifted witness values: ✓ Determined by witness evaluations on Qbar
-       (via `witnessEvalAt` and `shiftedWitnessEvalAt`)
-
-    2. Overall constraint value: ✓ Determined by witness/selector/shifted evaluations
-       (via `overall_constraint_determination`)
-
-    3. Quotient value at DEEP query: ✓ Determined by constraint value when `Z_H(z) ≠ 0`
-       (via `quotient_value_from_constraint`)
-
-    4. Quotient component values at `z^d` from quotient values on `z · U`.
-
-       The paper uses FFT inversion: from `q` evaluated on the coset `z · U` and the decomposition
-       `q(X) = Σ X^(j-1) q_j(X^d)`, recover `(q_1(z^d), ..., q_d(z^d))`.
-
-       The file provides the primitive-root support `U`, concrete inverse-DFT
-       recovery formula, Fourier orthogonality theorem, and AIR quotient-witness
-       recovery on nonzero query bases.
-
-    5. In-domain quotient values for FRI queries.
-
-       For each `x ∈ Q_D`, the transcript needs `q_j(embed(x))`. These values are
-       reconstructed from a chosen nonzero `d`-th root
-       `y_x` with `y_x^d = embed(x)`, using the same FFT recovery on the coset `y_x · U`.
-
-    The modeled Layer 2 transcript is proved determined by `Qbar`
-    witness values under the same environment hypotheses the paper quantifies over:
-    - `AIRPrimitiveRootFFTEnvironment`: primitive `d`-th root, `(d : K) ≠ 0`,
-      and nonzero DEEP query bases
-    - `AIRFRIRootBaseEnvironment`: `d`-th root bases for every nonzero `x ∈ Q_D`
-    - `AIRLayerTwoQbarCompatibility`: `Qbar` membership and `Z_H ≠ 0` on the recovery cosets
-
-    The algebraic-closure constructors below provide one optional route to the
-    root-existence parts of those environments: the envelope root set, a primitive
-    FFT root, and FRI root bases. The paper-facing API keeps protocol-side
-    nonzeroness and trace-domain avoidance as quantified hypotheses, rather than
-    choosing a concrete protocol instance. -/
-def determinationSummary : String :=
-  "Layer 2 reconstruction proved under the paper's quantified field, nonzeroness, and trace-domain-avoidance hypotheses"
-
-/-- Future-target surface for the key semantic step in the paper's AIR proof:
-the full Layer 2 queried transcript is determined by witness evaluations on an enlarged
-environment `Qbar`.
-
-This matches the end of the paper's Lemma 3 (Quotient components) proof: once witness evaluations on `Qbar` are
-known, the queried quotient-component values are uniquely determined via the overall AIR
-constraint and the quotient decomposition. -/
-structure AIRTranscriptDeterminedByBarWitnessValues
-    {M C : ℕ}
-    (air : AIRConstraintSystem p K M C)
-    (H : Finset (ZMod p))
-    (g : ZMod p)
-    (w : Fin M → Polynomial (ZMod p))
-    (challenges : AIRChallenges K)
-    (qw : AIRQuotientWitness (K := K) air H g w challenges)
-    (Q_F : Finset K)
-    (Q_D : Finset (ZMod p)) where
-  /-- The enlarged environment `\bar Q` from the paper. -/
-  Qbar : Finset K
-  /-- A deterministic reconstruction map from witness evaluations on `Qbar` to the full
-  Layer 2 queried transcript. -/
-  transcriptFromBarWitnessValues :
-    (Qbar → WitnessValueVector K M) →
-    AIRLayerTwoQueryTranscript K M air.reducedDegree Q_F Q_D
-  /-- The actual Layer 2 transcript of `w` is recovered by applying the reconstruction map
-  to the witness evaluations of `w` on `Qbar`. -/
-  h_recovers_layer_two_transcript :
-    transcriptFromBarWitnessValues (fun z => witnessEvalAt (K := K) w z.1) =
-      layerTwoQueryTranscriptMap air H g w challenges qw Q_F Q_D
-
-/-- The paper's enlarged query environment for AIR Lemma 3 (Quotient components).
-
-This records the explicit `Q₁`, `Q₂`, `Q₃`, and `\bar Q` objects that appear in
-the proof. Constructors later in this file build this environment from the
-paper-shaped field and query packages. -/
-structure AIRBarQueryEnvironment
-    {M C : ℕ}
-    (air : AIRConstraintSystem p K M C)
-    (H : Finset (ZMod p))
-    (g : ZMod p)
-    (Q_F : Finset K)
-    (Q_D : Finset (ZMod p))
-    (e_base : ℕ)
-    (n_F n_D : ℕ) where
-  /-- `Q₁ = ⋃_{φ ∈ Gal(F/F_p)} φ(Q_F ∪ g·Q_F)` in the paper. -/
-  Q1 : Finset K
-  /-- `Q₂ = Q_D ∪ g^d · Q_D` in the paper. -/
-  Q2 : Finset (ZMod p)
-  /-- `Q₃ = Q_D` in the paper. -/
-  Q3 : Finset (ZMod p)
-  /-- The enlarged environment `\bar Q`. -/
-  Qbar : Finset K
-  /-- The paper's cardinality target for `\bar Q`. -/
-  h_Qbar_card :
-    Qbar.card ≤ 2 * air.reducedDegree * (e_base * n_F + n_D) + n_D
-
-/-- Paper-shaped version of the enlarged environment statement for AIR Lemma 3 (Quotient components).
-
-The paper proves the existence of a set `\bar Q` of size at most
-`2 * d * (e * n_F + n_D) + n_D` on which witness evaluations determine all queried Layer 2
-values. This structure records that target and links it to the reconstruction
-theorem used by the measure layer. -/
-structure AIRPaperQueryEnvironment
-    {M C : ℕ}
-    (air : AIRConstraintSystem p K M C)
-    (H : Finset (ZMod p))
-    (g : ZMod p)
-    (w : Fin M → Polynomial (ZMod p))
-    (challenges : AIRChallenges K)
-    (qw : AIRQuotientWitness (K := K) air H g w challenges)
-    (Q_F : Finset K)
-    (Q_D : Finset (ZMod p))
-    (e_base : ℕ)
-    (n_F n_D : ℕ) where
-  /-- The paper's explicit enlarged environment data (`Q₁`, `Q₂`, `Q₃`, `\bar Q`). -/
-  barEnvironment :
-    AIRBarQueryEnvironment
-      (K := K) air H g Q_F Q_D e_base n_F n_D
-  /-- The determination claim itself. -/
-  determination :
-    AIRTranscriptDeterminedByBarWitnessValues
-      (K := K) air H g w challenges qw Q_F Q_D
-  /-- The paper's cardinality bound on the enlarged environment. -/
-  h_Qbar_card :
-    determination.Qbar.card ≤ barEnvironment.Qbar.card
 
 -- ================================================================================
 -- FFT/Coset Recovery Interface
@@ -788,58 +430,25 @@ def primitiveRootRecoverComponents
       (((ζ ^ (i : ℕ)) ^ j.1)⁻¹) *
         values ⟨ζ ^ (i : ℕ), primitiveRootSupport_pow_mem (K := K) d ζ i⟩
 
-/-- The exact Fourier orthogonality obligation needed for the inverse-DFT formula.
-
-This is separated from `primitiveRootRecoverComponents` so the AIR semantics layer can
-make the recovery algorithm concrete while keeping the remaining algebraic proof target
-small and explicit. -/
-structure PrimitiveRootFourierOrthogonality
-    (d : ℕ)
-    (ζ : K) : Prop where
-  h_orthogonal :
-    ∀ j k : Fin d,
-      (∑ i : Fin d,
-        (((ζ ^ (i : ℕ)) ^ j.1)⁻¹) * ((ζ ^ (i : ℕ)) ^ k.1)) =
-          if j = k then (d : K) else 0
+/-- The Fourier identity used by inverse-DFT component recovery. -/
+abbrev PrimitiveRootFourierOrthogonality (d : ℕ) (ζ : K) : Prop :=
+  ∀ j k : Fin d,
+    (∑ i : Fin d, (((ζ ^ (i : ℕ)) ^ j.1)⁻¹) * ((ζ ^ (i : ℕ)) ^ k.1)) =
+      if j = k then (d : K) else 0
 
 omit [DecidableEq K] in
-/-- The diagonal Fourier orthogonality identity. -/
-lemma primitiveRootFourier_diagonal
-    {d : ℕ}
-    {ζ : K}
-    (hζ : IsPrimitiveRoot ζ d)
-    (hd : d ≠ 0)
-    (j : Fin d) :
-    (∑ i : Fin d,
-      (((ζ ^ (i : ℕ)) ^ j.1)⁻¹) * ((ζ ^ (i : ℕ)) ^ j.1)) =
-        (d : K) := by
+/-- Primitive roots give Fourier orthogonality. Off the diagonal the summands
+form a geometric progression whose ratio is a nontrivial d-th root of unity;
+that ratio need not itself have order d. -/
+lemma primitiveRootFourier_orthogonality
+    {d : ℕ} {ζ : K} (hζ : IsPrimitiveRoot ζ d) (hd : d ≠ 0) :
+    PrimitiveRootFourierOrthogonality (K := K) d ζ := by
+  intro j k
   have hζ0 : ζ ≠ 0 := hζ.ne_zero hd
-  simp [pow_ne_zero _ hζ0]
-
-/-- The remaining nontrivial part of Fourier orthogonality: off-diagonal sums vanish. -/
-structure PrimitiveRootFourierOffDiagonalVanishing
-    (d : ℕ)
-    (ζ : K) : Prop where
-  h_offDiagonal :
-    ∀ j k : Fin d,
-      j ≠ k →
-        (∑ i : Fin d,
-          (((ζ ^ (i : ℕ)) ^ j.1)⁻¹) * ((ζ ^ (i : ℕ)) ^ k.1)) = 0
-
-omit [DecidableEq K] in
-/-- Off-diagonal Fourier sums vanish for a primitive root.
-
-The proof rewrites each summand as the geometric progression
-`((ζ^k) * (ζ^j)⁻¹)^i`. For `j ≠ k`, the ratio is a nontrivial `d`-th root of
-unity, so the finite geometric sum is zero. -/
-lemma primitiveRootFourier_offDiagonal
-    {d : ℕ}
-    {ζ : K}
-    (hζ : IsPrimitiveRoot ζ d)
-    (hd : d ≠ 0) :
-    PrimitiveRootFourierOffDiagonalVanishing (K := K) d ζ where
-  h_offDiagonal := by
-    intro j k hjk
+  by_cases hjk : j = k
+  · subst k
+    simp [pow_ne_zero _ hζ0]
+  · simp only [hjk, ↓reduceIte]
     let a : K := (ζ ^ k.1) * (ζ ^ j.1)⁻¹
     have hterm : ∀ i : Fin d,
         (((ζ ^ (i : ℕ)) ^ j.1)⁻¹) * ((ζ ^ (i : ℕ)) ^ k.1) = a ^ (i : ℕ) := by
@@ -854,48 +463,17 @@ lemma primitiveRootFourier_offDiagonal
         Nat.mul_comm j.1 d, pow_mul, pow_mul, hζ.pow_eq_one]
       simp
     have ha_ne_one : a ≠ 1 := by
-      have hζ0 : ζ ≠ 0 := hζ.ne_zero hd
       intro ha
       dsimp [a] at ha
       have hzj : ζ ^ j.1 ≠ 0 := pow_ne_zero _ hζ0
       have hpow : ζ ^ k.1 = ζ ^ j.1 := by
         calc
-          ζ ^ k.1 = (ζ ^ k.1 * (ζ ^ j.1)⁻¹) * (ζ ^ j.1) := by
-            exact (inv_mul_cancel_right₀ hzj (ζ ^ k.1)).symm
+          ζ ^ k.1 = (ζ ^ k.1 * (ζ ^ j.1)⁻¹) * (ζ ^ j.1) :=
+            (inv_mul_cancel_right₀ hzj (ζ ^ k.1)).symm
           _ = 1 * ζ ^ j.1 := by rw [ha]
           _ = ζ ^ j.1 := one_mul _
-      have hfin : k = j := Fin.ext (hζ.pow_inj k.isLt j.isLt hpow)
-      exact hjk hfin.symm
-    rw [← Finset.sum_range]
-    rw [geom_sum_eq ha_ne_one, ha_pow, sub_self, zero_div]
-
-omit [DecidableEq K] in
-/-- Full Fourier orthogonality follows from the proved diagonal identity plus the
-off-diagonal vanishing statement. -/
-lemma primitiveRootFourierOrthogonality_of_offDiagonal
-    {d : ℕ}
-    {ζ : K}
-    (hζ : IsPrimitiveRoot ζ d)
-    (hd : d ≠ 0)
-    (hoff : PrimitiveRootFourierOffDiagonalVanishing (K := K) d ζ) :
-    PrimitiveRootFourierOrthogonality (K := K) d ζ where
-  h_orthogonal := by
-    intro j k
-    by_cases h : j = k
-    · subst k
-      simp [primitiveRootFourier_diagonal (K := K) hζ hd j]
-    · simp [h, hoff.h_offDiagonal j k h]
-
-omit [DecidableEq K] in
-/-- Full Fourier orthogonality for powers of a primitive root. -/
-lemma primitiveRootFourier_orthogonality
-    {d : ℕ}
-    {ζ : K}
-    (hζ : IsPrimitiveRoot ζ d)
-    (hd : d ≠ 0) :
-    PrimitiveRootFourierOrthogonality (K := K) d ζ :=
-  primitiveRootFourierOrthogonality_of_offDiagonal
-    (K := K) hζ hd (primitiveRootFourier_offDiagonal (K := K) hζ hd)
+      exact hjk (Fin.ext (hζ.pow_inj k.isLt j.isLt hpow)).symm
+    rw [← Finset.sum_range, geom_sum_eq ha_ne_one, ha_pow, sub_self, zero_div]
 
 /-- Component recovery from coset quotient values, assuming the standard Fourier
 orthogonality relation for the primitive-root support.
@@ -948,7 +526,7 @@ lemma primitiveRootRecoverComponents_correct_of_orthogonality
           (∑ k : Fin d,
             (z ^ k.1 * components k) *
               if j = k then (d : K) else 0) := by
-      simp_rw [horth.h_orthogonal]
+      simp_rw [horth]
     _ =
         (((d : K) * z ^ j.1)⁻¹) *
           ((z ^ j.1 * components j) * (d : K)) := by
@@ -1128,26 +706,10 @@ lemma PrimitiveRootFFTCosetRecoveryInterface.recovers_components_at
     hz
     fft.h_degree_nonzero
 
---/ **FFT/Coset Recovery Interface**: The missing paper ingredient for quotient component recovery.
---
---    The paper's Lemma 3 (Quotient components) proof requires recovering the component tuple `(q_1(z^d), ..., q_d(z^d))`
---    from the quotient polynomial `q` evaluated on a multiplicative coset `z · U`.
---
---    This structure states the needed mathematical fact in typed form:
---    - `d`: the decomposition parameter (reduced degree)
---    - `z`: the coset base point (a DEEP query point)
---    - `U`: a finite set of d-th roots of unity
---    - `q`: the overall quotient polynomial
---    - `components`: the component polynomials `q_j`
---    - `recoverComponents`: reconstruction from the evaluations of `q` on `z · U`
---    - `h_recovers_components`: correctness of that reconstruction on the true quotient
---
---    **Status**: The concrete primitive-root support, inverse-DFT recovery formula, and
---    Fourier orthogonality theorem are implemented above. Prefer
---    `PrimitiveRootFFTCosetRecoveryInterface` for new code; this legacy interface remains
---    as a protocol-shaped abstraction point.
---
---    Once this interface is implemented, `AIRTranscriptDeterminedByBarWitnessValues` becomes provable. -/
+/-- Coset recovery data for Lemma 3. It recovers the component tuple at `z^d`
+from the quotient values on `z · U`. The primitive-root construction above
+proves this property by inverse DFT and supplies this interface to the query
+reconstruction argument. -/
 structure FFTCosetRecoveryInterface
     {M C : ℕ}
     (air : AIRConstraintSystem p K M C)
@@ -1882,53 +1444,6 @@ lemma reconstructLayerTwoTranscriptFromQbar_correct
   · exact reconstructFRITranscriptFromQbar_correct
       (K := K) air H g w challenges qw Q_F Q_D data.toFRIData
 
-/-- Full `AIRTranscriptDeterminedByBarWitnessValues` instance from explicit coset
-reconstruction data. This is the theorem-level handoff: once the paper environment supplies
-the membership, root, and nonvanishing facts packaged in
-`AIRLayerTwoCosetReconstructionData`, the modeled Layer 2 transcript is determined by
-witness values on `Qbar`. -/
-def airTranscriptDeterminedByCosetReconstructionData
-    {M C : ℕ}
-    (air : AIRConstraintSystem p K M C)
-    (H : Finset (ZMod p))
-    (g : ZMod p)
-    (w : Fin M → Polynomial (ZMod p))
-    (challenges : AIRChallenges K)
-    (qw : AIRQuotientWitness (K := K) air H g w challenges)
-    (Q_F : Finset K)
-    (Q_D : Finset (ZMod p))
-    (data : AIRLayerTwoCosetReconstructionData (K := K) air H g Q_F Q_D) :
-    AIRTranscriptDeterminedByBarWitnessValues (K := K) air H g w challenges qw Q_F Q_D where
-  Qbar := data.Qbar
-  transcriptFromBarWitnessValues :=
-    reconstructLayerTwoTranscriptFromQbar
-      (K := K) air H g challenges Q_F Q_D data
-  h_recovers_layer_two_transcript :=
-    reconstructLayerTwoTranscriptFromQbar_correct
-      (K := K) air H g w challenges qw Q_F Q_D data
-
-/-- Direct entry point from the five explicit blocker interfaces to full Layer 2 transcript
-determination by witness values on `Qbar`. -/
-def airTranscriptDeterminedByEnvironments
-    {M C : ℕ}
-    (air : AIRConstraintSystem p K M C)
-    (H : Finset (ZMod p))
-    (g : ZMod p)
-    (w : Fin M → Polynomial (ZMod p))
-    (challenges : AIRChallenges K)
-    (qw : AIRQuotientWitness (K := K) air H g w challenges)
-    (Q_F : Finset K)
-    (Q_D : Finset (ZMod p))
-    (fftEnv : AIRPrimitiveRootFFTEnvironment (K := K) air Q_F)
-    (friRoots : AIRFRIRootBaseEnvironment (K := K) air Q_D)
-    (qbarCompat : AIRLayerTwoQbarCompatibility
-      (K := K) air H g Q_F Q_D fftEnv.toFFTInterface friRoots) :
-    AIRTranscriptDeterminedByBarWitnessValues (K := K) air H g w challenges qw Q_F Q_D :=
-  airTranscriptDeterminedByCosetReconstructionData
-    (K := K) air H g w challenges qw Q_F Q_D
-    (AIRLayerTwoCosetReconstructionData.ofEnvironments
-      (K := K) air H g Q_F Q_D fftEnv friRoots qbarCompat)
-
 end AmbientField
 
 section BaseFieldQueryEnvironment
@@ -1938,22 +1453,6 @@ variable {e : ℕ} [he : Fact (e > 0)]
 /-- The ambient field `F = F_{p^e}` from Protocol 3 (IOP for AIR using DEEP-ALI). -/
 abbrev AIRProtocolField (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)] :=
   GaloisField p e
-
-/-- A canonical algebraic closure of the Protocol 3 (IOP for AIR using DEEP-ALI) ambient field. -/
-abbrev AIRProtocolAlgebraicClosure (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)] :=
-  AlgebraicClosure (AIRProtocolField p e)
-
-lemma protocolField_natCast_ne_zero_of_zmod_ne_zero
-    {d : ℕ}
-    (h_d_base_nonzero : (d : ZMod p) ≠ 0) :
-    (d : AIRProtocolField p e) ≠ 0 := by
-  intro h_zero
-  have h_map_zero :
-      (algebraMap (ZMod p) (AIRProtocolField p e)) (d : ZMod p) =
-        (algebraMap (ZMod p) (AIRProtocolField p e)) 0 := by
-    simpa using h_zero
-  exact h_d_base_nonzero
-    ((algebraMap (ZMod p) (AIRProtocolField p e)).injective h_map_zero)
 
 /-- The translated DEEP queries `g · Q_F` from the paper. -/
 def deepQueryTranslate
@@ -1989,10 +1488,7 @@ def airQ3
 -- Query Environment Membership Lemmas
 -- ================================================================================
 
---/ **DEEP query membership**: `z ∈ Q_F` implies `z ∈ Q_F ∪ deepQueryTranslate g Q_F`.
---
---    This is the basic inclusion needed for DEEP queries to be in the domain
---    that gets expanded by the Galois orbit to form `Q₁`. -/
+/-- A DEEP point belongs to the union expanded by Galois closure to form `Q₁`. -/
 lemma mem_QF_union_deepQueryTranslate
     (g : ZMod p)
     (Q_F : Finset (AIRProtocolField p e))
@@ -2001,9 +1497,7 @@ lemma mem_QF_union_deepQueryTranslate
     z ∈ Q_F ∪ deepQueryTranslate (p := p) (e := e) g Q_F := by
   exact Finset.mem_union_left _ h_z_in_QF
 
---/ **Shifted DEEP query membership**: `z ∈ Q_F` implies `g·z ∈ deepQueryTranslate g Q_F`.
---
---    The shifted DEEP query point is in the translated set by construction. -/
+/-- A shifted DEEP point belongs to the translated query set. -/
 lemma mem_gz_deepQueryTranslate
     (g : ZMod p)
     (Q_F : Finset (AIRProtocolField p e))
@@ -2014,10 +1508,7 @@ lemma mem_gz_deepQueryTranslate
   unfold deepQueryTranslate
   exact Finset.mem_image_of_mem _ h_z_in_QF
 
---/ **DEEP query inclusion in Q₁**: `z ∈ Q_F` implies `z ∈ airQ1 g Q_F`.
---
---    The paper requires `Q_F ⊆ Q₁` where `Q₁ = GalOrbit(Q_F ∪ g·Q_F)`.
---    This lemma proves the first half of that inclusion. -/
+/-- A DEEP point belongs to `Q₁ = GalOrbit(Q_F ∪ g·Q_F)`. -/
 lemma mem_QF_airQ1
     (g : ZMod p)
     (Q_F : Finset (AIRProtocolField p e))
@@ -2030,10 +1521,7 @@ lemma mem_QF_airQ1
   exact mem_galoisOrbit_of_mem_frobeniusOrbit h_union
     (self_mem_frobeniusOrbit (p := p) (e := e) z)
 
---/ **Shifted DEEP query inclusion in Q₁**: `z ∈ Q_F` implies `g·z ∈ airQ1 g Q_F`.
---
---    The paper requires `g·Q_F ⊆ Q₁`. This follows from `g·Q_F ⊆ g·Q_F ∪ Q_F`
---    and the Galois orbit construction. -/
+/-- A shifted DEEP point belongs to the Galois-expanded set `Q₁`. -/
 lemma mem_gz_airQ1
     (g : ZMod p)
     (Q_F : Finset (AIRProtocolField p e))
@@ -2051,9 +1539,7 @@ lemma mem_gz_airQ1
     (self_mem_frobeniusOrbit (p := p) (e := e)
       ((algebraMap (ZMod p) (AIRProtocolField p e) g) * z))
 
---/ **FRI query membership in Q₂**: `x ∈ Q_D` implies `x ∈ airQ2 g d Q_D`.
---
---    FRI (in-domain) queries are directly in `Q₂ = Q_D ∪ g^d·Q_D`. -/
+/-- A base-domain FRI point belongs to `Q₂ = Q_D ∪ g^d·Q_D`. -/
 lemma mem_QD_airQ2
     (g : ZMod p)
     (d_air : ℕ)
@@ -2115,31 +1601,6 @@ lemma protocolEnvelopePolynomial_ne_zero
     (Q_D : Finset (ZMod p)) :
     protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D ≠ 0 := by
   exact (protocolEnvelopePolynomial_monic (p := p) (e := e) g h_d_pos Q_F Q_D).ne_zero
-
-/-- The envelope-root set inside the protocol field `F`.
-
-This records the roots already available before passing to a splitting field. -/
-def protocolEnvelopeRoots
-    (g : ZMod p)
-    {d_air : ℕ}
-    (Q_F : Finset (AIRProtocolField p e))
-    (Q_D : Finset (ZMod p)) :
-    Finset (AIRProtocolField p e) :=
-  (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).roots.toFinset
-
-lemma mem_protocolEnvelopeRoots_iff
-    (g : ZMod p)
-    {d_air : ℕ}
-    (h_d_pos : 0 < d_air)
-    (Q_F : Finset (AIRProtocolField p e))
-    (Q_D : Finset (ZMod p))
-    (x : AIRProtocolField p e) :
-    x ∈ protocolEnvelopeRoots (p := p) (e := e) g (d_air := d_air) Q_F Q_D ↔
-      (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).eval x = 0 := by
-  unfold protocolEnvelopeRoots
-  rw [Multiset.mem_toFinset, Polynomial.mem_roots
-      (protocolEnvelopePolynomial_ne_zero (p := p) (e := e) g h_d_pos Q_F Q_D)]
-  exact IsRoot.def
 
 lemma protocolEnvelopePolynomial_natDegree
     (g : ZMod p)
@@ -2203,73 +1664,6 @@ lemma protocolEnvelopePolynomial_natDegree
   rw [h_prod1_deg]
   simp [Polynomial.natDegree_prod', h_d_pos]
   ring
-
-lemma protocolEnvelopeRoots_card_le_natDegree
-    (g : ZMod p)
-    {d_air : ℕ}
-    (h_d_pos : 0 < d_air)
-    (Q_F : Finset (AIRProtocolField p e))
-    (Q_D : Finset (ZMod p)) :
-    (protocolEnvelopeRoots (p := p) (e := e) g (d_air := d_air) Q_F Q_D).card ≤
-      (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).natDegree := by
-  unfold protocolEnvelopeRoots
-  exact poly_roots_card_bound _
-    (protocolEnvelopePolynomial_ne_zero (p := p) (e := e) g h_d_pos Q_F Q_D)
-
-lemma protocolEnvelopeRoots_card_bound
-    (g : ZMod p)
-    {d_air : ℕ}
-    (h_d_pos : 0 < d_air)
-    (Q_F : Finset (AIRProtocolField p e))
-    (Q_D : Finset (ZMod p)) :
-    (protocolEnvelopeRoots (p := p) (e := e) g (d_air := d_air) Q_F Q_D).card ≤
-      2 * d_air * (e * Q_F.card + Q_D.card) + Q_D.card := by
-  have h_Q1 :
-      (airQ1 (p := p) (e := e) g Q_F).card ≤ 2 * e * Q_F.card := by
-    have h_union :
-        (Q_F ∪ deepQueryTranslate (p := p) (e := e) g Q_F).card ≤
-          Q_F.card + (deepQueryTranslate (p := p) (e := e) g Q_F).card := by
-      exact Finset.card_union_le _ _
-    have h_translate :
-        (deepQueryTranslate (p := p) (e := e) g Q_F).card ≤ Q_F.card := by
-      exact Finset.card_image_le
-    calc
-      (airQ1 (p := p) (e := e) g Q_F).card
-        ≤ e * (Q_F ∪ deepQueryTranslate (p := p) (e := e) g Q_F).card := by
-          simpa [airQ1] using galoisOrbit.card_bound (p := p) (e := e)
-            (Q_F ∪ deepQueryTranslate (p := p) (e := e) g Q_F)
-      _ ≤ e * (Q_F.card + (deepQueryTranslate (p := p) (e := e) g Q_F).card) := by
-          gcongr
-      _ ≤ e * (Q_F.card + Q_F.card) := by
-          gcongr
-      _ = 2 * e * Q_F.card := by ring
-  have h_Q2 :
-      (airQ2 g d_air Q_D).card ≤ 2 * Q_D.card := by
-    have h_img :
-        (Q_D.image (fun x => (g ^ d_air) * x)).card ≤ Q_D.card := by
-      exact Finset.card_image_le
-    calc
-      (airQ2 g d_air Q_D).card
-        ≤ Q_D.card + (Q_D.image (fun x => (g ^ d_air) * x)).card := by
-          exact Finset.card_union_le _ _
-      _ ≤ Q_D.card + Q_D.card := by
-          exact add_le_add_right h_img Q_D.card
-      _ = 2 * Q_D.card := by ring
-  have h_sum12 :
-      d_air * (airQ1 (p := p) (e := e) g Q_F).card + d_air * (airQ2 g d_air Q_D).card ≤
-        d_air * (2 * e * Q_F.card) + d_air * (2 * Q_D.card) := by
-    exact add_le_add (Nat.mul_le_mul_left _ h_Q1) (Nat.mul_le_mul_left _ h_Q2)
-  calc
-    (protocolEnvelopeRoots (p := p) (e := e) g (d_air := d_air) Q_F Q_D).card
-      ≤ (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).natDegree := by
-        exact protocolEnvelopeRoots_card_le_natDegree (p := p) (e := e) g h_d_pos Q_F Q_D
-    _ = d_air * (airQ1 (p := p) (e := e) g Q_F).card +
-          d_air * (airQ2 g d_air Q_D).card +
-          (airQ3 Q_D).card := by
-        rw [protocolEnvelopePolynomial_natDegree (p := p) (e := e) g h_d_pos Q_F Q_D]
-    _ ≤ d_air * (2 * e * Q_F.card) + d_air * (2 * Q_D.card) + Q_D.card := by
-        exact add_le_add h_sum12 (by simp [airQ3])
-    _ = 2 * d_air * (e * Q_F.card + Q_D.card) + Q_D.card := by ring
 
 lemma deepQueryTranslate_card_le
     (g : ZMod p)
@@ -2376,33 +1770,6 @@ structure AIRBaseQueryEnvironment
     Q3.card = Q_D.card := by
       simpa [Q3] using airQ3_card Q_D
 
-/-- A concrete root environment already available inside the protocol field `F`.
-
-This is weaker than the paper's splitting-field construction: it only keeps the roots of the
-envelope polynomial that already lie in `F`. But it is honest, concrete, and already satisfies
-the same cardinality bound proved from the polynomial degree argument. -/
-structure AIRProtocolFieldRootEnvironment
-    (g : ZMod p)
-    (d_air : ℕ)
-    (Q_F : Finset (AIRProtocolField p e))
-    (Q_D : Finset (ZMod p))
-    (h_d_pos : 0 < d_air) where
-  Qbar : Finset (AIRProtocolField p e) :=
-    protocolEnvelopeRoots (p := p) (e := e) g (d_air := d_air) Q_F Q_D
-  h_Qbar_roots_envelope :
-    ∀ x : AIRProtocolField p e,
-      x ∈ Qbar ↔
-        (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).eval x = 0 := by
-      intro x
-      change x ∈ protocolEnvelopeRoots (p := p) (e := e) g (d_air := d_air) Q_F Q_D ↔
-        (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).eval x = 0
-      exact mem_protocolEnvelopeRoots_iff (p := p) (e := e) g h_d_pos Q_F Q_D x
-  h_Qbar_card :
-    Qbar.card ≤ 2 * d_air * (e * Q_F.card + Q_D.card) + Q_D.card := by
-      change (protocolEnvelopeRoots (p := p) (e := e) g (d_air := d_air) Q_F Q_D).card ≤
-        2 * d_air * (e * Q_F.card + Q_D.card) + Q_D.card
-      exact protocolEnvelopeRoots_card_bound (p := p) (e := e) g h_d_pos Q_F Q_D
-
 /-- Paper splitting-field setup for Lemma 3 (Quotient components).
 
 This structure corresponds to the paper's finite extension field `K` together
@@ -2435,127 +1802,6 @@ structure AIRSplittingFieldSetup
   /-- The paper's cardinality target for the enlarged environment. -/
   h_Qbar_card :
     Qbar.card ≤ 2 * d_air * (e * n_F + n_D) + n_D
-
-/-- The protocol field provides an `AIRSplittingFieldSetup` using the envelope
-roots that already lie in `F`.
-
-This does not assert that the envelope polynomial fully splits over `F`; it
-records the root environment available in the ambient protocol field, together
-with the paper-shaped cardinality bound after enlarging the bookkeeping
-parameters `n_F`, `n_D`. -/
-def protocolFieldSplittingSetup
-    (g : ZMod p)
-    (d_air : ℕ)
-    (Q_F : Finset (AIRProtocolField p e))
-    (Q_D : Finset (ZMod p))
-    (n_F n_D : ℕ)
-    (h_d_pos : 0 < d_air)
-    (h_nF : Q_F.card ≤ n_F)
-    (h_nD : Q_D.card ≤ n_D) :
-    AIRSplittingFieldSetup (p := p) (e := e) (AIRProtocolField p e)
-      g d_air Q_F Q_D n_F n_D where
-  baseEnv :=
-    { Q1 := airQ1 (p := p) (e := e) g Q_F
-      Q2 := airQ2 g d_air Q_D
-      Q3 := airQ3 Q_D
-      h_Q1_card := by
-        simpa using airQ1_card_bound (p := p) (e := e) g Q_F
-      h_Q2_card := by
-        simpa using airQ2_card_bound g d_air Q_D
-      h_Q3_card := by
-        rfl }
-  Qbar := protocolEnvelopeRoots (p := p) (e := e) g (d_air := d_air) Q_F Q_D
-  h_Qbar_roots_envelope := by
-    intro x
-    simpa using
-      mem_protocolEnvelopeRoots_iff (p := p) (e := e) g h_d_pos Q_F Q_D x
-  h_Qbar_card := by
-    have h_inner :
-        e * Q_F.card + Q_D.card ≤ e * n_F + n_D := by
-      exact add_le_add (Nat.mul_le_mul_left _ h_nF) h_nD
-    calc
-      (protocolEnvelopeRoots (p := p) (e := e) g (d_air := d_air) Q_F Q_D).card
-        ≤ 2 * d_air * (e * Q_F.card + Q_D.card) + Q_D.card := by
-          exact protocolEnvelopeRoots_card_bound (p := p) (e := e) g h_d_pos Q_F Q_D
-      _ ≤ 2 * d_air * (e * n_F + n_D) + n_D := by
-          exact add_le_add (Nat.mul_le_mul_left _ h_inner) h_nD
-
-/-- The actual envelope splitting-field setup used in the paper-shaped Layer 2 scaffold.
-
-Unlike `protocolFieldSplittingSetup`, this chooses the canonical Mathlib splitting field
-of the AIR envelope polynomial and takes `Qbar` to be the roots of the base-changed
-envelope polynomial in that field. This discharges the splitting-field part of the
-enlarged-query-environment construction; primitive roots, FRI root bases, and trace-domain
-avoidance remain separate obligations packaged by `AIRSplittingRootChoices` and
-`AIRRecoveryCosetAvoidance`. -/
-def protocolEnvelopeSplittingFieldSetup
-    (g : ZMod p)
-    (d_air : ℕ)
-    (Q_F : Finset (AIRProtocolField p e))
-    (Q_D : Finset (ZMod p))
-    (n_F n_D : ℕ)
-    (h_d_pos : 0 < d_air)
-    (h_nF : Q_F.card ≤ n_F)
-    (h_nD : Q_D.card ≤ n_D) :
-    AIRSplittingFieldSetup (p := p) (e := e)
-      (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).SplittingField
-      g d_air Q_F Q_D n_F n_D where
-  baseEnv :=
-    { Q1 := airQ1 (p := p) (e := e) g Q_F
-      Q2 := airQ2 g d_air Q_D
-      Q3 := airQ3 Q_D
-      h_Q1_card := by
-        simpa using airQ1_card_bound (p := p) (e := e) g Q_F
-      h_Q2_card := by
-        simpa using airQ2_card_bound g d_air Q_D
-      h_Q3_card := by
-        rfl }
-  Qbar := by
-    classical
-    exact (((protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).map
-      (algebraMap (AIRProtocolField p e)
-        (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).SplittingField)).roots.toFinset)
-  h_Qbar_roots_envelope := by
-    classical
-    intro x
-    let P := protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D
-    have hP_ne : P ≠ 0 := by
-      simpa [P] using
-        protocolEnvelopePolynomial_ne_zero (p := p) (e := e) g h_d_pos Q_F Q_D
-    have hmap_ne :
-        P.map (algebraMap (AIRProtocolField p e) P.SplittingField) ≠ 0 := by
-      exact Polynomial.map_ne_zero hP_ne
-    change x ∈ (P.map (algebraMap (AIRProtocolField p e) P.SplittingField)).roots.toFinset ↔
-      (P.map (algebraMap (AIRProtocolField p e) P.SplittingField)).eval x = 0
-    rw [Multiset.mem_toFinset, Polynomial.mem_roots hmap_ne]
-    exact IsRoot.def
-  h_Qbar_card := by
-    classical
-    let P := protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D
-    have hP_ne : P ≠ 0 := by
-      simpa [P] using
-        protocolEnvelopePolynomial_ne_zero (p := p) (e := e) g h_d_pos Q_F Q_D
-    have hmap_ne :
-        P.map (algebraMap (AIRProtocolField p e) P.SplittingField) ≠ 0 := by
-      exact Polynomial.map_ne_zero hP_ne
-    have h_roots_degree :
-        (P.map (algebraMap (AIRProtocolField p e) P.SplittingField)).roots.toFinset.card ≤
-          (P.map (algebraMap (AIRProtocolField p e) P.SplittingField)).natDegree := by
-      exact poly_roots_card_bound _ hmap_ne
-    have h_degree_bound :
-        P.natDegree ≤ 2 * d_air * (e * Q_F.card + Q_D.card) + Q_D.card := by
-      simpa [P] using
-        protocolEnvelopePolynomial_natDegree_bound (p := p) (e := e) g h_d_pos Q_F Q_D
-    have h_inner :
-        e * Q_F.card + Q_D.card ≤ e * n_F + n_D := by
-      exact add_le_add (Nat.mul_le_mul_left _ h_nF) h_nD
-    calc
-      (P.map (algebraMap (AIRProtocolField p e) P.SplittingField)).roots.toFinset.card
-          ≤ (P.map (algebraMap (AIRProtocolField p e) P.SplittingField)).natDegree := h_roots_degree
-      _ = P.natDegree := by simp
-      _ ≤ 2 * d_air * (e * Q_F.card + Q_D.card) + Q_D.card := h_degree_bound
-      _ ≤ 2 * d_air * (e * n_F + n_D) + n_D := by
-          exact add_le_add (Nat.mul_le_mul_left _ h_inner) h_nD
 
 /-- Envelope-root setup over an arbitrary candidate paper field `Ksplit`.
 
@@ -2610,15 +1856,10 @@ def protocolEnvelopeRootSetSetup
   h_Qbar_card := by
     classical
     let P := protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D
-    have hP_ne : P ≠ 0 := by
-      simpa [P] using
-        protocolEnvelopePolynomial_ne_zero (p := p) (e := e) g h_d_pos Q_F Q_D
-    have hmap_ne : P.map (algebraMap (AIRProtocolField p e) Ksplit) ≠ 0 := by
-      exact Polynomial.map_ne_zero hP_ne
     have h_roots_degree :
         (P.map (algebraMap (AIRProtocolField p e) Ksplit)).roots.toFinset.card ≤
           (P.map (algebraMap (AIRProtocolField p e) Ksplit)).natDegree := by
-      exact poly_roots_card_bound _ hmap_ne
+      exact le_trans (Multiset.toFinset_card_le _) (Polynomial.card_roots' _)
     have h_degree_bound :
         P.natDegree ≤ 2 * d_air * (e * Q_F.card + Q_D.card) + Q_D.card := by
       simpa [P] using
@@ -2629,238 +1870,6 @@ def protocolEnvelopeRootSetSetup
     calc
       (P.map (algebraMap (AIRProtocolField p e) Ksplit)).roots.toFinset.card
           ≤ (P.map (algebraMap (AIRProtocolField p e) Ksplit)).natDegree := h_roots_degree
-      _ = P.natDegree := by simp
-      _ ≤ 2 * d_air * (e * Q_F.card + Q_D.card) + Q_D.card := h_degree_bound
-      _ ≤ 2 * d_air * (e * n_F + n_D) + n_D := by
-          exact add_le_add (Nat.mul_le_mul_left _ h_inner) h_nD
-
-/-- The envelope polynomial splits in its canonical Mathlib splitting field. -/
-lemma protocolEnvelopeSplittingField_splits
-    (g : ZMod p)
-    (d_air : ℕ)
-    (Q_F : Finset (AIRProtocolField p e))
-    (Q_D : Finset (ZMod p)) :
-    ((protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).map
-      (algebraMap (AIRProtocolField p e)
-        (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).SplittingField)).Splits := by
-  exact Polynomial.SplittingField.splits
-    (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D)
-
-/-- Each FRI target in `Q_D` has a `d`-th root in the envelope splitting field.
-
-This uses the `Q₂` factor `X^d - x` in the paper's envelope polynomial. It does not choose
-a primitive FFT root; it only discharges the separate FRI root-base existence obligation. -/
-lemma protocolEnvelopeSplittingField_exists_friRoot
-    (g : ZMod p)
-    {d_air : ℕ}
-    (h_d_pos : 0 < d_air)
-    (Q_F : Finset (AIRProtocolField p e))
-    (Q_D : Finset (ZMod p))
-    (x : Q_D) :
-    ∃ y : (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).SplittingField,
-      y ^ d_air =
-        embedBasePoint
-          (K := (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).SplittingField)
-          x.1 := by
-  classical
-  let P := protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D
-  let factor : Polynomial (AIRProtocolField p e) :=
-    Polynomial.X ^ d_air -
-      Polynomial.C (embedBasePoint (K := AIRProtocolField p e) x.1)
-  have hx_Q2 : x.1 ∈ airQ2 g d_air Q_D := by
-    unfold airQ2
-    exact Finset.mem_union_left _ x.2
-  have h_factor_dvd_prod2 :
-      factor ∣
-        ∏ y ∈ airQ2 g d_air Q_D,
-          (Polynomial.X ^ d_air -
-            Polynomial.C (embedBasePoint (K := AIRProtocolField p e) y)) := by
-    simpa [factor] using
-      (Finset.dvd_prod_of_mem
-        (fun y : ZMod p =>
-          Polynomial.X ^ d_air -
-            Polynomial.C (embedBasePoint (K := AIRProtocolField p e) y))
-        hx_Q2)
-  have h_factor_dvd_P : factor ∣ P := by
-    unfold P protocolEnvelopePolynomial airEnvelopePolynomial
-    obtain ⟨q, hq⟩ := h_factor_dvd_prod2
-    refine ⟨(∏ w ∈ airQ1 (p := p) (e := e) g Q_F,
-        (Polynomial.X ^ d_air - Polynomial.C (w ^ d_air))) * q *
-        (∏ y ∈ airQ3 Q_D,
-          (Polynomial.X - Polynomial.C (embedBasePoint (K := AIRProtocolField p e) y))), ?_⟩
-    rw [hq]
-    ring
-  have hP_ne : P ≠ 0 := by
-    simpa [P] using
-      protocolEnvelopePolynomial_ne_zero (p := p) (e := e) g h_d_pos Q_F Q_D
-  have hfactor_ne : factor ≠ 0 := by
-    simpa [factor] using
-      (Polynomial.X_pow_sub_C_ne_zero h_d_pos
-        (embedBasePoint (K := AIRProtocolField p e) x.1))
-  have hfactor_splits :
-      (factor.map (algebraMap (AIRProtocolField p e) P.SplittingField)).Splits := by
-    refine Polynomial.Splits.of_dvd (Polynomial.SplittingField.splits P) ?_ ?_
-    · exact (Polynomial.map_ne_zero_iff
-        (algebraMap (AIRProtocolField p e) P.SplittingField).injective).mpr hP_ne
-    · exact Polynomial.map_dvd (algebraMap (AIRProtocolField p e) P.SplittingField) h_factor_dvd_P
-  have hfactor_degree_ne : factor.degree ≠ 0 := by
-    change (Polynomial.X ^ d_air -
-      Polynomial.C (embedBasePoint (K := AIRProtocolField p e) x.1)).degree ≠ 0
-    rw [Polynomial.degree_X_pow_sub_C h_d_pos]
-    exact_mod_cast (Nat.ne_of_gt h_d_pos)
-  have hy := Polynomial.eval_rootOfSplits hfactor_splits (by
-    simpa using hfactor_degree_ne)
-  refine ⟨Polynomial.rootOfSplits hfactor_splits (by
-    simpa using hfactor_degree_ne), ?_⟩
-  rw [← sub_eq_zero]
-  simp only [embedBasePoint]
-  rw [IsScalarTower.algebraMap_apply (ZMod p) (AIRProtocolField p e) P.SplittingField]
-  simpa [factor, P, embedBasePoint] using hy
-
-/-- A canonical, noncomputable choice of FRI root bases in the envelope splitting field. -/
-noncomputable def protocolEnvelopeSplittingFieldFRIRootBase
-    (g : ZMod p)
-    {d_air : ℕ}
-    (h_d_pos : 0 < d_air)
-    (Q_F : Finset (AIRProtocolField p e))
-    (Q_D : Finset (ZMod p)) :
-    Q_D →
-      (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).SplittingField :=
-  fun x =>
-    Classical.choose
-      (protocolEnvelopeSplittingField_exists_friRoot
-        (p := p) (e := e) g h_d_pos Q_F Q_D x)
-
-lemma protocolEnvelopeSplittingFieldFRIRootBase_pow
-    (g : ZMod p)
-    {d_air : ℕ}
-    (h_d_pos : 0 < d_air)
-    (Q_F : Finset (AIRProtocolField p e))
-    (Q_D : Finset (ZMod p))
-    (x : Q_D) :
-    (protocolEnvelopeSplittingFieldFRIRootBase
-      (p := p) (e := e) g h_d_pos Q_F Q_D x) ^ d_air =
-      embedBasePoint
-        (K := (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).SplittingField)
-        x.1 := by
-  exact Classical.choose_spec
-    (protocolEnvelopeSplittingField_exists_friRoot
-      (p := p) (e := e) g h_d_pos Q_F Q_D x)
-
-/-- The envelope splitting field supplies the FRI root-base environment whenever the AIR
-constraint system's reduced degree is the envelope degree and `Q_D` avoids zero. -/
-def protocolEnvelopeSplittingFieldFRIRootBaseEnvironment
-    {M C : ℕ}
-    (g : ZMod p)
-    {d_air : ℕ}
-    (h_d_pos : 0 < d_air)
-    (Q_F : Finset (AIRProtocolField p e))
-    (Q_D : Finset (ZMod p))
-    (air : AIRConstraintSystem p
-      (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).SplittingField M C)
-    (h_degree_eq : air.reducedDegree = d_air)
-    (h_QD_zero_not_mem : (0 : ZMod p) ∉ Q_D) :
-    AIRFRIRootBaseEnvironment
-      (K := (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).SplittingField)
-      air Q_D :=
-  AIRFRIRootBaseEnvironment.ofNonzeroTargets
-    (K := (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).SplittingField)
-    air
-    Q_D
-    (protocolEnvelopeSplittingFieldFRIRootBase (p := p) (e := e) g h_d_pos Q_F Q_D)
-    (by
-      rw [h_degree_eq]
-      exact Nat.ne_of_gt h_d_pos)
-    (by
-      intro x
-      rw [h_degree_eq]
-      exact protocolEnvelopeSplittingFieldFRIRootBase_pow
-        (p := p) (e := e) g h_d_pos Q_F Q_D x)
-    (by
-      intro x h_zero
-      have h_map_zero :
-          (algebraMap (ZMod p)
-              (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).SplittingField)
-              x.1 =
-            (algebraMap (ZMod p)
-              (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).SplittingField)
-              0 := by
-        simpa [embedBasePoint] using h_zero
-      have h_x_zero : x.1 = 0 :=
-        (algebraMap (ZMod p)
-          (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).SplittingField).injective
-          h_map_zero
-      exact h_QD_zero_not_mem (by simpa [h_x_zero] using x.2))
-
-/-- Algebraic-closure version of the envelope setup.
-
-This field is larger than the minimal envelope splitting field, but it is canonical in
-Mathlib and supports the later primitive-root construction. `Qbar` is still the root set of
-the base-changed envelope polynomial, so the same paper cardinality bound applies. -/
-def protocolAlgebraicClosureSplittingSetup
-    (g : ZMod p)
-    (d_air : ℕ)
-    (Q_F : Finset (AIRProtocolField p e))
-    (Q_D : Finset (ZMod p))
-    (n_F n_D : ℕ)
-    (h_d_pos : 0 < d_air)
-    (h_nF : Q_F.card ≤ n_F)
-    (h_nD : Q_D.card ≤ n_D) :
-    AIRSplittingFieldSetup (p := p) (e := e) (AIRProtocolAlgebraicClosure p e)
-      g d_air Q_F Q_D n_F n_D where
-  baseEnv :=
-    { Q1 := airQ1 (p := p) (e := e) g Q_F
-      Q2 := airQ2 g d_air Q_D
-      Q3 := airQ3 Q_D
-      h_Q1_card := by
-        simpa using airQ1_card_bound (p := p) (e := e) g Q_F
-      h_Q2_card := by
-        simpa using airQ2_card_bound g d_air Q_D
-      h_Q3_card := by
-        rfl }
-  Qbar := by
-    classical
-    exact (((protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).map
-      (algebraMap (AIRProtocolField p e) (AIRProtocolAlgebraicClosure p e))).roots.toFinset)
-  h_Qbar_roots_envelope := by
-    classical
-    intro x
-    let P := protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D
-    have hP_ne : P ≠ 0 := by
-      simpa [P] using
-        protocolEnvelopePolynomial_ne_zero (p := p) (e := e) g h_d_pos Q_F Q_D
-    have hmap_ne :
-        P.map (algebraMap (AIRProtocolField p e) (AIRProtocolAlgebraicClosure p e)) ≠ 0 := by
-      exact Polynomial.map_ne_zero hP_ne
-    change x ∈
-        (P.map (algebraMap (AIRProtocolField p e) (AIRProtocolAlgebraicClosure p e))).roots.toFinset ↔
-      (P.map (algebraMap (AIRProtocolField p e) (AIRProtocolAlgebraicClosure p e))).eval x = 0
-    rw [Multiset.mem_toFinset, Polynomial.mem_roots hmap_ne]
-    exact IsRoot.def
-  h_Qbar_card := by
-    classical
-    let P := protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D
-    have hP_ne : P ≠ 0 := by
-      simpa [P] using
-        protocolEnvelopePolynomial_ne_zero (p := p) (e := e) g h_d_pos Q_F Q_D
-    have hmap_ne :
-        P.map (algebraMap (AIRProtocolField p e) (AIRProtocolAlgebraicClosure p e)) ≠ 0 := by
-      exact Polynomial.map_ne_zero hP_ne
-    have h_roots_degree :
-        (P.map (algebraMap (AIRProtocolField p e) (AIRProtocolAlgebraicClosure p e))).roots.toFinset.card ≤
-          (P.map (algebraMap (AIRProtocolField p e) (AIRProtocolAlgebraicClosure p e))).natDegree := by
-      exact poly_roots_card_bound _ hmap_ne
-    have h_degree_bound :
-        P.natDegree ≤ 2 * d_air * (e * Q_F.card + Q_D.card) + Q_D.card := by
-      simpa [P] using
-        protocolEnvelopePolynomial_natDegree_bound (p := p) (e := e) g h_d_pos Q_F Q_D
-    have h_inner :
-        e * Q_F.card + Q_D.card ≤ e * n_F + n_D := by
-      exact add_le_add (Nat.mul_le_mul_left _ h_nF) h_nD
-    calc
-      (P.map (algebraMap (AIRProtocolField p e) (AIRProtocolAlgebraicClosure p e))).roots.toFinset.card
-          ≤ (P.map (algebraMap (AIRProtocolField p e) (AIRProtocolAlgebraicClosure p e))).natDegree :=
-            h_roots_degree
       _ = P.natDegree := by simp
       _ ≤ 2 * d_air * (e * Q_F.card + Q_D.card) + Q_D.card := h_degree_bound
       _ ≤ 2 * d_air * (e * n_F + n_D) + n_D := by
@@ -3607,90 +2616,6 @@ def AIRGlobalRootProvider.toSplittingRootChoices
     intro x
     exact provider.h_rootBase_pow x.1 (h_QD_subset_D x.2)
 
-/-- A primitive root of the requested order in the protocol algebraic closure.
-
-The only characteristic-side input is the paper's condition that the reduced degree is
-nonzero in the base field `ZMod p`. -/
-noncomputable def protocolAlgebraicClosurePrimitiveRoot
-    (d_air : ℕ)
-    (h_degree_base_nonzero : (d_air : ZMod p) ≠ 0) :
-    AIRProtocolAlgebraicClosure p e := by
-  have h_protocol_ne :
-      (d_air : AIRProtocolField p e) ≠ 0 :=
-    protocolField_natCast_ne_zero_of_zmod_ne_zero (p := p) (e := e) h_degree_base_nonzero
-  haveI : NeZero (d_air : AIRProtocolField p e) := ⟨h_protocol_ne⟩
-  exact Classical.choose
-    (HasEnoughRootsOfUnity.exists_isPrimitiveRoot (AIRProtocolAlgebraicClosure p e) d_air)
-
-lemma protocolAlgebraicClosurePrimitiveRoot_isPrimitiveRoot
-    (d_air : ℕ)
-    (h_degree_base_nonzero : (d_air : ZMod p) ≠ 0) :
-    IsPrimitiveRoot
-      (protocolAlgebraicClosurePrimitiveRoot (p := p) (e := e) d_air h_degree_base_nonzero)
-      d_air := by
-  have h_protocol_ne :
-      (d_air : AIRProtocolField p e) ≠ 0 :=
-    protocolField_natCast_ne_zero_of_zmod_ne_zero (p := p) (e := e) h_degree_base_nonzero
-  have : NeZero (d_air : AIRProtocolField p e) := ⟨h_protocol_ne⟩
-  exact Classical.choose_spec
-    (HasEnoughRootsOfUnity.exists_isPrimitiveRoot (AIRProtocolAlgebraicClosure p e) d_air)
-
-/-- Existence of FRI `d`-th roots in the protocol algebraic closure. -/
-lemma protocolAlgebraicClosure_exists_friRoot
-    {d_air : ℕ}
-    (h_d_pos : 0 < d_air)
-    (Q_D : Finset (ZMod p))
-    (x : Q_D) :
-    ∃ y : AIRProtocolAlgebraicClosure p e,
-      y ^ d_air = embedBasePoint (K := AIRProtocolAlgebraicClosure p e) x.1 := by
-  exact IsAlgClosed.exists_pow_nat_eq
-    (embedBasePoint (K := AIRProtocolAlgebraicClosure p e) x.1)
-    h_d_pos
-
-/-- Canonical noncomputable FRI root bases in the protocol algebraic closure. -/
-noncomputable def protocolAlgebraicClosureFRIRootBase
-    {d_air : ℕ}
-    (h_d_pos : 0 < d_air)
-    (Q_D : Finset (ZMod p)) :
-    Q_D → AIRProtocolAlgebraicClosure p e :=
-  fun x =>
-    Classical.choose
-      (protocolAlgebraicClosure_exists_friRoot
-        (p := p) (e := e) h_d_pos Q_D x)
-
-lemma protocolAlgebraicClosureFRIRootBase_pow
-    {d_air : ℕ}
-    (h_d_pos : 0 < d_air)
-    (Q_D : Finset (ZMod p))
-    (x : Q_D) :
-    (protocolAlgebraicClosureFRIRootBase (p := p) (e := e) h_d_pos Q_D x) ^ d_air =
-      embedBasePoint (K := AIRProtocolAlgebraicClosure p e) x.1 := by
-  exact Classical.choose_spec
-    (protocolAlgebraicClosure_exists_friRoot
-      (p := p) (e := e) h_d_pos Q_D x)
-
-/-- The protocol algebraic closure discharges the algebraic root-choice package. -/
-noncomputable def protocolAlgebraicClosureRootChoices
-    {M C : ℕ}
-    (air : AIRConstraintSystem p (AIRProtocolAlgebraicClosure p e) M C)
-    (Q_D : Finset (ZMod p))
-    (h_d_pos : 0 < air.reducedDegree)
-    (h_degree_base_nonzero : (air.reducedDegree : ZMod p) ≠ 0) :
-    AIRSplittingRootChoices (p := p) (AIRProtocolAlgebraicClosure p e) air Q_D where
-  ζ :=
-    protocolAlgebraicClosurePrimitiveRoot
-      (p := p) (e := e) air.reducedDegree h_degree_base_nonzero
-  h_primitive :=
-    protocolAlgebraicClosurePrimitiveRoot_isPrimitiveRoot
-      (p := p) (e := e) air.reducedDegree h_degree_base_nonzero
-  friRootBase :=
-    protocolAlgebraicClosureFRIRootBase
-      (p := p) (e := e) h_d_pos Q_D
-  h_friRootBase_pow := by
-    intro x
-    exact protocolAlgebraicClosureFRIRootBase_pow
-      (p := p) (e := e) h_d_pos Q_D x
-
 /-- Geometric separation conditions for recovery cosets.
 
 These are the protocol/sampling obligations that ensure quotient values are recovered away
@@ -3907,18 +2832,6 @@ theorem AIRPaperFieldSetup.toVDPowerSplittingFieldSetup
     AIRVDPowerSplittingFieldSetup
       (p := p) (e := e) Ksplit air.reducedDegree D where
   h_vD_power_splits := fieldSetup.h_vD_power_splits
-
-/-- The canonical Mathlib splitting field of `v_D(X^d)` satisfies the paper's
-splitting-field setup obligation for that polynomial. -/
-theorem protocolVDPowerMathlibSplittingFieldSetup
-    (d : ℕ)
-    (D : Finset (ZMod p)) :
-    AIRVDPowerSplittingFieldSetup
-      (p := p) (e := e)
-      (protocolVDPowerPolynomial (p := p) (e := e) d D).SplittingField d D where
-  h_vD_power_splits := by
-    exact Polynomial.SplittingField.splits
-      (protocolVDPowerPolynomial (p := p) (e := e) d D)
 
 /-- Polynomial composition preserves divisibility.
 
@@ -4300,9 +3213,8 @@ lemma coset_avoids_trace_of_not_mem_recoveryCosetTraceBadBases
 
 /-- Build trace-domain avoidance from finite bad-base exclusion.
 
-This is the intended Lane D handoff for query-set sampling: prove lifted DEEP query bases
-and chosen FRI root bases avoid `recoveryCosetTraceBadBases`, and the quantified recovery
-coset avoidance follows automatically. -/
+Lifted DEEP query bases and chosen FRI root bases must avoid
+`recoveryCosetTraceBadBases`. The quantified recovery-coset avoidance then follows. -/
 theorem AIRRecoveryCosetAvoidance.ofBadBaseExclusion
     {M C : ℕ}
     {Ksplit : Type*}
@@ -4334,7 +3246,7 @@ theorem AIRRecoveryCosetAvoidance.ofBadBaseExclusion
       (p := p) (Ksplit := Ksplit) (air := air) (H := H) (Q_D := Q_D)
       (roots := roots) (base := roots.friRootBase x) (h_fri_bad_exclusion x) i
 
-/-- Query-set side conditions supplied by a concrete Lane D sampler.
+/-- Query-set side conditions supplied by a concrete sampler.
 
 This is the protocol-instantiation contract after the algebraic reconstruction work:
 cardinality bookkeeping, zero avoidance, and finite bad-base exclusion. From this single
@@ -4689,7 +3601,7 @@ theorem AIRPaperQuerySetSetup.toSamplingConditions
     querySetup.h_QD_subset_safe
 
 -- ================================================================================
--- Lane A: Splitting-Field Environment for Layer 2 Reconstruction
+-- Splitting-field environment for witness and quotient reconstruction
 -- ================================================================================
 
 /-- The splitting-field environment for full AIR Layer 2 transcript determination.
@@ -4803,44 +3715,6 @@ def AIRLayerTwoSplittingFieldEnvironment.ofComponents
   h_QD_zero_not_mem := side.h_QD_zero_not_mem
   h_deep_coset_not_mem_trace := avoidance.h_deep_coset_not_mem_trace
   h_fri_coset_not_mem_trace := avoidance.h_fri_coset_not_mem_trace
-
-/-- One-stop algebraic-closure constructor for the Layer 2 splitting-field environment.
-
-This chooses the protocol algebraic closure as `Ksplit`, constructs the envelope-root
-setup and algebraic root choices automatically, and leaves only the protocol-side
-nonzeroness conditions plus trace-domain avoidance as inputs. -/
-noncomputable def AIRLayerTwoSplittingFieldEnvironment.ofAlgebraicClosure
-    {M C : ℕ}
-    {air : AIRConstraintSystem p (AIRProtocolAlgebraicClosure p e) M C}
-    [IsScalarTower (ZMod p) (AIRProtocolField p e) (AIRProtocolAlgebraicClosure p e)]
-    {H : Finset (ZMod p)}
-    {g : ZMod p}
-    {Q_F : Finset (AIRProtocolField p e)}
-    {Q_D : Finset (ZMod p)}
-    {n_F n_D : ℕ}
-    {h_d_pos : 0 < air.reducedDegree}
-    (h_nF : Q_F.card ≤ n_F)
-    (h_nD : Q_D.card ≤ n_D)
-    (side : AIRProtocolSideConditions
-      (p := p) (e := e) (AIRProtocolAlgebraicClosure p e) air Q_F Q_D)
-    (avoidance : AIRRecoveryCosetAvoidance
-      (p := p) (e := e) (AIRProtocolAlgebraicClosure p e) air H Q_F Q_D
-      (protocolAlgebraicClosureRootChoices
-        (p := p) (e := e) air Q_D h_d_pos side.h_degree_base_nonzero)) :
-    AIRLayerTwoSplittingFieldEnvironment M C (AIRProtocolAlgebraicClosure p e)
-      air H g Q_F Q_D n_F n_D h_d_pos :=
-  AIRLayerTwoSplittingFieldEnvironment.ofComponents
-    (p := p) (e := e)
-    (Ksplit := AIRProtocolAlgebraicClosure p e)
-    (air := air) (H := H) (g := g) (Q_F := Q_F) (Q_D := Q_D)
-    (n_F := n_F) (n_D := n_D) (h_d_pos := h_d_pos)
-    (protocolAlgebraicClosureSplittingSetup
-      (p := p) (e := e) g air.reducedDegree Q_F Q_D n_F n_D
-      h_d_pos h_nF h_nD)
-    side
-    (protocolAlgebraicClosureRootChoices
-      (p := p) (e := e) air Q_D h_d_pos side.h_degree_base_nonzero)
-    avoidance
 
 /-- Construct `AIRPrimitiveRootFFTEnvironment` from the splitting-field environment.
 
@@ -5150,393 +4024,6 @@ lemma AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData_Qbar_card
     (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar.card ≤
       2 * air.reducedDegree * (e * n_F + n_D) + n_D := by
   exact env.splitting.h_Qbar_card
-
-/-- The paper-shaped enlarged query environment associated to a splitting-field
-environment.
-
-This exposes the explicit `Q₁`, `Q₂`, `Q₃`, and `Qbar` objects with the paper's cardinality
-bound, while the reconstruction-data accessor exposes the proof-relevant coset data. -/
-def AIRLayerTwoSplittingFieldEnvironment.toBarQueryEnvironment
-    {M C : ℕ}
-    {Ksplit : Type*}
-    {FieldK : Field Ksplit}
-    {DecidableEqK : DecidableEq Ksplit}
-    {AlgZMod : Algebra (ZMod p) Ksplit}
-    {AlgBase : Algebra (AIRProtocolField p e) Ksplit}
-    {ScalarTower : IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit}
-    {air : AIRConstraintSystem p Ksplit M C}
-    {H : Finset (ZMod p)}
-    {g : ZMod p}
-    {Q_F : Finset (AIRProtocolField p e)}
-    {Q_D : Finset (ZMod p)}
-    {n_F n_D : ℕ}
-    {h_d_pos : 0 < air.reducedDegree}
-    (env : AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F Q_D n_F n_D h_d_pos) :
-    AIRBarQueryEnvironment
-      (K := Ksplit)
-      air H g (liftedProtocolQueries (p := p) (e := e) Ksplit Q_F) Q_D e n_F n_D where
-  Q1 := liftedProtocolQueries (p := p) (e := e) Ksplit
-    (airQ1 (p := p) (e := e) g Q_F)
-  Q2 := airQ2 g air.reducedDegree Q_D
-  Q3 := airQ3 Q_D
-  Qbar := env.splitting.Qbar
-  h_Qbar_card := env.splitting.h_Qbar_card
-
-/-- The main handoff theorem: from splitting-field environment to full Layer 2 determination.
-
-This theorem constructs `AIRTranscriptDeterminedByBarWitnessValues` from an
-`AIRLayerTwoSplittingFieldEnvironment`, completing the paper-side to reconstruction-side
-connection for Protocol 3 (IOP for AIR using DEEP-ALI).
-
-**Prerequisites**: This theorem requires a witness family `w` and quotient witness
-`qw` satisfying the AIR constraint identity. These are semantic inputs to the
-zero-knowledge theorem. The splitting-field environment supplies the field,
-root-choice, nonzeroness, and trace-avoidance facts needed for transcript
-determination. -/
-def airTranscriptDeterminedBySplittingFieldEnvironment
-    {M C : ℕ}
-    {Ksplit : Type*}
-    {FieldK : Field Ksplit}
-    {DecidableEqK : DecidableEq Ksplit}
-    {AlgZMod : Algebra (ZMod p) Ksplit}
-    {AlgBase : Algebra (AIRProtocolField p e) Ksplit}
-    {ScalarTower : IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit}
-    {air : AIRConstraintSystem p Ksplit M C}
-    {H : Finset (ZMod p)}
-    {g : ZMod p}
-    {Q_F : Finset (AIRProtocolField p e)}
-    {Q_D : Finset (ZMod p)}
-    {n_F n_D : ℕ}
-    {h_d_pos : 0 < air.reducedDegree}
-    (env : AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F Q_D n_F n_D h_d_pos)
-    (w : Fin M → Polynomial (ZMod p))
-    (challenges : AIRChallenges Ksplit)
-    (qw : AIRQuotientWitness (K := Ksplit) air H g w challenges) :
-    AIRTranscriptDeterminedByBarWitnessValues
-      (K := Ksplit)
-      air H g w challenges qw
-      (liftedProtocolQueries (p := p) (e := e) Ksplit Q_F) Q_D :=
-  airTranscriptDeterminedByCosetReconstructionData
-    (K := Ksplit)
-    air H g w challenges qw
-    (liftedProtocolQueries (p := p) (e := e) Ksplit Q_F) Q_D
-    (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env)
-
-/-- Full paper-shaped query environment from a splitting-field environment.
-
-This packages the explicit enlarged environment, the reconstructed transcript-determination
-theorem, and the fact that both use the same `Qbar`. -/
-def airPaperQueryEnvironmentOfSplittingField
-    {M C : ℕ}
-    {Ksplit : Type*}
-    {FieldK : Field Ksplit}
-    {DecidableEqK : DecidableEq Ksplit}
-    {AlgZMod : Algebra (ZMod p) Ksplit}
-    {AlgBase : Algebra (AIRProtocolField p e) Ksplit}
-    {ScalarTower : IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit}
-    {air : AIRConstraintSystem p Ksplit M C}
-    {H : Finset (ZMod p)}
-    {g : ZMod p}
-    {Q_F : Finset (AIRProtocolField p e)}
-    {Q_D : Finset (ZMod p)}
-    {n_F n_D : ℕ}
-    {h_d_pos : 0 < air.reducedDegree}
-    (env : AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F Q_D n_F n_D h_d_pos)
-    (w : Fin M → Polynomial (ZMod p))
-    (challenges : AIRChallenges Ksplit)
-    (qw : AIRQuotientWitness (K := Ksplit) air H g w challenges) :
-    AIRPaperQueryEnvironment
-      (K := Ksplit)
-      air H g w challenges qw
-      (liftedProtocolQueries (p := p) (e := e) Ksplit Q_F) Q_D e n_F n_D where
-  barEnvironment := AIRLayerTwoSplittingFieldEnvironment.toBarQueryEnvironment env
-  determination :=
-    airTranscriptDeterminedBySplittingFieldEnvironment
-      (Ksplit := Ksplit) env w challenges qw
-  h_Qbar_card := by
-    rfl
-
-/-- Full paper-shaped query environment directly from the four splitting-field components.
-
-This is a high-level adapter below the paper-facing API: if one supplies the
-envelope-root setup, protocol-side conditions, algebraic root choices, and coset
-avoidance facts separately, this assembles the paper-shaped Layer 2
-determination package. The paper theorem itself quantifies over the packaged
-setup assumptions rather than choosing concrete field/query data. -/
-def airPaperQueryEnvironmentOfComponents
-    {M C : ℕ}
-    {Ksplit : Type*}
-    {FieldK : Field Ksplit}
-    {DecidableEqK : DecidableEq Ksplit}
-    {AlgZMod : Algebra (ZMod p) Ksplit}
-    {AlgBase : Algebra (AIRProtocolField p e) Ksplit}
-    {ScalarTower : IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit}
-    {air : AIRConstraintSystem p Ksplit M C}
-    {H : Finset (ZMod p)}
-    {g : ZMod p}
-    {Q_F : Finset (AIRProtocolField p e)}
-    {Q_D : Finset (ZMod p)}
-    {n_F n_D : ℕ}
-    {h_d_pos : 0 < air.reducedDegree}
-    (splitting : AIRSplittingFieldSetup (p := p) (e := e) Ksplit
-      g air.reducedDegree Q_F Q_D n_F n_D)
-    (side : AIRProtocolSideConditions (p := p) (e := e) Ksplit air Q_F Q_D)
-    (roots : AIRSplittingRootChoices (p := p) Ksplit air Q_D)
-    (avoidance : AIRRecoveryCosetAvoidance (p := p) (e := e) Ksplit air H Q_F Q_D roots)
-    (w : Fin M → Polynomial (ZMod p))
-    (challenges : AIRChallenges Ksplit)
-    (qw : AIRQuotientWitness (K := Ksplit) air H g w challenges) :
-    AIRPaperQueryEnvironment
-      (K := Ksplit)
-      air H g w challenges qw
-      (liftedProtocolQueries (p := p) (e := e) Ksplit Q_F) Q_D e n_F n_D :=
-  airPaperQueryEnvironmentOfSplittingField
-    (Ksplit := Ksplit)
-    (ScalarTower := ScalarTower)
-    (AIRLayerTwoSplittingFieldEnvironment.ofComponents
-      (p := p) (e := e)
-      (ScalarTower := ScalarTower)
-      (H := H) (h_d_pos := h_d_pos)
-      splitting side roots avoidance)
-    w challenges qw
-
-/-- Paper-shaped Layer 2 query environment from the paper's `v_D(X^d)` splitting field.
-
-This is the constructor closest to Lemma 3 (Quotient components): the input
-`AIRPaperFieldSetup` packages exactly the paper's abstract field assumptions:
-`v_D(X^d)` splits over the selected finite field `Ksplit`, the reduced degree is
-positive, and the primitive root data chooses the quotient-recovery subgroup
-`U = {ζ^i}`. The sampling contract supplies protocol-side zero-avoidance,
-cardinality, and trace-avoidance facts. The enlarged environment `Qbar` is then
-derived from the paper envelope polynomial built from `Q₁`, `Q₂`, and `Q₃` via
-`protocolEnvelopeRootSetSetup`. -/
-noncomputable def airPaperQueryEnvironmentOfPaperFieldSetup
-    {M C : ℕ}
-    {Ksplit : Type*}
-    {FieldK : Field Ksplit}
-    {DecidableEqK : DecidableEq Ksplit}
-    {AlgZMod : Algebra (ZMod p) Ksplit}
-    {AlgBase : Algebra (AIRProtocolField p e) Ksplit}
-    {ScalarTower : IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit}
-    {air : AIRConstraintSystem p Ksplit M C}
-    {H : Finset (ZMod p)}
-    {D : Finset (ZMod p)}
-    {g : ZMod p}
-    {Q_F : Finset (AIRProtocolField p e)}
-    {Q_D : Finset (ZMod p)}
-    {n_F n_D : ℕ}
-    (fieldSetup : AIRPaperFieldSetup (p := p) (e := e) Ksplit air D)
-    (h_QD_subset_D : Q_D ⊆ D)
-    (sampling : AIRQuerySamplingConditions
-      (p := p) (e := e) Ksplit air H Q_F Q_D n_F n_D
-      ((fieldSetup.toGlobalRootProvider (p := p) (e := e)).toSplittingRootChoices
-        (p := p) h_QD_subset_D))
-    (w : Fin M → Polynomial (ZMod p))
-    (challenges : AIRChallenges Ksplit)
-    (qw : AIRQuotientWitness (K := Ksplit) air H g w challenges) :
-    AIRPaperQueryEnvironment
-      (K := Ksplit)
-      air H g w challenges qw
-      (liftedProtocolQueries (p := p) (e := e) Ksplit Q_F) Q_D e n_F n_D :=
-  airPaperQueryEnvironmentOfComponents
-    (p := p) (e := e)
-    (Ksplit := Ksplit)
-    (ScalarTower := ScalarTower)
-    (air := air) (H := H) (g := g) (Q_F := Q_F) (Q_D := Q_D)
-    (n_F := n_F) (n_D := n_D) (h_d_pos := fieldSetup.h_degree_pos)
-    (protocolEnvelopeRootSetSetup
-      (p := p) (e := e) (Ksplit := Ksplit)
-      g air.reducedDegree Q_F Q_D n_F n_D fieldSetup.h_degree_pos
-      sampling.h_nF sampling.h_nD)
-    (AIRQuerySamplingConditions.toProtocolSideConditions
-      (p := p) (e := e) sampling)
-    ((fieldSetup.toGlobalRootProvider (p := p) (e := e)).toSplittingRootChoices
-      (p := p) h_QD_subset_D)
-    (AIRQuerySamplingConditions.toRecoveryCosetAvoidance
-      (p := p) (e := e) sampling)
-    w challenges qw
-
-/-- Paper-shaped Layer 2 query environment from the two paper packages.
-
-This is the preferred paper-facing entry point for Lemma 3 (Quotient components):
-`fieldSetup` packages the abstract finite field `K`, while `querySetup`
-packages the abstract query-set domain/cardinality conditions. No executable
-sampling choices appear in this theorem path. -/
-noncomputable def airPaperQueryEnvironmentOfPaperSetups
-    {M C : ℕ}
-    {Ksplit : Type*}
-    {FieldK : Field Ksplit}
-    {DecidableEqK : DecidableEq Ksplit}
-    {AlgZMod : Algebra (ZMod p) Ksplit}
-    {AlgBase : Algebra (AIRProtocolField p e) Ksplit}
-    {ScalarTower : IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit}
-    {air : AIRConstraintSystem p Ksplit M C}
-    {H : Finset (ZMod p)}
-    {D : Finset (ZMod p)}
-    {g : ZMod p}
-    {Q_F : Finset (AIRProtocolField p e)}
-    {Q_D : Finset (ZMod p)}
-    {n_F n_D : ℕ}
-    (fieldSetup : AIRPaperFieldSetup (p := p) (e := e) Ksplit air D)
-    (querySetup :
-      AIRPaperQuerySetSetup
-        (p := p) (e := e) Ksplit air H D g fieldSetup Q_F Q_D n_F n_D)
-    (w : Fin M → Polynomial (ZMod p))
-    (challenges : AIRChallenges Ksplit)
-    (qw : AIRQuotientWitness (K := Ksplit) air H g w challenges) :
-    AIRPaperQueryEnvironment
-      (K := Ksplit)
-      air H g w challenges qw
-      (liftedProtocolQueries (p := p) (e := e) Ksplit Q_F) Q_D e n_F n_D :=
-  airPaperQueryEnvironmentOfPaperFieldSetup
-    (p := p) (e := e)
-    (Ksplit := Ksplit)
-    (ScalarTower := ScalarTower)
-    (air := air) (H := H) (D := D) (g := g)
-    (Q_F := Q_F) (Q_D := Q_D) (n_F := n_F) (n_D := n_D)
-    fieldSetup
-    querySetup.h_QD_subset_D
-    querySetup.toSamplingConditions
-    w challenges qw
-
-/-- One-stop algebraic-closure entry point for the paper-shaped Layer 2 query environment.
-
-This is the convenience constructor for protocol implementers after the algebraic Lane C
-work: it automatically supplies the algebraic closure, envelope-root setup, primitive root,
-and FRI root bases. The remaining arguments are exactly the protocol-specific obligations:
-cardinality bookkeeping, side nonzeroness, trace-domain avoidance, and the semantic witness
-data. -/
-noncomputable def airPaperQueryEnvironmentOfAlgebraicClosure
-    {M C : ℕ}
-    {air : AIRConstraintSystem p (AIRProtocolAlgebraicClosure p e) M C}
-    [IsScalarTower (ZMod p) (AIRProtocolField p e) (AIRProtocolAlgebraicClosure p e)]
-    {H : Finset (ZMod p)}
-    {g : ZMod p}
-    {Q_F : Finset (AIRProtocolField p e)}
-    {Q_D : Finset (ZMod p)}
-    {n_F n_D : ℕ}
-    {h_d_pos : 0 < air.reducedDegree}
-    (h_nF : Q_F.card ≤ n_F)
-    (h_nD : Q_D.card ≤ n_D)
-    (side : AIRProtocolSideConditions
-      (p := p) (e := e) (AIRProtocolAlgebraicClosure p e) air Q_F Q_D)
-    (avoidance : AIRRecoveryCosetAvoidance
-      (p := p) (e := e) (AIRProtocolAlgebraicClosure p e) air H Q_F Q_D
-      (protocolAlgebraicClosureRootChoices
-        (p := p) (e := e) air Q_D h_d_pos side.h_degree_base_nonzero))
-    (w : Fin M → Polynomial (ZMod p))
-    (challenges : AIRChallenges (AIRProtocolAlgebraicClosure p e))
-    (qw : AIRQuotientWitness
-      (K := AIRProtocolAlgebraicClosure p e) air H g w challenges) :
-    AIRPaperQueryEnvironment
-      (K := AIRProtocolAlgebraicClosure p e)
-      air H g w challenges qw
-      (liftedProtocolQueries (p := p) (e := e) (AIRProtocolAlgebraicClosure p e) Q_F)
-      Q_D e n_F n_D :=
-  airPaperQueryEnvironmentOfSplittingField
-    (Ksplit := AIRProtocolAlgebraicClosure p e)
-    (AIRLayerTwoSplittingFieldEnvironment.ofAlgebraicClosure
-      (p := p) (e := e)
-      (air := air) (H := H) (g := g) (Q_F := Q_F) (Q_D := Q_D)
-      (n_F := n_F) (n_D := n_D) (h_d_pos := h_d_pos)
-      h_nF h_nD side avoidance)
-    w challenges qw
-
-/-- Algebraic-closure Layer 2 entry point driven by a concrete query-sampling contract.
-
-Compared with `airPaperQueryEnvironmentOfAlgebraicClosure`, this replaces the loose
-protocol-side and trace-avoidance arguments with a single `AIRQuerySamplingConditions`
-object. A sampler can prove that its query sets avoid zero and the finite bad-base set,
-then this constructor provides the paper-shaped Layer 2 query environment. -/
-noncomputable def airPaperQueryEnvironmentOfAlgebraicClosureSampling
-    {M C : ℕ}
-    {air : AIRConstraintSystem p (AIRProtocolAlgebraicClosure p e) M C}
-    {H : Finset (ZMod p)}
-    {g : ZMod p}
-    {Q_F : Finset (AIRProtocolField p e)}
-    {Q_D : Finset (ZMod p)}
-    {n_F n_D : ℕ}
-    {h_d_pos : 0 < air.reducedDegree}
-    (h_degree_base_nonzero : (air.reducedDegree : ZMod p) ≠ 0)
-    (sampling : AIRQuerySamplingConditions
-      (p := p) (e := e) (AIRProtocolAlgebraicClosure p e)
-      air H Q_F Q_D n_F n_D
-      (protocolAlgebraicClosureRootChoices
-        (p := p) (e := e) air Q_D h_d_pos h_degree_base_nonzero))
-    (w : Fin M → Polynomial (ZMod p))
-    (challenges : AIRChallenges (AIRProtocolAlgebraicClosure p e))
-    (qw : AIRQuotientWitness
-      (K := AIRProtocolAlgebraicClosure p e) air H g w challenges) :
-    AIRPaperQueryEnvironment
-      (K := AIRProtocolAlgebraicClosure p e)
-      air H g w challenges qw
-      (liftedProtocolQueries (p := p) (e := e) (AIRProtocolAlgebraicClosure p e) Q_F)
-      Q_D e n_F n_D :=
-  airPaperQueryEnvironmentOfAlgebraicClosure
-    (p := p) (e := e)
-    (air := air) (H := H) (g := g) (Q_F := Q_F) (Q_D := Q_D)
-    (n_F := n_F) (n_D := n_D) (h_d_pos := h_d_pos)
-    sampling.h_nF
-    sampling.h_nD
-    { h_degree_base_nonzero := h_degree_base_nonzero
-      h_QF_zero_not_mem := sampling.h_QF_zero_not_mem
-      h_QD_zero_not_mem := sampling.h_QD_zero_not_mem }
-    (AIRQuerySamplingConditions.toRecoveryCosetAvoidance
-      (p := p) (e := e) sampling)
-    w challenges qw
-
-/-- Algebraic-closure Layer 2 entry point using externally supplied paper root choices.
-
-Unlike `airPaperQueryEnvironmentOfAlgebraicClosureSampling`, this does not force
-the sampler to agree with the noncomputable `protocolAlgebraicClosureRootChoices`.
-It accepts any global root provider satisfying the paper root equations and
-restricts it to the sampled `Q_D`. -/
-noncomputable def airPaperQueryEnvironmentOfAlgebraicClosureSamplingProvider
-    {M C : ℕ}
-    {air : AIRConstraintSystem p (AIRProtocolAlgebraicClosure p e) M C}
-    [IsScalarTower (ZMod p) (AIRProtocolField p e) (AIRProtocolAlgebraicClosure p e)]
-    {H : Finset (ZMod p)}
-    {D : Finset (ZMod p)}
-    {g : ZMod p}
-    {Q_F : Finset (AIRProtocolField p e)}
-    {Q_D : Finset (ZMod p)}
-    {n_F n_D : ℕ}
-    {h_d_pos : 0 < air.reducedDegree}
-    (provider :
-      AIRGlobalRootProvider
-        (p := p) (AIRProtocolAlgebraicClosure p e) air D)
-    (h_QD_subset_D : Q_D ⊆ D)
-    (sampling : AIRQuerySamplingConditions
-      (p := p) (e := e) (AIRProtocolAlgebraicClosure p e)
-      air H Q_F Q_D n_F n_D
-      (provider.toSplittingRootChoices (p := p) h_QD_subset_D))
-    (w : Fin M → Polynomial (ZMod p))
-    (challenges : AIRChallenges (AIRProtocolAlgebraicClosure p e))
-    (qw : AIRQuotientWitness
-      (K := AIRProtocolAlgebraicClosure p e) air H g w challenges) :
-    AIRPaperQueryEnvironment
-      (K := AIRProtocolAlgebraicClosure p e)
-      air H g w challenges qw
-      (liftedProtocolQueries (p := p) (e := e) (AIRProtocolAlgebraicClosure p e) Q_F)
-      Q_D e n_F n_D :=
-  airPaperQueryEnvironmentOfSplittingField
-    (Ksplit := AIRProtocolAlgebraicClosure p e)
-    (ScalarTower := by infer_instance)
-    (AIRLayerTwoSplittingFieldEnvironment.ofComponents
-      (p := p) (e := e)
-      (Ksplit := AIRProtocolAlgebraicClosure p e)
-      (ScalarTower := by infer_instance)
-      (air := air) (H := H) (g := g) (Q_F := Q_F) (Q_D := Q_D)
-      (n_F := n_F) (n_D := n_D) (h_d_pos := h_d_pos)
-      (protocolAlgebraicClosureSplittingSetup
-        (p := p) (e := e) g air.reducedDegree Q_F Q_D n_F n_D
-        h_d_pos sampling.h_nF sampling.h_nD)
-      (AIRQuerySamplingConditions.toProtocolSideConditions
-        (p := p) (e := e) sampling)
-      (provider.toSplittingRootChoices (p := p) h_QD_subset_D)
-      (AIRQuerySamplingConditions.toRecoveryCosetAvoidance
-        (p := p) (e := e) sampling))
-    w challenges qw
 
 end BaseFieldQueryEnvironment
 

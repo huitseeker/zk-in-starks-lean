@@ -1,54 +1,37 @@
 module
-public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+public import Mathlib.Probability.ProbabilityMassFunction.Constructions
 public section
 @[expose] section
 
 noncomputable section
-open MeasureTheory
 
 namespace ZkStarks
 
-/-! # Equality of verifier views
-
-`PerfectHVZKAt` states perfect honest-verifier zero knowledge for one verifier
-view. For every witness, the honest view measure equals the measure produced by
-a simulator with no witness input. The `map` and `bind` theorems preserve this
-equality when both measures use the same next step. This definition does not
-require either measure to have total mass one and makes no claim about simulator
-running time. -/
+/-! Equality of normalized verifier-view distributions. PMF maps and binds are
+valid for every function on the discrete view, so composition needs no separate
+measurability assumptions. Simulator running time is outside this definition. -/
 
 variable {Witness View NextView : Type*}
-variable [MeasurableSpace View] [MeasurableSpace NextView]
 
-/-- `PerfectHVZKAt honest simulator` means that `honest witness` equals
-`simulator` for every witness. Probability normalization and simulator running
-time are separate properties. -/
+/-- Every witness has the same verifier-view law as one witness-free simulator. -/
 def PerfectHVZKAt
-    (honest : Witness → Measure View) (simulator : Measure View) : Prop :=
+    (honest : Witness → PMF View) (simulator : PMF View) : Prop :=
   ∀ witness, honest witness = simulator
 
-/-- The honest and simulator measures remain equal after the same deterministic
-function is applied to both. -/
+/-- Deterministic observations preserve perfect simulation. -/
 theorem PerfectHVZKAt.map
-    {honest : Witness → Measure View} {simulator : Measure View}
+    {honest : Witness → PMF View} {simulator : PMF View}
     (h : PerfectHVZKAt honest simulator) (observe : View → NextView) :
-    PerfectHVZKAt
-      (fun witness => Measure.map observe (honest witness))
-      (Measure.map observe simulator) := by
+    PerfectHVZKAt (fun witness => (honest witness).map observe) (simulator.map observe) := by
   intro witness
-  exact congrArg (Measure.map observe) (h witness)
+  exact congrArg (PMF.map observe) (h witness)
 
-/-- The honest and simulator measures remain equal after both use the same
-continuation. The continuation receives `View` and cannot read the witness or
-other honest prover state. -/
+/-- A normalized randomized continuation receives only the simulated view. -/
 theorem PerfectHVZKAt.bind
-    {honest : Witness → Measure View} {simulator : Measure View}
-    (h : PerfectHVZKAt honest simulator)
-    (continuation : View → Measure NextView) :
-    PerfectHVZKAt
-      (fun witness => (honest witness).bind continuation)
-      (simulator.bind continuation) := by
+    {honest : Witness → PMF View} {simulator : PMF View}
+    (h : PerfectHVZKAt honest simulator) (continuation : View → PMF NextView) :
+    PerfectHVZKAt (fun witness => (honest witness).bind continuation) (simulator.bind continuation) := by
   intro witness
-  exact congrArg (fun measure : Measure View => measure.bind continuation) (h witness)
+  exact congrArg (fun law => law.bind continuation) (h witness)
 
 end ZkStarks

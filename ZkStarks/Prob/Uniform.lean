@@ -4,10 +4,8 @@ public import Mathlib.MeasureTheory.Measure.Count
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.LinearAlgebra.Dimension.Finite
 public import Mathlib.LinearAlgebra.Lagrange
-public import ZkStarks.Basics
 public import ZkStarks.Polynomials
 public import ZkStarks.ExtensionField
-public import ZkStarks.LagrangeCode
 public section
 @[expose] section
 
@@ -54,9 +52,6 @@ the trace domain, ensuring uniform evaluations.
 
 - `uniformPolynomialCountingMeasure`: Counting measure on polynomials of degree < h over F_p
 
-- `uniformPolynomialProbabilityMeasure`: Normalized counting measure on those
-  polynomials
-
 - `evaluationCountingMeasure`: The pushforward measure for evaluations at points in Q̄
 
 - `EvaluationRange`: The actual image of the bounded-degree base-field
@@ -100,92 +95,32 @@ The uniform measure assigns equal probability 1/p^h to each polynomial.
 def PolynomialsDegreeLt (p : ℕ) [Fact p.Prime] (h : ℕ) : Type :=
   { poly : Polynomial (ZMod p) // poly.degree < h }
 
--- Polynomials of degree < h are equivalent to functions Fin h → ZMod p
--- via their coefficients. This gives us the Fintype instance.
-
-/-- The monomial basis construction: given coefficients for degrees 0..h-1,
-    build the polynomial Σᵢ cᵢ·Xⁱ -/
-def PolynomialsDegreeLt.fromCoeffs {p : ℕ} [Fact p.Prime] {h : ℕ}
-    (coeffs : Fin h → ZMod p) : PolynomialsDegreeLt p h :=
-  ⟨∑ i : Fin h, Polynomial.monomial i.val (coeffs i), by
-    rw [Polynomial.degree_lt_iff_coeff_zero]
-    intro m hm
-    rw [Polynomial.finsetSum_coeff]
-    apply Finset.sum_eq_zero
-    intro i _
-    rw [Polynomial.coeff_monomial, Finsupp.single_apply]
-    split_ifs with h_eq
-    · -- Case: m = i.val, but i.val < h ≤ m, contradiction
-      omega
-    · -- Case: m ≠ i.val, coefficient is 0
-      rfl
-  ⟩
-
-/-- Extract coefficients from a polynomial of degree < h -/
-def PolynomialsDegreeLt.toCoeffs {p : ℕ} [Fact p.Prime] {h : ℕ}
-    (poly : PolynomialsDegreeLt p h) : Fin h → ZMod p :=
-  fun i => poly.val.coeff i.val
-
-/-- Reconstructing a bounded-degree polynomial from its coefficients is exact.
-    This is the local analogue of the coefficient-recovery lemmas used in `splat`. -/
-lemma PolynomialsDegreeLt.fromCoeffs_toCoeffs {p : ℕ} [Fact p.Prime] {h : ℕ}
-    (poly : PolynomialsDegreeLt p h) :
-    PolynomialsDegreeLt.fromCoeffs (PolynomialsDegreeLt.toCoeffs poly) = poly := by
-  apply Subtype.ext
-  ext m
-  change (∑ i : Fin h, Polynomial.monomial i.val (poly.val.coeff i.val)).coeff m = poly.val.coeff m
-  by_cases hm : m < h
-  · let i : Fin h := ⟨m, hm⟩
-    rw [Polynomial.finsetSum_coeff]
-    rw [Finset.sum_eq_single i]
-    · simp [i]
-    · intro j _ hji
-      have hne : j.val ≠ m := by
-        intro h_eq
-        apply hji
-        exact Fin.eq_of_val_eq (h_eq.trans rfl)
-      simp [Polynomial.coeff_monomial, hne]
-    · simp [i]
-  · have hzero : poly.val.coeff m = 0 := by
-      have hdeg : poly.val.degree < h := poly.2
-      rw [Polynomial.degree_lt_iff_coeff_zero] at hdeg
-      exact hdeg m (le_of_not_gt hm)
-    rw [Polynomial.finsetSum_coeff, hzero]
-    apply Finset.sum_eq_zero
-    intro i _
-    rw [Polynomial.coeff_monomial]
-    by_cases h_eq : i.val = m
-    · exfalso
-      exact hm (h_eq.symm ▸ i.is_lt)
-    · simp [h_eq]
+/-- Retain the Comparator-facing degree subtype through a thin adapter to
+Mathlib's bounded polynomial submodule. -/
+def PolynomialsDegreeLt.equivDegreeLT {p : ℕ} [Fact p.Prime] {h : ℕ} :
+    PolynomialsDegreeLt p h ≃ Polynomial.degreeLT (ZMod p) h where
+  toFun q := ⟨q.val, Polynomial.mem_degreeLT.mpr q.property⟩
+  invFun q := ⟨q.val, Polynomial.mem_degreeLT.mp q.property⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
 
 def PolynomialsDegreeLt.equivFun {p : ℕ} [Fact p.Prime] {h : ℕ} :
-    PolynomialsDegreeLt p h ≃ (Fin h → ZMod p) where
-  toFun := PolynomialsDegreeLt.toCoeffs
-  invFun := PolynomialsDegreeLt.fromCoeffs
-  left_inv poly := by
-    simpa using PolynomialsDegreeLt.fromCoeffs_toCoeffs poly
-  right_inv coeffs := by
-    -- Proof that toCoeffs ∘ fromCoeffs = id
-    funext i
-    simp [toCoeffs, fromCoeffs, Polynomial.coeff_monomial, Finsupp.single_apply]
-    -- After simplification, we have a sum over Fin h where each term is:
-    -- if x.val = i.val then coeffs x else 0
-    -- Only x = i contributes, giving coeffs i
-    rw [Finset.sum_eq_single i]
-    · -- Case x = i: the if condition is true, giving coeffs i
-      simp
-    · -- Case x ≠ i: the if condition is false, giving 0
-      intro x hx_ne _
-      have h_ne : x.val ≠ i.val := by
-        intro h_eq
-        have h_x_eq_i : x = i := by
-          apply Fin.eq_of_val_eq
-          exact h_eq
-        contradiction
-      simp [h_ne]
-    · -- Show i ∈ Finset.univ (trivial)
-      simp
+    PolynomialsDegreeLt p h ≃ (Fin h → ZMod p) :=
+  PolynomialsDegreeLt.equivDegreeLT.trans (Polynomial.degreeLTEquiv (ZMod p) h).toEquiv
+
+/-- Construct a bounded polynomial using Mathlib's coefficient equivalence. -/
+def PolynomialsDegreeLt.fromCoeffs {p : ℕ} [Fact p.Prime] {h : ℕ}
+    (coeffs : Fin h → ZMod p) : PolynomialsDegreeLt p h :=
+  PolynomialsDegreeLt.equivFun.symm coeffs
+
+def PolynomialsDegreeLt.toCoeffs {p : ℕ} [Fact p.Prime] {h : ℕ}
+    (poly : PolynomialsDegreeLt p h) : Fin h → ZMod p :=
+  PolynomialsDegreeLt.equivFun poly
+
+lemma PolynomialsDegreeLt.fromCoeffs_toCoeffs {p : ℕ} [Fact p.Prime] {h : ℕ}
+    (poly : PolynomialsDegreeLt p h) :
+    PolynomialsDegreeLt.fromCoeffs (PolynomialsDegreeLt.toCoeffs poly) = poly :=
+  PolynomialsDegreeLt.equivFun.symm_apply_apply poly
 
 instance {p : ℕ} [Fact p.Prime] {h : ℕ} : Fintype (PolynomialsDegreeLt p h) := by
   have h_eq : PolynomialsDegreeLt p h ≃ (Fin h → ZMod p) := PolynomialsDegreeLt.equivFun
@@ -256,48 +191,13 @@ instance {p : ℕ} [Fact p.Prime] {h : ℕ} : DiscreteMeasurableSpace (Polynomia
   forall_measurableSet _ := MeasurableSpace.measurableSet_top
 
 /-- Counting measure on polynomials of degree less than `h`. Each polynomial
-has mass one; the normalized law is `uniformPolynomialProbabilityMeasure`. -/
+has mass one. -/
 def uniformPolynomialCountingMeasure
     (p : ℕ) [Fact p.Prime] (h : ℕ) [MeasurableSpace (PolynomialsDegreeLt p h)]
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)] :
     Measure (PolynomialsDegreeLt p h) :=
   -- Uniform measure: each polynomial has equal weight
   Measure.count
-
-/-- The uniform probability measure on polynomials of degree < h.
-    Normalized so that the total probability is 1.
-    Uses ENNReal scalar multiplication for proper normalization. -/
-def uniformPolynomialProbabilityMeasure
-    (p : ℕ) [Fact p.Prime] (h : ℕ) [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
-    (_hh : h > 0) : Measure (PolynomialsDegreeLt p h) :=
-  -- Proper normalization: scale counting measure by 1/cardinality
-  -- This gives probability 1/(p^h) to each polynomial
-  let card := Fintype.card (PolynomialsDegreeLt p h)
-  let inv_card : ENNReal := (card : ENNReal)⁻¹
-  inv_card • Measure.count
-
-/-- The uniform probability measure is indeed a probability measure
-    (total mass = 1). -/
-lemma uniformPolynomialProbabilityMeasure_isProbabilityMeasure
-    (p : ℕ) [Fact p.Prime] (h : ℕ) [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
-    (_hh : h > 0) :
-    IsProbabilityMeasure (uniformPolynomialProbabilityMeasure p h _hh) := by
-  constructor
-  simp only [uniformPolynomialProbabilityMeasure]
-  -- Show that (1/card) * card = 1 for the counting measure
-  have h_card : (Fintype.card (PolynomialsDegreeLt p h) : ENNReal)⁻¹ * (Fintype.card (PolynomialsDegreeLt p h) : ENNReal) = 1 := by
-    rw [card_polynomials_degree_lt]
-    have hp : p > 0 := Nat.Prime.pos (Fact.elim (inferInstance : Fact p.Prime))
-    have hpow : p ^ h > 0 := Nat.pow_pos hp
-    have hfin : ((p ^ h : ℕ) : ENNReal) ≠ ⊤ := by
-      simp [ENNReal.natCast_ne_top]
-    have hpos : ((p ^ h : ℕ) : ENNReal) > 0 := by exact_mod_cast hpow
-    rw [ENNReal.inv_mul_cancel]
-    · exact hpos.ne'
-    · exact hfin
-  simpa using h_card
 
 end UniformMeasure
 
@@ -394,41 +294,15 @@ def evaluationProbabilityMeasure
   Measure.map (fun r : PolynomialsDegreeLt p h => evaluationFun Q r.val)
     (((Fintype.card (PolynomialsDegreeLt p h) : ENNReal)⁻¹) • Measure.count)
 
-/-- Counting measure on the ambient evaluation space. -/
-def uniformEvaluationCountingMeasure
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (Q : Finset (GaloisField p e))
-    [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)] :
-    Measure (EvaluationSpace Q) :=
-  Measure.count
-
-/-- The uniform probability measure on the evaluation space.
-    Uses ENNReal scalar multiplication for proper normalization. -/
-def uniformEvaluationProbabilityMeasure
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (Q : Finset (GaloisField p e))
-    [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)] :
-    Measure (EvaluationSpace Q) :=
-  -- Proper normalization: scale counting measure by 1/cardinality
-  -- Evaluation space has |F|^{|Q̄|} = p^{e·|Q̄|} elements
-  let card := Fintype.card (EvaluationSpace Q)
-  let inv_card : ENNReal := (card : ENNReal)⁻¹
-  inv_card • Measure.count
-
 end EvaluationMeasure
 
 section UniformityTheorem
 
 /-! ## The Uniformity Theorem
 
-The main theorem interface: the paper's uniformity statement is a range statement.
-The current legacy `EvaluationSpace Q` is the ambient full function type
-`Q̄ → F`, so old ambient helper theorems below keep their required equality
-`evaluationCountingMeasure Q h = uniformEvaluationCountingMeasure Q` as an explicit hypothesis.
-The primary theorem path avoids this ambient equality and uses `EvaluationRange`
-instead.
+The paper's uniformity statement concerns the evaluation range. The ambient
+`EvaluationSpace Q` is the full function type `Q̄ → F`. The theorem path uses
+`EvaluationRange` to retain the compatibility imposed by base-field coefficients.
 
 This follows from the linear algebra argument:
 1. The evaluation map E: F_p[X]^{< h} → F^{|Q̄|} is linear
@@ -474,25 +348,6 @@ def EvaluationRangeDegreeReduction
   ∀ f : Polynomial (ZMod p),
     ∃ r : PolynomialsDegreeLt p h, restrictedEvaluationMap Q h r = evaluationFun Q f
 
-/-- Reducing a polynomial modulo a monic polynomial that vanishes at `x`
-    preserves its value at `x`. -/
-lemma eval₂_modByMonic_eq_of_eval₂_eq_zero
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    {P f : Polynomial (ZMod p)} {x : GaloisField p e}
-    (_hP : P.Monic)
-    (hx : P.eval₂ (algebraMap (ZMod p) (GaloisField p e)) x = 0) :
-    (f %ₘ P).eval₂ (algebraMap (ZMod p) (GaloisField p e)) x =
-      f.eval₂ (algebraMap (ZMod p) (GaloisField p e)) x := by
-  have h := congrArg
-    (fun poly : Polynomial (ZMod p) =>
-      poly.eval₂ (algebraMap (ZMod p) (GaloisField p e)) x)
-    (Polynomial.modByMonic_add_div f P)
-  change (f %ₘ P + P * (f /ₘ P)).eval₂
-      (algebraMap (ZMod p) (GaloisField p e)) x =
-    f.eval₂ (algebraMap (ZMod p) (GaloisField p e)) x at h
-  rw [Polynomial.eval₂_add, Polynomial.eval₂_mul, hx, zero_mul, add_zero] at h
-  exact h
-
 /-- Degree reduction from any monic base-field polynomial that vanishes on
     the Galois-closed query set.
 
@@ -516,8 +371,7 @@ theorem evaluationRangeDegreeReduction_of_base_vanishing
     ⟨f %ₘ P, (Polynomial.degree_modByMonic_lt f hP_monic).trans_le hP_degree⟩
   refine ⟨r, ?_⟩
   funext q
-  exact eval₂_modByMonic_eq_of_eval₂_eq_zero (P := P) (f := f)
-    hP_monic (hP_vanish q)
+  exact Polynomial.aeval_modByMonic_eq_self_of_root (hP_vanish q)
 
 /-- A base-field polynomial that vanishes on the Galois closure of `Q`.
 
@@ -705,20 +559,6 @@ lemma evaluationProbabilityMeasure_eq_map_evaluationRangeProbabilityMeasure
     Measurable.of_discrete Measurable.of_discrete]
   rfl
 
-/-- The restricted evaluation map is surjective onto its own range.
-
-    The stronger former statement, surjectivity onto all functions
-    `galoisClosure Q → GaloisField p e`, is false for base-field polynomials:
-    evaluations on Galois conjugates must satisfy Frobenius compatibility. -/
-lemma evaluationMap_surjective_onto_range
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (Q : Finset (GaloisField p e)) (h : ℕ) :
-    Function.Surjective
-      (restrictedEvaluationMapToRange Q h) := by
-  intro target
-  rcases target with ⟨_, r, rfl⟩
-  exact ⟨r, rfl⟩
-
 /-- Every fiber of the range-valued evaluation map is equivalent to the zero fiber.
 
     This is the concrete rank-nullity step needed by the range-valued probability
@@ -800,14 +640,6 @@ lemma restrictedEvaluationMapToRange_zero_fiber_card_ne_zero
         restrictedEvaluationMapToRange Q h r = zeroEvaluationRange Q h } :=
     ⟨⟨PolynomialsDegreeLt.zero (p := p) (h := h), rfl⟩⟩
   exact Fintype.card_ne_zero
-
-/-- The evaluation map restricted to orbit representatives.
-    This is the honest version with the correct codomain dimension for surjectivity. -/
-def restrictedEvalMapOnReps
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (Q : Finset (GaloisField p e)) (h : ℕ) :
-    PolynomialsDegreeLt p h → (OrbitRepSpace Q → GaloisField p e) :=
-  fun r rep => r.val.eval₂ (algebraMap (ZMod p) (GaloisField p e)) rep.val
 
 end UniformityTheorem
 
@@ -1312,22 +1144,6 @@ theorem evaluationRangeProbabilityMeasure_eq_uniform
   · exact restrictedEvaluationMapToRange_zero_fiber_card_ne_zero Q h
   · exact restrictedEvaluationMapToRange_constant_fibers Q h
 
-/-- Uniform counting measure on the evaluation space is invariant under the affine change
-of variables from `evaluationAffineEquiv`. -/
-lemma map_uniformEvaluationCountingMeasure_affine_eq
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (w : Polynomial (ZMod p))
-    (Q : Finset (GaloisField p e))
-    [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)]
-    (h_nonzero : ∀ q : galoisClosure Q,
-      (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q ≠ 0) :
-    Measure.map (evaluationAffineEquiv H w Q h_nonzero) (uniformEvaluationCountingMeasure Q) =
-      uniformEvaluationCountingMeasure Q := by
-  simpa [uniformEvaluationCountingMeasure] using
-    (map_count_eq_of_equiv (evaluationAffineEquiv H w Q h_nonzero))
-
 /-- Randomized witness evaluation is plain evaluation followed by the affine bijection. -/
 lemma randomizedWitnessEvaluationCountingMeasure_eq_map_evaluationCountingMeasure
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
@@ -1623,280 +1439,7 @@ theorem witness_independence_probability_of_degreeReduction
               exact randomizedWitnessEvaluationProbabilityMeasure_eq_uniformRangeAmbient
                 H w2 Q h h_reduce h_nonzero
 
-/-- Probability-level witness independence from the paper-shaped degree budget
-    `e * |Q| ≤ h`. -/
-theorem witness_independence_probability_of_card_mul_le
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (w1 w2 : Polynomial (ZMod p))
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
-    [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)]
-    [MeasurableSpace (EvaluationRange Q h)]
-    [DiscreteMeasurableSpace (EvaluationRange Q h)]
-    (h_card : e * Q.card ≤ h)
-    (h_disjoint : ∀ q ∈ Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
-    randomizedWitnessEvaluationProbabilityMeasure H w1 Q h =
-      randomizedWitnessEvaluationProbabilityMeasure H w2 Q h := by
-  exact witness_independence_probability_of_degreeReduction H w1 w2 Q h
-    (evaluationRangeDegreeReduction_of_card_mul_le Q h h_card) h_disjoint
-
 end IndependenceTheorem
-
-/-! ## Reed-Solomon Code Infrastructure
-
-Adapted from ZkLinalg (github.com/anthonyrepetto/zk-linalg),
-which contains a complete formalization of Reed-Solomon codes.
-The key insight is that polynomial evaluation at distinct points
-can be viewed as matrix multiplication with a Vandermonde matrix.
-When evaluation points are distinct, this matrix has full rank,
-which gives us surjectivity of the evaluation map.
-
-Reference: "Succinct Proofs and Linear Algebra" (Evans–Angeris, eprint.iacr.org/2023/1478)
--/
-
-section ReedSolomonCodes
-
-variable {F : Type*} [Field F] [DecidableEq F]
-
-/-- Reed–Solomon matrix: entry (i,j) is (αs i)^j.
-    This is the transpose of the Vandermonde matrix used for polynomial evaluation.
-    When we multiply this matrix by a coefficient vector, we get evaluations. -/
-def reedSolomonMatrix {m n : ℕ} (αs : Fin m → F) : Matrix (Fin m) (Fin n) F :=
-  fun i j => (αs i) ^ (j : ℕ)
-
-/-- The linear code generated by G has minimum distance at least d. Equivalently,
-    every nonzero codeword Gx has Hamming weight ≥ d (at least d non-zero positions).
-
-    For Reed-Solomon codes, the Singleton bound gives d ≥ m - n + 1.
-    When evaluation points are distinct, we achieve this bound. -/
-def codeHasDistanceAtLeast {m n : ℕ} (G : Matrix (Fin m) (Fin n) F) (d : ℕ) : Prop :=
-  ∀ x : (Fin n → F), x ≠ 0 →
-    (Finset.univ.filter (fun i : Fin m => Matrix.mulVec G x i ≠ 0)).card ≥ d
-
-/-- Zero-position bound from code distance: if G has distance at least d, then for any
-    nonzero message y, at most m - d rows of G are orthogonal to y.
-
-    Equivalently, the zero-set of G · y has cardinality ≤ m - d.
-
-    This is the key lemma for proving that Vandermonde matrices have full rank
-    when evaluation points are distinct - if too many evaluations were zero,
-    the polynomial would have too many roots. -/
-lemma zero_positions_card_le_of_distance
-    {m n : ℕ} (G : Matrix (Fin m) (Fin n) F) {d : ℕ}
-    (hG : codeHasDistanceAtLeast G d)
-    (y : Fin n → F) (hy : y ≠ 0) :
-    (Finset.univ.filter (fun j : Fin m => Matrix.mulVec G y j = 0)).card ≤ m - d := by
-  -- Use the filter_card_add_filter_neg_card_eq_card lemma directly
-  have h_card : (Finset.univ.filter (fun j => Matrix.mulVec G y j = 0)).card +
-      (Finset.univ.filter (fun j => ¬(Matrix.mulVec G y j = 0))).card = m := by
-    simp [Finset.card_filter_add_card_filter_not]
-  have h_pos : (Finset.univ.filter (fun j => Matrix.mulVec G y j ≠ 0)).card ≥ d := hG y hy
-  have h_neg_eq : (Finset.univ.filter (fun j => ¬(Matrix.mulVec G y j = 0))).card =
-      (Finset.univ.filter (fun j => Matrix.mulVec G y j ≠ 0)).card := by
-    have h_sets_eq : Finset.filter (fun j => ¬(Matrix.mulVec G y j = 0)) Finset.univ =
-        Finset.filter (fun j => Matrix.mulVec G y j ≠ 0) Finset.univ := by
-      ext j
-      simp
-    rw [h_sets_eq]
-  rw [h_neg_eq] at h_card
-  omega
-
-/-- Helper lemma: For distinct evaluation points, a nonzero polynomial of degree < n
-    has at most n-1 roots. This is the fundamental reason why Reed-Solomon codes work.
-
-    This combines:
-    1. The evaluation points are distinct (via h_inj)
-    2. A nonzero polynomial has at most deg(f) roots (Polynomial.card_le_degree_of_subset_roots)
-    3. Therefore at most deg(f) evaluation points can be roots -/
-lemma card_eval_zero_le_natDegree_of_injective
-    {m : ℕ} (αs : Fin m → F) (h_inj : Function.Injective αs)
-    (f : Polynomial F) (hf : f ≠ 0) :
-    (Finset.univ.filter (fun i : Fin m => Polynomial.eval (αs i) f = 0)).card ≤ f.natDegree := by
-  exact (Finset.card_image_of_injOn fun _ _ _ _ h => h_inj h).symm.trans_le
-    (Polynomial.card_le_degree_of_subset_roots fun _ ha => by
-      obtain ⟨_, hi, rfl⟩ := Finset.mem_image.1 (Finset.mem_val.mp ha)
-      simp [Polynomial.mem_roots hf, (Finset.mem_filter.1 hi).2])
-
-/-- Reed–Solomon distance bound: every nonzero codeword has Hamming weight ≥ m - n + 1.
-
-    This is the famous Singleton bound for Reed-Solomon codes, achieved with equality.
-
-    Proof sketch:
-    - A codeword is G · x where x is a coefficient vector
-    - This equals (f(αs 0), ..., f(αs (m-1))) for polynomial f with coefficients x
-    - Since deg(f) ≤ n-1, f has at most n-1 roots (when f ≠ 0)
-    - Therefore at most n-1 positions can be zero
-    - So at least m - (n-1) = m - n + 1 positions are nonzero
-
-    This gives us the key property: when n ≤ m and evaluation points are distinct,
-    the Reed-Solomon matrix has full column rank (distance ≥ 1 means no nonzero
-    codeword is all zeros, so nullspace = {0}). -/
-lemma reed_solomon_distance
-    {m n : ℕ} (h_mn : n ≤ m)
-    (αs : Fin m → F) (h_inj : Function.Injective αs) :
-    codeHasDistanceAtLeast (reedSolomonMatrix (m:=m) (n:=n) αs) (m - n + 1) := by
-  cases n with
-  | zero =>
-    intro x hx
-    exact (hx (by ext j; exact Fin.elim0 j)).elim
-  | succ k =>
-    intro x hx
-    -- Construct the polynomial from coefficients x
-    let f : Polynomial F :=
-      ∑ j : Fin (k + 1), Polynomial.C (x j) * (Polynomial.X : Polynomial F) ^ (j : ℕ)
-    -- Key: evaluating the matrix at point i equals evaluating the polynomial
-    have h_eval : ∀ i : Fin m,
-        Matrix.mulVec (reedSolomonMatrix (m:=m) (n:=k+1) αs) x i
-          = Polynomial.eval (αs i) f := by
-      intro i
-      have hx1 :
-          Matrix.mulVec (reedSolomonMatrix (m:=m) (n:=k+1) αs) x i
-            = ∑ j : Fin (k+1), (αs i) ^ (j : ℕ) * x j := by
-        simp [Matrix.mulVec, reedSolomonMatrix, dotProduct]
-      have hx2 : ∑ j : Fin (k+1), (αs i) ^ (j : ℕ) * x j
-            = ∑ j : Fin (k+1), x j * (αs i) ^ (j : ℕ) := by
-        refine Finset.sum_congr rfl ?_
-        intro j _; simp [mul_comm]
-      have hx3 :
-          Polynomial.eval (αs i) f
-            = ∑ j : Fin (k+1), x j * (αs i) ^ (j : ℕ) := by
-        simp [f, Polynomial.eval_finsetSum, Polynomial.eval_C, Polynomial.eval_X,
-              Polynomial.eval_pow, Polynomial.eval_mul]
-      calc
-        Matrix.mulVec (reedSolomonMatrix (m:=m) (n:=k+1) αs) x i
-            = ∑ j : Fin (k+1), (αs i) ^ (j : ℕ) * x j := hx1
-        _ = ∑ j : Fin (k+1), x j * (αs i) ^ (j : ℕ) := hx2
-        _ = Polynomial.eval (αs i) f := by simpa using hx3.symm
-    -- Prove f ≠ 0 when x ≠ 0 (since some coefficient is nonzero)
-    have hf_ne : f ≠ 0 := by
-      obtain ⟨j0, hj0⟩ : ∃ j : Fin (k + 1), x j ≠ 0 := by
-        by_contra hall; push Not at hall
-        exact hx (funext (by intro j; simp [hall j]))
-      have hcoeff : f.coeff (j0 : ℕ) = x j0 := by
-        have hsum : f.coeff (j0 : ℕ) = ∑ i : Fin (k + 1), if (j0 : ℕ) = (i : ℕ) then x i else 0 := by
-          simp [f]
-        rw [hsum]
-        rw [Finset.sum_eq_single j0]
-        · simp
-        · intro i _ hi; simp [show (j0 : ℕ) ≠ (i : ℕ) from fun h => hi (Fin.val_injective h.symm)]
-        · simp
-      intro hf0
-      have : f.coeff (j0 : ℕ) = 0 := by
-        simpa using congrArg (fun p : Polynomial F => p.coeff (j0 : ℕ)) hf0
-      exact hj0 (by simpa [hcoeff] using this)
-    -- Prove degree of f ≤ k
-    have hdeg : f.natDegree ≤ k := by
-      -- Use the natDegree_le_iff_coeff_eq_zero lemma which states:
-      -- natDegree f ≤ k ↔ ∀ N, k < N → f.coeff N = 0
-      rw [Polynomial.natDegree_le_iff_coeff_eq_zero]
-      intro N hNk
-      -- For N > k, the coefficient is 0 since we only sum up to k
-      have hcoeff_sum : f.coeff N = ∑ j : Fin (k+1), if N = (j : ℕ) then x j else 0 := by
-        simp [f]
-      have hall_zero : ∀ j : Fin (k+1), (if N = (j : ℕ) then x j else 0 : F) = 0 := by
-        intro j
-        have hj : (j : ℕ) ≤ k := Nat.le_of_lt_succ j.is_lt
-        have hNe : (N : ℕ) ≠ (j : ℕ) := ne_of_gt (lt_of_le_of_lt hj hNk)
-        simp [hNe]
-      rw [hcoeff_sum]
-      simp [hall_zero]
-    -- Now count zeros and apply the root bound
-    set Z : Finset (Fin m) :=
-      Finset.univ.filter (fun i : Fin m =>
-        Matrix.mulVec (reedSolomonMatrix (m:=m) (n:=k+1) αs) x i = 0) with hZ
-    set U : Finset (Fin m) :=
-      Finset.univ.filter (fun i : Fin m =>
-        Matrix.mulVec (reedSolomonMatrix (m:=m) (n:=k+1) αs) x i ≠ 0) with hU
-    have h_card_zeros_le :
-      (Finset.univ.filter (fun i : Fin m =>
-        Matrix.mulVec (reedSolomonMatrix (m:=m) (n:=k+1) αs) x i = 0)).card
-        ≤ f.natDegree := by
-      simpa [h_eval] using
-        (card_eval_zero_le_natDegree_of_injective (αs := αs) (h_inj := h_inj)
-          (f := f) (hf := hf_ne))
-    have hZ_le_k : Z.card ≤ k := by
-      have : Z.card ≤ f.natDegree := by simpa [Z] using h_card_zeros_le
-      exact this.trans hdeg
-    have h_partition :=
-      (Finset.card_filter_add_card_filter_not
-        (s := (Finset.univ : Finset (Fin m)))
-        (p := fun i : Fin m =>
-          Matrix.mulVec (reedSolomonMatrix (m:=m) (n:=k+1) αs) x i = 0))
-    have hZ_U : Z.card + U.card = m := by
-      simpa [Z, U, Fintype.card_fin] using h_partition
-    have hU_eq : U.card = m - Z.card := by
-      have : U.card + Z.card = m := by simpa [Nat.add_comm] using hZ_U
-      exact Nat.eq_sub_of_add_eq this
-    have h_nonzero_ge : U.card ≥ m - k := by
-      have : m - k ≤ m - Z.card := Nat.sub_le_sub_left hZ_le_k m
-      simpa [hU_eq] using this
-    have h_arith : m - k = m - (k + 1) + 1 := by
-      have h1 : m - k = Nat.succ m - Nat.succ k := by simp
-      have h2 : Nat.succ m - (k + 1) = Nat.succ (m - (k + 1)) := by
-        have hk1m : k + 1 ≤ m := h_mn
-        simpa [Nat.succ_eq_add_one] using (Nat.succ_sub (m := m) (n := k + 1) hk1m)
-      calc
-        m - k = Nat.succ m - (k + 1) := by simp [Nat.succ_eq_add_one]
-        _ = Nat.succ (m - (k + 1)) := h2
-        _ = m - (k + 1) + 1 := rfl
-    simpa [U, h_arith] using h_nonzero_ge
-
-omit [DecidableEq F] in
-/-- The evaluation map using reedSolomonMatrix is surjective when the dimension
-    (number of coefficients) is at least the number of evaluation points, and points
-    are distinct.
-
-    The Reed-Solomon matrix is m × n (m evaluation points, n coefficients).
-    When n ≥ m and points are distinct, the matrix has full row rank (rank = m),
-    making the linear map surjective onto F^m.
-
-    **Proof strategy**: Use the rank-nullity theorem. For a linear map f: F^n → F^m:
-    - dim(ker f) + dim(im f) = n
-    - We show dim(ker f) = n - m (kernel has dimension n - m)
-    - Therefore dim(im f) = m (full rank, surjective)
-
-    The kernel consists of polynomials of degree < n that vanish at all m points.
-    Since a nonzero polynomial of degree < n can have at most n - 1 roots,
-    and we're requiring vanishing at m points, when m ≤ n the kernel has
-    dimension exactly n - m (the space of polynomials divisible by Π(X - αs i)). -/
-lemma reedSolomonMatrix_surjective
-    {m n : ℕ} (h_mn : m ≤ n)
-    (αs : Fin m → F) (h_inj : Function.Injective αs) :
-    Function.Surjective (fun (x : Fin n → F) => Matrix.mulVec (reedSolomonMatrix (m:=m) (n:=n) αs) x) := by
-  -- Use Lagrange interpolation from LagrangeCode.lean
-  -- The evaluation code using Vandermonde matrix is surjective when n ≥ m
-
-  -- Convert distinctness to the format needed by evalCode_surjective_of_le
-  have hDistinct : ∀ i j : Fin m, i ≠ j → αs i ≠ αs j := by
-    intro i j hne h_eq
-    exact hne (h_inj h_eq)
-
-  -- Apply the Lagrange interpolation surjectivity theorem
-  intro y
-  have h_surj := evalCode_surjective_of_le (F := F) αs hDistinct h_mn
-  rcases h_surj y with ⟨x, hx⟩
-  use x
-  -- The goal is: (fun x => Matrix.mulVec (reedSolomonMatrix αs) x) x = y
-  -- Unfold the function application in the goal
-  change Matrix.mulVec (reedSolomonMatrix αs) x = y
-  -- We need to show that (evalCode αs) ⇀ₑ x = Matrix.mulVec (reedSolomonMatrix αs) x
-  have h_eq : (evalCode αs) ⇀ₑ x = Matrix.mulVec (reedSolomonMatrix αs) x := by
-    have h1 := evalCode_encode_eq_eval (F := F) αs x
-    have h2 := eval_vec_eq_vandermonde_mul (F := F) αs x
-    rw [h1, h2]
-    funext i
-    simp [reedSolomonMatrix, vandermonde, Mat.mulVec_apply]
-  -- From hx we have (fun x => (evalCode αs) ⇀ₑ x) x = y, which simplifies to (evalCode αs) ⇀ₑ x = y
-  have hx_simplified : (evalCode αs) ⇀ₑ x = y := by
-    simpa using hx
-  -- Now connect everything
-  rw [← h_eq]
-  exact hx_simplified
-
-end ReedSolomonCodes
 
 section StatementPredicates
 
@@ -1910,8 +1453,8 @@ They encapsulate the key properties: uniformity and independence.
     distributed over the base-field evaluation range.
 
     This is the paper-level uniformity target. It deliberately does not state
-    equality with `uniformEvaluationCountingMeasure Q` on the full ambient function
-    space, since base-field polynomial evaluations generally occupy only the
+    uniformity on the full ambient function space, since base-field polynomial
+    evaluations generally occupy only the
     Frobenius-compatible range `EvaluationRange Q h`. -/
 structure EvaluationsUniform
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]

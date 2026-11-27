@@ -30,7 +30,6 @@ CONTEXT_PRIORITY = {
     for idx, name in enumerate(
         [
             "ZkStarks.QuerySet'",
-            "ZkStarks.ProtocolTranscript",
             "ZkStarks.Prob.PolynomialsDegreeLt",
             "ZkStarks.Prob.EvaluationSpace",
             "ZkStarks.Prob.EvaluationRange",
@@ -41,12 +40,9 @@ CONTEXT_PRIORITY = {
             "ZkStarks.ExtensionMaskPolynomialSource",
             "ZkStarks.Protocol2BatchDifferenceCertificate",
             "ZkStarks.paperMaskBatchTranscriptProbabilityMeasure",
-            "ZkStarks.deterministicHonestTranscriptMeasure",
-            "ZkStarks.deterministicSimulatorTranscriptMeasure",
             "ZkStarks.AIRConstraintSystem",
             "ZkStarks.AIRChallenges",
             "ZkStarks.AIRProtocolField",
-            "ZkStarks.AIRLayerTwoImplementationOver",
             "ZkStarks.AIRPaperFieldSetup",
             "ZkStarks.AIRPaperQuerySetSetup",
             "ZkStarks.AIRQbarWitnessMeasureInterface",
@@ -55,23 +51,12 @@ CONTEXT_PRIORITY = {
             "ZkStarks.airDeepFullQueryDomain",
             "ZkStarks.airFRIFullQueryDomain",
             "ZkStarks.airLayerTwoMaskingBudget",
-            "ZkStarks.CanonicalJointDistributionIndependent",
-            "ZkStarks.CanonicalProtocolZK",
-            "ZkStarks.CanonicalLayerTwoZK",
-            "ZkStarks.CanonicalQuotientMeasureInterface",
-            "ZkStarks.CanonicalQuotientSpace",
-            "ZkStarks.CanonicalQuotientRandomizerSpace",
-            "ZkStarks.JointCanonicalSpace",
             "ZkStarks.JointEvaluationSpace",
-            "ZkStarks.LagrangeEvaluationIndependent",
-            "ZkStarks.LagrangeFullProtocolZK",
-            "ZkStarks.LagrangeFullLayerTwoTranscript",
-            "ZkStarks.LagrangeFullWitnessQueryEmbedding",
-            "ZkStarks.LagrangeFullQuotientQueryEmbedding",
-            "ZkStarks.LagrangeQuotientEvaluationSpace",
-            "ZkStarks.LagrangePaperSelectorIdentities",
-            "ZkStarks.LagrangePaperQuotientDecompositionFacts",
-            "ZkStarks.RandomizedLagrangeComponents",
+            "ZkStarks.LagrangeCosetGeometry",
+            "ZkStarks.LagrangeIdeal.Source",
+            "ZkStarks.LagrangeIdeal.FullQueryView",
+            "ZkStarks.lagrangeAIRTotal",
+            "ZkStarks.lagrangePolynomialJointLaw",
         ]
     )
 }
@@ -83,11 +68,7 @@ def paper_tex() -> Path:
         path = Path(configured).expanduser()
         return path if path.is_absolute() else ROOT / path
 
-    vendored = ROOT / "paper" / "zk-in-starks" / "main.tex"
-    if vendored.exists():
-        return vendored
-
-    return ROOT.parent / "zk-in-starks-paper" / "main.tex"
+    return ROOT / "paper" / "zk-in-starks" / "main.tex"
 
 
 PAPER = paper_tex()
@@ -98,6 +79,140 @@ def strip_latex_comments(text: str) -> str:
     return "\n".join(re.sub(r"(?<!\\)%.*", "", line) for line in text.splitlines())
 
 
+def braced_argument(text: str, start: int) -> tuple[str, int]:
+    """Read a balanced TeX argument, including nested command arguments."""
+    while start < len(text) and text[start].isspace():
+        start += 1
+    if start == len(text) or text[start] != "{":
+        raise ValueError(f"expected braced argument near {text[start:start + 40]!r}")
+    depth = 1
+    pos = start + 1
+    while pos < len(text):
+        if text[pos] == "\\" and pos + 1 < len(text) and text[pos + 1] in "{}":
+            pos += 2
+            continue
+        if text[pos] == "{":
+            depth += 1
+        elif text[pos] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[start + 1:pos], pos + 1
+        pos += 1
+    raise ValueError("unclosed TeX argument")
+
+
+def command_arguments(text: str, command: str):
+    for match in re.finditer(r"\\" + command + r"\b", text):
+        argument, end = braced_argument(text, match.end())
+        yield match.start(), end, argument
+
+
+def replace_command(text: str, command: str, render) -> str:
+    for start, end, argument in reversed(list(command_arguments(text, command))):
+        text = text[:start] + render(argument) + text[end:]
+    return text
+
+
+def alignment_rows(text: str) -> list[str]:
+    """Split outer alignment rows, preserving nested braces/environments."""
+    rows, start, depth, environments = [], 0, 0, 0
+    pos = 0
+    while pos < len(text):
+        env = re.match(r"\\(begin|end)\{[^}]+\}", text[pos:])
+        if env:
+            environments += 1 if env.group(1) == "begin" else -1
+            pos += env.end()
+            continue
+        if text.startswith(r"\\", pos) and depth == 0 and environments == 0:
+            rows.append(text[start:pos])
+            pos += 2
+            start = pos
+            continue
+        if text[pos] == "\\" and pos + 1 < len(text) and text[pos + 1] in "{}":
+            pos += 2
+            continue
+        if text[pos] == "{":
+            depth += 1
+        elif text[pos] == "}":
+            depth -= 1
+        pos += 1
+    rows.append(text[start:])
+    return rows
+
+
+def paper_references(text: str) -> tuple[dict[str, str], dict[str, str]]:
+    """Number the vendored paper's sections, statement counters, and equations."""
+    references, groups = {}, {}
+    section = 0
+    subsection = 0
+    appendix = False
+    group = "Introduction"
+    counters = dict(thm=0, lem=0, protocol=0, equation=0)
+    current = ""
+    token = re.compile(
+        r"\\appendix|\\(subsection|section)\{([^}]+)\}|"
+        r"\\begin\{(thm|rem|defn|lem|protocol|equation|align|multline|gather)(\*?)\}|"
+        r"\\label\{([^}]+)\}|\\\\|\\end\{(equation|align|multline|gather)(\*?)\}|\\\["
+    )
+    display = None
+    for match in token.finditer(text):
+        if match.group(0) == r"\appendix":
+            appendix, section = True, 0
+        elif match.group(1):
+            if match.group(1) == "section":
+                section += 1
+                subsection = 0
+                group = ("Appendix A: " if appendix else "") + match.group(2)
+            else:
+                subsection += 1
+            current = "A" if appendix else str(section)
+            if subsection:
+                current += f".{subsection}"
+        elif match.group(3):
+            env = match.group(3)
+            if env in {"equation", "align", "multline", "gather"}:
+                display = env if not match.group(4) else None
+                if display:
+                    counters["equation"] += 1
+                    current = str(counters["equation"])
+                else:
+                    current = ""
+            else:
+                counter = "thm" if env in {"rem", "defn"} else env
+                counters[counter] += 1
+                current = str(counters[counter])
+        elif match.group(5):
+            label = match.group(5)
+            references[label] = current
+            groups[label] = group
+        elif match.group(6):
+            display = None
+        elif match.group(0) == r"\[":
+            current = ""
+        elif display == "align":
+            counters["equation"] += 1
+            current = str(counters["equation"])
+    return references, groups
+
+
+REFERENCES: dict[str, str] = {}
+GROUPS: dict[str, str] = {}
+CITATIONS: dict[str, str] = {}
+
+
+def citation_titles() -> dict[str, str]:
+    bib = (PAPER.parent / "SNARKs.bib").read_text(encoding="utf-8")
+    result = {}
+    for entry in re.finditer(r"@\w+\{([^,]+),", bib):
+        end = bib.find("\n@", entry.end())
+        body = bib[entry.end():end if end >= 0 else len(bib)]
+        title = re.search(r"\btitle\s*=\s*", body, re.I)
+        if title:
+            argument, _ = braced_argument(body, title.end())
+            result[entry.group(1)] = argument.replace("{", "").replace("}", "")
+    return result
+
+
 def display_statement_for_label(text: str, label_match: re.Match[str]) -> str:
     """Extract the display or section title containing one live LaTeX label."""
     label_pos = label_match.start()
@@ -106,6 +221,9 @@ def display_statement_for_label(text: str, label_match: re.Match[str]) -> str:
         end_pos = text.find(end_token, begin.end())
         if end_pos >= label_match.end():
             statement = text[begin.end():end_pos]
+            if begin.group(1).startswith("align") and len(LABEL_RE.findall(statement)) > 1:
+                statement = next(row for row in alignment_rows(statement)
+                                 if label_match.group(0) in row)
             statement = LABEL_RE.sub("", statement)
             return "\\[\n" + statement.strip() + "\n\\]"
 
@@ -123,6 +241,9 @@ def paper_label_inventory() -> tuple[dict[str, int], dict[str, str]]:
     if not PAPER.exists():
         raise SystemExit(f"paper source not found: {PAPER}")
     text = strip_latex_comments(PAPER.read_text(encoding="utf-8"))
+    REFERENCES.update(paper_references(text)[0])
+    GROUPS.update(paper_references(text)[1])
+    CITATIONS.update(citation_titles())
     matches = list(LABEL_RE.finditer(text))
     order: dict[str, int] = {}
     statements: dict[str, str] = {}
@@ -142,9 +263,6 @@ def span_exe() -> str:
     found = shutil.which("span")
     if found:
         return found
-    fallback = Path.home() / ".venv" / "bin" / "span"
-    if fallback.exists():
-        return str(fallback)
     raise SystemExit("span executable not found; set SPAN=/path/to/span")
 
 
@@ -245,7 +363,8 @@ def code_block(kind: str, text: str) -> str:
 
 
 def prose(text: str) -> str:
-    return text.replace("_", r"\_")
+    return "".join(part if index % 2 else part.replace("_", r"\_")
+                   for index, part in enumerate(re.split(r"(`[^`]*`)", text)))
 
 
 def unique_lean_decls(entries: list[dict]) -> list[str]:
@@ -410,14 +529,17 @@ def context_decls_by_entry(
     }
 
 
-def collect_lean_outputs(decls: list[str]) -> dict[str, str]:
+def collect_lean_outputs(decls: list[str], *, command: str = "check") -> dict[str, str]:
     if not decls:
         return {}
 
     OUT.mkdir(parents=True, exist_ok=True)
     probe = OUT / "lean_outputs.lean"
     lines = [
-        "import ZkStarks",
+        "module",
+        "public import ZkStarks",
+        "public section",
+        "@[expose] section",
         "",
         "set_option pp.deepTerms true",
         "",
@@ -425,7 +547,7 @@ def collect_lean_outputs(decls: list[str]) -> dict[str, str]:
     line_to_decl: dict[int, str] = {}
     for decl in decls:
         line_to_decl[len(lines) + 1] = decl
-        lines.append(f"#check {decl}")
+        lines.append(f"#{command} {decl}")
     probe.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     result = run_capture(["lake", "env", "lean", "--json", str(probe)])
@@ -455,7 +577,9 @@ def verso_math(math: str, *, display: bool = False) -> str:
     tick = "`"
     math = re.sub(r"\s+", " ", math.strip())
     math = math.replace(r"\sample", r"\leftarrow")
-    math = re.sub(r"\\eqref\{([^}]+)\}", r"\\text{(\\ref{\1})}", math)
+    math = replace_command(math, "ceil", lambda arg: r"\lceil " + arg + r" \rceil")
+    math = replace_command(math, "eqref", lambda key: r"\text{(" + REFERENCES[key] + ")}")
+    math = replace_command(math, "ref", lambda key: REFERENCES[key])
     math = math.replace("<", r"\lt ")
     math = math.replace(">", r"\gt ")
     if display and ("&" in math or r"\\" in math) and r"\begin{" not in math:
@@ -472,6 +596,21 @@ DISPLAY_PATTERNS = [
     re.compile(r"\\begin\{multline\*?\}(.*?)\\end\{multline\*?\}", re.S),
     re.compile(r"\\\[(.*?)\\\]", re.S),
 ]
+
+
+def display_fragments(text: str) -> str:
+    parts = []
+    start = 0
+    for begin, end, argument in command_arguments(text, "intertext"):
+        fragment = text[start:begin].strip().removesuffix(r"\\").strip()
+        if fragment:
+            parts.append(verso_math(fragment, display=True))
+        parts.append(normalize_latex_text(argument))
+        start = end
+    fragment = text[start:].strip()
+    if fragment:
+        parts.append(verso_math(fragment, display=True))
+    return "\n\n".join(parts)
 
 
 def normalize_display_math(text: str) -> tuple[str, list[str]]:
@@ -498,32 +637,54 @@ def isolate_inline_math(text: str) -> tuple[str, list[str]]:
 
 def normalize_latex_text(text: str) -> str:
     text = text.strip()
-    if "$" not in text and "\\begin" not in text and "\\[" not in text:
-        if text.startswith("\\") or "=" in text:
-            return verso_math(text.rstrip("."), display=True)
-
     text, displays = normalize_display_math(text)
+    text, inlines = isolate_inline_math(text)
     text = text.replace(r"\noindent", "")
-    text = re.sub(r"\\ulrich\{[^{}]*\}", "", text)
-    text = re.sub(r"\\cite\{([^}]+)\}", r"`\1`", text)
-    text = re.sub(r"\\eqref\{([^}]+)\}", r"`\1`", text)
-    text = re.sub(r"\\ref\{([^}]+)\}", r"\1", text)
-    text = re.sub(r"\\textit\{([^}]+)\}", r"\1", text)
+    text = replace_command(text, "ulrich", lambda _: "")
+    text = replace_command(text, "cite", lambda keys: r"\[" + "; ".join(
+        CITATIONS[key.strip()] for key in keys.split(",")) + r"\]")
+    text = replace_command(text, "eqref", lambda key: "(" + REFERENCES[key] + ")")
+    text = replace_command(text, "ref", lambda key: REFERENCES[key])
+    text = replace_command(text, "textit", lambda arg: arg)
     text = text.replace(r"\begin{enumerate}", "\n")
     text = text.replace(r"\end{enumerate}", "\n")
-    text = re.sub(r"\\item\s*", "\n* ", text)
-    text = re.sub(r"\s+", " ", text)
-    text = text.replace(" * ", "\n\n* ")
-    text = text.replace(" @@DISPLAY", "\n\n@@DISPLAY")
-    text = text.replace("@@ ", "@@\n\n")
-    text, inlines = isolate_inline_math(text)
+    text = text.replace(r"\begin{itemize}", "\n")
+    text = text.replace(r"\end{itemize}", "\n")
+    text = re.sub(r"\\item\s*", "@@ITEM@@", text)
+    text = "\n\n".join(re.sub(r"\s+", " ", paragraph).strip()
+                          for paragraph in re.split(r"\n\s*\n", text))
+    text = text.replace("@@ITEM@@", "\n\n* ")
+    text = re.sub(r"\s*(@@DISPLAY\d+@@)\s*", r"\n\n\1\n\n", text)
     text = prose(text)
     for idx, inline in enumerate(inlines):
         text = text.replace(f"@@INLINE{idx}@@", verso_math(inline))
     for idx, display in enumerate(displays):
-        text = text.replace(f"@@DISPLAY{idx}@@", verso_math(display, display=True))
+        text = text.replace(f"@@DISPLAY{idx}@@", display_fragments(display))
     text = re.sub(r"\n{3,}", "\n\n", text)
-    return text.strip()
+    return "\n".join(line.rstrip() for line in text.splitlines()).strip()
+
+
+def unlabeled_excerpts() -> dict[str, str]:
+    text = strip_latex_comments(PAPER.read_text(encoding="utf-8"))
+    boundaries = {
+        "align:protocol2-decomposition-remark": (
+            "The decomposition into $h_0(X)$", r"\ulrich{"),
+        "paper:practice-commitment-cost": (
+            "The size of the evaluation domain $D$ can be kept", "For evaluating the FFT costs"),
+        "paper:practice-arithmetic-cost": (
+            "Hence the overall increase of the arithmetic cost", r"\bibliographystyle"),
+        "align:appendix-critical-point-failures": (
+            "It now depends on the position of forward and backward", "To mitigate the propagation"),
+        "align:appendix-muted-constraint": (
+            "This leads to the following weakened", "We note that soundness"),
+        "paper:appendix-fractional-guidance": (
+            "In certain applications (e.g. zero-knowledge virtual machines)", r"\include{On-domain"),
+    }
+    result = {}
+    for entry, (begin, end) in boundaries.items():
+        start = text.index(begin)
+        result[entry] = text[start:text.index(end, start)].strip()
+    return result
 
 
 def write_literate(
@@ -532,9 +693,11 @@ def write_literate(
     latex_statements: dict[str, str],
     lean_outputs: dict[str, str],
     entry_context_decls: dict[str, list[str]],
+    printed_decls: set[str],
 ) -> None:
     paper_payload = json.loads((OUT / "paper_spine.json").read_text(encoding="utf-8"))
     paper_by_id = {obj["id"]: obj for obj in paper_payload["objects"]}
+    excerpts = unlabeled_excerpts()
     entries = sorted(entries, key=lambda entry: entry_order(entry, label_order))
     status_counts = {
         status: sum(entry["coverage_status"] == status for entry in entries)
@@ -546,6 +709,8 @@ def write_literate(
         if formal_total
         else "not applicable"
     )
+    gap_count = status_counts["gap"]
+    gap_summary = "`1` is a gap" if gap_count == 1 else f"`{gap_count}` are gaps"
 
     lines: list[str] = [
         "module",
@@ -575,24 +740,45 @@ def write_literate(
         "",
         "This chapter follows the paper's section and statement order. Each item",
         "shows its coverage status, source locator, scope, paper text, and exact",
-        "Lean declarations. Checked declarations are compiled below with `#check`.",
+        "Lean declarations. The signatures and printed definitions below are checked by Lean.",
         "",
         f"The ledger contains `{len(entries)}` items. Of these, `{status_counts['checked']}` are checked,",
-        f"`{status_counts['documented']}` are documented, `{status_counts['gap']}` are gaps, and",
-        f"`{status_counts['excluded']}` excluded. Formal coverage is `{formal_coverage}`.",
+        f"`{status_counts['documented']}` are documented, {gap_summary}, and",
+        f"`{status_counts['excluded']}` are excluded. Formal coverage is `{formal_coverage}`.",
+        "This fraction counts checked rows among rows marked checked or gap. It does",
+        "not count documented rows or measure how much of each mathematical claim is proved.",
         "",
     ]
 
+    stats = json.loads((OUT / "stats.json").read_text(encoding="utf-8"))
+    native = stats["alignment"]
+    lines.extend([
+        f"Span's native environment inventory reports `{stats['paper']['objects']}` paper objects,",
+        f"`{native['fully_formalized_matches']}` fully formalized matches, and `{native['coverage_pct']}%` coverage.",
+        f"Its `{native['entries']}` alignment entries include `{native['coherent']}` coherent,",
+        f"`{native['paper_half']}` paper-only, `{native['lean_half']}` Lean-only, and `{native['incoherent']}` incoherent spans.",
+        "The curated ledger also tracks supporting equations, section containers, and",
+        "unlabeled claims. Native Span diagnostics remain in `build/span/compare.txt`",
+        "and `build/span/stats.json`; the curated statuses do not erase those diagnostics.",
+        "",
+    ])
+
     display_idx = 0
+    previous_group = None
     for entry in entries:
         title = entry.get("title") or entry["id"]
         paper_ids = string_list(entry, "paper_ids")
         lean_decls = string_list(entry, "lean_decls")
         status = entry["coverage_status"]
+        anchor = paper_ids[0] if paper_ids else entry["paper_anchor"]
+        group = GROUPS[anchor]
+        if group != previous_group:
+            lines.extend([f"# {group}", ""])
+            previous_group = group
         display_idx += 1
         lines.extend(
             [
-                f"# {title}",
+                f"## {title}",
                 "",
                 ":::claimMeta",
                 f"Coverage status is `{status}`.",
@@ -611,12 +797,16 @@ def write_literate(
         found_statement = False
         for pid in paper_ids:
             obj = paper_by_id.get(pid)
-            statement = (obj or {}).get("statement") or latex_statements.get(pid)
+            statement = latex_statements.get(pid)
+            if obj and obj["location"]["env"] not in {"align", "align*", "equation", "equation*"}:
+                statement = obj["statement"]
+                if obj["location"]["env"] == "displaymath":
+                    statement = r"\[" + statement + r"\]"
             if statement:
                 found_statement = True
                 lines.extend([normalize_latex_text(statement), ""])
         if not found_statement:
-            lines.extend(["The source is identified by the paper locator above.", ""])
+            lines.extend([normalize_latex_text(excerpts[entry["id"]]), ""])
 
         lines.extend([":::", "", ":::leanColumn"])
 
@@ -625,7 +815,9 @@ def write_literate(
                 [
                     "Lean coverage",
                     "",
-                    prose(entry.get("coverage_reason", entry["scope_note"])),
+                    prose(entry.get("coverage_reason", entry["scope_note"]))
+                    if entry.get("coverage_reason") != entry["scope_note"]
+                    else "The excerpt is documented here without a corresponding Lean proof.",
                     "",
                 ]
             )
@@ -646,7 +838,7 @@ def write_literate(
                 [
                     code_block(
                         f"lean -show (name := {output_name})",
-                        f"#check {decl}",
+                        f"#{'print' if decl in printed_decls else 'check'} {decl}",
                     ),
                     "",
                     code_block(f"leanOutput {output_name}", lean_outputs[decl]),
@@ -662,7 +854,7 @@ def write_literate(
                 [
                     code_block(
                         f"lean -show (name := {output_name})",
-                        f"#check {decl}",
+                        f"#{'print' if decl in printed_decls else 'check'} {decl}",
                     ),
                     "",
                     code_block(f"leanOutput {output_name}", lean_outputs[decl]),
@@ -686,6 +878,10 @@ def main() -> None:
     ledger = json.loads(LEDGER.read_text(encoding="utf-8"))
     label_order, latex_statements = paper_label_inventory()
     entries = validate_ledger(ledger, label_order)
+    for entry in entries:
+        for label in entry.get("paper_ids", []):
+            if not REFERENCES[label]:
+                REFERENCES[label] = entry.get("title", label)
     main_decls = unique_lean_decls(entries)
     lean_outputs = collect_lean_outputs(main_decls)
     if args.validate_only:
@@ -706,12 +902,16 @@ def main() -> None:
     )
     if context_decls:
         lean_outputs.update(collect_lean_outputs(context_decls))
+    printed_decls = {decl for decl, output in lean_outputs.items()
+                     if re.search(r": (?:Type(?: \S+)?|Prop)$", output)}
+    lean_outputs.update(collect_lean_outputs(sorted(printed_decls), command="print"))
     write_literate(
         entries,
         label_order,
         latex_statements,
         lean_outputs,
         entry_context_decls,
+        printed_decls,
     )
     print(f"wrote {LITERATE.relative_to(ROOT)}")
 

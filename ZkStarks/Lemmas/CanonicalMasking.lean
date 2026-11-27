@@ -150,10 +150,36 @@ theorem canonical_bounded_interpolation (Q : Finset F) (hQ : Q.card ≤ hp)
   intro z
   exact Lagrange.eval_interpolate_at_node values hinj (Finset.mem_univ z)
 
-variable [Fintype F] [MeasurableSpace F]
+theorem canonicalMaskPolynomials_degree (k : ℕ)
+    (q : Fin (n + 1) → Polynomial F) (hq : ∀ i, (q i).degree < k)
+    (t : Fin n → Polynomial F) (ht : ∀ i, (t i).degree < hp) (i : Fin (n + 1)) :
+    (canonicalMaskValues (Polynomial.X ^ k) q t i).degree < (k + hp : ℕ) := by
+  have hsnoc : ∀ j, (Fin.snoc (α := fun _ => Polynomial F) t 0 j).degree < hp := by
+    intro j
+    refine Fin.lastCases ?_ (fun a => ?_) j
+    · simp only [Fin.snoc_last, Polynomial.degree_zero]
+      exact WithBot.bot_lt_coe _
+    · simpa only [Fin.snoc_castSucc] using ht a
+  have hcons : ∀ j, (Fin.cons (α := fun _ => Polynomial F) 0 t j).degree < hp := by
+    intro j
+    refine Fin.cases ?_ (fun a => ?_) j
+    · simp only [Fin.cons_zero, Polynomial.degree_zero]
+      exact WithBot.bot_lt_coe _
+    · simpa only [Fin.cons_succ] using ht a
+  have hk : (k : WithBot ℕ) ≤ (k + hp : ℕ) := by exact_mod_cast Nat.le_add_right k hp
+  have hhp : (hp : WithBot ℕ) ≤ (k + hp : ℕ) := by exact_mod_cast Nat.le_add_left hp k
+  unfold canonicalMaskValues
+  apply (Polynomial.degree_sub_le _ _).trans_lt
+  apply max_lt
+  · apply (Polynomial.degree_add_le _ _).trans_lt
+    apply max_lt
+    · exact (hq i).trans_le hk
+    · rw [Polynomial.degree_mul, Polynomial.degree_X_pow]
+      simpa only [Nat.cast_add] using
+        WithBot.add_lt_add_left (x := (↑k : WithBot ℕ)) WithBot.coe_ne_bot (hsnoc i)
+  · exact (hcons i).trans_le hhp
 
-local instance boundedPolynomialFintype : Fintype (Polynomial.degreeLT F hp) :=
-  Fintype.ofEquiv (Fin hp → F) (Polynomial.degreeLTEquiv F hp).toEquiv.symm
+variable [Fintype F] [MeasurableSpace F]
 
 variable [MeasurableSpace (Polynomial.degreeLT F hp)]
 variable [DiscreteMeasurableSpace (Polynomial.degreeLT F hp)]

@@ -1,8 +1,9 @@
 module
 public import ZkStarks.Lemmas.CanonicalMasking
+public import ZkStarks.Lemmas.Canonical
 public import ZkStarks.Lemmas.AIRSatisfaction
-public import ZkStarks.Lemmas.Lagrange
-public import ZkStarks.Theorems.ToyZK
+public import ZkStarks.Lemmas.Evaluation
+public import ZkStarks.Prob.AIRPaper
 public import ZkStarks.Framework.ObservationZK
 public section
 @[expose] section
@@ -16,8 +17,8 @@ namespace ZkStarks
 /-! The canonical opening law combines three facts: the enlarged witness
 evaluations are witness-independent, the AIR identity determines the quotient
 values from them, and independent polynomial masks hide the remaining component
-values. The final projection gives the transcript in Lemma 4. Theorem 7 composes
-this law with the existing conditional verifier-view model. -/
+values. The final projection gives the transcript in Lemma 4.
+`CanonicalIdealOracle` composes it with the full polynomial batch. -/
 
 variable {p e : ℕ} [Fact p.Prime] [Fact (e > 0)]
 variable {H : Finset (ZMod p)} {h n_F n_D M C n hp : ℕ}
@@ -178,12 +179,11 @@ omit [Fact (e > 0)] in
 lemma canonicalAIRRandomizedWitness_satisfies
     (air : AIRConstraintSystem p (GaloisField p e) M C)
     (g : ZMod p) (hH : H.image (g * ·) = H)
-    (challenges : AIRChallenges (GaloisField p e))
     (w : Fin M → Polynomial (ZMod p))
-    (hw : airTraceSatisfiesOnH air g challenges w H)
+    (hw : airTraceSatisfiesOnH air g w H)
     (r : Fin M → PolynomialsDegreeLt p h) :
-    airTraceSatisfiesOnH air g challenges (canonicalAIRRandomizedWitness H w r) H := by
-  rintro ⟨z, hz⟩
+    airTraceSatisfiesOnH air g (canonicalAIRRandomizedWitness H w r) H := by
+  rintro i ⟨z, hz⟩
   obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hz
   have hgx : g * x ∈ H := by
     rw [← hH]
@@ -196,8 +196,8 @@ lemma canonicalAIRRandomizedWitness_satisfies
   have hcur : witnessEvalAt (K := GaloisField p e) (canonicalAIRRandomizedWitness H w r)
       (embedBasePoint x) = witnessEvalAt (K := GaloisField p e) w (embedBasePoint x) :=
     canonicalAIRRandomizedWitness_on_trace w r x hx
-  simpa only [overallConstraintAt, hshift, hcur] using
-    hw ⟨embedBasePoint x, Finset.mem_image.mpr ⟨x, hx, rfl⟩⟩
+  simpa only [hshift, hcur] using
+    hw i ⟨embedBasePoint x, Finset.mem_image.mpr ⟨x, hx, rfl⟩⟩
 
 /-- Independent uniform witness masks, using the normalization of the existing
 joint evaluation law. -/
@@ -342,17 +342,17 @@ def CanonicalAIRDecomposition.ofSatisfaction
     (constraintPoly : Fin C → AIRConstraintPoly (GaloisField p e) M)
     (h_tied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
     (w : Fin M → Polynomial (ZMod p))
-    (hw : airTraceSatisfiesOnH air g challenges w H) (h k n : ℕ) :
+    (hw : airTraceSatisfiesOnH air g w H) (h k n : ℕ) :
     CanonicalAIRDecomposition air g challenges constraintPoly w H h k n where
   components r := canonicalAIRBlocks k n
     (AIRDerivedQuotient.ofSatisfaction air H g challenges constraintPoly h_tied
       (canonicalAIRRandomizedWitness H w r)
-      (canonicalAIRRandomizedWitness_satisfies air g hH challenges w hw r)).quotient
+      (canonicalAIRRandomizedWitness_satisfies air g hH w hw r)).quotient
   quotient_identity r := by
     rw [canonicalAIRBlocks_decomposition]
     exact (AIRDerivedQuotient.ofSatisfaction air H g challenges constraintPoly h_tied
       (canonicalAIRRandomizedWitness H w r)
-      (canonicalAIRRandomizedWitness_satisfies air g hH challenges w hw r)).h_quotient_identity
+      (canonicalAIRRandomizedWitness_satisfies air g hH w hw r)).h_quotient_identity
 
 /-- Adjacent masks applied to polynomial components before they are opened. -/
 def canonicalAIRMaskedPolynomials (k : ℕ)
@@ -383,23 +383,18 @@ lemma canonicalAIRMaskedPolynomials_eval (k : ℕ)
 
 section Laws
 
-/-- A witness that satisfies the AIR for every quotient challenge sampled by
-the honest verifier. -/
+/-- A witness that satisfies every AIR constraint on the trace domain. -/
 abbrev CanonicalAIRValidWitness
     (air : AIRConstraintSystem p (GaloisField p e) M C)
     (g : ZMod p) :=
   { w : Fin M → Polynomial (ZMod p) //
-    ∀ challenges, airTraceSatisfiesOnH air g challenges w H }
+    airTraceSatisfiesOnH air g w H }
 
 local instance : MeasurableSpace (GaloisField p e) := ⊤
 local instance : DiscreteMeasurableSpace (GaloisField p e) := ⟨fun _ => trivial⟩
 local instance : MeasurableSpace (Polynomial.degreeLT (GaloisField p e) hp) := ⊤
 local instance : DiscreteMeasurableSpace (Polynomial.degreeLT (GaloisField p e) hp) :=
   ⟨fun _ => trivial⟩
-local instance : Fintype (Polynomial.degreeLT (GaloisField p e) hp) :=
-  Fintype.ofEquiv (Fin hp → GaloisField p e)
-    (Polynomial.degreeLTEquiv (GaloisField p e) hp).toEquiv.symm
-
 lemma canonicalAIRWitnessMaskMeasure_isProbabilityMeasure :
     IsProbabilityMeasure (canonicalAIRWitnessMaskMeasure p h M) := by
   let : ∀ _ : Fin M, SigmaFinite (uniformPolynomialCountingMeasure p h) :=
@@ -434,6 +429,25 @@ def canonicalAIRSimulatorOpenings
       Measure.map (fun q => (v, q))
         (canonicalPolynomialMaskKernel (hp := hp) (n := n)
           (toyWitnessQuerySet qs) (fun z => z.val ^ k) (canonicalAIRTotal air g qs challenges v))
+
+lemma canonicalAIRSimulatorOpenings_isProbabilityMeasure
+    (air : AIRConstraintSystem p (GaloisField p e) M C)
+    (g : ZMod p) (qs : QuerySet' p e H h n_F n_D)
+    (challenges : AIRChallenges (GaloisField p e)) (k : ℕ) :
+    IsProbabilityMeasure (canonicalAIRSimulatorOpenings air g qs challenges k n hp) := by
+  let := canonicalAIRWitnessMaskMeasure_isProbabilityMeasure (p := p) (h := h) (M := M)
+  have hsource : IsProbabilityMeasure
+      (jointRandomizedWitnessEvaluationProbabilityMeasure H (fun _ : Fin M => 0)
+        (canonicalAIRWitnessQueries g qs) h) := by
+    rw [← canonicalAIR_observation_law]
+    infer_instance
+  unfold canonicalAIRSimulatorOpenings
+  apply isProbabilityMeasure_bind Measurable.of_discrete.aemeasurable
+  filter_upwards [] with v
+  unfold canonicalPolynomialMaskKernel canonicalPolynomialMaskMeasure
+  let := canonicalUniformMasks_isProbabilityMeasure (n := n)
+    (Polynomial.degreeLT (GaloisField p e) hp)
+  infer_instance
 
 /-- The joint opening law follows from the query budgets and the polynomial
 quotient identity. -/
@@ -599,7 +613,7 @@ theorem canonicalAIR_transcript_simulator_correct
     (constraintPoly : Fin C → AIRConstraintPoly (GaloisField p e) M)
     (h_tied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
     (w : Fin M → Polynomial (ZMod p))
-    (hw : airTraceSatisfiesOnH air g challenges w H) (k n : ℕ) :
+    (hw : airTraceSatisfiesOnH air g w H) (k n : ℕ) :
     canonicalAIRHonestTranscript g qs w k n hp
         (CanonicalAIRDecomposition.ofSatisfaction air g hH challenges constraintPoly h_tied
           w hw h k n).components =
@@ -608,61 +622,6 @@ theorem canonicalAIR_transcript_simulator_correct
     canonicalAIR_openings_simulator_correct air g hg hH qs h_budget hp_budget challenges
       constraintPoly h_tied w k]
   rfl
-
-/-- The honest opening measure for one valid witness and one fixed quotient
-challenge. -/
-def canonicalAIRHonestOpeningMeasure
-    (air : AIRConstraintSystem p (GaloisField p e) M C)
-    (g : ZMod p) (hH : H.image (g * ·) = H)
-    (qs : QuerySet' p e H h n_F n_D)
-    (challenges : AIRChallenges (GaloisField p e))
-    (constraintPoly : Fin C → AIRConstraintPoly (GaloisField p e) M)
-    (h_tied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
-    (k n hp : ℕ) (w : CanonicalAIRValidWitness air g) :=
-  canonicalAIRHonestTranscript g qs w.1 k n hp
-    (CanonicalAIRDecomposition.ofSatisfaction air g hH challenges constraintPoly h_tied
-      w.1 (w.2 challenges) h k n).components
-
-/-- For every valid witness, the joint opening view in Theorem 7 has the same
-measure as the simulator view. The simulator has no witness input. -/
-theorem theorem7_canonical_opening_hvzk
-    (air : AIRConstraintSystem p (GaloisField p e) M C)
-    (g : ZMod p) (hg : g ≠ 0) (hH : H.image (g * ·) = H)
-    (qs : QuerySet' p e H h n_F n_D)
-    (h_budget : 2 * (e * n_F + n_D) ≤ h) (hp_budget : n_F + n_D ≤ hp)
-    (challenges : AIRChallenges (GaloisField p e))
-    (constraintPoly : Fin C → AIRConstraintPoly (GaloisField p e) M)
-    (h_tied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
-    (k n : ℕ) :
-    PerfectHVZKAt
-      (canonicalAIRHonestOpeningMeasure air g hH qs challenges constraintPoly h_tied k n hp)
-      (canonicalAIRSimulatorTranscript air g qs challenges k n hp) := by
-  intro w
-  exact canonicalAIR_transcript_simulator_correct air g hg hH qs h_budget hp_budget
-    challenges constraintPoly h_tied w.1 (w.2 challenges) k n
-
-/-- Theorem 7 remains true after the honest and simulator measures use the same
-continuation. The continuation can use only the joint opening view. -/
-theorem theorem7_canonical_opening_hvzk_continue
-    {NextView : Type*} [MeasurableSpace NextView]
-    (air : AIRConstraintSystem p (GaloisField p e) M C)
-    (g : ZMod p) (hg : g ≠ 0) (hH : H.image (g * ·) = H)
-    (qs : QuerySet' p e H h n_F n_D)
-    (h_budget : 2 * (e * n_F + n_D) ≤ h) (hp_budget : n_F + n_D ≤ hp)
-    (challenges : AIRChallenges (GaloisField p e))
-    (constraintPoly : Fin C → AIRConstraintPoly (GaloisField p e) M)
-    (h_tied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
-    (k n : ℕ)
-    (continuation :
-      AIRLayerTwoQueryTranscript (GaloisField p e) M (n + 1) qs.Q_F qs.Q_D →
-        Measure NextView) :
-    PerfectHVZKAt
-      (fun w =>
-        (canonicalAIRHonestOpeningMeasure
-          air g hH qs challenges constraintPoly h_tied k n hp w).bind continuation)
-      ((canonicalAIRSimulatorTranscript air g qs challenges k n hp).bind continuation) :=
-  (theorem7_canonical_opening_hvzk air g hg hH qs h_budget hp_budget
-    challenges constraintPoly h_tied k n).bind continuation
 
 /-- Probability normalization of direct prover sampling. -/
 lemma canonicalAIRHonestTranscript_isProbabilityMeasure
@@ -678,134 +637,78 @@ lemma canonicalAIRHonestTranscript_isProbabilityMeasure
   rw [canonicalAIRHonestTranscript, Measure.bind_apply MeasurableSet.univ AEMeasurable.of_discrete]
   simp [Measure.map_apply Measurable.of_discrete MeasurableSet.univ]
 
-/-- The Protocol 3 view contains verifier coins, commitment encodings, and all
-openings from the paper. -/
-abbrev CanonicalAIRPhase3View (qs : QuerySet' p e H h n_F n_D) (M n : ℕ) :=
-  CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D ×
-    (AIRProtocol3OracleCommitments M (n + 1) ×
-      AIRLayerTwoQueryTranscript (GaloisField p e) M (n + 1) qs.Q_F qs.Q_D)
-
-/-- Attach the Protocol 2 measure to a Protocol 3 view. The caller supplies the
-batch polynomial as a function of that view. -/
-def canonicalAIRContinueView
-    (qs : QuerySet' p e H h n_F n_D) (M n : ℕ)
-    (mu : Measure (CanonicalAIRPhase3View qs M n))
-    (batchPart : CanonicalAIRPhase3View qs M n → Polynomial (GaloisField p e))
-    (decomp : Protocol2FRIDecomposition p e h) :=
-  mu.bind fun view => Measure.map (fun fri => (view, fri))
-    (protocol2FRIViewProbabilityMeasure (H := H) qs.Q_D (batchPart view) decomp)
-
-def canonicalAIRHonestPhase3
+/-- The honest opening PMF for one valid witness and one fixed quotient
+challenge. -/
+def canonicalAIRHonestOpeningPMF
     (air : AIRConstraintSystem p (GaloisField p e) M C)
     (g : ZMod p) (hH : H.image (g * ·) = H)
     (qs : QuerySet' p e H h n_F n_D)
-    (verifierCoins : Measure (CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D))
-    (commitments : AIRLayerTwoQueryTranscript (GaloisField p e) M (n + 1) qs.Q_F qs.Q_D →
-      AIRProtocol3OracleCommitments M (n + 1))
+    (challenges : AIRChallenges (GaloisField p e))
     (constraintPoly : Fin C → AIRConstraintPoly (GaloisField p e) M)
     (h_tied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
-    (w : Fin M → Polynomial (ZMod p))
-    (hw : ∀ challenges, airTraceSatisfiesOnH air g challenges w H) (k hp : ℕ) :
-    Measure (CanonicalAIRPhase3View qs M n) :=
-  verifierCoins.bind fun coins =>
-    Measure.map (fun transcript => (coins, commitments transcript, transcript))
-      (canonicalAIRHonestTranscript g qs w k n hp
-        (CanonicalAIRDecomposition.ofSatisfaction air g hH ⟨coins.quotient_challenge⟩
-          constraintPoly h_tied w (hw _) h k n).components)
+    (k n hp : ℕ) (w : CanonicalAIRValidWitness (H := H) air g) :
+    PMF (AIRLayerTwoQueryTranscript (GaloisField p e) M (n + 1) qs.Q_F qs.Q_D) := by
+  let components := (CanonicalAIRDecomposition.ofSatisfaction air g hH challenges constraintPoly h_tied
+    w.1 w.2 h k n).components
+  let := canonicalAIRHonestTranscript_isProbabilityMeasure g qs w.1 k n hp components
+  exact (canonicalAIRHonestTranscript g qs w.1 k n hp components).toPMF
 
-def canonicalAIRSimulatorPhase3
+def canonicalAIRSimulatorOpeningPMF
     (air : AIRConstraintSystem p (GaloisField p e) M C)
     (g : ZMod p) (qs : QuerySet' p e H h n_F n_D)
-    (verifierCoins : Measure (CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D))
-    (commitments : AIRLayerTwoQueryTranscript (GaloisField p e) M (n + 1) qs.Q_F qs.Q_D →
-      AIRProtocol3OracleCommitments M (n + 1)) (k hp : ℕ) :
-    Measure (CanonicalAIRPhase3View qs M n) :=
-  verifierCoins.bind fun coins =>
-    Measure.map (fun transcript => (coins, commitments transcript, transcript))
-      (canonicalAIRSimulatorTranscript air g qs ⟨coins.quotient_challenge⟩ k n hp)
+    (challenges : AIRChallenges (GaloisField p e)) (k n hp : ℕ) :
+    PMF (AIRLayerTwoQueryTranscript (GaloisField p e) M (n + 1) qs.Q_F qs.Q_D) := by
+  let := canonicalAIRSimulatorOpenings_isProbabilityMeasure (n := n) (hp := hp) air g qs challenges k
+  have : IsProbabilityMeasure (canonicalAIRSimulatorTranscript air g qs challenges k n hp) := by
+    unfold canonicalAIRSimulatorTranscript
+    infer_instance
+  exact (canonicalAIRSimulatorTranscript air g qs challenges k n hp).toPMF
 
-/-- The honest and simulator measures for the full Protocol 3 view are equal.
-This view includes verifier coins and commitment encodings computed from the
-openings. -/
-theorem theorem7_canonical_phase3_hvzk
+/-- For every valid witness, the joint opening view in Theorem 7 has the same
+measure as the simulator view. The simulator has no witness input. -/
+theorem theorem7_canonical_opening_hvzk
     (air : AIRConstraintSystem p (GaloisField p e) M C)
     (g : ZMod p) (hg : g ≠ 0) (hH : H.image (g * ·) = H)
     (qs : QuerySet' p e H h n_F n_D)
     (h_budget : 2 * (e * n_F + n_D) ≤ h) (hp_budget : n_F + n_D ≤ hp)
-    (verifierCoins : Measure (CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D))
-    (commitments : AIRLayerTwoQueryTranscript (GaloisField p e) M (n + 1) qs.Q_F qs.Q_D →
-      AIRProtocol3OracleCommitments M (n + 1))
+    (challenges : AIRChallenges (GaloisField p e))
     (constraintPoly : Fin C → AIRConstraintPoly (GaloisField p e) M)
     (h_tied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
-    (k : ℕ) :
+    (k n : ℕ) :
     PerfectHVZKAt
-      (fun w : CanonicalAIRValidWitness air g =>
-        canonicalAIRHonestPhase3 air g hH qs verifierCoins commitments
-          constraintPoly h_tied w.1 w.2 k hp)
-      (canonicalAIRSimulatorPhase3 air g qs verifierCoins commitments k hp) := by
+      (canonicalAIRHonestOpeningPMF air g hH qs challenges constraintPoly h_tied k n hp)
+      (canonicalAIRSimulatorOpeningPMF air g qs challenges k n hp) := by
   intro w
-  apply Measure.bind_congr_right
-  filter_upwards [] with coins
+  ext v
+  change (canonicalAIRHonestTranscript g qs w.1 k n hp
+      (CanonicalAIRDecomposition.ofSatisfaction air g hH challenges constraintPoly h_tied
+        w.1 w.2 h k n).components) {v} =
+    (canonicalAIRSimulatorTranscript air g qs challenges k n hp) {v}
   rw [canonicalAIR_transcript_simulator_correct air g hg hH qs h_budget hp_budget
-    ⟨coins.quotient_challenge⟩ constraintPoly h_tied w.1 (w.2 _)]
+    challenges constraintPoly h_tied w.1 w.2 k n]
 
-/-- Theorem 7 remains true after both Protocol 3 measures use the same
-continuation. This theorem does not show that the continuation implements FRI
-or a commitment scheme. -/
-theorem theorem7_canonical_phase3_hvzk_continue
+/-- Theorem 7 remains true after the honest and simulator measures use the same
+continuation. The continuation can use only the joint opening view. -/
+theorem theorem7_canonical_opening_hvzk_continue
+    {NextView : Type*}
     (air : AIRConstraintSystem p (GaloisField p e) M C)
     (g : ZMod p) (hg : g ≠ 0) (hH : H.image (g * ·) = H)
     (qs : QuerySet' p e H h n_F n_D)
     (h_budget : 2 * (e * n_F + n_D) ≤ h) (hp_budget : n_F + n_D ≤ hp)
-    (verifierCoins : Measure (CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D))
-    (commitments : AIRLayerTwoQueryTranscript (GaloisField p e) M (n + 1) qs.Q_F qs.Q_D →
-      AIRProtocol3OracleCommitments M (n + 1))
+    (challenges : AIRChallenges (GaloisField p e))
     (constraintPoly : Fin C → AIRConstraintPoly (GaloisField p e) M)
     (h_tied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
-    (k : ℕ)
-    (batchPart : CanonicalAIRPhase3View qs M n → Polynomial (GaloisField p e))
-    (decomp : Protocol2FRIDecomposition p e h) :
+    (k n : ℕ)
+    (continuation :
+      AIRLayerTwoQueryTranscript (GaloisField p e) M (n + 1) qs.Q_F qs.Q_D →
+        PMF NextView) :
     PerfectHVZKAt
-      (fun w : CanonicalAIRValidWitness air g =>
-        canonicalAIRContinueView qs M n
-          (canonicalAIRHonestPhase3 air g hH qs verifierCoins commitments
-            constraintPoly h_tied w.1 w.2 k hp)
-          batchPart decomp)
-      (canonicalAIRContinueView qs M n
-        (canonicalAIRSimulatorPhase3 air g qs verifierCoins commitments k hp)
-        batchPart decomp) := by
-  simpa only [canonicalAIRContinueView] using
-    (theorem7_canonical_phase3_hvzk air g hg hH qs h_budget hp_budget
-      verifierCoins commitments constraintPoly h_tied k).bind
-        (fun view => Measure.map (fun fri => (view, fri))
-          (protocol2FRIViewProbabilityMeasure
-            (H := H) qs.Q_D (batchPart view) decomp))
-
-/-- Theorem 7 for the verifier view modeled here. AIR satisfaction and the
-masking budgets determine the opening measure. The caller supplies commitment
-encodings and the Protocol 2 step as functions of that view. -/
--- span: paper=thm:zk:canonical
-theorem theorem7_canonical_hvzk
-    (air : AIRConstraintSystem p (GaloisField p e) M C)
-    (g : ZMod p) (hg : g ≠ 0) (hH : H.image (g * ·) = H)
-    (qs : QuerySet' p e H h n_F n_D)
-    (h_budget : 2 * (e * n_F + n_D) ≤ h) (hp_budget : n_F + n_D ≤ hp)
-    (verifierCoins : Measure (CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D))
-    (commitments : AIRLayerTwoQueryTranscript (GaloisField p e) M (n + 1) qs.Q_F qs.Q_D →
-      AIRProtocol3OracleCommitments M (n + 1))
-    (constraintPoly : Fin C → AIRConstraintPoly (GaloisField p e) M)
-    (h_tied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
-    (w : Fin M → Polynomial (ZMod p))
-    (hw : ∀ challenges, airTraceSatisfiesOnH air g challenges w H) (k : ℕ)
-    (batchPart : CanonicalAIRPhase3View qs M n → Polynomial (GaloisField p e))
-    (decomp : Protocol2FRIDecomposition p e h) :
-    canonicalAIRContinueView qs M n
-        (canonicalAIRHonestPhase3 air g hH qs verifierCoins commitments constraintPoly h_tied w hw k hp)
-        batchPart decomp =
-      canonicalAIRContinueView qs M n
-        (canonicalAIRSimulatorPhase3 air g qs verifierCoins commitments k hp) batchPart decomp := by
-  exact theorem7_canonical_phase3_hvzk_continue air g hg hH qs h_budget hp_budget
-    verifierCoins commitments constraintPoly h_tied k batchPart decomp ⟨w, hw⟩
+      (fun w =>
+        (canonicalAIRHonestOpeningPMF
+          air g hH qs challenges constraintPoly h_tied k n hp w).bind continuation)
+      ((canonicalAIRSimulatorOpeningPMF air g qs challenges k n hp).bind continuation) :=
+  (theorem7_canonical_opening_hvzk air g hg hH qs h_budget hp_budget
+    challenges constraintPoly h_tied k n).bind continuation
 
 end Laws
 

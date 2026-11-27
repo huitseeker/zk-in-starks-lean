@@ -3,6 +3,7 @@ public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Algebra.MvPolynomial.Degrees
 public import Mathlib.LinearAlgebra.Lagrange
 public import ZkStarks.Lemmas.AIRSemantics
+public import ZkStarks.Lemmas.ResidueDecomposition
 public section
 @[expose] section
 
@@ -247,23 +248,20 @@ lemma airOverallConstraintPoly_eval
   rw [hsel, hwit, hshift]
   exact ((h_tied i).eval_eq x _ _ _).symm
 
-/-- The overall constraint polynomial vanishes on the whole (embedded) trace
-domain exactly when the trace satisfies the AIR. This is the paper's
-"satisfiability of the AIR constraints over `H` is equivalent to divisibility
-by `Z_H`": here we phrase satisfaction as the overall constraint evaluating to
-zero on `H`. -/
+/-- Every AIR constraint vanishes on the embedded trace domain. Satisfaction
+is independent of the verifier's random batching challenge. -/
 def airTraceSatisfiesOnH
     (air : AIRConstraintSystem p K M C)
     (g : ZMod p)
-    (challenges : AIRChallenges K)
     (w : Fin M → Polynomial (ZMod p))
     (H : Finset (ZMod p)) : Prop :=
-  ∀ x : embeddedTraceDomain (K := K) H,
-    overallConstraintAt (K := K) air g challenges w x.1 = 0
+  ∀ (i : Fin C) (x : embeddedTraceDomain (K := K) H),
+    (air.constraint i).eval x.1 (selectorEval air i x.1)
+      (witnessEvalAt w x.1) (shiftedWitnessEvalAt g w x.1) = 0
 
-/-- The overall constraint polynomial vanishes on the embedded trace domain iff
-the trace satisfies the AIR there. -/
-lemma airOverallConstraintPoly_vanishes_onH_iff
+/-- Satisfaction implies vanishing of every verifier-chosen constraint batch.
+The converse for one fixed challenge would allow cancellation. -/
+lemma airOverallConstraintPoly_vanishes_onH
     (air : AIRConstraintSystem p K M C)
     (g : ZMod p)
     (challenges : AIRChallenges K)
@@ -271,13 +269,16 @@ lemma airOverallConstraintPoly_vanishes_onH_iff
     (h_tied : ∀ i : Fin C,
       AIRConstraintEvaluatorTied (K := K) (air.constraint i) (constraintPoly i))
     (w : Fin M → Polynomial (ZMod p))
-    (H : Finset (ZMod p)) :
-    (∀ x : embeddedTraceDomain (K := K) H,
-        (airOverallConstraintPoly (K := K) air g challenges constraintPoly w).eval x.1 = 0) ↔
-      airTraceSatisfiesOnH (K := K) air g challenges w H := by
-  apply forall_congr'
+    (H : Finset (ZMod p))
+    (hw : airTraceSatisfiesOnH (K := K) air g w H) :
+    ∀ x : embeddedTraceDomain (K := K) H,
+      (airOverallConstraintPoly (K := K) air g challenges constraintPoly w).eval x.1 = 0 := by
   intro x
   rw [airOverallConstraintPoly_eval (K := K) air g challenges constraintPoly h_tied w x.1]
+  unfold overallConstraintAt
+  apply Finset.sum_eq_zero
+  intro i _
+  rw [hw i x, mul_zero]
 
 end OverallConstraint
 
@@ -306,13 +307,9 @@ lemma vanishingPoly_dvd_of_forall_eval_eq_zero
 
 /-- The overall quotient witness derived from AIR satisfaction.
 
-This is the quotient witness that no longer *assumes* the pointwise quotient
-identity `overallConstraint = Z_H * q`: the identity is *proved* from the
-definition of AIR satisfaction (the overall constraint vanishing on the trace
-domain) via divisibility by the trace-domain vanishing polynomial. The
-decomposition of the quotient into components `q_j(X)` remains protocol data
-(it is Prover/verifier communication, not a consequence of satisfaction), so
-the derived witness exposes the quotient polynomial and the proven identity. -/
+Each constraint vanishes on the trace domain, so every batched constraint
+polynomial is divisible by the trace-domain vanishing polynomial. This witness
+exposes the resulting quotient and its polynomial identity. -/
 structure AIRDerivedQuotient
     {M C : ℕ}
     (air : AIRConstraintSystem p K M C)
@@ -341,7 +338,7 @@ def AIRDerivedQuotient.ofSatisfaction
     (h_tied : ∀ i : Fin C,
       AIRConstraintEvaluatorTied (K := K) (air.constraint i) (constraintPoly i))
     (w : Fin M → Polynomial (ZMod p))
-    (h_satisfies : airTraceSatisfiesOnH (K := K) air g challenges w H) :
+    (h_satisfies : airTraceSatisfiesOnH (K := K) air g w H) :
     AIRDerivedQuotient (K := K) air H g challenges constraintPoly w where
   quotient :=
     airOverallConstraintPoly (K := K) air g challenges constraintPoly w /
@@ -352,9 +349,8 @@ def AIRDerivedQuotient.ofSatisfaction
     apply EuclideanDomain.mul_div_cancel' hne
     apply vanishingPoly_dvd_of_forall_eval_eq_zero
     intro s hs
-    rw [airOverallConstraintPoly_eval (K := K) air g challenges constraintPoly
-      h_tied w s]
-    exact h_satisfies ⟨s, hs⟩
+    exact airOverallConstraintPoly_vanishes_onH air g challenges constraintPoly
+      h_tied w H h_satisfies ⟨s, hs⟩
 
 /-- The pointwise quotient identity used throughout the semantics layer follows
 from the derived quotient witness: for every ambient point `x`,
@@ -375,12 +371,8 @@ lemma AIRDerivedQuotient.overall_constraint_eq
   rw [← airOverallConstraintPoly_eval (K := K) air g challenges constraintPoly
     h_tied w x, ← dq.h_quotient_identity, Polynomial.eval_mul]
 
-/-- Package a derived quotient (whose identity is proved from AIR
-satisfaction) together with its component decomposition into the existing
-`AIRQuotientWitness`. The pointwise quotient identity is no longer assumed:
-it is discharged by `AIRDerivedQuotient.overall_constraint_eq`. Only the
-component decomposition — prover-to-verifier data, not a consequence of
-satisfaction — is supplied. -/
+/-- Construct the semantic witness from a derived quotient. Residue classes
+of its coefficients supply the components and prove their decomposition. -/
 def AIRQuotientWitness.ofDerivedQuotient
     {M C : ℕ}
     (air : AIRConstraintSystem p K M C)
@@ -392,18 +384,27 @@ def AIRQuotientWitness.ofDerivedQuotient
       AIRConstraintEvaluatorTied (K := K) (air.constraint i) (constraintPoly i))
     (w : Fin M → Polynomial (ZMod p))
     (dq : AIRDerivedQuotient (K := K) air H g challenges constraintPoly w)
-    (components : Fin air.reducedDegree → Polynomial K)
-    (h_decomposition :
-      dq.quotient =
-        ∑ j : Fin air.reducedDegree,
-          Polynomial.X ^ j.1 * (components j).comp (Polynomial.X ^ air.reducedDegree)) :
+    (h_d_pos : 0 < air.reducedDegree) :
     AIRQuotientWitness (K := K) air H g w challenges where
   quotient := dq.quotient
-  components := components
+  components := residueComponents air.reducedDegree dq.quotient
   h_overall_constraint :=
     fun x => AIRDerivedQuotient.overall_constraint_eq
       (K := K) air H g challenges constraintPoly h_tied w dq x
-  h_decomposition := h_decomposition
+  h_decomposition := (residueComponents_decomposition air.reducedDegree h_d_pos dq.quotient).symm
+
+/-- Compute both the AIR quotient and its FFT-style components from an
+AIR-satisfying witness, without supplied quotient or decomposition identities. -/
+def AIRQuotientWitness.ofSatisfaction
+    {M C : ℕ} (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p)) (g : ZMod p) (challenges : AIRChallenges K)
+    (constraintPoly : Fin C → AIRConstraintPoly K M)
+    (h_tied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
+    (w : Fin M → Polynomial (ZMod p))
+    (hw : airTraceSatisfiesOnH air g w H) (h_d_pos : 0 < air.reducedDegree) :
+    AIRQuotientWitness (K := K) air H g w challenges :=
+  AIRQuotientWitness.ofDerivedQuotient air H g challenges constraintPoly h_tied w
+    (AIRDerivedQuotient.ofSatisfaction air H g challenges constraintPoly h_tied w hw) h_d_pos
 
 end QuotientIdentity
 

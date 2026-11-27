@@ -1,7 +1,8 @@
 module
 public import Mathlib.Algebra.Polynomial.BigOperators
 public import Mathlib.FieldTheory.Finite.Basic
-public import ZkStarks.Basics
+public import Mathlib.RingTheory.Polynomial.DegreeLT
+public import Mathlib.LinearAlgebra.Lagrange
 public section
 @[expose] section
 
@@ -10,6 +11,10 @@ open scoped BigOperators Classical
 open Polynomial
 
 namespace ZkStarks
+
+noncomputable instance boundedPolynomialFintype {F : Type*} [Semiring F] [Fintype F] (h : ℕ) :
+    Fintype (Polynomial.degreeLT F h) :=
+  Fintype.ofEquiv (Fin h → F) (Polynomial.degreeLTEquiv F h).toEquiv.symm
 
 /-! ## Polynomials and Vanishing Polynomials
 
@@ -35,127 +40,42 @@ def vanishingPoly (S : Finset F) : Polynomial F :=
 
 namespace vanishingPoly
 
-/-- The degree of the vanishing polynomial equals the size of the set. -/
-lemma degree_eq_card {S : Finset F} : (vanishingPoly S).degree = S.card := by
-  -- Use induction on the finite set
-  classical
-  induction S using Finset.induction_on with
-  | empty =>
-    -- Empty product is 1, which has degree 0
-    simp [vanishingPoly]
-  | insert a S' ha ih =>
-    -- vanishingPoly (insert a S') = (X - a) * vanishingPoly S'
-    rw [vanishingPoly, Finset.prod_insert ha]
-    -- Use the induction hypothesis via vanishingPoly S'
-    rw [← vanishingPoly] at *
-    rw [degree_mul, degree_X_sub_C, ih]
-    simp [ha]; ring
+lemma degree_eq_card {S : Finset F} : (vanishingPoly S).degree = S.card :=
+  Lagrange.degree_nodal (s := S) (v := id)
 
-/-- The vanishing polynomial vanishes on every element of the set. -/
-lemma vanishes_on {S : Finset F} (s : F) (hs : s ∈ S) : (vanishingPoly S).eval s = 0 := by
-  rw [vanishingPoly]
-  simp only [eval_prod, eval_sub, eval_X, eval_C]
-  apply Finset.prod_eq_zero (i := s)
-  · exact hs
-  · simp
+lemma vanishes_on {S : Finset F} (s : F) (hs : s ∈ S) : (vanishingPoly S).eval s = 0 :=
+  Lagrange.eval_nodal_at_node (v := id) hs
 
-/-- If `s ∈ S`, then `(X - C s)` divides the vanishing polynomial of `S`. -/
 lemma X_sub_C_dvd {S : Finset F} {s : F} (hs : s ∈ S) :
-    (X - C s) ∣ vanishingPoly S := by
-  classical
-  induction S using Finset.induction_on with
-  | empty =>
-      cases hs
-  | @insert a S ha ih =>
-      rw [vanishingPoly, Finset.prod_insert ha]
-      rcases Finset.mem_insert.mp hs with rfl | hs'
-      · exact dvd_mul_right _ _
-      · exact dvd_mul_of_dvd_right (ih hs') _
+    (X - C s) ∣ vanishingPoly S :=
+  Lagrange.X_sub_C_dvd_nodal id hs
 
-/-- A point is a root of `vanishingPoly S` exactly when it belongs to `S`. -/
 lemma eval_eq_zero_iff_mem {S : Finset F} {x : F} :
     (vanishingPoly S).eval x = 0 ↔ x ∈ S := by
-  classical
-  induction S using Finset.induction_on with
-  | empty =>
-      simp [vanishingPoly]
-  | @insert a S ha ih =>
-      rw [vanishingPoly, Finset.prod_insert ha, eval_mul, eval_sub, eval_X, eval_C]
-      constructor
-      · intro hx
-        rcases mul_eq_zero.mp hx with hxa | hS
-        · exact Finset.mem_insert.mpr <| Or.inl (sub_eq_zero.mp hxa)
-        · exact Finset.mem_insert.mpr <| Or.inr (ih.mp hS)
-      · intro hx
-        rcases Finset.mem_insert.mp hx with rfl | hx
-        · simp
-        · exact mul_eq_zero.mpr <| Or.inr (ih.mpr hx)
+  constructor
+  · intro hx
+    by_contra hmem
+    have haway : ∀ y ∈ S, x ≠ y := fun y hy heq => hmem (by simpa [heq] using hy)
+    exact Lagrange.eval_nodal_not_at_node (v := id) haway hx
+  · exact Lagrange.eval_nodal_at_node (v := id)
 
-/-- The vanishing polynomial is coprime with another vanishing polynomial
-    if their root sets are disjoint.
-
-    Proof: Two polynomials over a field are coprime iff they have no common roots.
-    vanishingPoly S vanishes exactly on S, and vanishingPoly T vanishes exactly on T.
-    Since S and T are disjoint, they have no common roots, so the polynomials are coprime. -/
 lemma coprime_of_disjoint {S T : Finset F} (h : Disjoint S T) :
     IsCoprime (vanishingPoly S) (vanishingPoly T) := by
-  -- Proof by induction on S.
-  -- Base case: vanishingPoly ∅ = 1, which is coprime to everything.
-  -- Inductive step: If vanishingPoly S' is coprime to vanishingPoly T,
-  -- and (X - C a) is coprime to vanishingPoly T (since a ∉ T by disjointness),
-  -- then (X - C a) * vanishingPoly S' is coprime to vanishingPoly T.
-  classical
-  induction S using Finset.induction_on with
-  | empty =>
-    simp [vanishingPoly, isCoprime_one_left]
-  | insert a S' ha ih =>
-    rw [vanishingPoly, Finset.prod_insert ha]
-    rw [IsCoprime.mul_left_iff]
-    constructor
-    · -- Show (X - C a) is coprime to vanishingPoly T
-      have haT : a ∉ T := by
-        intro h_a_in_T
-        have h_a_in_S : a ∈ insert a S' := Finset.mem_insert_self a S'
-        exact Finset.disjoint_left.mp h h_a_in_S h_a_in_T
-      have h_coprime : ∀ t ∈ T, IsCoprime (X - C a) (X - C t) := by
-        intro t ht
-        apply isCoprime_X_sub_C_of_isUnit_sub
-        -- In a field, a - b is a unit iff a ≠ b
-        apply (sub_ne_zero_of_ne (show a ≠ t by
-          intro h_eq
-          apply haT
-          rw [h_eq]
-          exact ht)).isUnit
-      -- Show IsCoprime (X - C a) (vanishingPoly T)
-      -- by unfolding vanishingPoly and using prod_right_iff
-      rw [vanishingPoly]
-      rw [IsCoprime.prod_right_iff]
-      exact h_coprime
-    · -- Show vanishingPoly S' is coprime to vanishingPoly T
-      apply ih
-      exact Finset.disjoint_of_subset_left (Finset.subset_insert a S') h
+  unfold vanishingPoly
+  apply IsCoprime.prod_left
+  intro a ha
+  apply IsCoprime.prod_right
+  intro b hb
+  have hab : a ≠ b := fun heq => Finset.disjoint_left.mp h ha (by simpa [heq] using hb)
+  exact isCoprime_X_sub_C_of_isUnit_sub (sub_ne_zero.mpr hab).isUnit
 
-/-- The vanishing polynomial is monic. -/
-lemma monic {S : Finset F} : (vanishingPoly S).Monic := by
-  rw [vanishingPoly]
-  apply monic_prod_of_monic
-  intro s _
-  exact monic_X_sub_C s
+lemma monic {S : Finset F} : (vanishingPoly S).Monic :=
+  Lagrange.nodal_monic (s := S) (v := id)
 
 end vanishingPoly
 
 end VanishingPolynomials
 
-section RootBounds
-
-variable {F : Type*} [Field F] [DecidableEq F]
-
-/-- Copied from `splat`: a nonzero polynomial has at most `natDegree` distinct roots. -/
-lemma poly_roots_card_bound (p : Polynomial F) (_hp : p ≠ 0) :
-    p.roots.toFinset.card ≤ p.natDegree := by
-  exact le_trans (Multiset.toFinset_card_le _) (Polynomial.card_roots' p)
-
-end RootBounds
 
 section EvaluationMaps
 

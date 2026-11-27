@@ -2,10 +2,8 @@ module
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.Independence.Basic
-public import ZkStarks.Basics
 public import ZkStarks.Polynomials
 public import ZkStarks.ExtensionField
-public import ZkStarks.Prob.ProductMeasure
 public import ZkStarks.Prob.Uniform
 public section
 @[expose] section
@@ -115,18 +113,6 @@ structure QuerySet' (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
   /-- Q_D is disjoint from H (trace domain) -/
   h_Q_D_disjoint : ∀ q ∈ Q_D, q ∉ H
 
-/-- The masking budget `e * n_F + n_D` from Equation (1). -/
--- span: paper=e:size:S
-def protocol1MaskingBudget (extensionDegree n_F n_D : ℕ) : ℕ :=
-  extensionDegree * n_F + n_D
-
-/-- Choosing `h` to be the Protocol 1 masking budget satisfies Equation (1). -/
-lemma protocol1MaskingBudget_le
-    (extensionDegree n_F n_D : ℕ) :
-    extensionDegree * n_F + n_D ≤
-      protocol1MaskingBudget extensionDegree n_F n_D := by
-  rfl
-
 /-! ## Cardinality Bound Proof
 
 The key bound: |Q̄| ≤ e·n_F + n_D ≤ h
@@ -182,113 +168,6 @@ lemma qF_card_mul_le_h
 
 end CardinalityBound
 
-/-! ## Lemma 1 (Extension field evaluation): The Main Theorem
-
-**Lemma 1 (Extension field evaluation):**
-
-For query sets Q_F ⊆ F \ H and Q_D ⊆ D with |Q_F| ≤ n_F and |Q_D| ≤ n_D,
-and when e·n_F + n_D ≤ h, the joint distribution of evaluations
-(ŵ_i(z))_{z∈Q̄, i∈[M]} is:
-1. Uniform over F^{M·|Q̄|}
-2. Independent of the witness polynomials w_i
-
-This theorem applies the measure-theoretic results from `Prob.Uniform` to
-establish the key properties needed for zero-knowledge.
--/
-
-section Lemma1Proof
-
-variable {H : Finset (ZMod p)}  -- Trace domain
-variable {hdeg : ℕ}           -- Randomization degree
-variable {n_F n_D : ℕ}        -- Query count bounds
-variable {M : ℕ}              -- Number of witness columns
-
-/-- The main theorem: Lemma 1 (Extension field evaluation) is uniform and independent.
-
-    This is the foundational lemma for the zero-knowledge property. It establishes
-    that when the randomizer degree is large enough (h ≥ e·n_F + n_D), the
-    evaluations of randomized witnesses are uniformly distributed and do not
-    reveal information about the underlying witnesses.
-
-    **Proof structure:**
-    1. Show the paper-shaped degree budget `e * |Q_F| ≤ h`
-    2. Apply range-valued randomized-witness uniformity
-    3. Apply bridge-free witness independence
-    -/
--- span: paper=lem:evaluation
-theorem lemma1_extension_field_evaluation
-    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (hdeg : ℕ)
-    (M : ℕ)
-    (w : Fin M → Polynomial (ZMod p))
-    (n_F n_D : ℕ)
-    (qs : QuerySet' p e H hdeg n_F n_D)
-    (h_bound : e * n_F + n_D ≤ hdeg)
-    (_h_H_nonempty : H.Nonempty)
-    (_h_h_pos : hdeg > 0) :
-    -- Assume measurable space structures exist
-    ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [MeasurableSpace (EvaluationSpace qs.Q_F)]
-    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
-    -- Conclusion: Evaluations are uniform and independent for each witness
-    ∀ (i : Fin M),
-      EvaluationsUniform H (w i) qs.Q_F hdeg ∧
-      EvaluationsIndependent H qs.Q_F hdeg := by
-  intro measurableSpace1 discreteSpace1 measurableSpace2 discreteSpace2 i
-  -- Step 1: Prove |Q̄| ≤ hdeg and `e * |Q_F| ≤ hdeg`
-  have h_card : (galoisClosure qs.Q_F).card ≤ hdeg :=
-    galoisClosure_card_le_h qs h_bound
-  have h_degree_budget : e * qs.Q_F.card ≤ hdeg :=
-    qF_card_mul_le_h qs h_bound
-  -- Step 2: Prove corrected range-valued uniformity.
-  have h_uniform : EvaluationsUniform H (w i) qs.Q_F hdeg :=
-    evaluationsUniform_of_card_mul_le H (w i) qs.Q_F hdeg
-      h_degree_budget qs.h_Q_F_disjoint
-  -- Step 3: Prove independence using the bridge-free independence theorem.
-  have h_independent :
-    ∀ (w1 w2 : Polynomial (ZMod p)),
-      randomizedWitnessEvaluationCountingMeasure H w1 qs.Q_F hdeg =
-      randomizedWitnessEvaluationCountingMeasure H w2 qs.Q_F hdeg := by
-    intro w1 w2
-    exact witness_independence_of_card_mul_le H w1 w2 qs.Q_F hdeg
-      h_degree_budget qs.h_Q_F_disjoint
-  -- Step 4: Construct the results
-  constructor
-  · -- EvaluationsUniform
-    exact h_uniform
-  · -- EvaluationsIndependent
-    exact { h_card_le := h_card,
-            h_disjoint := fun q hq => qs.h_Q_F_disjoint q hq,
-            h_independent := h_independent }
-
-/-- Corollary: Single witness case (M = 1) of Lemma 1 (Extension field evaluation). -/
-theorem lemma1_single_witness
-    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (hdeg : ℕ)
-    (w : Polynomial (ZMod p))
-    (n_F n_D : ℕ)
-    (qs : QuerySet' p e H hdeg n_F n_D)
-    (h_bound : e * n_F + n_D ≤ hdeg)
-    (h_H_nonempty : H.Nonempty)
-    (h_h_pos : hdeg > 0) :
-    ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [MeasurableSpace (EvaluationSpace qs.Q_F)]
-    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
-    EvaluationsUniform H w qs.Q_F hdeg ∧
-    EvaluationsIndependent H qs.Q_F hdeg := by
-  intro measurableSpace1 discreteSpace1 measurableSpace2 discreteSpace2
-  -- Convert single witness to Fin 1 indexed family
-  let w_fin : Fin 1 → Polynomial (ZMod p) := fun _ => w
-  have h := lemma1_extension_field_evaluation p e H hdeg 1 w_fin n_F n_D qs h_bound h_H_nonempty h_h_pos
-  -- Extract the result for the single witness (index 0)
-  specialize h 0
-  exact ⟨h.1, h.2⟩
-
-end Lemma1Proof
 
 /-! ## Joint Distribution (Multi-Witness)
 
@@ -434,131 +313,6 @@ lemma jointRandomizedWitnessEvaluationCountingMeasure_congr
   rw [jointRandomizedWitnessEvaluationCountingMeasure_eq_pi, jointRandomizedWitnessEvaluationCountingMeasure_eq_pi]
   exact congrArg Measure.pi (funext hμ)
 
-lemma jointRandomizedWitnessEvaluationCountingMeasure_map_eval
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (w : Fin M → Polynomial (ZMod p))
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
-    [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)]
-    (i : Fin M) :
-    Measure.map (Function.eval i) (jointRandomizedWitnessEvaluationCountingMeasure H w Q h) =
-      ((∏ j ∈ Finset.univ.erase i,
-          randomizedWitnessEvaluationCountingMeasure H (w j) Q h Set.univ) : ℝ≥0∞) •
-        randomizedWitnessEvaluationCountingMeasure H (w i) Q h := by
-  classical
-  let μ : Fin M → Measure (EvaluationSpace Q) :=
-    fun j => randomizedWitnessEvaluationCountingMeasure H (w j) Q h
-  have : IsFiniteMeasure (uniformPolynomialCountingMeasure p h) := by
-    dsimp [uniformPolynomialCountingMeasure]
-    infer_instance
-  have : ∀ j : Fin M, IsFiniteMeasure (μ j) := by
-    intro j
-    change IsFiniteMeasure
-      (Measure.map
-        (fun r : PolynomialsDegreeLt p h => randomizedWitnessEvaluationFun H (w j) Q r.val)
-        (uniformPolynomialCountingMeasure p h))
-    exact Measure.isFiniteMeasure_map (uniformPolynomialCountingMeasure p h) _
-  have : ∀ j : Fin M, SigmaFinite (μ j) := by
-    intro j
-    infer_instance
-  rw [jointRandomizedWitnessEvaluationCountingMeasure_eq_pi]
-  simpa [JointEvaluationSpace] using
-    (Measure.pi_map_eval (μ := μ) i)
-
-lemma uniformEvaluationProbabilityMeasure_isProbabilityMeasure
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (Q : Finset (GaloisField p e))
-    [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)] :
-    IsProbabilityMeasure (uniformEvaluationProbabilityMeasure Q) := by
-  constructor
-  rw [uniformEvaluationProbabilityMeasure, smul_apply]
-  have h_univ :
-      (Measure.count : Measure (EvaluationSpace Q)) Set.univ = Fintype.card (EvaluationSpace Q) := by
-    simp
-  rw [h_univ]
-  have h_card_pos : 0 < Fintype.card (EvaluationSpace Q) := Fintype.card_pos_iff.mpr inferInstance
-  have h_card_ne_top : ((Fintype.card (EvaluationSpace Q) : ℕ) : ENNReal) ≠ ⊤ := by
-    simp
-  simpa using ENNReal.inv_mul_cancel (by
-    exact_mod_cast Nat.ne_of_gt h_card_pos) h_card_ne_top
-
-lemma uniformEvaluationProbabilityMeasure_apply_singleton
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (Q : Finset (GaloisField p e))
-    [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)]
-    (x : EvaluationSpace Q) :
-    uniformEvaluationProbabilityMeasure Q {x} =
-      (Fintype.card (EvaluationSpace Q) : ENNReal)⁻¹ := by
-  rw [uniformEvaluationProbabilityMeasure, smul_apply]
-  simp
-
-lemma randomizedWitnessEvaluationCountingMeasure_univ
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (w : Polynomial (ZMod p))
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
-    [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)] :
-    randomizedWitnessEvaluationCountingMeasure H w Q h Set.univ =
-      Fintype.card (PolynomialsDegreeLt p h) := by
-  rw [randomizedWitnessEvaluationCountingMeasure,
-    Measure.map_apply_of_aemeasurable (AEMeasurable.of_discrete : AEMeasurable _ _)
-      MeasurableSet.univ]
-  simp [uniformPolynomialCountingMeasure]
-
-lemma jointRandomizedWitnessEvaluationCountingMeasure_univ
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (w : Fin M → Polynomial (ZMod p))
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
-    [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)] :
-    jointRandomizedWitnessEvaluationCountingMeasure H w Q h Set.univ =
-      Fintype.card (Fin M → PolynomialsDegreeLt p h) := by
-  rw [jointRandomizedWitnessEvaluationCountingMeasure,
-    Measure.map_apply_of_aemeasurable (AEMeasurable.of_discrete : AEMeasurable _ _)
-      MeasurableSet.univ, Set.preimage_univ]
-  have : IsFiniteMeasure (uniformPolynomialCountingMeasure p h) := by
-    dsimp [uniformPolynomialCountingMeasure]
-    infer_instance
-  have : SigmaFinite (uniformPolynomialCountingMeasure p h) := by
-    infer_instance
-  have : ∀ i : Fin M, SigmaFinite (uniformPolynomialCountingMeasure p h) := by
-    intro i
-    infer_instance
-  rw [Measure.pi_univ]
-  simp [uniformPolynomialCountingMeasure]
-
-lemma jointRandomizedWitnessEvaluationProbabilityMeasure_isProbabilityMeasure
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (w : Fin M → Polynomial (ZMod p))
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
-    [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)] :
-    IsProbabilityMeasure (jointRandomizedWitnessEvaluationProbabilityMeasure H w Q h) := by
-  constructor
-  rw [jointRandomizedWitnessEvaluationProbabilityMeasure, smul_apply,
-    jointRandomizedWitnessEvaluationCountingMeasure_univ]
-  have h_card_pos : 0 < Fintype.card (Fin M → PolynomialsDegreeLt p h) :=
-    Fintype.card_pos_iff.mpr inferInstance
-  have h_card_ne_top :
-      ((Fintype.card (Fin M → PolynomialsDegreeLt p h) : ℕ) : ENNReal) ≠ ⊤ := by
-    simp
-  simpa using ENNReal.inv_mul_cancel
-    (by exact_mod_cast Nat.ne_of_gt h_card_pos) h_card_ne_top
-
 /-- Joint witness-independence using the corrected range model and the exact
     degree-reduction target, rather than the old ambient full-space uniformity
     bridge. -/
@@ -648,91 +402,430 @@ lemma jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_
 
 end JointDistribution
 
-/-! ## Legacy Statement Structure
+/-! ## Mixed extension and base-field queries -/
 
-The following structure is provided for backward compatibility with theorems
-that used the old `EvaluationsUniformStatement` name.
--/
+/-- Embed a base-field FRI query point into the protocol extension field. -/
+def lagrangeBaseQueryPoint
+    (x : ZMod p) : GaloisField p e :=
+  algebraMap (ZMod p) (GaloisField p e) x
 
-/-- Backward-compatible alias for `EvaluationsUniform`. -/
-abbrev EvaluationsUniformStatement
+/-- The paper-shaped enlarged witness query set for Lemma 5 / Theorem 8:
+DEEP points, shifted DEEP points, and embedded base-domain FRI points. -/
+def lagrangeFullWitnessQuerySet
+    (g : GaloisField p e)
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p)) :
+    Finset (GaloisField p e) :=
+  Q_F ∪ Q_F.image (fun z => g * z) ∪
+    Q_D.image (fun x => lagrangeBaseQueryPoint (p := p) (e := e) x)
+
+/-- The paper-shaped enlarged quotient query set for Lemma 5 / Theorem 8:
+DEEP points and embedded base-domain FRI points. -/
+def lagrangeFullQuotientQuerySet
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p)) :
+    Finset (GaloisField p e) :=
+  Q_F ∪ Q_D.image (fun x => lagrangeBaseQueryPoint (p := p) (e := e) x)
+
+omit [Fact (e > 0)] in
+/-- Cardinality bound for the canonical full witness query set of Lemma 5 /
+Theorem 8. This is the paper's `Q_F`, shifted `g·Q_F`, and base-domain `Q_D`
+counting budget, with no disjointness assumptions. -/
+lemma lagrangeFullWitnessQuerySet_card_le
+    (g : GaloisField p e)
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p)) :
+    (lagrangeFullWitnessQuerySet (p := p) (e := e) g Q_F Q_D).card ≤
+      2 * Q_F.card + Q_D.card := by
+  have h_outer :
+      (Q_F ∪ (Q_F.image (fun z => g * z) ∪
+        Q_D.image (fun x => lagrangeBaseQueryPoint (p := p) (e := e) x))).card ≤
+        Q_F.card +
+          (Q_F.image (fun z => g * z) ∪
+            Q_D.image (fun x => lagrangeBaseQueryPoint (p := p) (e := e) x)).card :=
+    Finset.card_union_le _ _
+  have h_tail :
+      (Q_F.image (fun z => g * z) ∪
+        Q_D.image (fun x => lagrangeBaseQueryPoint (p := p) (e := e) x)).card ≤
+        (Q_F.image (fun z => g * z)).card +
+          (Q_D.image (fun x => lagrangeBaseQueryPoint (p := p) (e := e) x)).card :=
+    Finset.card_union_le _ _
+  have h_shift :
+      (Q_F.image (fun z => g * z)).card ≤ Q_F.card :=
+    Finset.card_image_le
+  have h_base :
+      (Q_D.image (fun x => lagrangeBaseQueryPoint (p := p) (e := e) x)).card ≤
+        Q_D.card :=
+    Finset.card_image_le
+  simpa [lagrangeFullWitnessQuerySet, two_mul] using (by nlinarith)
+
+omit [Fact (e > 0)] in
+/-- Cardinality bound for the canonical full quotient query set of Lemma 5 /
+Theorem 8. -/
+lemma lagrangeFullQuotientQuerySet_card_le
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p)) :
+    (lagrangeFullQuotientQuerySet (p := p) (e := e) Q_F Q_D).card ≤
+      Q_F.card + Q_D.card := by
+  have h_union :
+      (Q_F ∪ Q_D.image (fun x => lagrangeBaseQueryPoint (p := p) (e := e) x)).card ≤
+        Q_F.card +
+          (Q_D.image (fun x => lagrangeBaseQueryPoint (p := p) (e := e) x)).card :=
+    Finset.card_union_le _ _
+  have h_base :
+      (Q_D.image (fun x => lagrangeBaseQueryPoint (p := p) (e := e) x)).card ≤
+        Q_D.card :=
+    Finset.card_image_le
+  simpa [lagrangeFullQuotientQuerySet] using (by nlinarith)
+
+omit [Fact (e > 0)] in
+/-- Query-count version of `lagrangeFullWitnessQuerySet_card_le`. -/
+lemma lagrangeFullWitnessQuerySet_card_le_counts
+    (g : GaloisField p e)
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p))
+    {n_F n_D : ℕ}
+    (h_Q_F_card : Q_F.card ≤ n_F)
+    (h_Q_D_card : Q_D.card ≤ n_D) :
+    (lagrangeFullWitnessQuerySet (p := p) (e := e) g Q_F Q_D).card ≤
+      2 * n_F + n_D := by
+  have h_set := lagrangeFullWitnessQuerySet_card_le
+    (p := p) (e := e) g Q_F Q_D
+  nlinarith
+
+/-- A base-field polynomial that vanishes on every Frobenius conjugate of the
+full Lagrange witness query set. Extension-field DEEP queries use minimal
+polynomials, while embedded base-field FRI queries use linear factors. -/
+def lagrangeFullWitnessMixedQueryVanishingProduct
+    (g : GaloisField p e)
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p)) : Polynomial (ZMod p) :=
+  galoisClosureMinpolyProduct Q_F *
+    galoisClosureMinpolyProduct (Q_F.image fun z => g * z) *
+      vanishingPoly Q_D
+
+lemma lagrangeFullWitnessMixedQueryVanishingProduct_monic
+    (g : GaloisField p e)
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p)) :
+    (lagrangeFullWitnessMixedQueryVanishingProduct
+      (p := p) (e := e) g Q_F Q_D).Monic := by
+  exact ((galoisClosureMinpolyProduct_monic Q_F).mul
+    (galoisClosureMinpolyProduct_monic (Q_F.image fun z => g * z))).mul
+      vanishingPoly.monic
+
+lemma lagrangeFullWitnessMixedQueryVanishingProduct_degree_le
+    (g : GaloisField p e)
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p)) :
+    (lagrangeFullWitnessMixedQueryVanishingProduct
+      (p := p) (e := e) g Q_F Q_D).degree ≤
+        e * Q_F.card + e * Q_F.card + Q_D.card := by
+  unfold lagrangeFullWitnessMixedQueryVanishingProduct
+  calc
+    ((galoisClosureMinpolyProduct Q_F *
+        galoisClosureMinpolyProduct (Q_F.image fun z => g * z)) *
+        vanishingPoly Q_D).degree
+        ≤ (galoisClosureMinpolyProduct Q_F).degree +
+            (galoisClosureMinpolyProduct (Q_F.image fun z => g * z)).degree +
+              (vanishingPoly Q_D).degree := by
+          exact (Polynomial.degree_mul_le _ _).trans
+            (add_le_add (Polynomial.degree_mul_le _ _) le_rfl)
+    _ ≤ (e * Q_F.card : WithBot ℕ) +
+          (e * (Q_F.image fun z => g * z).card : WithBot ℕ) + Q_D.card := by
+          exact add_le_add
+            (add_le_add (galoisClosureMinpolyProduct_degree_le Q_F)
+              (galoisClosureMinpolyProduct_degree_le (Q_F.image fun z => g * z)))
+            (by rw [vanishingPoly.degree_eq_card])
+    _ ≤ (e * Q_F.card : WithBot ℕ) + e * Q_F.card + Q_D.card := by
+          exact add_le_add
+            (add_le_add le_rfl (by
+              exact_mod_cast Nat.mul_le_mul_left e (Finset.card_image_le)))
+            le_rfl
+
+lemma lagrangeFullWitnessMixedQueryVanishingProduct_eval₂_eq_zero
+    (g : GaloisField p e)
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p))
+    (q : galoisClosure
+      (lagrangeFullWitnessQuerySet (p := p) (e := e) g Q_F Q_D)) :
+    (lagrangeFullWitnessMixedQueryVanishingProduct
+      (p := p) (e := e) g Q_F Q_D).eval₂
+        (algebraMap (ZMod p) (GaloisField p e)) q = 0 := by
+  rcases q with ⟨q, hq⟩
+  simp only [galoisClosure, galoisOrbit, lagrangeFullWitnessQuerySet,
+    Finset.mem_biUnion, Finset.mem_union, Finset.mem_image, Finset.mem_range] at hq
+  rcases hq with ⟨x, hx, i, _hi, rfl⟩
+  rw [lagrangeFullWitnessMixedQueryVanishingProduct,
+    Polynomial.eval₂_mul, Polynomial.eval₂_mul]
+  rcases hx with (hxF | hxShifted) | ⟨a, haQD, rfl⟩
+  · apply mul_eq_zero_of_left
+    apply mul_eq_zero_of_left
+    rw [galoisClosureMinpolyProduct, Polynomial.eval₂_finsetProd]
+    exact Finset.prod_eq_zero hxF (minpoly_eval₂_frobenius_pow_eq_zero x i)
+  · apply mul_eq_zero_of_left
+    apply mul_eq_zero_of_right
+    rw [galoisClosureMinpolyProduct, Polynomial.eval₂_finsetProd]
+    exact Finset.prod_eq_zero (Finset.mem_image.mpr hxShifted)
+      (minpoly_eval₂_frobenius_pow_eq_zero x i)
+  · apply mul_eq_zero_of_right
+    change (vanishingPoly Q_D).eval₂
+        (algebraMap (ZMod p) (GaloisField p e))
+        ((algebraMap (ZMod p) (GaloisField p e)) a ^ p ^ i) = 0
+    rw [algebraMap_zmod_pow_pow_eq_self (p := p) (e := e) a i]
+    rw [vanishingPoly, Polynomial.eval₂_finsetProd]
+    exact Finset.prod_eq_zero haQD (by simp)
+
+/-- Degree reduction for the full Lagrange witness query set under Equation
+(17) from the paper. -/
+lemma lagrangeFullWitnessQuerySet_degreeReduction
+    (g : GaloisField p e)
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p))
+    {n_F n_D h : ℕ}
+    (h_Q_F_card : Q_F.card ≤ n_F)
+    (h_Q_D_card : Q_D.card ≤ n_D)
+    (h_budget : 2 * (e * n_F + n_D) ≤ h) :
+    EvaluationRangeDegreeReduction
+      (lagrangeFullWitnessQuerySet (p := p) (e := e) g Q_F Q_D) h := by
+  have h_query_budget :
+      e * Q_F.card + e * Q_F.card + Q_D.card ≤ h := by
+    calc
+      e * Q_F.card + e * Q_F.card + Q_D.card
+          ≤ 2 * (e * n_F + n_D) := by
+            nlinarith [Nat.mul_le_mul_left e h_Q_F_card]
+      _ ≤ h := h_budget
+  have h_degree :
+      (lagrangeFullWitnessMixedQueryVanishingProduct
+        (p := p) (e := e) g Q_F Q_D).degree ≤ (h : WithBot ℕ) := by
+    exact (lagrangeFullWitnessMixedQueryVanishingProduct_degree_le
+      (p := p) (e := e) g Q_F Q_D).trans (by exact_mod_cast h_query_budget)
+  exact evaluationRangeDegreeReduction_of_base_vanishing
+    (lagrangeFullWitnessQuerySet (p := p) (e := e) g Q_F Q_D) h
+    (lagrangeFullWitnessMixedQueryVanishingProduct_monic
+      (p := p) (e := e) g Q_F Q_D)
+    h_degree
+    (lagrangeFullWitnessMixedQueryVanishingProduct_eval₂_eq_zero
+      (p := p) (e := e) g Q_F Q_D)
+
+omit [Fact (e > 0)] in
+/-- Trace-domain avoidance for the canonical full Lagrange witness query set
+from the three paper-side avoidance obligations:
+DEEP queries, shifted DEEP queries, and embedded base-domain FRI queries. -/
+lemma lagrangeFullWitnessQuerySet_disjoint_from_trace_of_parts
+    (H : Finset (ZMod p))
+    (g : GaloisField p e)
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p))
+    (h_Q_F_disjoint : ∀ q ∈ Q_F,
+      q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
+    (h_shifted_disjoint : ∀ q ∈ Q_F,
+      g * q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
+    (h_Q_D_embedded_disjoint : ∀ x ∈ Q_D,
+      lagrangeBaseQueryPoint (p := p) (e := e) x ∉
+        H.image (algebraMap (ZMod p) (GaloisField p e))) :
+    ∀ q ∈ lagrangeFullWitnessQuerySet (p := p) (e := e) g Q_F Q_D,
+      q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)) := by
+  intro q hq
+  have h_outer := Finset.mem_union.mp hq
+  cases h_outer with
+  | inl h_deep_or_shifted =>
+      have h_inner := Finset.mem_union.mp h_deep_or_shifted
+      cases h_inner with
+      | inl h_deep =>
+          exact h_Q_F_disjoint q h_deep
+      | inr h_shifted =>
+          rcases Finset.mem_image.mp h_shifted with ⟨z, hz, rfl⟩
+          exact h_shifted_disjoint z hz
+  | inr h_base =>
+      rcases Finset.mem_image.mp h_base with ⟨x, hx, rfl⟩
+      exact h_Q_D_embedded_disjoint x hx
+
+omit [Fact (e > 0)] in
+/-- Embedded base-domain FRI queries avoid the extension-field trace image when
+the original base-field query set avoids `H`. -/
+lemma lagrangeBaseQueryPoint_disjoint_from_trace_image
+    (H : Finset (ZMod p))
+    (Q_D : Finset (ZMod p))
+    (h_Q_D_disjoint : ∀ x ∈ Q_D, x ∉ H) :
+    ∀ x ∈ Q_D,
+      lagrangeBaseQueryPoint (p := p) (e := e) x ∉
+        H.image (algebraMap (ZMod p) (GaloisField p e)) := by
+  intro x hx h_trace
+  rcases Finset.mem_image.mp h_trace with ⟨y, hyH, hyx⟩
+  have hinj : Function.Injective (algebraMap (ZMod p) (GaloisField p e)) :=
+    RingHom.injective (algebraMap (ZMod p) (GaloisField p e))
+  have hxy : x = y := hinj (by simpa [lagrangeBaseQueryPoint] using hyx.symm)
+  exact h_Q_D_disjoint x hx (by simpa [hxy] using hyH)
+
+omit [Fact (e > 0)] in
+/-- Trace-domain avoidance for the canonical full Lagrange witness query set,
+using only the existing `Q_F`/`Q_D` query-set avoidance plus the shifted-DEEP
+avoidance obligation. -/
+lemma lagrangeFullWitnessQuerySet_disjoint_from_trace_of_shifted
+    (H : Finset (ZMod p))
+    (g : GaloisField p e)
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p))
+    (h_Q_F_disjoint : ∀ q ∈ Q_F,
+      q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
+    (h_Q_D_disjoint : ∀ x ∈ Q_D, x ∉ H)
+    (h_shifted_disjoint : ∀ q ∈ Q_F,
+      g * q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
+    ∀ q ∈ lagrangeFullWitnessQuerySet (p := p) (e := e) g Q_F Q_D,
+      q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)) :=
+  lagrangeFullWitnessQuerySet_disjoint_from_trace_of_parts
+    (p := p) (e := e) H g Q_F Q_D
+    h_Q_F_disjoint h_shifted_disjoint
+    (lagrangeBaseQueryPoint_disjoint_from_trace_image
+      (p := p) (e := e) H Q_D h_Q_D_disjoint)
+
+lemma lagrange_mem_galoisClosure_of_mem
+    {Q : Finset (GaloisField p e)}
+    {x : GaloisField p e}
+    (hx : x ∈ Q) :
+    x ∈ Prob.galoisClosure Q := by
+  simp only [Prob.galoisClosure, galoisOrbit, Finset.mem_biUnion, Finset.mem_image,
+    Finset.mem_range]
+  exact ⟨x, hx, 0, Fact.out, by simp⟩
+
+lemma lagrange_mem_galoisClosure_of_subset
+    {Q R : Finset (GaloisField p e)}
+    (hQR : ∀ x ∈ Q, x ∈ R)
+    {x : GaloisField p e}
+    (hx : x ∈ Prob.galoisClosure Q) :
+    x ∈ Prob.galoisClosure R := by
+  simp only [Prob.galoisClosure, galoisOrbit, Finset.mem_biUnion, Finset.mem_image,
+    Finset.mem_range] at hx ⊢
+  rcases hx with ⟨y, hyQ, i, hi, rfl⟩
+  exact ⟨y, hQR y hyQ, i, hi, rfl⟩
+
+/-- The paper's witness-query set for Protocol 1 (Toy IOP using FRI): extension-field queries
+    together with embedded base-field `Q_D` queries. -/
+def toyWitnessQuerySet
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (w : Polynomial (ZMod p))
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
-    [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)] : Prop :=
-  EvaluationsUniform H w Q h
+    {H : Finset (ZMod p)} {hdeg n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D) : Finset (GaloisField p e) :=
+  qs.Q_F ∪ qs.Q_D.image (algebraMap (ZMod p) (GaloisField p e))
 
-/-- Backward-compatible alias for `EvaluationsIndependent`. -/
-abbrev EvaluationsIndependentStatement
+/-- The full toy witness-query set avoids the trace domain when the original
+    `Q_F` and `Q_D` query sets do. -/
+lemma toyWitnessQuerySet_disjoint
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
-    [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)] : Prop :=
-  EvaluationsIndependent H Q h
+    {H : Finset (ZMod p)} {hdeg n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D) :
+    ∀ q ∈ toyWitnessQuerySet qs,
+      q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)) := by
+  intro q hq h_trace
+  have h_trace_image : q ∈ H.image (algebraMap (ZMod p) (GaloisField p e)) := h_trace
+  simp only [toyWitnessQuerySet, Finset.mem_union, Finset.mem_image] at hq
+  simp only [Finset.mem_image] at h_trace
+  rcases hq with hqF | ⟨x, hxQD, hxq⟩
+  · exact qs.h_Q_F_disjoint q hqF h_trace_image
+  · rcases h_trace with ⟨y, hyH, hyq⟩
+    have hinj : Function.Injective (algebraMap (ZMod p) (GaloisField p e)) :=
+      RingHom.injective (algebraMap (ZMod p) (GaloisField p e))
+    have hxy : x = y := hinj (by rw [hxq, hyq])
+    exact qs.h_Q_D_disjoint x hxQD (by simpa [hxy] using hyH)
 
-/-- Multi-witness uniformity statement (backward compatible). -/
-def MultiWitnessEvaluationUniform
-    (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (hdeg : ℕ)
-    (M : ℕ)
-    (w : Fin M → Polynomial (ZMod p))
-    (n_F n_D : ℕ)
-    (qs : QuerySet' p e H hdeg n_F n_D) : Prop :=
-  ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
-  [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
-  [MeasurableSpace (EvaluationSpace qs.Q_F)]
-  [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
-  ∀ (i : Fin M), EvaluationsUniform H (w i) qs.Q_F hdeg
-    ∧ EvaluationsIndependent H qs.Q_F hdeg
+/-- Mixed vanishing polynomial for the toy paper query set.
 
-/-- Legacy theorem name for backward compatibility.
-    This is now an alias for `lemma1_extension_field_evaluation`. -/
-theorem extension_field_evaluation
-    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (hdeg : ℕ)
-    (M : ℕ)
-    (w : Fin M → Polynomial (ZMod p))
-    (n_F n_D : ℕ)
+    Extension-field query points cost up to `e` base-field degrees through their
+    minimal polynomials. Embedded base-field query points cost only one degree
+    each through the ordinary linear factors. -/
+def toyMixedQueryVanishingProduct
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)} {hdeg n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D) : Polynomial (ZMod p) :=
+  galoisClosureMinpolyProduct qs.Q_F * vanishingPoly qs.Q_D
+
+lemma toyMixedQueryVanishingProduct_monic
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)} {hdeg n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D) :
+    (toyMixedQueryVanishingProduct qs).Monic := by
+  exact (galoisClosureMinpolyProduct_monic qs.Q_F).mul vanishingPoly.monic
+
+lemma toyMixedQueryVanishingProduct_degree_le
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)} {hdeg n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D) :
+    (toyMixedQueryVanishingProduct qs).degree ≤ e * qs.Q_F.card + qs.Q_D.card := by
+  unfold toyMixedQueryVanishingProduct
+  calc
+    (galoisClosureMinpolyProduct qs.Q_F * vanishingPoly qs.Q_D).degree
+        ≤ (galoisClosureMinpolyProduct qs.Q_F).degree + (vanishingPoly qs.Q_D).degree := by
+          exact Polynomial.degree_mul_le _ _
+    _ ≤ (e * qs.Q_F.card : WithBot ℕ) + (qs.Q_D.card : WithBot ℕ) := by
+          exact add_le_add (galoisClosureMinpolyProduct_degree_le qs.Q_F)
+            (by rw [vanishingPoly.degree_eq_card])
+
+lemma toyMixedQueryVanishingProduct_eval₂_eq_zero
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)} {hdeg n_F n_D : ℕ}
     (qs : QuerySet' p e H hdeg n_F n_D)
-    (h_bound : e * n_F + n_D ≤ hdeg)
-    (h_H_nonempty : H.Nonempty)
-    (h_h_pos : hdeg > 0) :
-    MultiWitnessEvaluationUniform p e H hdeg M w n_F n_D qs := by
-  intro _ _ _ _ i
-  exact
-    lemma1_extension_field_evaluation p e H hdeg M w n_F n_D qs
-      h_bound h_H_nonempty h_h_pos i
+    (q : galoisClosure (toyWitnessQuerySet qs)) :
+    (toyMixedQueryVanishingProduct qs).eval₂
+      (algebraMap (ZMod p) (GaloisField p e)) q = 0 := by
+  rcases q with ⟨q, hq⟩
+  simp only [galoisClosure, galoisOrbit, toyWitnessQuerySet, Finset.mem_biUnion,
+    Finset.mem_union, Finset.mem_image, Finset.mem_range] at hq
+  rcases hq with ⟨x, hx, i, _hi, rfl⟩
+  rw [toyMixedQueryVanishingProduct, Polynomial.eval₂_mul]
+  rcases hx with hxF | ⟨a, haQD, rfl⟩
+  · apply mul_eq_zero_of_left
+    rw [galoisClosureMinpolyProduct, Polynomial.eval₂_finsetProd]
+    exact Finset.prod_eq_zero hxF (minpoly_eval₂_frobenius_pow_eq_zero x i)
+  · apply mul_eq_zero_of_right
+    change (vanishingPoly qs.Q_D).eval₂
+        (algebraMap (ZMod p) (GaloisField p e))
+        ((algebraMap (ZMod p) (GaloisField p e)) a ^ p ^ i) = 0
+    rw [algebraMap_zmod_pow_pow_eq_self (p := p) (e := e) a i]
+    rw [vanishingPoly, Polynomial.eval₂_finsetProd]
+    exact Finset.prod_eq_zero haQD (by simp)
 
-/-- Legacy theorem name for backward compatibility.
-    This is now an alias for `lemma1_single_witness`. -/
-theorem uniform_distribution_eval
-    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (hdeg : ℕ)
-    (w : Polynomial (ZMod p))
-    (n_F n_D : ℕ)
+lemma toyWitnessQuerySet_degreeReduction
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)} {hdeg n_F n_D : ℕ}
     (qs : QuerySet' p e H hdeg n_F n_D)
-    (h_bound : e * n_F + n_D ≤ hdeg)
-    (h_H_nonempty : H.Nonempty)
-    (h_h_pos : hdeg > 0) :
-    ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [MeasurableSpace (EvaluationSpace qs.Q_F)]
-    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
-    EvaluationsUniform H w qs.Q_F hdeg ∧
-    EvaluationsIndependent H qs.Q_F hdeg := by
-  intro _ _ _ _
-  exact
-    lemma1_single_witness p e H hdeg w n_F n_D qs
-      h_bound h_H_nonempty h_h_pos
+    (h_bound : e * n_F + n_D ≤ hdeg) :
+    EvaluationRangeDegreeReduction (toyWitnessQuerySet qs) hdeg := by
+  have h_query_budget : e * qs.Q_F.card + qs.Q_D.card ≤ hdeg := by
+    calc
+      e * qs.Q_F.card + qs.Q_D.card ≤ e * n_F + n_D := by
+        exact Nat.add_le_add (Nat.mul_le_mul_left e qs.h_Q_F_card) qs.h_Q_D_card
+      _ ≤ hdeg := h_bound
+  have h_degree :
+      (toyMixedQueryVanishingProduct qs).degree ≤ (hdeg : WithBot ℕ) := by
+    exact (toyMixedQueryVanishingProduct_degree_le qs).trans (by exact_mod_cast h_query_budget)
+  exact evaluationRangeDegreeReduction_of_base_vanishing (toyWitnessQuerySet qs) hdeg
+    (toyMixedQueryVanishingProduct_monic qs)
+    h_degree
+    (toyMixedQueryVanishingProduct_eval₂_eq_zero qs)
+
+/-- Lemma 1 for the mixed query set. Base-field FRI queries cost one mask
+degree each; extension-field DEEP queries cost at most the extension degree.
+Every column is uniform on the evaluation image, and the joint law is
+independent of the entire witness family. -/
+-- span: paper=lem:evaluation
+theorem lemma1_extension_field_evaluation
+    {H : Finset (ZMod p)} {h M n_F n_D : ℕ}
+    (qs : QuerySet' p e H h n_F n_D) (hbudget : e * n_F + n_D ≤ h)
+    (w w' : Fin M → Polynomial (ZMod p)) :
+    (∀ i, randomizedWitnessEvaluationProbabilityMeasure H (w i) (toyWitnessQuerySet qs) h =
+      Measure.map (EvaluationRange.inclusion (toyWitnessQuerySet qs) h)
+        (uniformEvaluationRangeProbabilityMeasure (toyWitnessQuerySet qs) h)) ∧
+    jointRandomizedWitnessEvaluationProbabilityMeasure H w (toyWitnessQuerySet qs) h =
+      jointRandomizedWitnessEvaluationProbabilityMeasure H w' (toyWitnessQuerySet qs) h := by
+  have hreduce := toyWitnessQuerySet_degreeReduction qs hbudget
+  have havoid := toyWitnessQuerySet_disjoint qs
+  constructor
+  · intro i
+    apply randomizedWitnessEvaluationProbabilityMeasure_eq_uniformRangeAmbient H (w i) _ h hreduce
+    intro z
+    exact vanishingPoly_eval₂_ne_zero_of_not_mem_image H
+      (galoisClosure_disjoint_from_trace_image H _ havoid z.val z.property)
+  · exact jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_degreeReduction
+      H w w' _ h hreduce havoid
 
 end ZkStarks

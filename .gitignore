@@ -1,11 +1,9 @@
 .lake/
 .prose/
 .venv/
-ARISTOTLE_POLL.log
-aristotle-results/
-.aristotle-fetch/
 build/span/
 build/verso-comparison/
 vendor/span-lea/build/
 vendor/span-lea/*.egg-info/
 vendor/span-lea/span/__pycache__/
+scripts/__pycache__/

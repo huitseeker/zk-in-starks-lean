@@ -6,6 +6,7 @@ from __future__ import annotations
 import html
 import json
 import re
+import subprocess
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
@@ -22,9 +23,18 @@ class PageParser(HTMLParser):
         self.classes: list[str] = []
         self.text: list[str] = []
         self.base_href = ""
+        self.code_depth = 0
+        self.code_text: list[str] = []
+        self.maths: list[dict] = []
+        self.current_math: dict | None = None
 
     def handle_starttag(self, _tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = dict(attrs)
+        if _tag == "code":
+            self.code_depth += 1
+            classes = (values.get("class") or "").split()
+            if "math" in classes:
+                self.current_math = {"tex": "", "displayMode": "display" in classes}
         if _tag == "base" and values.get("href"):
             self.base_href = values["href"]
         for name in ("href", "src"):
@@ -35,6 +45,17 @@ class PageParser(HTMLParser):
 
     def handle_data(self, data: str) -> None:
         self.text.append(data)
+        if self.code_depth:
+            self.code_text.append(data)
+        if self.current_math is not None:
+            self.current_math["tex"] += data
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "code":
+            self.code_depth -= 1
+            if self.current_math is not None:
+                self.maths.append(self.current_math)
+                self.current_math = None
 
 
 def parse_page(path: Path) -> PageParser:
@@ -78,6 +99,28 @@ def check_reference(
         return
 
 
+def check_math(site: Path, pages: dict[Path, PageParser], failures: list[str]) -> None:
+    """Parse every formula with the same KaTeX bundle loaded by the site."""
+    maths = [dict(math, page=str(path.relative_to(site)))
+             for path, page in pages.items() for math in page.maths]
+    script = """
+const fs = require('node:fs');
+const katex = require(process.argv[1]);
+const maths = JSON.parse(fs.readFileSync(0, 'utf8'));
+const failures = [];
+for (const math of maths) {
+  try { katex.renderToString(math.tex, {displayMode: math.displayMode, throwOnError: true}); }
+  catch (error) { failures.push(`${math.page}: ${error.message}`); }
+}
+process.stdout.write(JSON.stringify(failures));
+"""
+    result = subprocess.run(
+        ["node", "-e", script, str(site / "-verso-data" / "katex" / "katex.js")],
+        input=json.dumps(maths), text=True, capture_output=True, check=True, timeout=30,
+    )
+    failures.extend(json.loads(result.stdout))
+
+
 def main() -> None:
     if len(sys.argv) != 2:
         raise SystemExit("usage: check_site.py HTML_MULTI_DIRECTORY")
@@ -94,6 +137,10 @@ def main() -> None:
         failures.append("custom comparison stylesheet is missing")
 
     for source, page in pages.items():
+        if r"\_" in "".join(page.code_text):
+            failures.append(f"{source.relative_to(site)}: escaped underscore in code")
+        if "katex-error" in page.classes:
+            failures.append(f"{source.relative_to(site)}: KaTeX parse error")
         if "-verso-data/zk-starks-comparison.css" not in page.refs:
             failures.append(
                 f"{source.relative_to(site)}: custom comparison stylesheet is not loaded"
@@ -120,11 +167,12 @@ def main() -> None:
         for status in ("checked", "documented", "gap", "excluded")
     }
     formal_total = counts["checked"] + counts["gap"]
+    gap_summary = "1 is a gap" if counts["gap"] == 1 else f"{counts['gap']} are gaps"
     summary_fragments = [
         f"The ledger contains {len(entries)} items",
         f"Of these, {counts['checked']} are checked",
-        f"{counts['documented']} are documented, {counts['gap']} are gaps",
-        f"{counts['excluded']} excluded",
+        f"{counts['documented']} are documented, {gap_summary}",
+        f"{counts['excluded']} are excluded",
         f"Formal coverage is {counts['checked']}/{formal_total}",
     ]
     normalized_text = re.sub(r"\s+", " ", all_text)
@@ -138,6 +186,12 @@ def main() -> None:
             failures.append(
                 f"expected {len(entries)} rendered {class_name!r} containers, found {actual}"
             )
+
+    actual_columns = all_classes.count("claim-column")
+    if actual_columns != 2 * len(entries):
+        failures.append(
+            f"expected {2 * len(entries)} claim-column containers, found {actual_columns}"
+        )
 
     if stylesheet.is_file():
         css = stylesheet.read_text(encoding="utf-8")
@@ -153,6 +207,8 @@ def main() -> None:
             if rule not in css:
                 failures.append(f"custom stylesheet is missing rule: {rule}")
 
+    check_math(site, pages, failures)
+
     if failures:
         print("rendered site check failed:", file=sys.stderr)
         for failure in failures:
@@ -160,7 +216,7 @@ def main() -> None:
         raise SystemExit(1)
     print(
         f"checked {len(html_files)} pages, {len(entries)} paper entries, "
-        "all local links, and the responsive comparison layout"
+        "all local links, KaTeX formulas, code spans, and comparison layout markup"
     )
 
 

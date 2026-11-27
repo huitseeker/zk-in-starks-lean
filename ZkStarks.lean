@@ -1,26 +1,28 @@
 module
-public import ZkStarks.Basics
-public import ZkStarks.LagrangeCode
 public import ZkStarks.Polynomials
 public import ZkStarks.ExtensionField
 public import ZkStarks.Prob
 public import ZkStarks.Framework.ObservationZK
+public import ZkStarks.Framework.IdealOraclePMF
 public import ZkStarks.Lemmas.Evaluation
 public import ZkStarks.Lemmas.Decoupling
-public import ZkStarks.Lemmas.AIR
+public import ZkStarks.Lemmas.Protocol2Claims
 public import ZkStarks.Lemmas.AIRSemantics
 public import ZkStarks.Lemmas.AIRSatisfaction
+public import ZkStarks.Lemmas.AIRFieldMap
 public import ZkStarks.Lemmas.EnvelopeDescent
 public import ZkStarks.Prob.AIRPaper
-public import ZkStarks.Prob.AIRQuotient
-public import ZkStarks.Prob.Canonical
 public import ZkStarks.Lemmas.Canonical
-public import ZkStarks.Lemmas.Lagrange
+public import ZkStarks.Lemmas.LagrangeMasking
+public import ZkStarks.Lemmas.LagrangeDecomposition
 public import ZkStarks.Lemmas.Permutation
-public import ZkStarks.Theorems.ToyZK
 public import ZkStarks.Theorems.AIRZK
-public import ZkStarks.Theorems.CanonicalZK
 public import ZkStarks.Theorems.CanonicalAIRIntegration
+public import ZkStarks.Theorems.ToyIdealOracle
+public import ZkStarks.Theorems.CanonicalIdealOracle
+public import ZkStarks.Theorems.FFTAIRIntegration
+public import ZkStarks.Theorems.LagrangeAIRIntegration
+public import ZkStarks.Theorems.LagrangeIdealOracle
 public section
 @[expose] section
 
@@ -34,38 +36,35 @@ by Ulrich Haböck and Al Kindi.
 - `ZkStarks.Lemmas.Evaluation`: Lemma 1 (Extension field evaluation)
 - `ZkStarks.Lemmas.Decoupling`: Lemma 2 (Decoupling Lemma) and
   Protocol 2 (FRI batch evaluation proof with zk [BSCR+19])
-- `ZkStarks.Theorems.ToyZK`: Protocol 1 (Toy IOP using FRI) and
+- `ZkStarks.Theorems.ToyIdealOracle`: Protocol 1 (Toy IOP using FRI) and
   Theorem 4 (perfect honest-verifier zero-knowledge)
-- `ZkStarks.Lemmas.AIR`, `ZkStarks.Lemmas.AIRSemantics`,
+- `ZkStarks.Lemmas.AIRSemantics`,
   `ZkStarks.Prob.AIRPaper`, and `ZkStarks.Theorems.AIRZK`:
   Protocol 3 (IOP for AIR using DEEP-ALI), Lemma 3 (Quotient components),
   and Theorem 6 (perfect honest-verifier zero-knowledge)
 - `ZkStarks.Lemmas.CanonicalMasking` and
   `ZkStarks.Theorems.CanonicalAIRIntegration`: Lemma 4 and Theorem 7 for
   the canonical decomposition
-- `ZkStarks.Lemmas.Lagrange`: Lemma 5 and Theorem 8 for the Lagrange
-  decomposition path
+- `ZkStarks.Lemmas.LagrangeMasking`, `ZkStarks.Theorems.LagrangeAIRIntegration`,
+  and `ZkStarks.Theorems.LagrangeIdealOracle`: Lemma 5 and Theorem 8 for
+  the Lagrange decomposition
 
 ## Terminology
 
 Some declaration names use Lean proof-engineering terminology. `Layer 1` means
 the witness-evaluation part proved from Lemma 1 (Extension field evaluation).
 `Layer 2` means the witness-plus-quotient queried transcript in Protocol 3
-(IOP for AIR using DEEP-ALI), including Lemma 3 (Quotient components). `Layer 3`
-means deterministic FRI/batching transcript maps associated with Protocol 2
-(FRI batch evaluation proof with zk [BSCR+19]). A `pushforward` theorem is the
-measure-theoretic form of the paper's distribution-equality step through a
-deterministic transcript map. A `conservative extension` theorem is an internal
-packaging lemma showing that a richer transcript still recovers the
-witness-query distribution equality used for perfect honest-verifier
-zero-knowledge.
+(IOP for AIR using DEEP-ALI), including Lemma 3 (Quotient components).
+A `pushforward` applies a deterministic observation to a law. Protocol laws
+use Mathlib `PMF`, whose type includes normalization. The shared ideal-oracle
+framework compares the full honest batch with simulator surrogates before a
+normalized randomized continuation.
 
 ## Architecture
 
-- `ZkStarks.Basics` - Basic linear algebra over finite fields
 - `ZkStarks.Polynomials` - Polynomial spaces and vanishing polynomials
 - `ZkStarks.ExtensionField` - Extension fields and Galois theory basics
-- `ZkStarks.Prob` - Uniform, product, AIR, and canonical measure helpers
+- `ZkStarks.Prob` - Uniform and AIR measure helpers
 
 ## References
 

@@ -1,6 +1,4 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
-# TODO(maintainer): confirm the automation disclosure (models, spend basis)
-# and the source author_endorsement value before an actual submission.
 version: "v0.4"
 
 project:
@@ -11,8 +9,8 @@ project:
     STARK" (IACR ePrint 2024/1037). The development tracks the paper's
     distributional claims: Lemma 1 (extension field evaluation) as
     range-valued uniformity and witness independence of the randomized
-    evaluation law, Lemma 2 (decoupling lemma) and Protocol 2 as batch
-    transcript pushforwards, Protocol 3 (IOP for AIR using DEEP-ALI) with
+    evaluation law, Lemma 2 (decoupling lemma) and Protocol 2 as coupled
+    full-batch laws, Protocol 3 (IOP for AIR using DEEP-ALI) with
     Lemma 3 (quotient components) through paper-shaped AIR semantics, and
     Theorems 4, 6, 7, and 8 as perfect honest-verifier zero-knowledge for
     the toy IOP, the AIR protocol, the canonical decomposition path
@@ -41,7 +39,7 @@ sources:
     location: "https://eprint.iacr.org/2024/1037"
     relationship: "formalizes"
     license: "unknown"
-    author_endorsement: "not-contacted"
+    author_endorsement: "endorsed"
 
 related_formalizations: []
 
@@ -50,15 +48,20 @@ status:
     The formalization covers the paper's perfect honest-verifier
     zero-knowledge claims and the algebraic and probabilistic lemmas
     leading to them: Lemma 1, Lemma 2, Lemma 3, Lemma 4, Lemma 5, Protocol
-    1, Protocol 3, Theorem 4, Theorem 6, Theorem 7, and Theorem 8. The
+    1, Protocol 2 batching, Protocol 3, Theorem 4, Theorem 6, Theorem 7, and Theorem 8. The
     paper's abstract field setups (the splitting of v_D(X^d), primitive
-    root data, query-set safety, and quotient decomposition facts) are
+    root data, and query-set safety) are
     recorded as quantified theorem inputs rather than instantiated for a
     concrete field. Not formalized: soundness bounds, Fiat-Shamir
-    transformations, the low-degree-test internals of FRI (Protocol 2 is
-    handled through its batch transcript interfaces), separately randomized
-    FRI laws, production hash functions, VM-specific AIRs, and concrete
-    deployment parameters.
+    transformations, concrete FRI folding and soundness, production hash
+    functions, VM-specific AIRs, and concrete deployment parameters.
+    Full polynomial oracles precede their relevant verifier coins. The
+    same honest sources supply openings and batching; the simulator
+    constructs surrogates, and Lemma 2 equates the full batch PMFs before
+    an arbitrary normalized randomized FRI continuation. The exact Qbar
+    bounded-kernel identity remains a ledger gap; the protocol proof uses
+    a descended envelope instead. Runtime complexity and global Appendix A
+    completeness and statistical zero knowledge are not proved.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -69,7 +72,7 @@ status:
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       literature_dependencies: []
     - declaration: "ZkStarks.Prob.witness_independence_of_card_mul_le"
-      file: "ZkStarks/Lemmas/Evaluation.lean"
+      file: "ZkStarks/Prob/Uniform.lean"
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator.json"
@@ -80,18 +83,18 @@ status:
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator.json"
       literature_dependencies: []
-    - declaration: "ZkStarks.paperMaskBatchTranscriptProbabilityMeasure_eq_of_protocol2_deep_quotient_agreement"
-      file: "ZkStarks/Lemmas/Decoupling.lean"
+    - declaration: "ZkStarks.protocol2ClaimMaskLaw_eq"
+      file: "ZkStarks/Lemmas/Protocol2Claims.lean"
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       literature_dependencies: []
     - declaration: "ZkStarks.theorem4_protocol1_toy_iop_hvzk"
-      file: "ZkStarks/Theorems/ToyZK.lean"
+      file: "ZkStarks/Theorems/ToyIdealOracle.lean"
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       literature_dependencies: []
-    - declaration: "ZkStarks.quotient_components_lemma"
-      file: "ZkStarks/Lemmas/AIR.lean"
+    - declaration: "ZkStarks.airPaperLayerTwoJointMeasure_witness_independent"
+      file: "ZkStarks/Prob/AIRPaper.lean"
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       literature_dependencies: []
@@ -101,12 +104,12 @@ status:
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       literature_dependencies: []
     - declaration: "ZkStarks.theorem7_canonical_hvzk"
-      file: "ZkStarks/Theorems/CanonicalAIRIntegration.lean"
+      file: "ZkStarks/Theorems/CanonicalIdealOracle.lean"
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       literature_dependencies: []
     - declaration: "ZkStarks.theorem8_lagrange_hvzk"
-      file: "ZkStarks/Lemmas/Lagrange.lean"
+      file: "ZkStarks/Theorems/LagrangeIdealOracle.lean"
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       literature_dependencies: []
@@ -114,20 +117,14 @@ status:
 automation:
   methods:
     - method: "agent"
-      models: ["Claude (Anthropic)"]
-      framework: "pi coding agent sessions directed by the maintainer"
+      framework: "pi and Codex sessions directed by the maintainer"
       tool_setup: >-
         AI-assisted proof development under direct maintainer supervision;
         the repository's span ledger, regeneration checks, and a strict
         warnings-as-errors build gate verified every iteration.
-      cost:
-        wall_time: "not tracked"
-        spend_usd: "subscription-based"
-        hardware: "local machine"
       prompting_notes: >-
         Maintainer-directed sessions; the paper source was vendored and
         each session worked from the coverage ledger in span/main.lea.
-  spend_usd: "subscription-based"
   notes: >-
     All Lean content was produced with AI agent assistance under the
     maintainer's direction and review; the maintainer audited statements
@@ -135,19 +132,21 @@ automation:
 
 fidelity:
   divergences: >-
-    The paper's Lemma 1 as printed overstates its range claim; the
-    formalization proves the corrected range-valued witness-evaluation law
-    (the uniformity target is the uniform measure on the corrected
-    evaluation range, and the degree budget is the paper-shaped
-    e * |Q| ≤ h). All other tracked items follow the paper's statements
-    with their abstract hypotheses made explicit as theorem inputs.
+    Lemma 1 follows the paper's range-valued uniformity statement under
+    e * n_F + n_D ≤ h, including both query sets and joint witness
+    independence. Protocol results use normalized PMFs and ideal oracles,
+    with actual AIR quotients computed from satisfying witnesses. The
+    Qbar bounded-kernel equation is unproved; an alternative envelope
+    argument supplies the needed correction and evaluation-image laws.
+    Appendix A results cover scalar equations and local critical cases.
 
 review:
   status: "self-assessed"
   reviewers: []
   notes: >-
     The maintainer audited each tracked paper item against the vendored
-    LaTeX source through the span coverage ledger (56 entries, 48 checked)
+    LaTeX source through the span coverage ledger (56 entries, 45 checked,
+    10 documented, 1 gap)
     and the crosswalk generation; no independent mathematical review has
     been performed.
 
@@ -159,9 +158,9 @@ alignment:
       module: "ZkStarks.Lemmas.Evaluation"
       status: "proved"
       note: >-
-        The corrected range-valued evaluation law under the paper's mixed
-        extension/base query budget. The fidelity difference from the printed
-        statement is described above.
+        The range-valued evaluation law under the paper's mixed
+        extension/base query budget, with one joint witness-independence
+        conclusion for all columns.
     - source: "Lemma 1 (extension field evaluation), witness independence"
       lean: "ZkStarksPaper.witness_independence_of_card_mul_le"
       module: "Challenge / Solution"
@@ -181,56 +180,69 @@ alignment:
       status: "proved"
       note: >-
         Comparator pair. The normalized joint law for a column of M
-        witnesses, the ledger's checked declaration for the paper's
-        lem:evaluation item. The Solution delegates to the development's
+        witnesses. The Solution delegates to the development's
         checked theorem; the same local Comparator result applies.
     - source: "Lemma 2 (decoupling lemma) / Protocol 2 (FRI batch evaluation proof with zk)"
-      lean: "ZkStarks.paperMaskBatchTranscriptProbabilityMeasure_eq_of_protocol2_deep_quotient_agreement"
-      module: "ZkStarks.Lemmas.Decoupling"
+      lean: "ZkStarks.protocol2ClaimMaskLaw_eq"
+      module: "ZkStarks.Lemmas.Protocol2Claims"
       status: "proved"
       note: >-
-        Proves equality of the pre-FRI batch transcript laws. The companion
-        theorem deterministic_simulator_correct_of_pretranscript_eq transports
-        that equality through any deterministic FRI transcript map.
+        Compares the full masked batch laws of two bounded polynomial
+        families agreeing on all DEEP claims and FRI openings, with
+        oracle-specific claim points. The PMF framework composes this
+        equality with simulator surrogates and randomized continuations.
     - source: "Theorem 4 (perfect honest-verifier zero-knowledge, Protocol 1)"
       lean: "ZkStarks.theorem4_protocol1_toy_iop_hvzk"
-      module: "ZkStarks.Theorems.ToyZK"
+      module: "ZkStarks.Theorems.ToyIdealOracle"
       status: "proved"
       note: >-
-        Present in the development and kernel-checked. Its bundled
-        statement signatures (QuerySet', Protocol2DeepQuotientData,
-        Protocol2FRIDecomposition hypotheses) are not yet
-        Comparator-comparable without a statement-layer refactor.
+        The honest experiment fixes randomized witness polynomials and the
+        mask before independent verifier choices. Lemma 1 simulates the
+        openings, and Lemma 2 equates the coupled full-batch law with a
+        simulator that constructs its own interpolating polynomials.
+        A probability-valued continuation receives the full batch and
+        permitted openings. Concrete FRI and hash security are outside this model.
     - source: "Protocol 3 (IOP for AIR using DEEP-ALI) / Lemma 3 (quotient components)"
-      lean: "ZkStarks.quotient_components_lemma"
-      module: "ZkStarks.Lemmas.AIR"
+      lean: "ZkStarks.airPaperLayerTwoJointMeasure_witness_independent"
+      module: "ZkStarks.Prob.AIRPaper"
       status: "proved"
       note: >-
-        Formalizes the quotient-component identity in the paper-shaped AIR
-        semantics. airPaperLayerTwoJointMeasure_witness_independent supplies
-        the corresponding Layer 2 distributional result.
+        Reconstructs the joint witness and quotient opening law from the
+        witness-independent Qbar source. The concrete source constructor
+        uses the descended base-field envelope and the paper masking budget.
+        Reconstruction is proved equal to openings of the actual quotient
+        and residue components computed from the randomized valid witness.
     - source: "Theorem 6 (perfect honest-verifier zero-knowledge, Protocol 3)"
       lean: "ZkStarks.theorem6_protocol3_hvzk"
       module: "ZkStarks.Theorems.AIRZK"
       status: "proved"
       note: >-
-        Present in the development and kernel-checked; same bundled
-        signature caveat as Theorem 4.
+        Computes the AIR quotient and FFT residue components from the
+        randomized satisfying witness. Qbar reconstruction proves its
+        opening law. Lemma 2 compares the coupled full batch with simulator
+        surrogates, including shifted witness and powered component claims,
+        before a normalized randomized continuation.
     - source: "Lemma 4 / Theorem 7 (canonical decomposition)"
       lean: "ZkStarks.theorem7_canonical_hvzk"
-      module: "ZkStarks.Theorems.CanonicalAIRIntegration"
+      module: "ZkStarks.Theorems.CanonicalIdealOracle"
       status: "proved"
       note: >-
-        The full paper-tagged theorem. Opening, Phase 3, and continuation
-        variants provide its intermediate layers; the same bundled signature
-        caveat as Theorem 4 applies.
+        The honest source computes ceiling-sized coefficient blocks of the
+        randomized AIR quotient. Openings and batching use the same full
+        polynomials. The simulator constructs surrogates and invokes Lemma 2
+        before a probability-valued FRI continuation. Both source laws are
+        normalized, and oracles precede their relevant verifier choices.
     - source: "Lemma 5 / Theorem 8 (Lagrange decomposition)"
       lean: "ZkStarks.theorem8_lagrange_hvzk"
-      module: "ZkStarks.Lemmas.Lagrange"
+      module: "ZkStarks.Theorems.LagrangeIdealOracle"
       status: "proved"
       note: >-
-        Present in the development and kernel-checked; same bundled
-        signature caveat as Theorem 4.
+        The honest source computes the quotient and Lagrange components
+        from an AIR-satisfying randomized witness. Both masking budgets
+        are used. Cross-family interpolation and Lemma 2 prove equality
+        with a simulator that constructs its own surrogates. Oracle
+        families precede their relevant challenges and queries. The FRI
+        continuation acts on the full batch with the derived degree bound.
 
 acknowledgements: >-
   Mathlib and Verso, the span ledger tooling, and the paper's authors for

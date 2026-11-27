@@ -1,6 +1,6 @@
 module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
-public import ZkStarks.Basics
+public import Mathlib.Algebra.BigOperators.Field
 public section
 @[expose] section
 
@@ -13,9 +13,10 @@ namespace ZkStarks
 
 This file formalizes the constraint comparison in Appendix A of the paper. The
 paper first states the grand-product identity, then explains why the original
-running-product constraints can fail at critical points. Its muted incremental
-constraint restores completeness and agrees with the original constraint away
-from those points.
+running-product constraints can fail at critical points. The proofs below show
+local acceptance of the muted equation at two boundary cases and equivalence
+with the original equation at regular points. They do not prove global
+completeness or statistical zero knowledge for a permutation protocol.
 -/
 
 section GrandProduct
