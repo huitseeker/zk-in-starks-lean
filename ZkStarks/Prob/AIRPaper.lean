@@ -377,6 +377,43 @@ def qbarRandomizedWitnessCountingMeasure
   Measure.map (qbarRandomizedWitnessOracle H Qbar w)
     (Measure.pi (fun _ : Fin M => uniformPolynomialCountingMeasure p h))
 
+/-- Normalize the finite witness-mask source before reconstructing the AIR
+transcript. Its mass is one for every number of witness columns and mask size. -/
+def qbarRandomizedWitnessProbabilityMeasure
+    {M h : ℕ} (H : Finset (ZMod p)) (Qbar : Finset K)
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (Qbar → WitnessValueVector K M)]
+    (w : Fin M → Polynomial (ZMod p)) : Measure (Qbar → WitnessValueVector K M) :=
+  (Fintype.card (Fin M → PolynomialsDegreeLt p h) : ENNReal)⁻¹ •
+    qbarRandomizedWitnessCountingMeasure (h := h) H Qbar w
+
+lemma qbarRandomizedWitnessProbabilityMeasure_isProbabilityMeasure
+    {M h : ℕ} (H : Finset (ZMod p)) (Qbar : Finset K)
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (Qbar → WitnessValueVector K M)]
+    (w : Fin M → Polynomial (ZMod p)) :
+    IsProbabilityMeasure (qbarRandomizedWitnessProbabilityMeasure (h := h) H Qbar w) := by
+  let : ∀ _ : Fin M, SigmaFinite (uniformPolynomialCountingMeasure p h) :=
+    fun _ => inferInstanceAs (SigmaFinite (Measure.count : Measure (PolynomialsDegreeLt p h)))
+  have hsource : IsProbabilityMeasure
+      ((Fintype.card (Fin M → PolynomialsDegreeLt p h) : ENNReal)⁻¹ •
+        Measure.pi (fun _ : Fin M => uniformPolynomialCountingMeasure p h)) := by
+    constructor
+    rw [smul_apply]
+    simp only [Measure.pi_univ, uniformPolynomialCountingMeasure, Measure.count_univ,
+      ENat.card_eq_coe_fintype_card, ENat.toENNReal_coe, smul_eq_mul]
+    have hcard : (∏ _ : Fin M, (Fintype.card (PolynomialsDegreeLt p h) : ENNReal)) =
+        (Fintype.card (Fin M → PolynomialsDegreeLt p h) : ENNReal) := by
+      simp
+    rw [hcard]
+    exact ENNReal.inv_mul_cancel (by exact_mod_cast Fintype.card_ne_zero)
+      (ENNReal.natCast_ne_top _)
+  rw [qbarRandomizedWitnessProbabilityMeasure, qbarRandomizedWitnessCountingMeasure,
+    ← Measure.map_smul _ Measurable.of_discrete.aemeasurable]
+  infer_instance
+
 /-- Translation of every randomizer column by a bounded correction polynomial. -/
 def qbarRandomizerTranslation
     {M h : ℕ}
@@ -516,6 +553,18 @@ theorem qbarRandomizedWitnessCountingMeasure_witness_independent
           rw [qbarRandomizerTranslation_map_pi_uniformPolynomialCountingMeasure]
           rw [qbarRandomizedWitnessCountingMeasure]
 
+theorem qbarRandomizedWitnessProbabilityMeasure_witness_independent
+    {M h : ℕ} {H : Finset (ZMod p)} {Qbar : Finset K}
+    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (Qbar → WitnessValueVector K M)]
+    (h_corr : QbarWitnessCorrectionInterpolable (p := p) H Qbar h)
+    (w w' : Fin M → Polynomial (ZMod p)) :
+    qbarRandomizedWitnessProbabilityMeasure (h := h) H Qbar w =
+      qbarRandomizedWitnessProbabilityMeasure (h := h) H Qbar w' := by
+  rw [qbarRandomizedWitnessProbabilityMeasure, qbarRandomizedWitnessProbabilityMeasure,
+    qbarRandomizedWitnessCountingMeasure_witness_independent h_corr w w']
+
 end GeneralizedLemmaOne
 
 section AIRPaperLayerTwoMeasures
@@ -543,6 +592,7 @@ structure AIRQbarWitnessMeasureInterface
   μ_bar :
     (w : Fin M → Polynomial (ZMod p)) →
       Measure (data.Qbar → WitnessValueVector K M)
+  h_bar_probability : ∀ w, IsProbabilityMeasure (μ_bar w)
   /-- Generalized Lemma 1 (Extension field evaluation) witness-independence over `Qbar`. -/
   h_bar_witness_independent :
     ∀ (w w' : Fin M → Polynomial (ZMod p)),
@@ -560,9 +610,11 @@ def airQbarWitnessMeasureInterfaceOfCorrectionInterpolable
     (h_corr : QbarWitnessCorrectionInterpolable (p := p) H data.Qbar h) :
     AIRQbarWitnessMeasureInterface (K := K) (air := air) (H := H)
       (g := g) (Q_F := Q_F) (Q_D := Q_D) data where
-  μ_bar w := qbarRandomizedWitnessCountingMeasure (M := M) (h := h) H data.Qbar w
+  μ_bar w := qbarRandomizedWitnessProbabilityMeasure (M := M) (h := h) H data.Qbar w
+  h_bar_probability w :=
+    qbarRandomizedWitnessProbabilityMeasure_isProbabilityMeasure (h := h) H data.Qbar w
   h_bar_witness_independent w w' :=
-    qbarRandomizedWitnessCountingMeasure_witness_independent
+    qbarRandomizedWitnessProbabilityMeasure_witness_independent
       (K := K) (M := M) (h := h) h_corr w w'
 
 /-- Instantiate the paper-shaped `Qbar` witness law from a base-field envelope
@@ -1082,6 +1134,18 @@ def airPaperLayerTwoJointMeasure
     (reconstructLayerTwoTranscriptFromQbar
       (K := K) air H g challenges Q_F Q_D data)
     (bar_interface.μ_bar w)
+
+lemma airPaperLayerTwoJointMeasure_isProbabilityMeasure
+    (challenges : AIRChallenges K)
+    (data : AIRLayerTwoCosetReconstructionData (K := K) air H g Q_F Q_D)
+    [MeasurableSpace (data.Qbar → WitnessValueVector K M)]
+    (bar_interface : AIRQbarWitnessMeasureInterface (K := K) (air := air) (H := H)
+      (g := g) (Q_F := Q_F) (Q_D := Q_D) data)
+    (w : Fin M → Polynomial (ZMod p)) :
+    IsProbabilityMeasure (airPaperLayerTwoJointMeasure challenges data bar_interface w) := by
+  let := bar_interface.h_bar_probability w
+  unfold airPaperLayerTwoJointMeasure
+  infer_instance
 
 /-- The paper pushforward step: witness-independence on `Qbar` implies
 witness-independence of the full queried Layer 2 transcript. -/
