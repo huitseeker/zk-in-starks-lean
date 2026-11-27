@@ -39,16 +39,10 @@ variable {p : ℕ} [Fact p.Prime] {e : ℕ} [he : Fact (e > 0)]
 
 section TranscriptSpace
 
-/-- The transcript of a ZK-STARK protocol interaction.
-
-    For Protocol 1 (Toy IOP using FRI), the transcript includes:
-    - Challenge values (λ, out-of-domain point z_F, in-domain points x_i from Q_D)
-    - Witness evaluations ŵ_i(z) for all query points z ∈ Q_F ∪ Q_D
-    - FRI proof transcript (commitments, query responses)
-
-    The baseline `ProtocolTranscript` below is the historical `Q_F`-only model.
-    `ToyFullWitnessTranscript` is the paper-shaped witness-query model including
-    embedded `Q_D`. -/
+/-- Witness evaluations on the Galois closure of `Q_F`. This intermediate
+observation excludes verifier coins and FRI data. `ToyFullWitnessTranscript`
+also includes embedded base-field queries; `Protocol1Ideal.QueryView` adds the
+coupled batch used by the protocol theorem. -/
 def ProtocolTranscript (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
     (M : ℕ) (Q_F : Finset (GaloisField p e)) : Type :=
   -- Same as JointEvaluationSpace p e Q_F M

@@ -113,18 +113,6 @@ structure QuerySet' (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
   /-- Q_D is disjoint from H (trace domain) -/
   h_Q_D_disjoint : ∀ q ∈ Q_D, q ∉ H
 
-/-- The masking budget `e * n_F + n_D` from Equation (1). -/
--- span: paper=e:size:S
-def protocol1MaskingBudget (extensionDegree n_F n_D : ℕ) : ℕ :=
-  extensionDegree * n_F + n_D
-
-/-- Choosing `h` to be the Protocol 1 masking budget satisfies Equation (1). -/
-lemma protocol1MaskingBudget_le
-    (extensionDegree n_F n_D : ℕ) :
-    extensionDegree * n_F + n_D ≤
-      protocol1MaskingBudget extensionDegree n_F n_D := by
-  rfl
-
 /-! ## Cardinality Bound Proof
 
 The key bound: |Q̄| ≤ e·n_F + n_D ≤ h

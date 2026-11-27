@@ -1,7 +1,7 @@
 {
   "schema": "span/1",
   "generated_by": "curated",
-  "paper": "../zk-in-starks-paper/main.tex",
+  "paper": "paper/zk-in-starks/main.tex",
   "lean": ".",
   "entries": [
     {
@@ -12,14 +12,14 @@
         "prot:toy"
       ],
       "lean_decls": [
-        "ZkStarks.honestTranscriptCountingMeasure",
-        "ZkStarks.simulatorTranscriptCountingMeasure",
-        "ZkStarks.ToyFullWitnessProtocolZK"
+        "ZkStarks.Protocol1Ideal.honestLaw",
+        "ZkStarks.Protocol1Ideal.simulatorLaw",
+        "ZkStarks.Protocol1Ideal.honestLaw_eq_simulatorLaw"
       ],
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `prot:toy`",
       "confidence": 0.98,
-      "scope_note": "The listed Lean declarations compile and formalize this paper item."
+      "scope_note": "The normalized honest experiment samples full randomized witnesses before verifier coins and uses the same polynomials for openings and batching. The simulator constructs surrogates from the witness-independent opening law."
     },
     {
       "id": "align:eq-toy-randomized-witness",
@@ -46,15 +46,15 @@
         "prot:batchFRI"
       ],
       "lean_decls": [
-        "ZkStarks.MaskBatchTranscript",
-        "ZkStarks.paperMaskBatchTranscriptMap",
-        "ZkStarks.Protocol2DeepQuotientData",
-        "ZkStarks.protocol2DeepQuotientBatchPart"
+        "ZkStarks.protocol2ClaimBatch",
+        "ZkStarks.protocol2ClaimSurrogates",
+        "ZkStarks.protocol2ClaimMaskLaw_eq",
+        "ZkStarks.IdealOraclePMF.honestLaw_eq_simulatorLaw"
       ],
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `prot:batchFRI`",
       "confidence": 0.98,
-      "scope_note": "The listed Lean declarations compile and formalize this paper item."
+      "scope_note": "Claim-specific DEEP quotients and an independent polynomial mask supply the full batch. Interpolating surrogates give the same normalized law by Lemma 2. The separate two-component split and individual FRI degree bounds are documented below."
     },
     {
       "id": "align:lemma1-extension-field-evaluation",
@@ -87,7 +87,7 @@
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `eq:lemma1:galois-closure`",
       "confidence": 0.98,
-      "scope_note": "The listed Lean declarations compile and formalize this paper item."
+      "scope_note": "Defines the Galois closure of queried points and bounds its cardinality by extension degree times query count. Mixed base-field queries use their sharper fixed-point bound in the headline lemma."
     },
     {
       "id": "align:eq-lemma1-degree-bound",
@@ -104,7 +104,7 @@
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `eq:lemma1:degree-bound`",
       "confidence": 0.98,
-      "scope_note": "The listed Lean declarations compile and formalize this paper item."
+      "scope_note": "The Galois-closure cardinality bound and the query-set assumptions imply the degree budget used for polynomial reduction and witness independence."
     },
     {
       "id": "align:eq-lemma1-randomizer-kernel",
@@ -120,7 +120,7 @@
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `eq:lemma1:randomizer-kernel`",
       "confidence": 0.98,
-      "scope_note": "The listed Lean declarations compile and formalize this paper item."
+      "scope_note": "The evaluation kernel is the vanishing-polynomial ideal. This is the algebraic divisibility statement; bounded mask translations and degree reduction supply the finite-law argument."
     },
     {
       "id": "align:eq-lemma1-evaluation-image",
@@ -188,7 +188,7 @@
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `eq:decoupling:affine-batch-space`",
       "confidence": 0.98,
-      "scope_note": "The listed Lean declarations compile and formalize this paper item."
+      "scope_note": "A bounded vanishing difference translates the uniform mask source bijectively, preserving mask openings while equating the full batch polynomial laws."
     },
     {
       "id": "paper:remark-decoupling",
@@ -280,7 +280,7 @@
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `eq:air:query-root-polynomial`",
       "confidence": 0.98,
-      "scope_note": "The listed Lean declarations compile and formalize this paper item."
+      "scope_note": "The reconstruction data constructs Qbar from the Galois, shifted, and root-expanded query sets and records the vanishing and avoidance facts needed for reconstruction."
     },
     {
       "id": "align:eq-air-qbar-degree-bound",
@@ -296,7 +296,7 @@
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `eq:air:qbar-degree-bound`",
       "confidence": 0.98,
-      "scope_note": "The listed Lean declarations compile and formalize this paper item."
+      "scope_note": "Bounds the degree of a descended base-field envelope that vanishes on Qbar by the paper's mixed-query expression. The envelope may contain repeated roots; equality with the squarefree polynomial is not asserted."
     },
     {
       "id": "align:eq-air-qbar-randomizer-kernel",
@@ -393,7 +393,7 @@
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `eq:canonical:randomized-quotients`",
       "confidence": 0.98,
-      "scope_note": "The listed Lean declarations compile and formalize this paper item."
+      "scope_note": "Adjacent component masks add and subtract matching weighted terms. Their contributions cancel in the canonical weighted sum."
     },
     {
       "id": "align:theorem7-canonical-hvzk",
@@ -477,14 +477,13 @@
         "e:size:S"
       ],
       "lean_decls": [
-        "ZkStarks.protocol1MaskingBudget",
-        "ZkStarks.protocol1MaskingBudget_le",
-        "ZkStarks.qF_card_mul_le_h"
+        "ZkStarks.lemma1_extension_field_evaluation",
+        "ZkStarks.Protocol1Ideal.honestLaw_eq_simulatorLaw"
       ],
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `e:size:S`, PDF Equation (1)",
       "confidence": 0.99,
-      "scope_note": "The listed Lean declarations compile and formalize this paper item."
+      "scope_note": "The inequality `e * n_F + n_D ≤ h` is an explicit hypothesis used by both the mixed-query opening law and the coupled Protocol 1 simulation theorem."
     },
     {
       "id": "align:eq-protocol2-batch-polynomial",
@@ -494,13 +493,13 @@
         "e:batching"
       ],
       "lean_decls": [
-        "ZkStarks.batchPolynomial",
-        "ZkStarks.paperMaskBatchTranscriptMap"
+        "ZkStarks.protocol2ClaimBatch",
+        "ZkStarks.protocol2ClaimBatch_mem_degreeLT"
       ],
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `e:batching`, PDF Equation (2)",
       "confidence": 0.96,
-      "scope_note": "The listed Lean declarations compile and formalize this paper item."
+      "scope_note": "Defines the actual masked sum of DEEP quotients with ordered batching powers and proves its degree bound. The h_0/h_1 decomposition is outside this checked row."
     },
     {
       "id": "align:protocol2-decomposition-remark",
@@ -538,13 +537,13 @@
         "e:air:randomness:degree"
       ],
       "lean_decls": [
-        "ZkStarks.airLayerTwoMaskingBudget",
-        "ZkStarks.airLayerTwoMaskingBudget_le"
+        "ZkStarks.FFTIdeal.paperCorrection",
+        "ZkStarks.theorem6_protocol3_hvzk"
       ],
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `e:air:randomness:degree`, PDF Equation (3)",
       "confidence": 0.99,
-      "scope_note": "The listed Lean declarations compile and formalize this paper item."
+      "scope_note": "The paper's lower masking bound supplies the descended-envelope correction and the honest FFT ideal-oracle theorem. The trace-size upper bound is not needed by those results."
     },
     {
       "id": "align:eq-air-overall-constraint",
@@ -561,7 +560,7 @@
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `e:air:overall:constraint`, PDF Equation (4)",
       "confidence": 0.99,
-      "scope_note": "The listed Lean declarations compile and formalize this paper item."
+      "scope_note": "AIR satisfaction implies divisibility by the trace vanishing polynomial. The computed quotient then satisfies the global batched constraint identity."
     },
     {
       "id": "align:eq-air-quotient-decomposition",
@@ -577,7 +576,7 @@
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `e:quotient:decomposition`, PDF Equation (5)",
       "confidence": 0.99,
-      "scope_note": "The listed Lean declarations compile and formalize this paper item."
+      "scope_note": "The residue-class coefficient split constructs components of the computed quotient and proves their global polynomial identity and its evaluation form."
     },
     {
       "id": "align:eq-air-fft-component-recovery",
@@ -593,7 +592,7 @@
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `e:air:quotientfftdecomposition`, PDF Equation (6)",
       "confidence": 0.97,
-      "scope_note": "The listed Lean declarations compile and formalize this paper item."
+      "scope_note": "Primitive-root Fourier orthogonality proves that inverse-DFT recovery on a nonzero multiplicative coset returns the quotient components at the powered base point."
     },
     {
       "id": "paper:section-other-decompositions",
@@ -623,9 +622,9 @@
         "ZkStarks.canonicalBlockSize"
       ],
       "coverage_status": "checked",
-      "paper_locator": "LaTeX label `e:quotient:canonical`, PDF Equation (8)",
+      "paper_locator": "LaTeX label `e:quotient:canonical`, PDF Equation (7)",
       "confidence": 0.99,
-      "scope_note": "The listed Lean declarations compile and formalize this paper item."
+      "scope_note": "Ceiling-sized consecutive coefficient blocks reconstruct the actual AIR quotient. Each block satisfies the derived component degree bound."
     },
     {
       "id": "align:eq-canonical-randomized-decomposition",
@@ -641,7 +640,7 @@
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `e:zk:quotient:canonical`, PDF Equation (8) after randomization",
       "confidence": 0.99,
-      "scope_note": "The listed Lean declarations compile and formalize this paper item."
+      "scope_note": "The adjacent-mask construction preserves the canonical weighted decomposition as a polynomial identity, including its final component."
     },
     {
       "id": "align:eq-canonical-quotient-bound",
@@ -687,7 +686,7 @@
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `e:Lagrange:decomposition`, PDF Equation (11)",
       "confidence": 0.98,
-      "scope_note": "The listed Lean declarations compile and formalize this paper item."
+      "scope_note": "Interpolation on the first n disjoint cosets and polynomial division for the final component construct a decomposition for every quotient polynomial, allowing an enlarged final degree."
     },
     {
       "id": "align:eq-lagrange-selector",
@@ -703,7 +702,7 @@
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `e:Lagrange:selector`, PDF Equation (12)",
       "confidence": 0.98,
-      "scope_note": "The listed Lean declarations compile and formalize this paper item."
+      "scope_note": "Selectors are normalized products of the other coset vanishing polynomials. Their normalization and disjointness are public geometry hypotheses."
     },
     {
       "id": "align:eq-lagrange-randomized-components",
@@ -719,7 +718,7 @@
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `e:zk:quotients:lagrange`, PDF Equation (13)",
       "confidence": 0.98,
-      "scope_note": "The listed Lean declarations compile and formalize this paper item."
+      "scope_note": "Defines the masked component polynomials and proves their evaluation formula, including the compensating final component."
     },
     {
       "id": "align:eq-lagrange-randomized-decomposition",
@@ -734,7 +733,7 @@
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `e:zk:quotient:lagrange`, PDF Equation (15)",
       "confidence": 0.94,
-      "scope_note": "The listed Lean declarations compile and formalize this paper item."
+      "scope_note": "The normalized selector products cancel every added mask, preserving the entire Lagrange quotient decomposition."
     },
     {
       "id": "align:eq-lagrange-quotient-bound",

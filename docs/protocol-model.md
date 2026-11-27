@@ -63,14 +63,6 @@ Opening-level lemmas remain useful intermediate results, but they do not count
 as full protocol composition. Complexity remarks and partial Appendix A
 identities must be classified according to their proved scope.
 
-Remove obsolete Lean implementations only after checking their surviving
-consumers and metadata anchors. Removal of the obsolete walkthrough and
-Aristotle tooling is approved, including `ARISTOTLE_SUBMISSIONS.md`,
-`scripts/aristotle-fetch-complete.sh`, `pyproject.toml`, `uv.lock`, and the
-Aristotle ignore entries. The completed `literate-lean-expansion-plan.md` and
-contradictory `span/span_notes.json` may also be removed after checking references.
-Pre-existing untracked files remain outside this cleanup authorization.
-
 Soundness bounds and Fiat-Shamir security remain outside the formalization.
 The unused on-domain randomization and lookup drafts are also outside its scope.
 

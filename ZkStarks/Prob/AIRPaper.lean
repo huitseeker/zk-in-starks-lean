@@ -525,42 +525,6 @@ def airQbarWitnessMeasureInterfaceOfCorrectionInterpolable
     qbarRandomizedWitnessProbabilityMeasure_witness_independent
       (K := K) (M := M) (h := h) h_corr w w'
 
-/-- The paper-shaped masking degree budget for the AIR Layer 2 `Qbar` argument:
-
-  `2 · d · (e · n_F + n_D) + n_D`.
-
-This is exactly the lower bound of condition (3) in the paper. Choosing the
-randomizer degree `h` to be at least this value discharges the numeric
-base-field envelope degree budget for a splitting-field environment; the
-base-field envelope polynomial `baseFieldEnvelopePolynomial` has degree at most
-`2 · d · (e · |Q_F| + |Q_D|) + |Q_D|` by
-`baseFieldEnvelopePolynomial_natDegree_le`, so the paper's cardinality bounds
-`|Q_F| ≤ n_F`, `|Q_D| ≤ n_D` are all that is needed. No extension-degree
-(finrank) factor is required, because the envelope polynomial already has
-prime-field coefficients (Galois descent). -/
-def airLayerTwoMaskingBudget
-    {e : ℕ}
-    {M C : ℕ}
-    {Ksplit : Type*}
-    [Field Ksplit]
-    [Algebra (ZMod p) Ksplit]
-    (air : AIRConstraintSystem p Ksplit M C)
-    (n_F n_D : ℕ) : ℕ :=
-  2 * air.reducedDegree * (e * n_F + n_D) + n_D
-
-/-- The paper's masking budget satisfies the budget inequality by reflexivity. -/
-lemma airLayerTwoMaskingBudget_le
-    {e : ℕ}
-    {M C : ℕ}
-    {Ksplit : Type*}
-    [Field Ksplit]
-    [Algebra (ZMod p) Ksplit]
-    (air : AIRConstraintSystem p Ksplit M C)
-    (n_F n_D : ℕ) :
-    2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤
-      airLayerTwoMaskingBudget (Ksplit := Ksplit) (e := e) air n_F n_D := by
-  rfl
-
 section BaseFieldEnvelopeMasking
 
 variable {e : ℕ} [Fact (e > 0)]

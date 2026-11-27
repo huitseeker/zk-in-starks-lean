@@ -706,26 +706,10 @@ lemma PrimitiveRootFFTCosetRecoveryInterface.recovers_components_at
     hz
     fft.h_degree_nonzero
 
---/ **FFT/Coset Recovery Interface**: The missing paper ingredient for quotient component recovery.
---
---    The paper's Lemma 3 (Quotient components) proof requires recovering the component tuple `(q_1(z^d), ..., q_d(z^d))`
---    from the quotient polynomial `q` evaluated on a multiplicative coset `z · U`.
---
---    This structure states the needed mathematical fact in typed form:
---    - `d`: the decomposition parameter (reduced degree)
---    - `z`: the coset base point (a DEEP query point)
---    - `U`: a finite set of d-th roots of unity
---    - `q`: the overall quotient polynomial
---    - `components`: the component polynomials `q_j`
---    - `recoverComponents`: reconstruction from the evaluations of `q` on `z · U`
---    - `h_recovers_components`: correctness of that reconstruction on the true quotient
---
---    **Status**: The concrete primitive-root support, inverse-DFT recovery formula, and
---    Fourier orthogonality theorem are implemented above. Prefer
---    `PrimitiveRootFFTCosetRecoveryInterface` for new code; this legacy interface remains
---    as a protocol-shaped abstraction point.
---
---    Once this interface is implemented, `AIRTranscriptDeterminedByBarWitnessValues` becomes provable. -/
+/-- Coset recovery data for Lemma 3. It recovers the component tuple at `z^d`
+from the quotient values on `z · U`. The primitive-root construction above
+proves this property by inverse DFT and supplies this interface to the query
+reconstruction argument. -/
 structure FFTCosetRecoveryInterface
     {M C : ℕ}
     (air : AIRConstraintSystem p K M C)
@@ -1504,10 +1488,7 @@ def airQ3
 -- Query Environment Membership Lemmas
 -- ================================================================================
 
---/ **DEEP query membership**: `z ∈ Q_F` implies `z ∈ Q_F ∪ deepQueryTranslate g Q_F`.
---
---    This is the basic inclusion needed for DEEP queries to be in the domain
---    that gets expanded by the Galois orbit to form `Q₁`. -/
+/-- A DEEP point belongs to the union expanded by Galois closure to form `Q₁`. -/
 lemma mem_QF_union_deepQueryTranslate
     (g : ZMod p)
     (Q_F : Finset (AIRProtocolField p e))
@@ -1516,9 +1497,7 @@ lemma mem_QF_union_deepQueryTranslate
     z ∈ Q_F ∪ deepQueryTranslate (p := p) (e := e) g Q_F := by
   exact Finset.mem_union_left _ h_z_in_QF
 
---/ **Shifted DEEP query membership**: `z ∈ Q_F` implies `g·z ∈ deepQueryTranslate g Q_F`.
---
---    The shifted DEEP query point is in the translated set by construction. -/
+/-- A shifted DEEP point belongs to the translated query set. -/
 lemma mem_gz_deepQueryTranslate
     (g : ZMod p)
     (Q_F : Finset (AIRProtocolField p e))
@@ -1529,10 +1508,7 @@ lemma mem_gz_deepQueryTranslate
   unfold deepQueryTranslate
   exact Finset.mem_image_of_mem _ h_z_in_QF
 
---/ **DEEP query inclusion in Q₁**: `z ∈ Q_F` implies `z ∈ airQ1 g Q_F`.
---
---    The paper requires `Q_F ⊆ Q₁` where `Q₁ = GalOrbit(Q_F ∪ g·Q_F)`.
---    This lemma proves the first half of that inclusion. -/
+/-- A DEEP point belongs to `Q₁ = GalOrbit(Q_F ∪ g·Q_F)`. -/
 lemma mem_QF_airQ1
     (g : ZMod p)
     (Q_F : Finset (AIRProtocolField p e))
@@ -1545,10 +1521,7 @@ lemma mem_QF_airQ1
   exact mem_galoisOrbit_of_mem_frobeniusOrbit h_union
     (self_mem_frobeniusOrbit (p := p) (e := e) z)
 
---/ **Shifted DEEP query inclusion in Q₁**: `z ∈ Q_F` implies `g·z ∈ airQ1 g Q_F`.
---
---    The paper requires `g·Q_F ⊆ Q₁`. This follows from `g·Q_F ⊆ g·Q_F ∪ Q_F`
---    and the Galois orbit construction. -/
+/-- A shifted DEEP point belongs to the Galois-expanded set `Q₁`. -/
 lemma mem_gz_airQ1
     (g : ZMod p)
     (Q_F : Finset (AIRProtocolField p e))
@@ -1566,9 +1539,7 @@ lemma mem_gz_airQ1
     (self_mem_frobeniusOrbit (p := p) (e := e)
       ((algebraMap (ZMod p) (AIRProtocolField p e) g) * z))
 
---/ **FRI query membership in Q₂**: `x ∈ Q_D` implies `x ∈ airQ2 g d Q_D`.
---
---    FRI (in-domain) queries are directly in `Q₂ = Q_D ∪ g^d·Q_D`. -/
+/-- A base-domain FRI point belongs to `Q₂ = Q_D ∪ g^d·Q_D`. -/
 lemma mem_QD_airQ2
     (g : ZMod p)
     (d_air : ℕ)
