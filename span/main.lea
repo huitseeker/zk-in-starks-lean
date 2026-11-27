@@ -256,13 +256,14 @@
       "lean_decls": [
         "ZkStarks.airPaperLayerTwoJointMeasure_witness_independent",
         "ZkStarks.airPaperLayerTwoImplementationOverOfPaperSetupsExactBudget",
-        "ZkStarks.airPaperLayerTwoReconstruction_recovers_honest_transcript"
+        "ZkStarks.airPaperLayerTwoReconstruction_recovers_honest_transcript",
+        "ZkStarks.AIRQuotientWitness.ofSatisfaction"
       ],
-      "note": "The concrete Qbar source uses the descended base-field envelope and the paper masking budget. Deterministic reconstruction gives joint witness and quotient opening independence. Reconstruction correctness assumes a semantic quotient witness; constructing that witness from AIR satisfaction is a separate integration obligation.",
+      "note": "The concrete Qbar source uses the descended base-field envelope and the paper masking budget. Deterministic reconstruction gives joint witness and quotient opening independence. A residue-class split constructs semantic quotient witnesses from AIR satisfaction. The final honest-prover pushforward is a separate integration obligation.",
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `lem:air:evaluation`",
       "confidence": 0.98,
-      "scope_note": "The concrete Qbar source uses the descended base-field envelope and the paper masking budget. Deterministic reconstruction gives joint witness and quotient opening independence. Reconstruction correctness assumes a semantic quotient witness; constructing that witness from AIR satisfaction is a separate integration obligation."
+      "scope_note": "The concrete Qbar source uses the descended base-field envelope and the paper masking budget. Deterministic reconstruction gives joint witness and quotient opening independence. A residue-class split constructs semantic quotient witnesses from AIR satisfaction. The final honest-prover pushforward is a separate integration obligation."
     },
     {
       "id": "align:eq-air-query-root-polynomial",

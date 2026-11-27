@@ -1743,7 +1743,7 @@ Coverage status is `checked`.
 
 The paper location is LaTeX label `lem:air:evaluation`.
 
-The concrete Qbar source uses the descended base-field envelope and the paper masking budget. Deterministic reconstruction gives joint witness and quotient opening independence. Reconstruction correctness assumes a semantic quotient witness; constructing that witness from AIR satisfaction is a separate integration obligation.
+The concrete Qbar source uses the descended base-field envelope and the paper masking budget. Deterministic reconstruction gives joint witness and quotient opening independence. A residue-class split constructs semantic quotient witnesses from AIR satisfaction. The final honest-prover pushforward is a separate integration obligation.
 
 :::
 
@@ -1807,6 +1807,19 @@ ZkStarks.airPaperLayerTwoReconstruction_recovers_honest_transcript.{u_1} {p : �
   (ZkStarks.reconstructLayerTwoTranscriptFromQbar air H g challenges Q_F Q_D data fun y =>
       ZkStarks.witnessEvalAt w ↑y) =
     ZkStarks.layerTwoQueryTranscriptMap air H g w challenges qw Q_F Q_D
+```
+
+```lean -show (name := lean_output_24_4)
+#check ZkStarks.AIRQuotientWitness.ofSatisfaction
+```
+
+```leanOutput lean_output_24_4
+ZkStarks.AIRQuotientWitness.ofSatisfaction.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [DecidableEq K]
+  [Algebra (ZMod p) K] {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p K M C) (H : Finset (ZMod p)) (g : ZMod p)
+  (challenges : ZkStarks.AIRChallenges K) (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly K M)
+  (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
+  (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H) (h_d_pos : 0 < air.reducedDegree) :
+  ZkStarks.AIRQuotientWitness air H g w challenges
 ```
 
 Lean context

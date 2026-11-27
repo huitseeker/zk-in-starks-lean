@@ -193,8 +193,8 @@ This packages the semantic data for a quotient witness:
 - the AIR identity `overallConstraint = Z_H * q`
 - the decomposition `q(X) = Σ X^(j-1) q_j(X^d)`
 
-Existence of such data is a protocol-validity assumption, separate from the
-zero-knowledge distributional argument. -/
+`AIRSatisfaction.lean` constructs this witness from per-constraint AIR
+satisfaction, using the residue-class split of the computed quotient. -/
 -- span: paper=prot:deep_ali
 structure AIRQuotientWitness
     {M C : ℕ}

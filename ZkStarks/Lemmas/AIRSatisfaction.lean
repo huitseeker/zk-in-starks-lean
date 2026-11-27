@@ -3,6 +3,7 @@ public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Algebra.MvPolynomial.Degrees
 public import Mathlib.LinearAlgebra.Lagrange
 public import ZkStarks.Lemmas.AIRSemantics
+public import ZkStarks.Lemmas.ResidueDecomposition
 public section
 @[expose] section
 
@@ -370,12 +371,8 @@ lemma AIRDerivedQuotient.overall_constraint_eq
   rw [← airOverallConstraintPoly_eval (K := K) air g challenges constraintPoly
     h_tied w x, ← dq.h_quotient_identity, Polynomial.eval_mul]
 
-/-- Package a derived quotient (whose identity is proved from AIR
-satisfaction) together with its component decomposition into the existing
-`AIRQuotientWitness`. The pointwise quotient identity is no longer assumed:
-it is discharged by `AIRDerivedQuotient.overall_constraint_eq`. Only the
-component decomposition — prover-to-verifier data, not a consequence of
-satisfaction — is supplied. -/
+/-- Construct the semantic witness from a derived quotient. Residue classes
+of its coefficients supply the components and prove their decomposition. -/
 def AIRQuotientWitness.ofDerivedQuotient
     {M C : ℕ}
     (air : AIRConstraintSystem p K M C)
@@ -387,18 +384,27 @@ def AIRQuotientWitness.ofDerivedQuotient
       AIRConstraintEvaluatorTied (K := K) (air.constraint i) (constraintPoly i))
     (w : Fin M → Polynomial (ZMod p))
     (dq : AIRDerivedQuotient (K := K) air H g challenges constraintPoly w)
-    (components : Fin air.reducedDegree → Polynomial K)
-    (h_decomposition :
-      dq.quotient =
-        ∑ j : Fin air.reducedDegree,
-          Polynomial.X ^ j.1 * (components j).comp (Polynomial.X ^ air.reducedDegree)) :
+    (h_d_pos : 0 < air.reducedDegree) :
     AIRQuotientWitness (K := K) air H g w challenges where
   quotient := dq.quotient
-  components := components
+  components := residueComponents air.reducedDegree dq.quotient
   h_overall_constraint :=
     fun x => AIRDerivedQuotient.overall_constraint_eq
       (K := K) air H g challenges constraintPoly h_tied w dq x
-  h_decomposition := h_decomposition
+  h_decomposition := (residueComponents_decomposition air.reducedDegree h_d_pos dq.quotient).symm
+
+/-- Compute both the AIR quotient and its FFT-style components from an
+AIR-satisfying witness, without supplied quotient or decomposition identities. -/
+def AIRQuotientWitness.ofSatisfaction
+    {M C : ℕ} (air : AIRConstraintSystem p K M C)
+    (H : Finset (ZMod p)) (g : ZMod p) (challenges : AIRChallenges K)
+    (constraintPoly : Fin C → AIRConstraintPoly K M)
+    (h_tied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
+    (w : Fin M → Polynomial (ZMod p))
+    (hw : airTraceSatisfiesOnH air g w H) (h_d_pos : 0 < air.reducedDegree) :
+    AIRQuotientWitness (K := K) air H g w challenges :=
+  AIRQuotientWitness.ofDerivedQuotient air H g challenges constraintPoly h_tied w
+    (AIRDerivedQuotient.ofSatisfaction air H g challenges constraintPoly h_tied w hw) h_d_pos
 
 end QuotientIdentity
 
