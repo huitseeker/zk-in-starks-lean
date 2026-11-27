@@ -1147,6 +1147,30 @@ lemma airPaperLayerTwoJointMeasure_isProbabilityMeasure
   unfold airPaperLayerTwoJointMeasure
   infer_instance
 
+/-- For the concrete source, reconstruction is a pushforward of the same
+normalized witness masks used by the honest prover. Discreteness makes the
+composition a measurable pushforward with its intended sampling semantics. -/
+theorem airPaperLayerTwoJointMeasure_eq_randomizer_map
+    {h : ℕ} (challenges : AIRChallenges K)
+    (data : AIRLayerTwoCosetReconstructionData (K := K) air H g Q_F Q_D)
+    [MeasurableSpace (data.Qbar → WitnessValueVector K M)]
+    [DiscreteMeasurableSpace (data.Qbar → WitnessValueVector K M)]
+    (h_corr : QbarWitnessCorrectionInterpolable (p := p) H data.Qbar h)
+    (w : Fin M → Polynomial (ZMod p)) :
+    airPaperLayerTwoJointMeasure challenges data
+        (airQbarWitnessMeasureInterfaceOfCorrectionInterpolable (h := h) data h_corr) w =
+      Measure.map (fun r : Fin M → PolynomialsDegreeLt p h =>
+        reconstructLayerTwoTranscriptFromQbar air H g challenges Q_F Q_D data
+          (qbarRandomizedWitnessOracle H data.Qbar w r))
+        ((Fintype.card (Fin M → PolynomialsDegreeLt p h) : ENNReal)⁻¹ •
+          Measure.pi (fun _ : Fin M => uniformPolynomialCountingMeasure p h)) := by
+  change Measure.map _ ((Fintype.card (Fin M → PolynomialsDegreeLt p h) : ENNReal)⁻¹ •
+    Measure.map (qbarRandomizedWitnessOracle H data.Qbar w)
+      (Measure.pi (fun _ : Fin M => uniformPolynomialCountingMeasure p h))) = _
+  rw [← Measure.map_smul _ Measurable.of_discrete.aemeasurable,
+    Measure.map_map Measurable.of_discrete Measurable.of_discrete]
+  rfl
+
 /-- The paper pushforward step: witness-independence on `Qbar` implies
 witness-independence of the full queried Layer 2 transcript. -/
 -- span: paper=lem:air:evaluation
