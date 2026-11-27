@@ -30,7 +30,6 @@ CONTEXT_PRIORITY = {
     for idx, name in enumerate(
         [
             "ZkStarks.QuerySet'",
-            "ZkStarks.ProtocolTranscript",
             "ZkStarks.Prob.PolynomialsDegreeLt",
             "ZkStarks.Prob.EvaluationSpace",
             "ZkStarks.Prob.EvaluationRange",
@@ -69,11 +68,7 @@ def paper_tex() -> Path:
         path = Path(configured).expanduser()
         return path if path.is_absolute() else ROOT / path
 
-    vendored = ROOT / "paper" / "zk-in-starks" / "main.tex"
-    if vendored.exists():
-        return vendored
-
-    return ROOT.parent / "zk-in-starks-paper" / "main.tex"
+    return ROOT / "paper" / "zk-in-starks" / "main.tex"
 
 
 PAPER = paper_tex()
@@ -714,6 +709,8 @@ def write_literate(
         if formal_total
         else "not applicable"
     )
+    gap_count = status_counts["gap"]
+    gap_summary = "`1` is a gap" if gap_count == 1 else f"`{gap_count}` are gaps"
 
     lines: list[str] = [
         "module",
@@ -746,7 +743,7 @@ def write_literate(
         "Lean declarations. The signatures and printed definitions below are checked by Lean.",
         "",
         f"The ledger contains `{len(entries)}` items. Of these, `{status_counts['checked']}` are checked,",
-        f"`{status_counts['documented']}` are documented, `{status_counts['gap']}` are gaps, and",
+        f"`{status_counts['documented']}` are documented, {gap_summary}, and",
         f"`{status_counts['excluded']}` are excluded. Formal coverage is `{formal_coverage}`.",
         "This fraction counts checked rows among rows marked checked or gap. It does",
         "not count documented rows or measure how much of each mathematical claim is proved.",

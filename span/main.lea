@@ -215,8 +215,7 @@
         "thm:zk"
       ],
       "lean_decls": [
-        "ZkStarks.theorem4_protocol1_toy_iop_hvzk",
-        "ZkStarks.theorem4_protocol1_toy_iop_witness_hvzk"
+        "ZkStarks.theorem4_protocol1_toy_iop_hvzk"
       ],
       "note": "The honest experiment fixes witness and mask polynomials before independent verifier choices. Lemma 1 simulates the permitted openings. Lemma 2 proves equality of the coupled full-batch law with interpolating surrogates constructed by the simulator. Any probability-valued FRI continuation of that full batch has the same law. Concrete hash and FRI security are outside this model.",
       "coverage_status": "checked",

@@ -28,7 +28,7 @@ shows its coverage status, source locator, scope, paper text, and exact
 Lean declarations. The signatures and printed definitions below are checked by Lean.
 
 The ledger contains `56` items. Of these, `45` are checked,
-`10` are documented, `1` are gaps, and
+`10` are documented, `1` is a gap, and
 `0` are excluded. Formal coverage is `45/46`.
 This fraction counts checked rows among rows marked checked or gap. It does
 not count documented rows or measure how much of each mathematical claim is proved.
@@ -1455,7 +1455,7 @@ The IOP from Protocol 1 is perfect honest-verifier zero-knowledge.
 :::
 
 :::leanColumn
-Lean declarations
+Lean declaration
 
 ```lean -show (name := lean_output_17_1)
 #check ZkStarks.theorem4_protocol1_toy_iop_hvzk
@@ -1474,16 +1474,6 @@ ZkStarks.theorem4_protocol1_toy_iop_hvzk.{u_1, u_2} {p e : ℕ} [Fact (Nat.Prime
       continuation (ZkStarks.Protocol1Ideal.project queries v)) =
     (ZkStarks.Protocol1Ideal.simulatorLaw queries points lambda coins).bind fun v =>
       continuation (ZkStarks.Protocol1Ideal.project queries v)
-```
-
-```lean -show (name := lean_output_17_2)
-#check ZkStarks.theorem4_protocol1_toy_iop_witness_hvzk
-```
-
-```leanOutput lean_output_17_2
-ZkStarks.theorem4_protocol1_toy_iop_witness_hvzk {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)]
-  {H : Finset (ZMod p)} {hdeg M n_F n_D : ℕ} (qs : ZkStarks.QuerySet' p e H hdeg n_F n_D)
-  (h_bound : e * n_F + n_D ≤ hdeg) : ZkStarks.ToyFullWitnessProtocolZK H hdeg M n_F n_D qs
 ```
 
 Lean context
@@ -1535,59 +1525,6 @@ fun {p e} [Fact (Nat.Prime p)] [Fact (e > 0)] {H} {h n_F n_D M} {Coins} queries 
 ZkStarks.Protocol1Ideal.project.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
   {h n_F n_D M : ℕ} {Coins : Type u_1} (queries : Coins → ZkStarks.QuerySet' p e H h n_F n_D)
   (v : ZkStarks.Protocol1Ideal.View queries) : ZkStarks.Protocol1Ideal.QueryView queries
-```
-
-```lean -show (name := lean_context_17_4)
-#print ZkStarks.ToyFullWitnessProtocolZK
-```
-
-```leanOutput lean_context_17_4
-structure ZkStarks.ToyFullWitnessProtocolZK {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (H : Finset (ZMod p))
-  (hdeg M n_F n_D : ℕ) (qs : ZkStarks.QuerySet' p e H hdeg n_F n_D) : Prop
-number of parameters: 10
-fields:
-  ZkStarks.ToyFullWitnessProtocolZK.h_degree_reduction : ZkStarks.Prob.EvaluationRangeDegreeReduction
-      (ZkStarks.toyWitnessQuerySet qs) hdeg
-  ZkStarks.ToyFullWitnessProtocolZK.h_disjoint : ∀ q ∈ ZkStarks.toyWitnessQuerySet qs,
-      q ∉ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) H
-  ZkStarks.ToyFullWitnessProtocolZK.h_full_simulator_correct : ∀ (w : Fin M → Polynomial (ZMod p))
-      [inst : MeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p hdeg)]
-      [inst_1 : DiscreteMeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p hdeg)]
-      [inst_2 : MeasurableSpace (ZkStarks.Prob.EvaluationSpace (ZkStarks.toyWitnessQuerySet qs))]
-      [inst_3 : DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationSpace (ZkStarks.toyWitnessQuerySet qs))]
-      [inst_4 : MeasurableSpace (ZkStarks.Prob.EvaluationRange (ZkStarks.toyWitnessQuerySet qs) hdeg)]
-      [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationRange (ZkStarks.toyWitnessQuerySet qs) hdeg)],
-      ZkStarks.fullSimulatorTranscriptCountingMeasure qs = ZkStarks.fullHonestTranscriptCountingMeasure qs w
-  ZkStarks.ToyFullWitnessProtocolZK.h_full_simulator_probability_correct : ∀ (w : Fin M → Polynomial (ZMod p))
-      [inst : MeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p hdeg)]
-      [inst_1 : DiscreteMeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p hdeg)]
-      [inst_2 : MeasurableSpace (ZkStarks.Prob.EvaluationSpace (ZkStarks.toyWitnessQuerySet qs))]
-      [inst_3 : DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationSpace (ZkStarks.toyWitnessQuerySet qs))]
-      [inst_4 : MeasurableSpace (ZkStarks.Prob.EvaluationRange (ZkStarks.toyWitnessQuerySet qs) hdeg)]
-      [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationRange (ZkStarks.toyWitnessQuerySet qs) hdeg)],
-      ZkStarks.fullSimulatorTranscriptProbabilityMeasure qs = ZkStarks.fullHonestTranscriptProbabilityMeasure qs w
-constructor:
-  ZkStarks.ToyFullWitnessProtocolZK.mk {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] {H : Finset (ZMod p)}
-    {hdeg M n_F n_D : ℕ} {qs : ZkStarks.QuerySet' p e H hdeg n_F n_D}
-    (h_degree_reduction : ZkStarks.Prob.EvaluationRangeDegreeReduction (ZkStarks.toyWitnessQuerySet qs) hdeg)
-    (h_disjoint : ∀ q ∈ ZkStarks.toyWitnessQuerySet qs, q ∉ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) H)
-    (h_full_simulator_correct :
-      ∀ (w : Fin M → Polynomial (ZMod p)) [inst : MeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p hdeg)]
-        [inst_1 : DiscreteMeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p hdeg)]
-        [inst_2 : MeasurableSpace (ZkStarks.Prob.EvaluationSpace (ZkStarks.toyWitnessQuerySet qs))]
-        [inst_3 : DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationSpace (ZkStarks.toyWitnessQuerySet qs))]
-        [inst_4 : MeasurableSpace (ZkStarks.Prob.EvaluationRange (ZkStarks.toyWitnessQuerySet qs) hdeg)]
-        [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationRange (ZkStarks.toyWitnessQuerySet qs) hdeg)],
-        ZkStarks.fullSimulatorTranscriptCountingMeasure qs = ZkStarks.fullHonestTranscriptCountingMeasure qs w)
-    (h_full_simulator_probability_correct :
-      ∀ (w : Fin M → Polynomial (ZMod p)) [inst : MeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p hdeg)]
-        [inst_1 : DiscreteMeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p hdeg)]
-        [inst_2 : MeasurableSpace (ZkStarks.Prob.EvaluationSpace (ZkStarks.toyWitnessQuerySet qs))]
-        [inst_3 : DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationSpace (ZkStarks.toyWitnessQuerySet qs))]
-        [inst_4 : MeasurableSpace (ZkStarks.Prob.EvaluationRange (ZkStarks.toyWitnessQuerySet qs) hdeg)]
-        [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationRange (ZkStarks.toyWitnessQuerySet qs) hdeg)],
-        ZkStarks.fullSimulatorTranscriptProbabilityMeasure qs = ZkStarks.fullHonestTranscriptProbabilityMeasure qs w) :
-    ZkStarks.ToyFullWitnessProtocolZK H hdeg M n_F n_D qs
 ```
 
 :::

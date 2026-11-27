@@ -16,7 +16,6 @@ public import ZkStarks.Lemmas.Canonical
 public import ZkStarks.Lemmas.LagrangeMasking
 public import ZkStarks.Lemmas.LagrangeDecomposition
 public import ZkStarks.Lemmas.Permutation
-public import ZkStarks.Theorems.ToyZK
 public import ZkStarks.Theorems.AIRZK
 public import ZkStarks.Theorems.CanonicalAIRIntegration
 public import ZkStarks.Theorems.ToyIdealOracle
@@ -37,7 +36,7 @@ by Ulrich Haböck and Al Kindi.
 - `ZkStarks.Lemmas.Evaluation`: Lemma 1 (Extension field evaluation)
 - `ZkStarks.Lemmas.Decoupling`: Lemma 2 (Decoupling Lemma) and
   Protocol 2 (FRI batch evaluation proof with zk [BSCR+19])
-- `ZkStarks.Theorems.ToyZK`: Protocol 1 (Toy IOP using FRI) and
+- `ZkStarks.Theorems.ToyIdealOracle`: Protocol 1 (Toy IOP using FRI) and
   Theorem 4 (perfect honest-verifier zero-knowledge)
 - `ZkStarks.Lemmas.AIRSemantics`,
   `ZkStarks.Prob.AIRPaper`, and `ZkStarks.Theorems.AIRZK`:
@@ -55,14 +54,11 @@ by Ulrich Haböck and Al Kindi.
 Some declaration names use Lean proof-engineering terminology. `Layer 1` means
 the witness-evaluation part proved from Lemma 1 (Extension field evaluation).
 `Layer 2` means the witness-plus-quotient queried transcript in Protocol 3
-(IOP for AIR using DEEP-ALI), including Lemma 3 (Quotient components). `Layer 3`
-means deterministic FRI/batching transcript maps associated with Protocol 2
-(FRI batch evaluation proof with zk [BSCR+19]). A `pushforward` theorem is the
-measure-theoretic form of the paper's distribution-equality step through a
-deterministic transcript map. A `conservative extension` theorem is an internal
-packaging lemma showing that a richer transcript still recovers the
-witness-query distribution equality used for perfect honest-verifier
-zero-knowledge.
+(IOP for AIR using DEEP-ALI), including Lemma 3 (Quotient components).
+A `pushforward` applies a deterministic observation to a law. Protocol laws
+use Mathlib `PMF`, whose type includes normalization. The shared ideal-oracle
+framework compares the full honest batch with simulator surrogates before a
+normalized randomized continuation.
 
 ## Architecture
 

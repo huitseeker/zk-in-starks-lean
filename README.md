@@ -96,14 +96,18 @@ and the curated support rows have different denominators.
 ZkStarks/
 ├── ExtensionField.lean
 ├── Framework/
+│   ├── AIRBatchClaims.lean
+│   ├── FFTBatchClaims.lean
 │   ├── ObservationZK.lean
 │   └── IdealOraclePMF.lean
 ├── Polynomials.lean
 ├── Prob.lean
 ├── Prob/
 │   ├── AIRPaper.lean
+│   ├── Finite.lean
 │   └── Uniform.lean
 ├── Lemmas/
+│   ├── AIRFieldMap.lean
 │   ├── AIRSatisfaction.lean
 │   ├── AIRSemantics.lean
 │   ├── Canonical.lean
@@ -120,11 +124,13 @@ ZkStarks/
     ├── AIRZK.lean
     ├── CanonicalAIRIntegration.lean
     ├── CanonicalIdealOracle.lean
+    ├── FFTAIRIntegration.lean
+    ├── FFTIdealOracle.lean
     ├── LagrangeAIRIntegration.lean
     ├── LagrangeIdealOracle.lean
-    ├── ToyIdealOracle.lean
-    └── ToyZK.lean
+    └── ToyIdealOracle.lean
 ZkStarksCompare/              # Verso crosswalk source
+docs/protocol-model.md        # Ideal-oracle specification and proof scope
 paper/zk-in-starks/main.tex   # Vendored paper source
 span/main.lea                 # Paper coverage ledger
 scripts/check.sh              # Strict project and site gate

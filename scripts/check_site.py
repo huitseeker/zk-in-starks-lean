@@ -167,10 +167,11 @@ def main() -> None:
         for status in ("checked", "documented", "gap", "excluded")
     }
     formal_total = counts["checked"] + counts["gap"]
+    gap_summary = "1 is a gap" if counts["gap"] == 1 else f"{counts['gap']} are gaps"
     summary_fragments = [
         f"The ledger contains {len(entries)} items",
         f"Of these, {counts['checked']} are checked",
-        f"{counts['documented']} are documented, {counts['gap']} are gaps",
+        f"{counts['documented']} are documented, {gap_summary}",
         f"{counts['excluded']} are excluded",
         f"Formal coverage is {counts['checked']}/{formal_total}",
     ]

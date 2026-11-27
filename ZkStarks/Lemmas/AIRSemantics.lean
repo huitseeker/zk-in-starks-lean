@@ -3213,9 +3213,8 @@ lemma coset_avoids_trace_of_not_mem_recoveryCosetTraceBadBases
 
 /-- Build trace-domain avoidance from finite bad-base exclusion.
 
-This is the intended Lane D handoff for query-set sampling: prove lifted DEEP query bases
-and chosen FRI root bases avoid `recoveryCosetTraceBadBases`, and the quantified recovery
-coset avoidance follows automatically. -/
+Lifted DEEP query bases and chosen FRI root bases must avoid
+`recoveryCosetTraceBadBases`. The quantified recovery-coset avoidance then follows. -/
 theorem AIRRecoveryCosetAvoidance.ofBadBaseExclusion
     {M C : ℕ}
     {Ksplit : Type*}
@@ -3247,7 +3246,7 @@ theorem AIRRecoveryCosetAvoidance.ofBadBaseExclusion
       (p := p) (Ksplit := Ksplit) (air := air) (H := H) (Q_D := Q_D)
       (roots := roots) (base := roots.friRootBase x) (h_fri_bad_exclusion x) i
 
-/-- Query-set side conditions supplied by a concrete Lane D sampler.
+/-- Query-set side conditions supplied by a concrete sampler.
 
 This is the protocol-instantiation contract after the algebraic reconstruction work:
 cardinality bookkeeping, zero avoidance, and finite bad-base exclusion. From this single
@@ -3602,7 +3601,7 @@ theorem AIRPaperQuerySetSetup.toSamplingConditions
     querySetup.h_QD_subset_safe
 
 -- ================================================================================
--- Lane A: Splitting-Field Environment for Layer 2 Reconstruction
+-- Splitting-field environment for witness and quotient reconstruction
 -- ================================================================================
 
 /-- The splitting-field environment for full AIR Layer 2 transcript determination.
