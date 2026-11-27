@@ -2900,14 +2900,15 @@ ZkStarks.theorem7_canonical_hvzk.{u_1, u_2} {p e : ℕ} [Fact (Nat.Prime p)] [Fa
   (h_reduced : air.reducedDegree = n + 1)
   (h_rules : ∀ (i : Fin C), MvPolynomial.totalDegree (constraintPoly i) ≤ air.reducedDegree + 1)
   (h_sel : ∀ (i : Fin C), (air.selector i).natDegree ≤ H.card - 1) (hpos : 1 ≤ h)
-  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F → ↥(queries a c).Q_F)
+  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F ≃ ↥(queries a c).Q_F)
   (lambda : GaloisField p e → Coins → GaloisField p e) (early : MeasureTheory.Measure (GaloisField p e))
   [MeasureTheory.IsProbabilityMeasure early] (coins : GaloisField p e → MeasureTheory.Measure Coins)
   (hcoins : ∀ (a : GaloisField p e), MeasureTheory.IsProbabilityMeasure (coins a)) (hbudget : 2 * (e * n_F + n_D) ≤ h)
   (hpbudget : n_F + n_D ≤ hp)
   (hdeep :
-    ∀ (a : GaloisField p e) (c : Coins) (x : ↥(queries a c).Q_D) (j : Fin n_F),
-      (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ ↑(points a c j))
+    ∀ (a : GaloisField p e) (c : Coins) (x : ↥(queries a c).Q_D) (j : ZkStarks.AIRBatch.Claim M (n + 1) n_F),
+      (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠
+        ZkStarks.AIRBatch.point ((algebraMap (ZMod p) (GaloisField p e)) g) 1 (fun j => ↑((points a c) j)) j)
   (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H)
   (hwdegree : ∀ (i : Fin M), (w i).degree < ↑H.card)
   (continuation : ZkStarks.CanonicalIdeal.QueryView queries → MeasureTheory.ProbabilityMeasure Next) :
@@ -2928,7 +2929,7 @@ ZkStarks.CanonicalIdeal.honestLaw_isProbabilityMeasure.{u_1} {p e : ℕ} [Fact (
   (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (hH : Finset.image (fun x => g * x) H = H)
   (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
   (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
-  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F → ↥(queries a c).Q_F)
+  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F ≃ ↥(queries a c).Q_F)
   (lambda : GaloisField p e → Coins → GaloisField p e) (early : MeasureTheory.Measure (GaloisField p e))
   [MeasureTheory.IsProbabilityMeasure early] (coins : GaloisField p e → MeasureTheory.Measure Coins)
   (hcoins : ∀ (a : GaloisField p e), MeasureTheory.IsProbabilityMeasure (coins a)) (w : Fin M → Polynomial (ZMod p))
@@ -2946,7 +2947,7 @@ ZkStarks.CanonicalIdeal.simulatorLaw_isProbabilityMeasure.{u_1} {p e : ℕ} [Fac
   {H : Finset (ZMod p)} {h hp M C n n_F n_D : ℕ} {Coins : Type u_1} [MeasurableSpace Coins]
   [DiscreteMeasurableSpace Coins] (g : ZMod p) (queries : GaloisField p e → Coins → ZkStarks.QuerySet' p e H h n_F n_D)
   (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C)
-  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F → ↥(queries a c).Q_F)
+  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F ≃ ↥(queries a c).Q_F)
   (lambda : GaloisField p e → Coins → GaloisField p e) (early : MeasureTheory.Measure (GaloisField p e))
   [MeasureTheory.IsProbabilityMeasure early] (coins : GaloisField p e → MeasureTheory.Measure Coins)
   (hcoins : ∀ (a : GaloisField p e), MeasureTheory.IsProbabilityMeasure (coins a)) :
@@ -3504,7 +3505,7 @@ ZkStarks.theorem8_lagrange_hvzk.{u_1, u_2} {p e : ℕ} [Fact (Nat.Prime p)] [Fac
   (h_reduced : air.reducedDegree = n + 1)
   (h_rules : ∀ (i : Fin C), MvPolynomial.totalDegree (constraintPoly i) ≤ air.reducedDegree + 1)
   (h_sel : ∀ (i : Fin C), (air.selector i).natDegree ≤ H.card - 1) (hpos : 1 ≤ h)
-  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F → ↥(queries a c).Q_F)
+  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F ≃ ↥(queries a c).Q_F)
   (lambda : GaloisField p e → Coins → GaloisField p e) (early : MeasureTheory.Measure (GaloisField p e))
   [MeasureTheory.IsProbabilityMeasure early] (coins : GaloisField p e → MeasureTheory.Measure Coins)
   (hcoins : ∀ (a : GaloisField p e), MeasureTheory.IsProbabilityMeasure (coins a)) (hbudget : 2 * (e * n_F + n_D) ≤ h)
@@ -3513,8 +3514,9 @@ ZkStarks.theorem8_lagrange_hvzk.{u_1, u_2} {p e : ℕ} [Fact (Nat.Prime p)] [Fac
     ∀ (a : GaloisField p e) (c : Coins) (i : Fin (n + 1)),
       ∀ z ∈ ZkStarks.toyWitnessQuerySet (queries a c), z ∉ G.cosets i)
   (hdeep :
-    ∀ (a : GaloisField p e) (c : Coins) (x : ↥(queries a c).Q_D) (j : Fin n_F),
-      (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ ↑(points a c j))
+    ∀ (a : GaloisField p e) (c : Coins) (x : ↥(queries a c).Q_D) (j : ZkStarks.AIRBatch.Claim M (n + 1) n_F),
+      (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠
+        ZkStarks.AIRBatch.point ((algebraMap (ZMod p) (GaloisField p e)) g) 1 (fun j => ↑((points a c) j)) j)
   (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H)
   (hwdegree : ∀ (i : Fin M), (w i).degree < ↑H.card)
   (continuation : ZkStarks.LagrangeIdeal.FullQueryView queries → MeasureTheory.ProbabilityMeasure Next) :
@@ -3536,7 +3538,7 @@ ZkStarks.LagrangeIdeal.fullHonestLaw_isProbabilityMeasure.{u_1} {p e : ℕ} [Fac
   (G : ZkStarks.LagrangeCosetGeometry (GaloisField p e) n) (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C)
   (hH : Finset.image (fun x => g * x) H = H) (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
   (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
-  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F → ↥(queries a c).Q_F)
+  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F ≃ ↥(queries a c).Q_F)
   (lambda : GaloisField p e → Coins → GaloisField p e) (early : MeasureTheory.Measure (GaloisField p e))
   [MeasureTheory.IsProbabilityMeasure early] (coins : GaloisField p e → MeasureTheory.Measure Coins)
   (hcoins : ∀ (a : GaloisField p e), MeasureTheory.IsProbabilityMeasure (coins a)) (w : Fin M → Polynomial (ZMod p))
@@ -3554,7 +3556,7 @@ ZkStarks.LagrangeIdeal.fullSimulatorLaw_isProbabilityMeasure.{u_1} {p e : ℕ} [
   {H : Finset (ZMod p)} {h hp M C n n_F n_D : ℕ} {Coins : Type u_1} [MeasurableSpace Coins]
   [DiscreteMeasurableSpace Coins] (g : ZMod p) (queries : GaloisField p e → Coins → ZkStarks.QuerySet' p e H h n_F n_D)
   (G : ZkStarks.LagrangeCosetGeometry (GaloisField p e) n) (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C)
-  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F → ↥(queries a c).Q_F)
+  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F ≃ ↥(queries a c).Q_F)
   (lambda : GaloisField p e → Coins → GaloisField p e) (early : MeasureTheory.Measure (GaloisField p e))
   [MeasureTheory.IsProbabilityMeasure early] (coins : GaloisField p e → MeasureTheory.Measure Coins)
   (hcoins : ∀ (a : GaloisField p e), MeasureTheory.IsProbabilityMeasure (coins a)) :
@@ -3601,7 +3603,7 @@ ZkStarks.LagrangeIdeal.fullHonestLaw.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fac
   (G : ZkStarks.LagrangeCosetGeometry (GaloisField p e) n) (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C)
   (hH : Finset.image (fun x => g * x) H = H) (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
   (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
-  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F → ↥(queries a c).Q_F)
+  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F ≃ ↥(queries a c).Q_F)
   (lambda : GaloisField p e → Coins → GaloisField p e) (early : MeasureTheory.Measure (GaloisField p e))
   (coins : GaloisField p e → MeasureTheory.Measure Coins) (w : Fin M → Polynomial (ZMod p))
   (hw : ZkStarks.airTraceSatisfiesOnH air g w H) (hp : ℕ) :
@@ -3617,7 +3619,7 @@ ZkStarks.LagrangeIdeal.fullSimulatorLaw.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [
   {h M C n n_F n_D : ℕ} {Coins : Type u_1} [MeasurableSpace Coins] (g : ZMod p)
   (queries : GaloisField p e → Coins → ZkStarks.QuerySet' p e H h n_F n_D)
   (G : ZkStarks.LagrangeCosetGeometry (GaloisField p e) n) (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C)
-  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F → ↥(queries a c).Q_F)
+  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F ≃ ↥(queries a c).Q_F)
   (lambda : GaloisField p e → Coins → GaloisField p e) (early : MeasureTheory.Measure (GaloisField p e))
   (coins : GaloisField p e → MeasureTheory.Measure Coins) (hp : ℕ) :
   MeasureTheory.Measure (ZkStarks.LagrangeIdeal.FullView g queries)

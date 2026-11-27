@@ -1,5 +1,5 @@
 module
-public import ZkStarks.Framework.IdealOracle
+public import ZkStarks.Framework.AIRBatchClaims
 public import ZkStarks.Theorems.ToyIdealOracle
 public section
 @[expose] section
@@ -148,11 +148,6 @@ theorem polynomials_degree
     rw [htcast]
     exact hmasked
 
-def values (g : ZMod p) (qs : QuerySet' p e H h n_F n_D)
-    (v : CanonicalAIREnlargedOpenings g qs M n) :
-    Fin (M + (n + 1)) → toyWitnessQuerySet qs → GaloisField p e :=
-  Fin.append (fun i z => v.1 i (canonicalAIRQueryPoint g qs z)) v.2
-
 lemma polynomials_values
     (air : AIRConstraintSystem p (GaloisField p e) M C)
     (g : ZMod p) (hH : H.image (g * ·) = H) (qs : QuerySet' p e H h n_F n_D)
@@ -160,16 +155,19 @@ lemma polynomials_values
     (constraintPoly : Fin C → AIRConstraintPoly (GaloisField p e) M)
     (h_tied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
     (w : Fin M → Polynomial (ZMod p)) (hw : airTraceSatisfiesOnH air g w H)
-    (s : Source p e h hp M n) (i : Fin (M + (n + 1))) (z : toyWitnessQuerySet qs) :
+    (s : Source p e h hp M n) (i : Fin (M + (n + 1))) (z : AIRBatch.querySets g qs i) :
     (polynomials air g hH challenges constraintPoly h_tied w hw s i).eval z.val =
-      values g qs (observe g qs w
+      AIRBatch.values g qs (observe g qs w
         (maskedComponents air g hH challenges constraintPoly h_tied w hw) s) i z := by
+  revert z
   refine Fin.addCases (fun j => ?_) (fun j => ?_) i
-  · simp [polynomials, values, observe, protocol1OraclePolynomials,
+  · intro z
+    simp [polynomials, AIRBatch.values, AIRBatch.querySets, observe, protocol1OraclePolynomials,
       canonicalAIRRandomizedWitness, jointRandomizedWitnessEvaluationFun,
-      randomizedWitnessEvaluationFun, randomizedWitnessEval, canonicalAIRQueryPoint,
+      randomizedWitnessEvaluationFun, randomizedWitnessEval,
       Polynomial.aeval_def]
-  · simp only [polynomials, values, observe, Fin.append_right]
+  · intro z
+    simp [polynomials, AIRBatch.values, AIRBatch.querySets, observe, Fin.append_right]
 
 section VerifierCoins
 
@@ -190,13 +188,15 @@ def honestLaw
     (air : AIRConstraintSystem p (GaloisField p e) M C) (hH : H.image (g * ·) = H)
     (constraintPoly : Fin C → AIRConstraintPoly (GaloisField p e) M)
     (h_tied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
-    (points : ∀ a c, Fin n_F → (queries a c).Q_F)
+    (points : ∀ a c, Fin n_F ≃ (queries a c).Q_F)
     (lambda : GaloisField p e → Coins → GaloisField p e)
     (early : Measure (GaloisField p e)) (coins : GaloisField p e → Measure Coins)
     (w : Fin M → Polynomial (ZMod p)) (hw : airTraceSatisfiesOnH air g w H) (hp : ℕ) :
     Measure (View (M := M) (n := n) g queries) :=
   IdealOracle.honestLaw (H := H) (hdeg := batchFreedom h hp n)
-    (fun a c => (queries a c).Q_D) lambda (fun a c j => (points a c j).val)
+    (fun a c => (queries a c).Q_D) lambda (fun _ _ => AIRBatch.family)
+    (fun a c => AIRBatch.point (algebraMap (ZMod p) (GaloisField p e) g) 1
+      (fun j => (points a c j).val))
     (sourceLaw p e h hp M n) early coins
     (fun a c => observe g (queries a c) w
       (maskedComponents air g hH ⟨a⟩ constraintPoly h_tied w hw))
@@ -204,22 +204,24 @@ def honestLaw
 
 def simulatorLaw
     (air : AIRConstraintSystem p (GaloisField p e) M C)
-    (points : ∀ a c, Fin n_F → (queries a c).Q_F)
+    (points : ∀ a c, Fin n_F ≃ (queries a c).Q_F)
     (lambda : GaloisField p e → Coins → GaloisField p e)
     (early : Measure (GaloisField p e)) (coins : GaloisField p e → Measure Coins) (hp : ℕ) :
     Measure (View (M := M) (n := n) g queries) :=
   IdealOracle.simulatorLaw (H := H) (hdeg := batchFreedom h hp n)
-    (fun a c => toyWitnessQuerySet (queries a c)) (fun a c => (queries a c).Q_D)
-    lambda (fun a c j => (points a c j).val) early coins
+    (fun a c => AIRBatch.querySets g (queries a c)) (fun a c => (queries a c).Q_D)
+    lambda (fun _ _ => AIRBatch.family)
+    (fun a c => AIRBatch.point (algebraMap (ZMod p) (GaloisField p e) g) 1
+      (fun j => (points a c j).val)) early coins
     (fun a c => canonicalAIRSimulatorOpenings air g (queries a c) ⟨a⟩ (canonicalBlockSize H.card h n) n hp)
-    (fun a c => values g (queries a c))
+    (fun a c => AIRBatch.values g (queries a c))
 
 omit [Countable Coins] in
 lemma honestLaw_isProbabilityMeasure
     (air : AIRConstraintSystem p (GaloisField p e) M C) (hH : H.image (g * ·) = H)
     (constraintPoly : Fin C → AIRConstraintPoly (GaloisField p e) M)
     (h_tied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
-    (points : ∀ a c, Fin n_F → (queries a c).Q_F)
+    (points : ∀ a c, Fin n_F ≃ (queries a c).Q_F)
     (lambda : GaloisField p e → Coins → GaloisField p e)
     (early : Measure (GaloisField p e)) [IsProbabilityMeasure early]
     (coins : GaloisField p e → Measure Coins) (hcoins : ∀ a, IsProbabilityMeasure (coins a))
@@ -228,18 +230,18 @@ lemma honestLaw_isProbabilityMeasure
       (honestLaw (n := n) g queries air hH constraintPoly h_tied points lambda early coins w hw hp) := by
   let := sourceLaw_isProbabilityMeasure (p := p) (e := e) (h := h) (hp := hp) (M := M) (n := n)
   unfold honestLaw
-  exact IdealOracle.honestLaw_isProbabilityMeasure _ _ _ _ early coins hcoins _ _
+  exact IdealOracle.honestLaw_isProbabilityMeasure _ _ _ _ _ early coins hcoins _ _
 
 omit [Countable Coins] in
 lemma simulatorLaw_isProbabilityMeasure
     (air : AIRConstraintSystem p (GaloisField p e) M C)
-    (points : ∀ a c, Fin n_F → (queries a c).Q_F)
+    (points : ∀ a c, Fin n_F ≃ (queries a c).Q_F)
     (lambda : GaloisField p e → Coins → GaloisField p e)
     (early : Measure (GaloisField p e)) [IsProbabilityMeasure early]
     (coins : GaloisField p e → Measure Coins) (hcoins : ∀ a, IsProbabilityMeasure (coins a)) :
     IsProbabilityMeasure (simulatorLaw (n := n) g queries air points lambda early coins hp) := by
   unfold simulatorLaw
-  exact IdealOracle.simulatorLaw_isProbabilityMeasure _ _ _ _ early coins hcoins _
+  exact IdealOracle.simulatorLaw_isProbabilityMeasure _ _ _ _ _ early coins hcoins _
     (fun a c => canonicalAIRSimulatorOpenings_isProbabilityMeasure (n := n) (hp := hp)
       air g (queries a c) ⟨a⟩ (canonicalBlockSize H.card h n)) _
 
@@ -250,37 +252,33 @@ theorem honestLaw_eq_simulatorLaw
     (h_tied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
     (h_rules : ∀ i, (constraintPoly i).totalDegree ≤ n + 2)
     (h_sel : ∀ i, (air.selector i).natDegree ≤ H.card - 1) (hpos : 1 ≤ h)
-    (points : ∀ a c, Fin n_F → (queries a c).Q_F)
+    (points : ∀ a c, Fin n_F ≃ (queries a c).Q_F)
     (lambda : GaloisField p e → Coins → GaloisField p e)
     (early : Measure (GaloisField p e)) [IsProbabilityMeasure early]
     (coins : GaloisField p e → Measure Coins) (hcoins : ∀ a, IsProbabilityMeasure (coins a))
     (hbudget : 2 * (e * n_F + n_D) ≤ h) (hpbudget : n_F + n_D ≤ hp)
-    (hdeep : ∀ a c (x : (queries a c).Q_D) j,
-      algebraMap (ZMod p) (GaloisField p e) x.val ≠ (points a c j).val)
+    (hdeep : ∀ a c (x : (queries a c).Q_D) (j : AIRBatch.Claim M (n + 1) n_F),
+      algebraMap (ZMod p) (GaloisField p e) x.val ≠
+        AIRBatch.point (algebraMap (ZMod p) (GaloisField p e) g) 1
+          (fun j => (points a c j).val) j)
     (w : Fin M → Polynomial (ZMod p)) (hw : airTraceSatisfiesOnH air g w H)
     (hwdegree : ∀ i, (w i).degree < H.card) :
     honestLaw (n := n) g queries air hH constraintPoly h_tied points lambda early coins w hw hp =
       simulatorLaw (n := n) g queries air points lambda early coins hp := by
   let := sourceLaw_isProbabilityMeasure (p := p) (e := e) (h := h) (hp := hp) (M := M) (n := n)
-  have hQ (a : GaloisField p e) (c : Coins) :
-      (toyWitnessQuerySet (queries a c)).card ≤ H.card + batchFreedom h hp n := by
-    have he : 1 ≤ e := Nat.succ_le_of_lt (Fact.out : 0 < e)
-    have hcounts : n_F + n_D ≤ h := by nlinarith [Nat.mul_le_mul_right n_F he]
+  have hQ (a : GaloisField p e) (c : Coins) (i : Fin (M + (n + 1))) :
+      (AIRBatch.querySets g (queries a c) i).card ≤ H.card + batchFreedom h hp n := by
     have hsize : canonicalBlockSize H.card h n + hp = H.card + batchFreedom h hp n := by
       simp only [canonicalBlockSize, batchFreedom, Nat.add_assoc]
     have hbound : h ≤ H.card + batchFreedom h hp n :=
       (Nat.le_add_left h H.card).trans
         ((canonicalBlockSize_covers_witness H.card h n).trans
           ((Nat.le_add_right _ hp).trans_eq hsize))
-    calc
-      (toyWitnessQuerySet (queries a c)).card ≤ (queries a c).Q_F.card + (queries a c).Q_D.card :=
-        (Finset.card_union_le _ _).trans (Nat.add_le_add_left Finset.card_image_le _)
-      _ ≤ n_F + n_D := Nat.add_le_add (queries a c).h_Q_F_card (queries a c).h_Q_D_card
-      _ ≤ H.card + batchFreedom h hp n := hcounts.trans hbound
+    exact (AIRBatch.querySets_card g (queries a c) hbudget i).trans hbound
   unfold honestLaw simulatorLaw
-  apply IdealOracle.honestLaw_eq_simulatorLaw _ _ _ _ hQ
-    (fun a c j => Finset.mem_union_left _ (points a c j).property)
-    (fun a c x hx => Finset.mem_union_right _ (Finset.mem_image.mpr ⟨x, hx, rfl⟩))
+  apply IdealOracle.honestLaw_eq_simulatorLaw _ _ _ _ _ hQ
+    (fun a c => AIRBatch.point_mem g (queries a c) (points a c))
+    (fun a c => AIRBatch.fri_mem g (queries a c))
     hdeep _ _ _ hcoins _ _ _ _
     (fun a => polynomials_degree air g hH ⟨a⟩ constraintPoly h_tied h_rules h_sel hpos w hw hwdegree)
     (fun a c => polynomials_values air g hH (queries a c) ⟨a⟩ constraintPoly h_tied w hw)
@@ -316,13 +314,15 @@ theorem theorem7_canonical_hvzk
     (h_reduced : air.reducedDegree = n + 1)
     (h_rules : ∀ i, (constraintPoly i).totalDegree ≤ air.reducedDegree + 1)
     (h_sel : ∀ i, (air.selector i).natDegree ≤ H.card - 1) (hpos : 1 ≤ h)
-    (points : ∀ a c, Fin n_F → (queries a c).Q_F)
+    (points : ∀ a c, Fin n_F ≃ (queries a c).Q_F)
     (lambda : GaloisField p e → Coins → GaloisField p e)
     (early : Measure (GaloisField p e)) [IsProbabilityMeasure early]
     (coins : GaloisField p e → Measure Coins) (hcoins : ∀ a, IsProbabilityMeasure (coins a))
     (hbudget : 2 * (e * n_F + n_D) ≤ h) (hpbudget : n_F + n_D ≤ hp)
-    (hdeep : ∀ a c (x : (queries a c).Q_D) j,
-      algebraMap (ZMod p) (GaloisField p e) x.val ≠ (points a c j).val)
+    (hdeep : ∀ a c (x : (queries a c).Q_D) (j : AIRBatch.Claim M (n + 1) n_F),
+      algebraMap (ZMod p) (GaloisField p e) x.val ≠
+        AIRBatch.point (algebraMap (ZMod p) (GaloisField p e) g) 1
+          (fun j => (points a c j).val) j)
     (w : Fin M → Polynomial (ZMod p)) (hw : airTraceSatisfiesOnH air g w H)
     (hwdegree : ∀ i, (w i).degree < H.card)
     (continuation : CanonicalIdeal.QueryView (M := M) (n := n) queries → ProbabilityMeasure Next) :
