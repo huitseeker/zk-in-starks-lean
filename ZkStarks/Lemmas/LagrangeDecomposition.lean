@@ -220,5 +220,45 @@ theorem components_last_degree (q : Polynomial F) (N extra : ℕ)
   rw [Nat.add_mul, one_mul] at hbound
   exact_mod_cast (show (q - G.firstSum q).natDegree - n * N < N + extra by omega)
 
+/-- The full masked component family fits the paper's common degree budget.
+The final component accounts for both the enlarged quotient and free masks. -/
+theorem maskedComponents_degree (q : Polynomial F) (N extra hp : ℕ)
+    (hcard : ∀ i, (G.cosets i).card = N)
+    (hq : q.degree < ((n + 1) * N + extra : ℕ))
+    (t : Fin n → Polynomial.degreeLT F hp) (i : Fin (n + 1)) :
+    (lagrangeMaskPolynomials G.vanishing G.constants (G.components q)
+      (fun j => (t j).val) i).degree < (N + max extra hp : ℕ) := by
+  have hmask (j : Fin (n + 1)) (u : Polynomial F) (hu : u.degree < hp) :
+      (G.vanishing j * u).degree < (N + hp : ℕ) := by
+    rw [Polynomial.degree_mul, vanishing, Lagrange.degree_nodal, hcard]
+    simpa only [Nat.cast_add] using
+      WithBot.add_lt_add_left (x := (↑N : WithBot ℕ)) WithBot.coe_ne_bot hu
+  have hsum : (Polynomial.C ((G.constants (Fin.last n))⁻¹) *
+      ∑ j : Fin n, Polynomial.C (G.constants j.castSucc) * (t j).val).degree < hp := by
+    rw [Polynomial.degree_C_mul (inv_ne_zero (G.constants_ne_zero _))]
+    apply (Polynomial.degree_sum_le _ _).trans_lt
+    apply (Finset.sup_lt_iff (WithBot.bot_lt_coe _)).mpr
+    intro j _
+    rw [Polynomial.degree_C_mul (G.constants_ne_zero _)]
+    exact Polynomial.mem_degreeLT.mp (t j).property
+  have hright : (N + hp : ℕ) ≤ (N + max extra hp : WithBot ℕ) := by
+    exact_mod_cast Nat.add_le_add_left (le_max_right extra hp) N
+  refine Fin.lastCases ?_ (fun j => ?_) i
+  · simp only [lagrangeMaskPolynomials, Fin.snoc_last]
+    apply (Polynomial.degree_sub_le _ _).trans_lt
+    apply max_lt
+    · exact (G.components_last_degree q N extra hcard hq).trans_le
+        (by exact_mod_cast Nat.add_le_add_left (le_max_left extra hp) N)
+    · exact (hmask _ _ hsum).trans_le hright
+  · simp only [lagrangeMaskPolynomials, Fin.snoc_castSucc]
+    apply (Polynomial.degree_add_le _ _).trans_lt
+    apply max_lt
+    · have hj := G.firstComponents_degree q j
+      rw [hcard] at hj
+      have hsmall : (N : WithBot ℕ) ≤ (N + max extra hp : ℕ) := by
+        exact_mod_cast Nat.le_add_right N (max extra hp)
+      simpa only [components, Fin.snoc_castSucc] using hj.trans_le hsmall
+    · exact (hmask _ _ (Polynomial.mem_degreeLT.mp (t j).property)).trans_le hright
+
 end LagrangeCosetGeometry
 end ZkStarks
