@@ -1399,30 +1399,32 @@ ZkStarks.AIRQuotientWitness.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} 
 ```
 
 ```lean -show (name := lean_output_20_2)
-#check ZkStarks.AIRPaperProtocol3ProofInputs
+#check ZkStarks.FFTIdeal.paperEnvironment
 ```
 
 ```leanOutput lean_output_20_2
-ZkStarks.AIRPaperProtocol3ProofInputs.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {Ksplit : Type u_1}
-  [Field Ksplit] [DecidableEq Ksplit] [Algebra (ZMod p) Ksplit] [Algebra (ZkStarks.AIRProtocolField p e) Ksplit]
-  [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit] {M C n_F n_D : ℕ}
-  (air : ZkStarks.AIRConstraintSystem p Ksplit M C) (H D : Finset (ZMod p)) (g : ZMod p)
-  (Q_F_base : Finset (ZkStarks.AIRProtocolField p e)) (Q_D : Finset (ZMod p)) : Type u_1
+ZkStarks.FFTIdeal.paperEnvironment.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)} {M C : ℕ}
+  {K : Type u_1} [Field K] [DecidableEq K] [Algebra (ZMod p) K] [Algebra (GaloisField p e) K]
+  [IsScalarTower (ZMod p) (GaloisField p e) K] {D : Finset (ZMod p)} {QF : Finset (GaloisField p e)}
+  {QD : Finset (ZMod p)} {n_F n_D : ℕ} (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p)
+  (P : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (fs : ZkStarks.AIRPaperFieldSetup K (ZkStarks.mappedAIR air P) D)
+  (qs : ZkStarks.AIRPaperQuerySetSetup K (ZkStarks.mappedAIR air P) H D g fs QF QD n_F n_D) :
+  ZkStarks.AIRLayerTwoSplittingFieldEnvironment M C K (ZkStarks.mappedAIR air P) H g QF QD n_F n_D ⋯
 ```
 
 ```lean -show (name := lean_output_20_3)
-#check ZkStarks.AIRPaperProtocol3ProofInputs.implementation
+#check ZkStarks.FFTIdeal.quotientWitness
 ```
 
 ```leanOutput lean_output_20_3
-ZkStarks.AIRPaperProtocol3ProofInputs.implementation.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)]
-  {Ksplit : Type u_1} [Field Ksplit] [DecidableEq Ksplit] [Algebra (ZMod p) Ksplit] [Algebra.IsIntegral (ZMod p) Ksplit]
-  [FiniteDimensional (ZMod p) Ksplit] [Algebra (ZkStarks.AIRProtocolField p e) Ksplit]
-  [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit] {M C n_F n_D : ℕ}
-  {air : ZkStarks.AIRConstraintSystem p Ksplit M C} {H D : Finset (ZMod p)} {g : ZMod p}
-  {Q_F_base : Finset (ZkStarks.AIRProtocolField p e)} {Q_D : Finset (ZMod p)}
-  (inputs : ZkStarks.AIRPaperProtocol3ProofInputs air H D g Q_F_base Q_D) :
-  ZkStarks.AIRLayerTwoImplementationOver Ksplit M air.reducedDegree (ZkStarks.liftedProtocolQueries Ksplit Q_F_base) Q_D
+ZkStarks.FFTIdeal.quotientWitness {p e : ℕ} [Fact (Nat.Prime p)] {H : Finset (ZMod p)} {h M C : ℕ}
+  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hH : Finset.image (fun x => g * x) H = H)
+  (challenges : ZkStarks.AIRChallenges (GaloisField p e)) (P : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (htied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (P i))
+  (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H) (hd : 0 < air.reducedDegree)
+  (s : ZkStarks.FFTIdeal.Source p h M) :
+  ZkStarks.AIRQuotientWitness air H g (ZkStarks.canonicalAIRRandomizedWitness H w s) challenges
 ```
 
 ```lean -show (name := lean_output_20_4)
@@ -1488,20 +1490,27 @@ ZkStarks.AIRChallenges.{u_1} (K : Type u_1) : Type u_1
 ```
 
 ```lean -show (name := lean_context_20_3)
-#check ZkStarks.AIRProtocolField
+#check ZkStarks.AIRPaperFieldSetup
 ```
 
 ```leanOutput lean_context_20_3
-ZkStarks.AIRProtocolField (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] : Type
+ZkStarks.AIRPaperFieldSetup.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {M C : ℕ} (Ksplit : Type u_1)
+  [Field Ksplit] [Algebra (ZMod p) Ksplit] [Algebra (ZkStarks.AIRProtocolField p e) Ksplit]
+  [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit] (air : ZkStarks.AIRConstraintSystem p Ksplit M C)
+  (D : Finset (ZMod p)) : Type u_1
 ```
 
 ```lean -show (name := lean_context_20_4)
-#check ZkStarks.AIRLayerTwoImplementationOver
+#check ZkStarks.AIRPaperQuerySetSetup
 ```
 
 ```leanOutput lean_context_20_4
-ZkStarks.AIRLayerTwoImplementationOver.{u_2} {p : ℕ} [Fact (Nat.Prime p)] (K : Type u_2) [Field K] (M d : ℕ)
-  (Q_F : Finset K) (Q_D : Finset (ZMod p)) : Type u_2
+ZkStarks.AIRPaperQuerySetSetup.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {M C : ℕ}
+  (Ksplit : Type u_1) [Field Ksplit] [DecidableEq Ksplit] [Algebra (ZMod p) Ksplit]
+  [Algebra (ZkStarks.AIRProtocolField p e) Ksplit] [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit]
+  (air : ZkStarks.AIRConstraintSystem p Ksplit M C) (H D : Finset (ZMod p)) (g : ZMod p)
+  (fieldSetup : ZkStarks.AIRPaperFieldSetup Ksplit air D) (Q_F : Finset (ZkStarks.AIRProtocolField p e))
+  (Q_D : Finset (ZMod p)) (n_F n_D : ℕ) : Prop
 ```
 
 :::
@@ -2287,7 +2296,7 @@ Coverage status is `checked`.
 
 The paper location is LaTeX label `thm:zk:air`.
 
-This is the full linked verifier-view theorem for Protocol 3 followed by Protocol 2.
+The honest source computes the randomized AIR quotient and FFT components before later queries. Qbar reconstruction proves the opening law. Lemma 2 compares the full batch, including witness claims at `z` and `g*z` and component claims at `z^d`, with simulator interpolants. A probability-valued continuation receives that batch. The model excludes concrete commitment security and FRI soundness.
 
 :::
 
@@ -2307,29 +2316,37 @@ Lean declaration
 ```
 
 ```leanOutput lean_output_30_1
-ZkStarks.theorem6_protocol3_hvzk.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {Ksplit : Type u_1}
-  [Field Ksplit] [DecidableEq Ksplit] [Algebra (ZMod p) Ksplit] [Algebra.IsIntegral (ZMod p) Ksplit]
-  [FiniteDimensional (ZMod p) Ksplit] [Algebra (ZkStarks.AIRProtocolField p e) Ksplit]
-  [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit] {M C n_F n_D h : ℕ}
-  {air : ZkStarks.AIRConstraintSystem p Ksplit M C} {H D : Finset (ZMod p)} {g : ZMod p}
-  {Q_F_base : Finset (ZkStarks.AIRProtocolField p e)} {Q_D : Finset (ZMod p)}
-  (setup : ZkStarks.AIRPaperProtocol3Setup air H D g Q_F_base Q_D)
-  (verifierCoins :
-    MeasureTheory.Measure
-      (ZkStarks.AIRProtocol3VerifierCoins p e Ksplit (ZkStarks.liftedProtocolQueries Ksplit Q_F_base) Q_D n_F n_D))
-  (commitments :
-    ZkStarks.AIRLayerTwoQueryTranscript Ksplit M air.reducedDegree (ZkStarks.liftedProtocolQueries Ksplit Q_F_base)
-        Q_D →
-      ZkStarks.AIRProtocol3OracleCommitments M air.reducedDegree)
-  (w : Fin M → Polynomial (ZMod p))
-  (batchPart :
-    ZkStarks.AIRProtocol3AIRView p e Ksplit M air.reducedDegree n_F n_D (ZkStarks.liftedProtocolQueries Ksplit Q_F_base)
-        Q_D →
-      Polynomial (GaloisField p e))
-  (decomp : ZkStarks.Protocol2FRIDecomposition p e h)
-  (_h_upper : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ H.card) :
-  ZkStarks.airProtocol3FullSimulatorViewMeasure setup verifierCoins commitments batchPart decomp =
-    ZkStarks.airProtocol3FullHonestViewMeasure setup verifierCoins commitments w batchPart decomp
+ZkStarks.theorem6_protocol3_hvzk.{u_1, u_2, u_3} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H D : Finset (ZMod p)}
+  {h M C n_F n_D : ℕ} {K : Type u_1} {Coins : Type u_2} {Next : Type u_3} [Field K] [DecidableEq K] [Algebra (ZMod p) K]
+  [Algebra (GaloisField p e) K] [IsScalarTower (ZMod p) (GaloisField p e) K] [MeasurableSpace Coins]
+  [DiscreteMeasurableSpace Coins] [Countable Coins] [MeasurableSpace Next]
+  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hH : Finset.image (fun x => g * x) H = H)
+  (QF : GaloisField p e → Coins → Finset (GaloisField p e)) (QD : GaloisField p e → Coins → Finset (ZMod p))
+  (P : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (htied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (P i))
+  (hrules : ∀ (i : Fin C), MvPolynomial.totalDegree (P i) ≤ air.reducedDegree + 1)
+  (hsel : ∀ (i : Fin C), (air.selector i).natDegree ≤ H.card - 1) (hpos : 1 ≤ h)
+  (fs : ZkStarks.AIRPaperFieldSetup K (ZkStarks.mappedAIR air P) D)
+  (qs :
+    ∀ (a : GaloisField p e) (c : Coins),
+      ZkStarks.AIRPaperQuerySetSetup K (ZkStarks.mappedAIR air P) H D g fs (QF a c) (QD a c) n_F n_D)
+  (hbudget : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h)
+  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F ≃ ↥(QF a c))
+  (lambda : GaloisField p e → Coins → GaloisField p e) (early : MeasureTheory.Measure (GaloisField p e))
+  [MeasureTheory.IsProbabilityMeasure early] (coins : GaloisField p e → MeasureTheory.Measure Coins)
+  (hcoins : ∀ (a : GaloisField p e), MeasureTheory.IsProbabilityMeasure (coins a))
+  (hdeep :
+    ∀ (a : GaloisField p e) (c : Coins) (x : ↥(QD a c)) (j : ZkStarks.AIRBatch.Claim M air.reducedDegree n_F),
+      (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠
+        ZkStarks.AIRBatch.point ((algebraMap (ZMod p) (GaloisField p e)) g) air.reducedDegree
+          (fun j => ↑((points a c) j)) j)
+  (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H)
+  (hwdegree : ∀ (i : Fin M), (w i).degree < ↑H.card)
+  (continuation : ZkStarks.FFTIdeal.View air QF QD → MeasureTheory.ProbabilityMeasure Next) :
+  ((ZkStarks.FFTIdeal.honestLaw air g QF QD P fs hH htied points lambda early coins w hw).bind fun v =>
+      ↑(continuation v)) =
+    (ZkStarks.FFTIdeal.simulatorLaw air g QF QD P fs qs hbudget points lambda early coins).bind fun v =>
+      ↑(continuation v)
 ```
 
 Lean context
@@ -2344,32 +2361,36 @@ ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1)
 ```
 
 ```lean -show (name := lean_context_30_2)
-#check ZkStarks.AIRProtocolField
+#check ZkStarks.AIRPaperFieldSetup
 ```
 
 ```leanOutput lean_context_30_2
-ZkStarks.AIRProtocolField (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] : Type
+ZkStarks.AIRPaperFieldSetup.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {M C : ℕ} (Ksplit : Type u_1)
+  [Field Ksplit] [Algebra (ZMod p) Ksplit] [Algebra (ZkStarks.AIRProtocolField p e) Ksplit]
+  [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit] (air : ZkStarks.AIRConstraintSystem p Ksplit M C)
+  (D : Finset (ZMod p)) : Type u_1
 ```
 
 ```lean -show (name := lean_context_30_3)
-#check ZkStarks.AIRPaperProtocol3Setup
+#check ZkStarks.AIRPaperQuerySetSetup
 ```
 
 ```leanOutput lean_context_30_3
-ZkStarks.AIRPaperProtocol3Setup.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {Ksplit : Type u_1}
-  [Field Ksplit] [DecidableEq Ksplit] [Algebra (ZMod p) Ksplit] [Algebra (ZkStarks.AIRProtocolField p e) Ksplit]
-  [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit] {M C n_F n_D : ℕ}
+ZkStarks.AIRPaperQuerySetSetup.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {M C : ℕ}
+  (Ksplit : Type u_1) [Field Ksplit] [DecidableEq Ksplit] [Algebra (ZMod p) Ksplit]
+  [Algebra (ZkStarks.AIRProtocolField p e) Ksplit] [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit]
   (air : ZkStarks.AIRConstraintSystem p Ksplit M C) (H D : Finset (ZMod p)) (g : ZMod p)
-  (Q_F_base : Finset (ZkStarks.AIRProtocolField p e)) (Q_D : Finset (ZMod p)) : Type u_1
+  (fieldSetup : ZkStarks.AIRPaperFieldSetup Ksplit air D) (Q_F : Finset (ZkStarks.AIRProtocolField p e))
+  (Q_D : Finset (ZMod p)) (n_F n_D : ℕ) : Prop
 ```
 
 ```lean -show (name := lean_context_30_4)
-#check ZkStarks.AIRProtocol3VerifierCoins
+#check ZkStarks.AIRConstraintEvaluatorTied
 ```
 
 ```leanOutput lean_context_30_4
-ZkStarks.AIRProtocol3VerifierCoins.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (K : Type u_1)
-  (Q_F : Finset K) (Q_D : Finset (ZMod p)) (n_F n_D : ℕ) : Type u_1
+ZkStarks.AIRConstraintEvaluatorTied.{u_1} {K : Type u_1} [Field K] {M : ℕ} (e : ZkStarks.AIRConstraintEvaluator K M)
+  (P : ZkStarks.AIRConstraintPoly K M) : Prop
 ```
 
 :::

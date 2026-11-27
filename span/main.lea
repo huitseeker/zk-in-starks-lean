@@ -233,8 +233,8 @@
       ],
       "lean_decls": [
         "ZkStarks.AIRQuotientWitness",
-        "ZkStarks.AIRPaperProtocol3ProofInputs",
-        "ZkStarks.AIRPaperProtocol3ProofInputs.implementation",
+        "ZkStarks.FFTIdeal.paperEnvironment",
+        "ZkStarks.FFTIdeal.quotientWitness",
         "ZkStarks.AIRConstraintVar",
         "ZkStarks.AIRConstraintPoly",
         "ZkStarks.AIRDerivedQuotient",
@@ -357,11 +357,11 @@
       "lean_decls": [
         "ZkStarks.theorem6_protocol3_hvzk"
       ],
-      "note": "This is the full linked verifier-view theorem for Protocol 3 followed by Protocol 2.",
+      "note": "The honest source computes the randomized AIR quotient and FFT components before later queries. Qbar reconstruction proves the opening law. Lemma 2 compares the full batch, including witness claims at `z` and `g*z` and component claims at `z^d`, with simulator interpolants. A probability-valued continuation receives that batch. The model excludes concrete commitment security and FRI soundness.",
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `thm:zk:air`",
       "confidence": 0.98,
-      "scope_note": "This is the full linked verifier-view theorem for Protocol 3 followed by Protocol 2."
+      "scope_note": "The honest source computes the randomized AIR quotient and FFT components before later queries. Qbar reconstruction proves the opening law. Lemma 2 compares the full batch, including witness claims at `z` and `g*z` and component claims at `z^d`, with simulator interpolants. A probability-valued continuation receives that batch. The model excludes concrete commitment security and FRI soundness."
     },
     {
       "id": "align:lemma4-canonical-decomposition",
