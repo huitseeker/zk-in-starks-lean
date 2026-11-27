@@ -95,6 +95,27 @@ lemma protocol2FamilyBatch_eval_eq
   congr 1
   exact protocol2FamilyQuotient_eval_eq _ _ _ _ (hsafe j) (hdeep i j) (hfri i)
 
+/-- Simulator polynomials constructed from claimed openings alone. -/
+def protocol2Surrogates (Q : Finset F) (values : Fin m → Q → F)
+    (i : Fin m) : Polynomial F :=
+  Lagrange.interpolate (Finset.univ : Finset Q) Subtype.val (values i)
+
+lemma protocol2Surrogates_eval (Q : Finset F) (values : Fin m → Q → F)
+    (i : Fin m) (z : Q) :
+    (protocol2Surrogates Q values i).eval z.val = values i z :=
+  Lagrange.eval_interpolate_at_node (values i)
+    (fun _ _ _ _ h => Subtype.ext h) (Finset.mem_univ z)
+
+lemma protocol2Surrogates_degree (Q : Finset F) (hQ : Q.card ≤ B)
+    (values : Fin m → Q → F) (i : Fin m) :
+    (protocol2Surrogates Q values i).degree < B := by
+  have h := Lagrange.degree_interpolate_lt (s := (Finset.univ : Finset Q))
+    (v := (Subtype.val : Q → F)) (r := values i)
+    (show Set.InjOn (Subtype.val : Q → F) (Finset.univ : Finset Q) from
+      fun _ _ _ _ h => Subtype.ext h)
+  apply h.trans_le
+  exact_mod_cast (show (Finset.univ : Finset Q).card ≤ B by simpa using hQ)
+
 end Algebra
 
 section Coupling
@@ -131,6 +152,90 @@ theorem protocol2FamilyMaskLaw_eq
     protocol2FamilyBatch lambda points polynomials') = 0
   rw [Polynomial.eval_sub, protocol2FamilyBatch_eval_eq lambda points polynomials polynomials'
     _ (hsafe x) hdeep (fun i => hfri i x), sub_self]
+
+lemma paperMaskBatchTranscriptProbabilityMeasure_isProbabilityMeasure
+    (Q_D : Finset (ZMod p)) (batchPart : Polynomial (GaloisField p e)) :
+    IsProbabilityMeasure
+      (paperMaskBatchTranscriptProbabilityMeasure (H := H) (hdeg := hdeg) Q_D batchPart) := by
+  have hsource : IsProbabilityMeasure
+      (extensionMaskPolynomialSourceProbabilityMeasure (p := p) (e := e) (H.card + hdeg - 1)) := by
+    constructor
+    rw [extensionMaskPolynomialSourceProbabilityMeasure, smul_apply]
+    simp only [Measure.count_univ, ENat.card_eq_coe_fintype_card, ENat.toENNReal_coe,
+      smul_eq_mul]
+    exact ENNReal.inv_mul_cancel
+      (by exact_mod_cast (Fintype.card_ne_zero (α := ExtensionMaskPolynomialSource p e
+        (H.card + hdeg - 1))))
+      (ENNReal.natCast_ne_top _)
+  unfold paperMaskBatchTranscriptProbabilityMeasure
+  infer_instance
+
+variable {S V : Type*} [MeasurableSpace S] [DiscreteMeasurableSpace S]
+variable [MeasurableSpace V] [DiscreteMeasurableSpace V]
+
+/-- Honest sampling keeps the full oracle family and its observations coupled.
+The batch is computed from that family after the oracles have been fixed. -/
+def protocol2CoupledLaw
+    (Q_D : Finset (ZMod p)) (lambda : GaloisField p e) (points : Fin k → GaloisField p e)
+    (mu : Measure S) (observe : S → V) (polynomials : S → Fin m → Polynomial (GaloisField p e)) :=
+  mu.bind fun s => Measure.map (fun batch => (observe s, batch))
+    (paperMaskBatchTranscriptProbabilityMeasure (H := H) (hdeg := hdeg) Q_D
+      (protocol2FamilyBatch lambda points (polynomials s)))
+
+omit [DiscreteMeasurableSpace V] in
+lemma protocol2CoupledLaw_isProbabilityMeasure
+    (Q_D : Finset (ZMod p)) (lambda : GaloisField p e) (points : Fin k → GaloisField p e)
+    (mu : Measure S) [IsProbabilityMeasure mu] (observe : S → V)
+    (polynomials : S → Fin m → Polynomial (GaloisField p e)) :
+    IsProbabilityMeasure (protocol2CoupledLaw (H := H) (hdeg := hdeg)
+      Q_D lambda points mu observe polynomials) := by
+  unfold protocol2CoupledLaw
+  apply isProbabilityMeasure_bind Measurable.of_discrete.aemeasurable
+  filter_upwards [] with s
+  let := paperMaskBatchTranscriptProbabilityMeasure_isProbabilityMeasure (H := H) (hdeg := hdeg)
+    Q_D (protocol2FamilyBatch lambda points (polynomials s))
+  infer_instance
+
+/-- Lemma 2 factors the honest joint law through the observed openings. The
+simulator interpolates its own polynomials and receives no matching family as
+an input. The entire masked batch, including its correlations with mask
+openings, has the same law. -/
+theorem protocol2CoupledLaw_factor
+    (Q : Finset (GaloisField p e)) (hQ : Q.card ≤ H.card + hdeg)
+    (Q_D : Finset (ZMod p)) (lambda : GaloisField p e)
+    (points : Fin k → GaloisField p e)
+    (hpoints : ∀ j, points j ∈ Q)
+    (hQD : ∀ x ∈ Q_D, algebraMap (ZMod p) (GaloisField p e) x ∈ Q)
+    (hsafe : ∀ (x : Q_D) j, algebraMap (ZMod p) (GaloisField p e) x.val ≠ points j)
+    (mu : Measure S) (observe : S → V)
+    (polynomials : S → Fin m → Polynomial (GaloisField p e))
+    (values : V → Fin m → Q → GaloisField p e)
+    (hdegree : ∀ s i, (polynomials s i).degree < H.card + hdeg)
+    (hvalues : ∀ s i z, (polynomials s i).eval z.val = values (observe s) i z) :
+    protocol2CoupledLaw (H := H) (hdeg := hdeg) Q_D lambda points mu observe polynomials =
+      (Measure.map observe mu).bind (fun v => Measure.map (fun batch => (v, batch))
+        (paperMaskBatchTranscriptProbabilityMeasure (H := H) (hdeg := hdeg) Q_D
+          (protocol2FamilyBatch lambda points (protocol2Surrogates Q (values v))))) := by
+  unfold protocol2CoupledLaw
+  calc
+    _ = mu.bind (fun s => Measure.map (fun batch => (observe s, batch))
+        (paperMaskBatchTranscriptProbabilityMeasure (H := H) (hdeg := hdeg) Q_D
+          (protocol2FamilyBatch lambda points (protocol2Surrogates Q (values (observe s)))))) := by
+      apply Measure.bind_congr_right
+      filter_upwards [] with s
+      rw [protocol2FamilyMaskLaw_eq Q_D lambda points (polynomials s)
+        (protocol2Surrogates Q (values (observe s))) (hdegree s)
+        (protocol2Surrogates_degree Q hQ _) hsafe]
+      · intro i j
+        rw [protocol2Surrogates_eval Q _ i ⟨points j, hpoints j⟩]
+        exact hvalues s i ⟨points j, hpoints j⟩
+      · intro i x
+        rw [protocol2Surrogates_eval Q _ i ⟨_, hQD x.val x.property⟩]
+        exact hvalues s i ⟨_, hQD x.val x.property⟩
+    _ = _ := by
+      unfold Measure.bind
+      rw [Measure.map_map Measurable.of_discrete Measurable.of_discrete]
+      rfl
 
 end Coupling
 end ZkStarks
