@@ -22,9 +22,13 @@ class PageParser(HTMLParser):
         self.classes: list[str] = []
         self.text: list[str] = []
         self.base_href = ""
+        self.code_depth = 0
+        self.code_text: list[str] = []
 
     def handle_starttag(self, _tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = dict(attrs)
+        if _tag == "code":
+            self.code_depth += 1
         if _tag == "base" and values.get("href"):
             self.base_href = values["href"]
         for name in ("href", "src"):
@@ -35,6 +39,12 @@ class PageParser(HTMLParser):
 
     def handle_data(self, data: str) -> None:
         self.text.append(data)
+        if self.code_depth:
+            self.code_text.append(data)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "code":
+            self.code_depth -= 1
 
 
 def parse_page(path: Path) -> PageParser:
@@ -94,6 +104,10 @@ def main() -> None:
         failures.append("custom comparison stylesheet is missing")
 
     for source, page in pages.items():
+        if r"\_" in "".join(page.code_text):
+            failures.append(f"{source.relative_to(site)}: escaped underscore in code")
+        if "katex-error" in page.classes:
+            failures.append(f"{source.relative_to(site)}: KaTeX parse error")
         if "-verso-data/zk-starks-comparison.css" not in page.refs:
             failures.append(
                 f"{source.relative_to(site)}: custom comparison stylesheet is not loaded"
@@ -124,7 +138,7 @@ def main() -> None:
         f"The ledger contains {len(entries)} items",
         f"Of these, {counts['checked']} are checked",
         f"{counts['documented']} are documented, {counts['gap']} are gaps",
-        f"{counts['excluded']} excluded",
+        f"{counts['excluded']} are excluded",
         f"Formal coverage is {counts['checked']}/{formal_total}",
     ]
     normalized_text = re.sub(r"\s+", " ", all_text)
@@ -166,7 +180,7 @@ def main() -> None:
         raise SystemExit(1)
     print(
         f"checked {len(html_files)} pages, {len(entries)} paper entries, "
-        "all local links, and the responsive comparison layout"
+        "all local links, code spans, and comparison layout markup"
     )
 
 

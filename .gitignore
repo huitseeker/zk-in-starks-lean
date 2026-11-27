@@ -6,3 +6,4 @@ build/verso-comparison/
 vendor/span-lea/build/
 vendor/span-lea/*.egg-info/
 vendor/span-lea/span/__pycache__/
+scripts/__pycache__/

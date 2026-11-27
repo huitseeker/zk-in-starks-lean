@@ -11,7 +11,7 @@ BANNED = (
     (re.compile(r"\b(?:delve|tapestry|seamless(?:ly)?|supercharge)\b", re.I), "inflated wording"),
     (re.compile(r"\b(?:moreover|furthermore|in conclusion|in summary)\b", re.I), "formulaic transition"),
     (re.compile(r"\bnot\s+(?:just|only|merely)\b", re.I), "not-only escalation"),
-    (re.compile(r"\bit is (?:important|worth) to note\b", re.I), "empty note preface"),
+    (re.compile(r"\bit is (?:important to note|worth noting|worth to note)\b", re.I), "empty note preface"),
 )
 
 
