@@ -139,6 +139,12 @@ def main() -> None:
                 f"expected {len(entries)} rendered {class_name!r} containers, found {actual}"
             )
 
+    actual_columns = all_classes.count("claim-column")
+    if actual_columns != 2 * len(entries):
+        failures.append(
+            f"expected {2 * len(entries)} claim-column containers, found {actual_columns}"
+        )
+
     if stylesheet.is_file():
         css = stylesheet.read_text(encoding="utf-8")
         required_rules = (

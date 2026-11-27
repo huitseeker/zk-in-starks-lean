@@ -8,10 +8,7 @@ namespace Verso.Genre.Manual
 
 block_extension Block.claimMeta where
   traverse := fun _ _ _ => pure none
-  toTeX :=
-    some <| fun _ go _ _ content => do
-      pure <| .seq <| ← content.mapM fun block => do
-        pure <| .seq #[← go block, .raw "\n"]
+  toTeX := none
   toHtml :=
     some <| fun _ go _ _ content => do
       pure <| html%{<div class="claim-meta">{... ← content.mapM go}</div>}
@@ -24,10 +21,7 @@ meta def claimMeta : DirectiveExpanderOf Unit
 
 block_extension Block.claimComparison where
   traverse := fun _ _ _ => pure none
-  toTeX :=
-    some <| fun _ go _ _ content => do
-      pure <| .seq <| ← content.mapM fun block => do
-        pure <| .seq #[← go block, .raw "\n"]
+  toTeX := none
   toHtml :=
     some <| fun _ go _ _ content => do
       pure <| html%{<div class="claim-comparison">{... ← content.mapM go}</div>}
@@ -40,13 +34,10 @@ meta def claimComparison : DirectiveExpanderOf Unit
 
 block_extension Block.paperColumn where
   traverse := fun _ _ _ => pure none
-  toTeX :=
-    some <| fun _ go _ _ content => do
-      pure <| .seq <| ← content.mapM fun block => do
-        pure <| .seq #[← go block, .raw "\n"]
+  toTeX := none
   toHtml :=
     some <| fun _ go _ _ content => do
-      pure <| html%{<div class="paper-column">{... ← content.mapM go}</div>}
+      pure <| html%{<div class="claim-column paper-column">{... ← content.mapM go}</div>}
 
 @[directive]
 meta def paperColumn : DirectiveExpanderOf Unit
@@ -56,13 +47,10 @@ meta def paperColumn : DirectiveExpanderOf Unit
 
 block_extension Block.leanColumn where
   traverse := fun _ _ _ => pure none
-  toTeX :=
-    some <| fun _ go _ _ content => do
-      pure <| .seq <| ← content.mapM fun block => do
-        pure <| .seq #[← go block, .raw "\n"]
+  toTeX := none
   toHtml :=
     some <| fun _ go _ _ content => do
-      pure <| html%{<div class="lean-column">{... ← content.mapM go}</div>}
+      pure <| html%{<div class="claim-column lean-column">{... ← content.mapM go}</div>}
 
 @[directive]
 meta def leanColumn : DirectiveExpanderOf Unit

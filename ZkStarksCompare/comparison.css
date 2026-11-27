@@ -35,20 +35,23 @@
 }
 
 .claim-column img,
-.claim-column svg,
 .claim-column table,
 .claim-column .katex-display {
   max-width: 100%;
 }
 
-.claim-column img,
-.claim-column svg {
+.claim-column img {
   height: auto;
 }
 
 .claim-column .katex-display {
   overflow-x: auto;
   overflow-y: hidden;
+}
+
+/* Long declaration names must also wrap in the reading guides. */
+main code {
+  overflow-wrap: anywhere;
 }
 
 @media screen and (max-width: 70rem) {
