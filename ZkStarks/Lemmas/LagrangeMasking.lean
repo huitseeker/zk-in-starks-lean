@@ -83,6 +83,18 @@ theorem lagrangeMaskValues_exists_of_sum_eq
     exact add_left_cancel hsum
   exact ⟨delta, funext (fun i => Fin.lastCases hlast hfirst i)⟩
 
+/-- A reference component family determined only by the quotient value. -/
+def lagrangeDecode (v c : Fin (n + 1) → F) (total : F) : Fin (n + 1) → F :=
+  Fin.snoc (fun _ => 0) (v (Fin.last n) / c (Fin.last n) * total)
+
+theorem lagrangeValueSum_decode
+    (v c : Fin (n + 1) → F) (total : F)
+    (hv : v (Fin.last n) ≠ 0) (hc : c (Fin.last n) ≠ 0) :
+    lagrangeValueSum v c (lagrangeDecode v c total) = total := by
+  simp only [lagrangeValueSum, Fin.sum_univ_castSucc, lagrangeDecode,
+    Fin.snoc_castSucc, Fin.snoc_last, mul_zero, Finset.sum_const_zero, zero_add]
+  field_simp
+
 section PolynomialMasks
 
 variable [Fintype F] [MeasurableSpace F] {hp : ℕ}
@@ -105,6 +117,15 @@ def lagrangePolynomialMaskMeasure
     (q : Fin (n + 1) → Q → F) : Measure (Fin (n + 1) → Q → F) :=
   Measure.map (lagrangePolynomialMaskValues (hp := hp) Q v c q)
     (canonicalUniformMasks (Polynomial.degreeLT F hp) n)
+
+omit [DiscreteMeasurableSpace (Polynomial.degreeLT F hp)] in
+theorem lagrangePolynomialMaskMeasure_isProbabilityMeasure
+    (Q : Finset F) (v : Fin (n + 1) → Q → F) (c : Fin (n + 1) → F)
+    (q : Fin (n + 1) → Q → F) :
+    IsProbabilityMeasure (lagrangePolynomialMaskMeasure (hp := hp) Q v c q) := by
+  let := canonicalUniformMasks_isProbabilityMeasure (n := n) (Polynomial.degreeLT F hp)
+  unfold lagrangePolynomialMaskMeasure
+  infer_instance
 
 /-- The quotient-mask budget permits interpolation of the pointwise
 translation between two different unmasked component families. -/
@@ -143,6 +164,80 @@ theorem lagrangePolynomialMaskLaw_eq_of_sum_eq
       lagrangePolynomialMaskValues Q v c q' ∘ translate := funext hshift
   unfold lagrangePolynomialMaskMeasure
   rw [hf, ← Measure.map_map Measurable.of_discrete Measurable.of_discrete, he]
+
+/-- The reference opening law uses the quotient value without an unmasked
+component family as input. -/
+def lagrangePolynomialMaskKernel
+    (Q : Finset F) (v : Fin (n + 1) → Q → F) (c : Fin (n + 1) → F)
+    (total : Q → F) : Measure (Fin (n + 1) → Q → F) :=
+  lagrangePolynomialMaskMeasure (hp := hp) Q v c
+    (fun i z => lagrangeDecode (fun j => v j z) c (total z) i)
+
+theorem lagrangePolynomialMaskMeasure_eq_kernel
+    (Q : Finset F) (hQ : Q.card ≤ hp)
+    (v : Fin (n + 1) → Q → F) (c : Fin (n + 1) → F)
+    (q : Fin (n + 1) → Q → F)
+    (hv : ∀ i z, v i z ≠ 0) (hc : c (Fin.last n) ≠ 0) :
+    lagrangePolynomialMaskMeasure (hp := hp) Q v c q =
+      lagrangePolynomialMaskKernel (hp := hp) Q v c
+        (fun z => lagrangeValueSum (fun i => v i z) c (fun i => q i z)) := by
+  apply lagrangePolynomialMaskLaw_eq_of_sum_eq Q hQ v c _ _ hv hc
+  intro z
+  exact lagrangeValueSum_decode _ _ _ (hv (Fin.last n) z) hc
+
+variable {S V : Type*}
+variable [MeasurableSpace S] [DiscreteMeasurableSpace S]
+variable [MeasurableSpace V] [DiscreteMeasurableSpace V]
+
+/-- Sample the full prover state, followed by independent polynomial masks.
+The unmasked components may depend on the entire state. -/
+def lagrangePolynomialJointLaw
+    (Q : Finset F) (v : Fin (n + 1) → Q → F) (c : Fin (n + 1) → F)
+    (mu : Measure S) (observe : S → V)
+    (components : S → Fin (n + 1) → Q → F) :
+    Measure (V × (Fin (n + 1) → Q → F)) :=
+  mu.bind fun s => Measure.map (fun q => (observe s, q))
+    (lagrangePolynomialMaskMeasure (hp := hp) Q v c (components s))
+
+omit [DiscreteMeasurableSpace V]
+  [DiscreteMeasurableSpace (Polynomial.degreeLT F hp)] in
+theorem lagrangePolynomialJointLaw_isProbabilityMeasure
+    (Q : Finset F) (v : Fin (n + 1) → Q → F) (c : Fin (n + 1) → F)
+    (mu : Measure S) [IsProbabilityMeasure mu] (observe : S → V)
+    (components : S → Fin (n + 1) → Q → F) :
+    IsProbabilityMeasure (lagrangePolynomialJointLaw (hp := hp) Q v c mu observe components) := by
+  unfold lagrangePolynomialJointLaw
+  apply isProbabilityMeasure_bind Measurable.of_discrete.aemeasurable
+  filter_upwards [] with s
+  let := lagrangePolynomialMaskMeasure_isProbabilityMeasure (hp := hp) Q v c (components s)
+  infer_instance
+
+/-- Once the quotient identity determines the weighted total, the joint law
+depends only on observed witness values. This does not require the individual
+unmasked components to be determined by those observations. -/
+theorem lagrangePolynomialJointLaw_factor
+    (Q : Finset F) (hQ : Q.card ≤ hp)
+    (v : Fin (n + 1) → Q → F) (c : Fin (n + 1) → F)
+    (hv : ∀ i z, v i z ≠ 0) (hc : c (Fin.last n) ≠ 0)
+    (mu : Measure S) (observe : S → V)
+    (components : S → Fin (n + 1) → Q → F) (total : V → Q → F)
+    (h_total : ∀ s z, lagrangeValueSum (fun i => v i z) c
+      (fun i => components s i z) = total (observe s) z) :
+    lagrangePolynomialJointLaw (hp := hp) Q v c mu observe components =
+      (Measure.map observe mu).bind (fun w => Measure.map (fun q => (w, q))
+        (lagrangePolynomialMaskKernel (hp := hp) Q v c (total w))) := by
+  unfold lagrangePolynomialJointLaw
+  calc
+    _ = mu.bind (fun s => Measure.map (fun q => (observe s, q))
+        (lagrangePolynomialMaskKernel (hp := hp) Q v c (total (observe s)))) := by
+      apply Measure.bind_congr_right
+      filter_upwards [] with s
+      rw [lagrangePolynomialMaskMeasure_eq_kernel Q hQ v c _ hv hc,
+        funext (h_total s)]
+    _ = _ := by
+      unfold Measure.bind
+      rw [Measure.map_map Measurable.of_discrete Measurable.of_discrete]
+      rfl
 
 end PolynomialMasks
 
