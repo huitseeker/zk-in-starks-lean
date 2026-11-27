@@ -91,7 +91,6 @@ local instance : DiscreteMeasurableSpace (GaloisField p e) := ⟨fun _ => trivia
 local instance : MeasurableSpace (Polynomial.degreeLT (GaloisField p e) hp) := ⊤
 local instance : DiscreteMeasurableSpace (Polynomial.degreeLT (GaloisField p e) hp) :=
   ⟨fun _ => trivial⟩
-attribute [local instance] boundedPolynomialFintype
 
 /-- Sample witness masks and quotient masks independently. The component
 polynomials depend on the same witness masks that supply the observations. -/

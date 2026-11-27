@@ -139,12 +139,6 @@ instance extensionMaskPolynomialSourceInhabited
     Inhabited (ExtensionMaskPolynomialSource p e N) :=
   ⟨0⟩
 
-instance extensionMaskPolynomialSourceFintype
-    {N : ℕ} :
-    Fintype (ExtensionMaskPolynomialSource p e N) :=
-  Fintype.ofEquiv (Fin N → GaloisField p e)
-    (Polynomial.degreeLTEquiv (GaloisField p e) N).toEquiv.symm
-
 /-- Counting source law for the paper-correct extension-field mask polynomial. -/
 def extensionMaskPolynomialSourceCountingMeasure
     (N : ℕ) :

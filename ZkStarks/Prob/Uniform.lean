@@ -95,92 +95,32 @@ The uniform measure assigns equal probability 1/p^h to each polynomial.
 def PolynomialsDegreeLt (p : ℕ) [Fact p.Prime] (h : ℕ) : Type :=
   { poly : Polynomial (ZMod p) // poly.degree < h }
 
--- Polynomials of degree < h are equivalent to functions Fin h → ZMod p
--- via their coefficients. This gives us the Fintype instance.
-
-/-- The monomial basis construction: given coefficients for degrees 0..h-1,
-    build the polynomial Σᵢ cᵢ·Xⁱ -/
-def PolynomialsDegreeLt.fromCoeffs {p : ℕ} [Fact p.Prime] {h : ℕ}
-    (coeffs : Fin h → ZMod p) : PolynomialsDegreeLt p h :=
-  ⟨∑ i : Fin h, Polynomial.monomial i.val (coeffs i), by
-    rw [Polynomial.degree_lt_iff_coeff_zero]
-    intro m hm
-    rw [Polynomial.finsetSum_coeff]
-    apply Finset.sum_eq_zero
-    intro i _
-    rw [Polynomial.coeff_monomial, Finsupp.single_apply]
-    split_ifs with h_eq
-    · -- Case: m = i.val, but i.val < h ≤ m, contradiction
-      omega
-    · -- Case: m ≠ i.val, coefficient is 0
-      rfl
-  ⟩
-
-/-- Extract coefficients from a polynomial of degree < h -/
-def PolynomialsDegreeLt.toCoeffs {p : ℕ} [Fact p.Prime] {h : ℕ}
-    (poly : PolynomialsDegreeLt p h) : Fin h → ZMod p :=
-  fun i => poly.val.coeff i.val
-
-/-- Reconstructing a bounded-degree polynomial from its coefficients is exact.
-    This is the local analogue of the coefficient-recovery lemmas used in `splat`. -/
-lemma PolynomialsDegreeLt.fromCoeffs_toCoeffs {p : ℕ} [Fact p.Prime] {h : ℕ}
-    (poly : PolynomialsDegreeLt p h) :
-    PolynomialsDegreeLt.fromCoeffs (PolynomialsDegreeLt.toCoeffs poly) = poly := by
-  apply Subtype.ext
-  ext m
-  change (∑ i : Fin h, Polynomial.monomial i.val (poly.val.coeff i.val)).coeff m = poly.val.coeff m
-  by_cases hm : m < h
-  · let i : Fin h := ⟨m, hm⟩
-    rw [Polynomial.finsetSum_coeff]
-    rw [Finset.sum_eq_single i]
-    · simp [i]
-    · intro j _ hji
-      have hne : j.val ≠ m := by
-        intro h_eq
-        apply hji
-        exact Fin.eq_of_val_eq (h_eq.trans rfl)
-      simp [Polynomial.coeff_monomial, hne]
-    · simp [i]
-  · have hzero : poly.val.coeff m = 0 := by
-      have hdeg : poly.val.degree < h := poly.2
-      rw [Polynomial.degree_lt_iff_coeff_zero] at hdeg
-      exact hdeg m (le_of_not_gt hm)
-    rw [Polynomial.finsetSum_coeff, hzero]
-    apply Finset.sum_eq_zero
-    intro i _
-    rw [Polynomial.coeff_monomial]
-    by_cases h_eq : i.val = m
-    · exfalso
-      exact hm (h_eq.symm ▸ i.is_lt)
-    · simp [h_eq]
+/-- Retain the Comparator-facing degree subtype through a thin adapter to
+Mathlib's bounded polynomial submodule. -/
+def PolynomialsDegreeLt.equivDegreeLT {p : ℕ} [Fact p.Prime] {h : ℕ} :
+    PolynomialsDegreeLt p h ≃ Polynomial.degreeLT (ZMod p) h where
+  toFun q := ⟨q.val, Polynomial.mem_degreeLT.mpr q.property⟩
+  invFun q := ⟨q.val, Polynomial.mem_degreeLT.mp q.property⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
 
 def PolynomialsDegreeLt.equivFun {p : ℕ} [Fact p.Prime] {h : ℕ} :
-    PolynomialsDegreeLt p h ≃ (Fin h → ZMod p) where
-  toFun := PolynomialsDegreeLt.toCoeffs
-  invFun := PolynomialsDegreeLt.fromCoeffs
-  left_inv poly := by
-    simpa using PolynomialsDegreeLt.fromCoeffs_toCoeffs poly
-  right_inv coeffs := by
-    -- Proof that toCoeffs ∘ fromCoeffs = id
-    funext i
-    simp [toCoeffs, fromCoeffs, Polynomial.coeff_monomial, Finsupp.single_apply]
-    -- After simplification, we have a sum over Fin h where each term is:
-    -- if x.val = i.val then coeffs x else 0
-    -- Only x = i contributes, giving coeffs i
-    rw [Finset.sum_eq_single i]
-    · -- Case x = i: the if condition is true, giving coeffs i
-      simp
-    · -- Case x ≠ i: the if condition is false, giving 0
-      intro x hx_ne _
-      have h_ne : x.val ≠ i.val := by
-        intro h_eq
-        have h_x_eq_i : x = i := by
-          apply Fin.eq_of_val_eq
-          exact h_eq
-        contradiction
-      simp [h_ne]
-    · -- Show i ∈ Finset.univ (trivial)
-      simp
+    PolynomialsDegreeLt p h ≃ (Fin h → ZMod p) :=
+  PolynomialsDegreeLt.equivDegreeLT.trans (Polynomial.degreeLTEquiv (ZMod p) h).toEquiv
+
+/-- Construct a bounded polynomial using Mathlib's coefficient equivalence. -/
+def PolynomialsDegreeLt.fromCoeffs {p : ℕ} [Fact p.Prime] {h : ℕ}
+    (coeffs : Fin h → ZMod p) : PolynomialsDegreeLt p h :=
+  PolynomialsDegreeLt.equivFun.symm coeffs
+
+def PolynomialsDegreeLt.toCoeffs {p : ℕ} [Fact p.Prime] {h : ℕ}
+    (poly : PolynomialsDegreeLt p h) : Fin h → ZMod p :=
+  PolynomialsDegreeLt.equivFun poly
+
+lemma PolynomialsDegreeLt.fromCoeffs_toCoeffs {p : ℕ} [Fact p.Prime] {h : ℕ}
+    (poly : PolynomialsDegreeLt p h) :
+    PolynomialsDegreeLt.fromCoeffs (PolynomialsDegreeLt.toCoeffs poly) = poly :=
+  PolynomialsDegreeLt.equivFun.symm_apply_apply poly
 
 instance {p : ℕ} [Fact p.Prime] {h : ℕ} : Fintype (PolynomialsDegreeLt p h) := by
   have h_eq : PolynomialsDegreeLt p h ≃ (Fin h → ZMod p) := PolynomialsDegreeLt.equivFun

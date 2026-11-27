@@ -181,9 +181,6 @@ theorem canonicalMaskPolynomials_degree (k : ℕ)
 
 variable [Fintype F] [MeasurableSpace F]
 
-local instance boundedPolynomialFintype : Fintype (Polynomial.degreeLT F hp) :=
-  Fintype.ofEquiv (Fin hp → F) (Polynomial.degreeLTEquiv F hp).toEquiv.symm
-
 variable [MeasurableSpace (Polynomial.degreeLT F hp)]
 variable [DiscreteMeasurableSpace (Polynomial.degreeLT F hp)]
 

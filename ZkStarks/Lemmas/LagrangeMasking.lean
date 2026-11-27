@@ -213,7 +213,6 @@ theorem lagrangePolynomialMaskValues_eq_polynomial_openings
 
 variable [Fintype F] [MeasurableSpace F]
 
-attribute [local instance] boundedPolynomialFintype
 
 variable [MeasurableSpace (Polynomial.degreeLT F hp)]
 variable [DiscreteMeasurableSpace (Polynomial.degreeLT F hp)]

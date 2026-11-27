@@ -396,10 +396,6 @@ local instance : DiscreteMeasurableSpace (GaloisField p e) := ⟨fun _ => trivia
 local instance : MeasurableSpace (Polynomial.degreeLT (GaloisField p e) hp) := ⊤
 local instance : DiscreteMeasurableSpace (Polynomial.degreeLT (GaloisField p e) hp) :=
   ⟨fun _ => trivial⟩
-local instance : Fintype (Polynomial.degreeLT (GaloisField p e) hp) :=
-  Fintype.ofEquiv (Fin hp → GaloisField p e)
-    (Polynomial.degreeLTEquiv (GaloisField p e) hp).toEquiv.symm
-
 lemma canonicalAIRWitnessMaskMeasure_isProbabilityMeasure :
     IsProbabilityMeasure (canonicalAIRWitnessMaskMeasure p h M) := by
   let : ∀ _ : Fin M, SigmaFinite (uniformPolynomialCountingMeasure p h) :=

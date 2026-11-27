@@ -11,6 +11,10 @@ open Polynomial
 
 namespace ZkStarks
 
+noncomputable instance boundedPolynomialFintype {F : Type*} [Semiring F] [Fintype F] (h : ℕ) :
+    Fintype (Polynomial.degreeLT F h) :=
+  Fintype.ofEquiv (Fin h → F) (Polynomial.degreeLTEquiv F h).toEquiv.symm
+
 /-! ## Polynomials and Vanishing Polynomials
 
 This module defines:

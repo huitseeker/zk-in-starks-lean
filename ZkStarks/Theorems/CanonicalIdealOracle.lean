@@ -20,7 +20,6 @@ abbrev Source (p e h hp M n : ℕ) [Fact p.Prime] [Fact (e > 0)] :=
 
 local instance : MeasurableSpace (GaloisField p e) := ⊤
 local instance : MeasurableSpace (Polynomial.degreeLT (GaloisField p e) hp) := ⊤
-attribute [local instance] boundedPolynomialFintype
 
 local instance (Q : Finset (GaloisField p e)) : Fintype (JointEvaluationSpace p e Q M) := by
   unfold JointEvaluationSpace

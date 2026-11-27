@@ -24,7 +24,6 @@ local instance : MeasurableSpace (GaloisField p e) := ⊤
 local instance (Q : Finset (GaloisField p e)) : Fintype (JointEvaluationSpace p e Q M) := by
   unfold JointEvaluationSpace
   infer_instance
-attribute [local instance] boundedPolynomialFintype
 
 /-- Independent witness masks and quotient masks, both retained as full
 polynomials in the prover state. -/
