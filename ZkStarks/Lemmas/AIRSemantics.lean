@@ -1949,15 +1949,10 @@ def protocolEnvelopeRootSetSetup
   h_Qbar_card := by
     classical
     let P := protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D
-    have hP_ne : P ≠ 0 := by
-      simpa [P] using
-        protocolEnvelopePolynomial_ne_zero (p := p) (e := e) g h_d_pos Q_F Q_D
-    have hmap_ne : P.map (algebraMap (AIRProtocolField p e) Ksplit) ≠ 0 := by
-      exact Polynomial.map_ne_zero hP_ne
     have h_roots_degree :
         (P.map (algebraMap (AIRProtocolField p e) Ksplit)).roots.toFinset.card ≤
           (P.map (algebraMap (AIRProtocolField p e) Ksplit)).natDegree := by
-      exact poly_roots_card_bound _ hmap_ne
+      exact le_trans (Multiset.toFinset_card_le _) (Polynomial.card_roots' _)
     have h_degree_bound :
         P.natDegree ≤ 2 * d_air * (e * Q_F.card + Q_D.card) + Q_D.card := by
       simpa [P] using
