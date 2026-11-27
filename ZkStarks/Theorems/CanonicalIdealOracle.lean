@@ -29,20 +29,18 @@ def sourceLaw (p e h hp M n : ℕ) [Fact p.Prime] [Fact (e > 0)] : Measure (Sour
   (canonicalAIRWitnessMaskMeasure p h M).prod
     (canonicalUniformMasks (Polynomial.degreeLT (GaloisField p e) hp) n)
 
-lemma sourceLaw_isProbabilityMeasure : IsProbabilityMeasure (sourceLaw p e h hp M n) := by
-  let := canonicalAIRWitnessMaskMeasure_isProbabilityMeasure (p := p) (h := h) (M := M)
-  let := canonicalUniformMasks_isProbabilityMeasure (n := n) (Polynomial.degreeLT (GaloisField p e) hp)
-  unfold sourceLaw
-  infer_instance
-
-/-- The algebraic source law, adapted to a finite protocol sampler. -/
-def sourcePMF (p e h hp M n : ℕ) [Fact p.Prime] [Fact (e > 0)] : PMF (Source p e h hp M n) := by
-  let := sourceLaw_isProbabilityMeasure (p := p) (e := e) (h := h) (hp := hp) (M := M) (n := n)
-  exact (sourceLaw p e h hp M n).toPMF
+/-- Independent native PMF sampling of witness and quotient masks. -/
+def sourcePMF (p e h hp M n : ℕ) [Fact p.Prime] [Fact (e > 0)] : PMF (Source p e h hp M n) :=
+  (witnessMaskPMF p h M).bind fun r => FiniteLaw.uniform.map (Prod.mk r)
 
 lemma sourcePMF_toMeasure : (sourcePMF p e h hp M n).toMeasure = sourceLaw p e h hp M n := by
-  let := sourceLaw_isProbabilityMeasure (p := p) (e := e) (h := h) (hp := hp) (M := M) (n := n)
-  exact Measure.toPMF_toMeasure _
+  let := canonicalUniformMasks_isProbabilityMeasure (n := n) (Polynomial.degreeLT (GaloisField p e) hp)
+  rw [sourcePMF, FiniteLaw.toMeasure_bind, witnessMaskPMF_toMeasure,
+    sourceLaw, Measure.prod_eq_of_sfinite]
+  congr 1
+  funext r
+  rw [← PMF.toMeasure_map _ _ Measurable.of_discrete, FiniteLaw.uniform_toMeasure]
+  rfl
 
 def openingPMF (air : AIRConstraintSystem p (GaloisField p e) M C)
     (g : ZMod p) (qs : QuerySet' p e H h n_F n_D)
