@@ -12,6 +12,7 @@ public import ZkStarks.Lemmas.EnvelopeDescent
 public import ZkStarks.Prob.AIRPaper
 public import ZkStarks.Lemmas.Canonical
 public import ZkStarks.Lemmas.LagrangeMasking
+public import ZkStarks.Lemmas.LagrangeDecomposition
 public import ZkStarks.Lemmas.Lagrange
 public import ZkStarks.Lemmas.Permutation
 public import ZkStarks.Theorems.ToyZK
