@@ -36,8 +36,6 @@ namespace FFTIdeal
 variable {p e : ℕ} [Fact p.Prime] [Fact (e > 0)]
 variable {H : Finset (ZMod p)} {h M C : ℕ}
 
-local instance protocolFieldMeasurableSpace : MeasurableSpace (GaloisField p e) := ⊤
-
 def batchFreedom (d h : ℕ) : ℕ := ((d + 1) * h) ⌈/⌉ d
 
 lemma batchFreedom_covers (d N h : ℕ) (hd : 0 < d) :
@@ -105,7 +103,6 @@ section VerifierCoins
 variable {K Coins : Type*} [Field K] [DecidableEq K]
 variable [Algebra (ZMod p) K] [Algebra (GaloisField p e) K]
 variable [IsScalarTower (ZMod p) (GaloisField p e) K]
-variable [MeasurableSpace Coins] [DiscreteMeasurableSpace Coins] [Countable Coins]
 variable {D : Finset (ZMod p)} {n_F n_D : ℕ}
 variable (air : AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p)
 variable (QF : GaloisField p e → Coins → Finset (GaloisField p e))
@@ -115,60 +112,52 @@ variable (fs : AIRPaperFieldSetup (p := p) (e := e) K (mappedAIR (K := K) air P)
 variable (qs : ∀ a c, AIRPaperQuerySetSetup (p := p) (e := e) K (mappedAIR (K := K) air P)
   H D g fs (QF a c) (QD a c) n_F n_D)
 
-abbrev View := IdealOracle.View (p := p) (e := e) QD
+abbrev View := IdealOraclePMF.View (p := p) (e := e) QD
   (fun a c => AIRLayerTwoQueryTranscript (GaloisField p e) M air.reducedDegree (QF a c) (QD a c))
+
+def openingPMF (hbudget : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h)
+    (a : GaloisField p e) (c : Coins) :
+    PMF (AIRLayerTwoQueryTranscript (GaloisField p e) M air.reducedDegree (QF a c) (QD a c)) := by
+  let := simulatorOpenings_isProbabilityMeasure air g P (paperData air g P fs (qs a c)) ⟨a⟩
+    (paperCorrection air g P fs (qs a c) hbudget)
+  exact (simulatorOpenings air g P (paperData air g P fs (qs a c)) ⟨a⟩
+    (paperCorrection air g P fs (qs a c) hbudget)).toPMF
+
+lemma openingPMF_toMeasure (hbudget : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h)
+    (a : GaloisField p e) (c : Coins) :
+    (openingPMF air g QF QD P fs qs hbudget a c).toMeasure =
+      simulatorOpenings air g P (paperData air g P fs (qs a c)) ⟨a⟩
+        (paperCorrection air g P fs (qs a c) hbudget) := by
+  let := simulatorOpenings_isProbabilityMeasure air g P (paperData air g P fs (qs a c)) ⟨a⟩
+    (paperCorrection air g P fs (qs a c) hbudget)
+  exact Measure.toPMF_toMeasure _
 
 def honestLaw (hH : H.image (g * ·) = H)
     (htied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (P i))
     (points : ∀ a c, Fin n_F ≃ QF a c) (lambda : GaloisField p e → Coins → GaloisField p e)
-    (early : Measure (GaloisField p e)) (coins : GaloisField p e → Measure Coins)
+    (early : PMF (GaloisField p e)) (coins : GaloisField p e → PMF Coins)
     (w : Fin M → Polynomial (ZMod p)) (hw : airTraceSatisfiesOnH air g w H) :
-    Measure (View air QF QD) :=
-  IdealOracle.honestLaw (H := H) (hdeg := batchFreedom air.reducedDegree h)
+    PMF (View air QF QD) :=
+  IdealOraclePMF.honestLaw (H := H) (hdeg := batchFreedom air.reducedDegree h)
     QD lambda (fun _ _ => AIRBatch.family)
     (fun a c => AIRBatch.point (algebraMap (ZMod p) (GaloisField p e) g) air.reducedDegree
       (fun j => (points a c j).val))
-    (canonicalAIRWitnessMaskMeasure p h M) early coins
+    (witnessMaskPMF p h M) early coins
     (fun a c => observe air g hH ⟨a⟩ P htied w hw fs.h_degree_pos (QF a c) (QD a c))
     (fun a => polynomials air g hH ⟨a⟩ P htied w hw fs.h_degree_pos)
 
 def simulatorLaw
     (hbudget : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h)
     (points : ∀ a c, Fin n_F ≃ QF a c) (lambda : GaloisField p e → Coins → GaloisField p e)
-    (early : Measure (GaloisField p e)) (coins : GaloisField p e → Measure Coins) :
-    Measure (View air QF QD) :=
-  IdealOracle.simulatorLaw (H := H) (hdeg := batchFreedom air.reducedDegree h)
+    (early : PMF (GaloisField p e)) (coins : GaloisField p e → PMF Coins) :
+    PMF (View air QF QD) :=
+  IdealOraclePMF.simulatorLaw (H := H) (hdeg := batchFreedom air.reducedDegree h)
     (fun a c => FFTBatch.querySets g air.reducedDegree (QF a c) (QD a c)) QD lambda
     (fun _ _ => AIRBatch.family)
     (fun a c => AIRBatch.point (algebraMap (ZMod p) (GaloisField p e) g) air.reducedDegree
       (fun j => (points a c j).val)) early coins
-    (fun a c => simulatorOpenings air g P (paperData air g P fs (qs a c)) ⟨a⟩
-      (paperCorrection air g P fs (qs a c) hbudget))
+    (openingPMF air g QF QD P fs qs hbudget)
     (fun _ _ => FFTBatch.values g)
-
-omit [DecidableEq K] [Countable Coins] in
-lemma honestLaw_isProbabilityMeasure (hH : H.image (g * ·) = H)
-    (htied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (P i))
-    (points : ∀ a c, Fin n_F ≃ QF a c) (lambda : GaloisField p e → Coins → GaloisField p e)
-    (early : Measure (GaloisField p e)) [IsProbabilityMeasure early]
-    (coins : GaloisField p e → Measure Coins) (hcoins : ∀ a, IsProbabilityMeasure (coins a))
-    (w : Fin M → Polynomial (ZMod p)) (hw : airTraceSatisfiesOnH air g w H) :
-    IsProbabilityMeasure (honestLaw (h := h) air g QF QD P fs hH htied points lambda early coins w hw) := by
-  let := canonicalAIRWitnessMaskMeasure_isProbabilityMeasure (p := p) (h := h) (M := M)
-  unfold honestLaw
-  exact IdealOracle.honestLaw_isProbabilityMeasure _ _ _ _ _ early coins hcoins _ _
-
-omit [Countable Coins] in
-lemma simulatorLaw_isProbabilityMeasure
-    (hbudget : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h)
-    (points : ∀ a c, Fin n_F ≃ QF a c) (lambda : GaloisField p e → Coins → GaloisField p e)
-    (early : Measure (GaloisField p e)) [IsProbabilityMeasure early]
-    (coins : GaloisField p e → Measure Coins) (hcoins : ∀ a, IsProbabilityMeasure (coins a)) :
-    IsProbabilityMeasure (simulatorLaw air g QF QD P fs qs hbudget points lambda early coins) := by
-  unfold simulatorLaw
-  exact IdealOracle.simulatorLaw_isProbabilityMeasure _ _ _ _ _ early coins hcoins _
-    (fun a c => simulatorOpenings_isProbabilityMeasure air g P
-      (paperData air g P fs (qs a c)) ⟨a⟩ _) _
 
 theorem honestLaw_eq_simulatorLaw (hH : H.image (g * ·) = H)
     (htied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (P i))
@@ -176,8 +165,7 @@ theorem honestLaw_eq_simulatorLaw (hH : H.image (g * ·) = H)
     (hsel : ∀ i, (air.selector i).natDegree ≤ H.card - 1) (hpos : 1 ≤ h)
     (hbudget : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h)
     (points : ∀ a c, Fin n_F ≃ QF a c) (lambda : GaloisField p e → Coins → GaloisField p e)
-    (early : Measure (GaloisField p e)) [IsProbabilityMeasure early]
-    (coins : GaloisField p e → Measure Coins) (hcoins : ∀ a, IsProbabilityMeasure (coins a))
+    (early : PMF (GaloisField p e)) (coins : GaloisField p e → PMF Coins)
     (hdeep : ∀ a c (x : QD a c) (j : AIRBatch.Claim M air.reducedDegree n_F),
       algebraMap (ZMod p) (GaloisField p e) x.val ≠
         AIRBatch.point (algebraMap (ZMod p) (GaloisField p e) g) air.reducedDegree
@@ -186,7 +174,6 @@ theorem honestLaw_eq_simulatorLaw (hH : H.image (g * ·) = H)
     (hwdegree : ∀ i, (w i).degree < H.card) :
     honestLaw (h := h) air g QF QD P fs hH htied points lambda early coins w hw =
       simulatorLaw air g QF QD P fs qs hbudget points lambda early coins := by
-  let := canonicalAIRWitnessMaskMeasure_isProbabilityMeasure (p := p) (h := h) (M := M)
   have hQ (a : GaloisField p e) (c : Coins) (i : Fin (M + air.reducedDegree)) :
       (FFTBatch.querySets g air.reducedDegree (QF a c) (QD a c) i).card ≤
         H.card + batchFreedom air.reducedDegree h := by
@@ -200,14 +187,16 @@ theorem honestLaw_eq_simulatorLaw (hH : H.image (g * ·) = H)
     exact (FFTBatch.querySets_card g i).trans
       (hcount.trans ((Nat.le_add_left h H.card).trans (batchFreedom_covers _ _ _ hd).1))
   unfold honestLaw simulatorLaw
-  apply IdealOracle.honestLaw_eq_simulatorLaw _ _ _ _ _ hQ
+  apply IdealOraclePMF.honestLaw_eq_simulatorLaw _ _ _ _ _ hQ
     (fun a c => FFTBatch.point_mem g (points a c))
-    (fun _ _ i x hx => FFTBatch.fri_mem g i ⟨x, hx⟩) hdeep _ _ _ hcoins _ _ _ _
+    (fun _ _ i x hx => FFTBatch.fri_mem g i ⟨x, hx⟩) hdeep _ _ _ _ _ _ _
     (fun a => polynomials_degree air g hH ⟨a⟩ P htied hrules hsel hpos w hw hwdegree fs.h_degree_pos)
     (fun a c s => FFTBatch.polynomials_values air H g
       (canonicalAIRRandomizedWitness H w s) ⟨a⟩
       (quotientWitness air g hH ⟨a⟩ P htied w hw fs.h_degree_pos s))
   intro a c
+  apply PMF.toMeasure_inj.mp
+  rw [← PMF.toMeasure_map _ _ Measurable.of_discrete, witnessMaskPMF_toMeasure, openingPMF_toMeasure]
   exact observe_law air g P (paperData air g P fs (qs a c)) hH ⟨a⟩ htied w hw fs.h_degree_pos _
 
 end VerifierCoins

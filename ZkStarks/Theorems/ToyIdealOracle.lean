@@ -1,6 +1,7 @@
 module
 public import ZkStarks.Lemmas.Protocol2Coupling
 public import ZkStarks.Theorems.CanonicalAIRIntegration
+public import ZkStarks.Framework.IdealOraclePMF
 public section
 @[expose] section
 
@@ -12,6 +13,20 @@ namespace ZkStarks
 
 variable {p e : ℕ} [Fact p.Prime] [Fact (e > 0)]
 variable {H : Finset (ZMod p)} {h n_F n_D M : ℕ}
+
+def witnessMaskPMF (p h M : ℕ) [Fact p.Prime] : PMF (Fin M → PolynomialsDegreeLt p h) :=
+  FiniteLaw.uniform
+
+omit [Fact (e > 0)] in
+lemma witnessMaskPMF_toMeasure :
+    (witnessMaskPMF p h M).toMeasure = canonicalAIRWitnessMaskMeasure p h M := by
+  rw [witnessMaskPMF, FiniteLaw.uniform_toMeasure, canonicalAIRWitnessMaskMeasure]
+  congr 1
+  apply Measure.ext_of_singleton
+  intro r
+  let : ∀ _ : Fin M, SigmaFinite (uniformPolynomialCountingMeasure p h) :=
+    fun _ => inferInstanceAs (SigmaFinite (Measure.count : Measure (PolynomialsDegreeLt p h)))
+  simp [Measure.pi_singleton, uniformPolynomialCountingMeasure]
 
 /-- The Protocol 1 oracle family, fixed by the witness masks before queries. -/
 def protocol1OraclePolynomials (w : Fin M → Polynomial (ZMod p))
