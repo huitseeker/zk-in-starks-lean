@@ -180,88 +180,6 @@ lemma qF_card_mul_le_h
 
 end CardinalityBound
 
-/-! ## Lemma 1 (Extension field evaluation): The Main Theorem
-
-**Lemma 1 (Extension field evaluation):**
-
-For query sets Q_F ⊆ F \ H and Q_D ⊆ D with |Q_F| ≤ n_F and |Q_D| ≤ n_D,
-and when e·n_F + n_D ≤ h, the joint distribution of evaluations
-(ŵ_i(z))_{z∈Q̄, i∈[M]} is:
-1. Uniform over F^{M·|Q̄|}
-2. Independent of the witness polynomials w_i
-
-This theorem applies the measure-theoretic results from `Prob.Uniform` to
-establish the key properties needed for zero-knowledge.
--/
-
-section Lemma1Proof
-
-variable {H : Finset (ZMod p)}  -- Trace domain
-variable {hdeg : ℕ}           -- Randomization degree
-variable {n_F n_D : ℕ}        -- Query count bounds
-variable {M : ℕ}              -- Number of witness columns
-
-/-- The main theorem: Lemma 1 (Extension field evaluation) is uniform and independent.
-
-    This is the foundational lemma for the zero-knowledge property. It establishes
-    that when the randomizer degree is large enough (h ≥ e·n_F + n_D), the
-    evaluations of randomized witnesses are uniformly distributed and do not
-    reveal information about the underlying witnesses.
-
-    **Proof structure:**
-    1. Show the paper-shaped degree budget `e * |Q_F| ≤ h`
-    2. Apply range-valued randomized-witness uniformity
-    3. Apply bridge-free witness independence
-    -/
--- span: paper=lem:evaluation
-theorem lemma1_extension_field_evaluation
-    (p : ℕ) [Fact p.Prime] (e : ℕ) [he : Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (hdeg : ℕ)
-    (M : ℕ)
-    (w : Fin M → Polynomial (ZMod p))
-    (n_F n_D : ℕ)
-    (qs : QuerySet' p e H hdeg n_F n_D)
-    (h_bound : e * n_F + n_D ≤ hdeg)
-    (_h_H_nonempty : H.Nonempty)
-    (_h_h_pos : hdeg > 0) :
-    -- Assume measurable space structures exist
-    ∀ [MeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p hdeg)]
-    [MeasurableSpace (EvaluationSpace qs.Q_F)]
-    [DiscreteMeasurableSpace (EvaluationSpace qs.Q_F)],
-    -- Conclusion: Evaluations are uniform and independent for each witness
-    ∀ (i : Fin M),
-      EvaluationsUniform H (w i) qs.Q_F hdeg ∧
-      EvaluationsIndependent H qs.Q_F hdeg := by
-  intro measurableSpace1 discreteSpace1 measurableSpace2 discreteSpace2 i
-  -- Step 1: Prove |Q̄| ≤ hdeg and `e * |Q_F| ≤ hdeg`
-  have h_card : (galoisClosure qs.Q_F).card ≤ hdeg :=
-    galoisClosure_card_le_h qs h_bound
-  have h_degree_budget : e * qs.Q_F.card ≤ hdeg :=
-    qF_card_mul_le_h qs h_bound
-  -- Step 2: Prove corrected range-valued uniformity.
-  have h_uniform : EvaluationsUniform H (w i) qs.Q_F hdeg :=
-    evaluationsUniform_of_card_mul_le H (w i) qs.Q_F hdeg
-      h_degree_budget qs.h_Q_F_disjoint
-  -- Step 3: Prove independence using the bridge-free independence theorem.
-  have h_independent :
-    ∀ (w1 w2 : Polynomial (ZMod p)),
-      randomizedWitnessEvaluationCountingMeasure H w1 qs.Q_F hdeg =
-      randomizedWitnessEvaluationCountingMeasure H w2 qs.Q_F hdeg := by
-    intro w1 w2
-    exact witness_independence_of_card_mul_le H w1 w2 qs.Q_F hdeg
-      h_degree_budget qs.h_Q_F_disjoint
-  -- Step 4: Construct the results
-  constructor
-  · -- EvaluationsUniform
-    exact h_uniform
-  · -- EvaluationsIndependent
-    exact { h_card_le := h_card,
-            h_disjoint := fun q hq => qs.h_Q_F_disjoint q hq,
-            h_independent := h_independent }
-
-end Lemma1Proof
 
 /-! ## Joint Distribution (Multi-Witness)
 
@@ -793,5 +711,133 @@ lemma lagrange_mem_galoisClosure_of_subset
     Finset.mem_range] at hx ⊢
   rcases hx with ⟨y, hyQ, i, hi, rfl⟩
   exact ⟨y, hQR y hyQ, i, hi, rfl⟩
+
+/-- The paper's witness-query set for Protocol 1 (Toy IOP using FRI): extension-field queries
+    together with embedded base-field `Q_D` queries. -/
+def toyWitnessQuerySet
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)} {hdeg n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D) : Finset (GaloisField p e) :=
+  qs.Q_F ∪ qs.Q_D.image (algebraMap (ZMod p) (GaloisField p e))
+
+/-- The full toy witness-query set avoids the trace domain when the original
+    `Q_F` and `Q_D` query sets do. -/
+lemma toyWitnessQuerySet_disjoint
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)} {hdeg n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D) :
+    ∀ q ∈ toyWitnessQuerySet qs,
+      q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)) := by
+  intro q hq h_trace
+  have h_trace_image : q ∈ H.image (algebraMap (ZMod p) (GaloisField p e)) := h_trace
+  simp only [toyWitnessQuerySet, Finset.mem_union, Finset.mem_image] at hq
+  simp only [Finset.mem_image] at h_trace
+  rcases hq with hqF | ⟨x, hxQD, hxq⟩
+  · exact qs.h_Q_F_disjoint q hqF h_trace_image
+  · rcases h_trace with ⟨y, hyH, hyq⟩
+    have hinj : Function.Injective (algebraMap (ZMod p) (GaloisField p e)) :=
+      RingHom.injective (algebraMap (ZMod p) (GaloisField p e))
+    have hxy : x = y := hinj (by rw [hxq, hyq])
+    exact qs.h_Q_D_disjoint x hxQD (by simpa [hxy] using hyH)
+
+/-- Mixed vanishing polynomial for the toy paper query set.
+
+    Extension-field query points cost up to `e` base-field degrees through their
+    minimal polynomials. Embedded base-field query points cost only one degree
+    each through the ordinary linear factors. -/
+def toyMixedQueryVanishingProduct
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)} {hdeg n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D) : Polynomial (ZMod p) :=
+  galoisClosureMinpolyProduct qs.Q_F * vanishingPoly qs.Q_D
+
+lemma toyMixedQueryVanishingProduct_monic
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)} {hdeg n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D) :
+    (toyMixedQueryVanishingProduct qs).Monic := by
+  exact (galoisClosureMinpolyProduct_monic qs.Q_F).mul vanishingPoly.monic
+
+lemma toyMixedQueryVanishingProduct_degree_le
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)} {hdeg n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D) :
+    (toyMixedQueryVanishingProduct qs).degree ≤ e * qs.Q_F.card + qs.Q_D.card := by
+  unfold toyMixedQueryVanishingProduct
+  calc
+    (galoisClosureMinpolyProduct qs.Q_F * vanishingPoly qs.Q_D).degree
+        ≤ (galoisClosureMinpolyProduct qs.Q_F).degree + (vanishingPoly qs.Q_D).degree := by
+          exact Polynomial.degree_mul_le _ _
+    _ ≤ (e * qs.Q_F.card : WithBot ℕ) + (qs.Q_D.card : WithBot ℕ) := by
+          exact add_le_add (galoisClosureMinpolyProduct_degree_le qs.Q_F)
+            (by rw [vanishingPoly.degree_eq_card])
+
+lemma toyMixedQueryVanishingProduct_eval₂_eq_zero
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)} {hdeg n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (q : galoisClosure (toyWitnessQuerySet qs)) :
+    (toyMixedQueryVanishingProduct qs).eval₂
+      (algebraMap (ZMod p) (GaloisField p e)) q = 0 := by
+  rcases q with ⟨q, hq⟩
+  simp only [galoisClosure, galoisOrbit, toyWitnessQuerySet, Finset.mem_biUnion,
+    Finset.mem_union, Finset.mem_image, Finset.mem_range] at hq
+  rcases hq with ⟨x, hx, i, _hi, rfl⟩
+  rw [toyMixedQueryVanishingProduct, Polynomial.eval₂_mul]
+  rcases hx with hxF | ⟨a, haQD, rfl⟩
+  · apply mul_eq_zero_of_left
+    rw [galoisClosureMinpolyProduct, Polynomial.eval₂_finsetProd]
+    exact Finset.prod_eq_zero hxF (minpoly_eval₂_frobenius_pow_eq_zero x i)
+  · apply mul_eq_zero_of_right
+    change (vanishingPoly qs.Q_D).eval₂
+        (algebraMap (ZMod p) (GaloisField p e))
+        ((algebraMap (ZMod p) (GaloisField p e)) a ^ p ^ i) = 0
+    rw [algebraMap_zmod_pow_pow_eq_self (p := p) (e := e) a i]
+    rw [vanishingPoly, Polynomial.eval₂_finsetProd]
+    exact Finset.prod_eq_zero haQD (by simp)
+
+lemma toyWitnessQuerySet_degreeReduction
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
+    {H : Finset (ZMod p)} {hdeg n_F n_D : ℕ}
+    (qs : QuerySet' p e H hdeg n_F n_D)
+    (h_bound : e * n_F + n_D ≤ hdeg) :
+    EvaluationRangeDegreeReduction (toyWitnessQuerySet qs) hdeg := by
+  have h_query_budget : e * qs.Q_F.card + qs.Q_D.card ≤ hdeg := by
+    calc
+      e * qs.Q_F.card + qs.Q_D.card ≤ e * n_F + n_D := by
+        exact Nat.add_le_add (Nat.mul_le_mul_left e qs.h_Q_F_card) qs.h_Q_D_card
+      _ ≤ hdeg := h_bound
+  have h_degree :
+      (toyMixedQueryVanishingProduct qs).degree ≤ (hdeg : WithBot ℕ) := by
+    exact (toyMixedQueryVanishingProduct_degree_le qs).trans (by exact_mod_cast h_query_budget)
+  exact evaluationRangeDegreeReduction_of_base_vanishing (toyWitnessQuerySet qs) hdeg
+    (toyMixedQueryVanishingProduct_monic qs)
+    h_degree
+    (toyMixedQueryVanishingProduct_eval₂_eq_zero qs)
+
+/-- Lemma 1 for the mixed query set. Base-field FRI queries cost one mask
+degree each; extension-field DEEP queries cost at most the extension degree.
+Every column is uniform on the evaluation image, and the joint law is
+independent of the entire witness family. -/
+-- span: paper=lem:evaluation
+theorem lemma1_extension_field_evaluation
+    {H : Finset (ZMod p)} {h M n_F n_D : ℕ}
+    (qs : QuerySet' p e H h n_F n_D) (hbudget : e * n_F + n_D ≤ h)
+    (w w' : Fin M → Polynomial (ZMod p)) :
+    (∀ i, randomizedWitnessEvaluationProbabilityMeasure H (w i) (toyWitnessQuerySet qs) h =
+      Measure.map (EvaluationRange.inclusion (toyWitnessQuerySet qs) h)
+        (uniformEvaluationRangeProbabilityMeasure (toyWitnessQuerySet qs) h)) ∧
+    jointRandomizedWitnessEvaluationProbabilityMeasure H w (toyWitnessQuerySet qs) h =
+      jointRandomizedWitnessEvaluationProbabilityMeasure H w' (toyWitnessQuerySet qs) h := by
+  have hreduce := toyWitnessQuerySet_degreeReduction qs hbudget
+  have havoid := toyWitnessQuerySet_disjoint qs
+  constructor
+  · intro i
+    apply randomizedWitnessEvaluationProbabilityMeasure_eq_uniformRangeAmbient H (w i) _ h hreduce
+    intro z
+    exact vanishingPoly_eval₂_ne_zero_of_not_mem_image H
+      (galoisClosure_disjoint_from_trace_image H _ havoid z.val z.property)
+  · exact jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_degreeReduction
+      H w w' _ h hreduce havoid
 
 end ZkStarks
