@@ -1,6 +1,7 @@
 module
 public import ZkStarks.ExtensionField
 public import ZkStarks.Lemmas.CanonicalMasking
+public import Mathlib.Algebra.Order.Floor.Div
 public section
 @[expose] section
 
@@ -17,6 +18,28 @@ quotient decomposition. `CanonicalMasking` proves cross-family opening
 indistinguishability, and `CanonicalAIRIntegration` connects those openings to
 an honest AIR prover.
 -/
+
+/-- The paper's block size, using ceiling division for the quotient freedom. -/
+def canonicalBlockSize (N h n : ℕ) : ℕ := N + ((n + 2) * h) ⌈/⌉ (n + 1)
+
+lemma canonicalBlockSize_covers_quotient (N h n : ℕ) :
+    (n + 1) * N + (n + 2) * h ≤ canonicalBlockSize N h n * (n + 1) := by
+  have hb : (n + 2) * h ≤ (n + 1) * (((n + 2) * h) ⌈/⌉ (n + 1)) := by
+    simpa only [smul_eq_mul] using
+      (le_smul_ceilDiv (a := n + 1) (b := (n + 2) * h) (by omega))
+  unfold canonicalBlockSize
+  nlinarith
+
+lemma canonicalBlockSize_covers_witness (N h n : ℕ) : N + h ≤ canonicalBlockSize N h n := by
+  have hb : (n + 2) * h ≤ (n + 1) * (((n + 2) * h) ⌈/⌉ (n + 1)) := by
+    simpa only [smul_eq_mul] using
+      (le_smul_ceilDiv (a := n + 1) (b := (n + 2) * h) (by omega))
+  have hc : h ≤ ((n + 2) * h) ⌈/⌉ (n + 1) := by
+    by_contra! hc
+    have hlt := Nat.mul_lt_mul_of_pos_left hc (by omega : 0 < n + 1)
+    have hle : (n + 1) * h ≤ (n + 2) * h := Nat.mul_le_mul_right h (by omega)
+    exact not_lt_of_ge hb (hlt.trans_le hle)
+  exact Nat.add_le_add_left hc N
 
 variable {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
 
