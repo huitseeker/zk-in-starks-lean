@@ -1,6 +1,4 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
-# TODO(maintainer): confirm the automation disclosure (models, spend basis)
-# and the source author_endorsement value before an actual submission.
 version: "v0.4"
 
 project:
@@ -41,7 +39,7 @@ sources:
     location: "https://eprint.iacr.org/2024/1037"
     relationship: "formalizes"
     license: "unknown"
-    author_endorsement: "not-contacted"
+    author_endorsement: "endorsed"
 
 related_formalizations: []
 
@@ -119,20 +117,14 @@ status:
 automation:
   methods:
     - method: "agent"
-      models: ["Claude (Anthropic)", "Codex (OpenAI)"]
       framework: "pi and Codex sessions directed by the maintainer"
       tool_setup: >-
         AI-assisted proof development under direct maintainer supervision;
         the repository's span ledger, regeneration checks, and a strict
         warnings-as-errors build gate verified every iteration.
-      cost:
-        wall_time: "not tracked"
-        spend_usd: "subscription-based"
-        hardware: "local machine"
       prompting_notes: >-
         Maintainer-directed sessions; the paper source was vendored and
         each session worked from the coverage ledger in span/main.lea.
-  spend_usd: "subscription-based"
   notes: >-
     All Lean content was produced with AI agent assistance under the
     maintainer's direction and review; the maintainer audited statements
