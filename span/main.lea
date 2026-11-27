@@ -218,11 +218,11 @@
         "ZkStarks.theorem4_protocol1_toy_iop_hvzk",
         "ZkStarks.theorem4_protocol1_toy_iop_witness_hvzk"
       ],
-      "note": "The public alias theorem4_protocol1_toy_iop_hvzk proves equality of the full Protocol 1 verifier view (witness queries, batching challenge, and the Protocol 2 FRI view). theorem4_protocol1_toy_iop_witness_hvzk is the witness-query-layer component.",
+      "note": "The honest experiment fixes witness and mask polynomials before independent verifier choices. Lemma 1 simulates the permitted openings. Lemma 2 proves equality of the coupled full-batch law with interpolating surrogates constructed by the simulator. Any probability-valued FRI continuation of that full batch has the same law. Concrete hash and FRI security are outside this model.",
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `thm:zk`",
       "confidence": 0.98,
-      "scope_note": "The public alias theorem4_protocol1_toy_iop_hvzk proves equality of the full Protocol 1 verifier view (witness queries, batching challenge, and the Protocol 2 FRI view). theorem4_protocol1_toy_iop_witness_hvzk is the witness-query-layer component."
+      "scope_note": "The honest experiment fixes witness and mask polynomials before independent verifier choices. Lemma 1 simulates the permitted openings. Lemma 2 proves equality of the coupled full-batch law with interpolating surrogates constructed by the simulator. Any probability-valued FRI continuation of that full batch has the same law. Concrete hash and FRI security are outside this model."
     },
     {
       "id": "align:protocol3-deep-ali",

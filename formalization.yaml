@@ -86,7 +86,7 @@ status:
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       literature_dependencies: []
     - declaration: "ZkStarks.theorem4_protocol1_toy_iop_hvzk"
-      file: "ZkStarks/Theorems/ToyZK.lean"
+      file: "ZkStarks/Theorems/ToyIdealOracle.lean"
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       literature_dependencies: []
@@ -194,13 +194,15 @@ alignment:
         that equality through any deterministic FRI transcript map.
     - source: "Theorem 4 (perfect honest-verifier zero-knowledge, Protocol 1)"
       lean: "ZkStarks.theorem4_protocol1_toy_iop_hvzk"
-      module: "ZkStarks.Theorems.ToyZK"
+      module: "ZkStarks.Theorems.ToyIdealOracle"
       status: "proved"
       note: >-
-        Present in the development and kernel-checked. Its bundled
-        statement signatures (QuerySet', Protocol2DeepQuotientData,
-        Protocol2FRIDecomposition hypotheses) are not yet
-        Comparator-comparable without a statement-layer refactor.
+        The honest experiment fixes randomized witness polynomials and the
+        mask before independent verifier choices. Lemma 1 simulates the
+        openings, and Lemma 2 equates the coupled full-batch law with a
+        simulator that constructs its own interpolating polynomials.
+        A probability-valued continuation receives the full batch and
+        permitted openings. Concrete FRI and hash security are outside this model.
     - source: "Protocol 3 (IOP for AIR using DEEP-ALI) / Lemma 3 (quotient components)"
       lean: "ZkStarks.quotient_components_lemma"
       module: "ZkStarks.Lemmas.AIR"
