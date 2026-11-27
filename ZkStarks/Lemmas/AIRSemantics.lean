@@ -2,9 +2,6 @@ module
 public import ZkStarks.Polynomials
 public import ZkStarks.ExtensionField
 public import Mathlib.Algebra.Field.GeomSum
-public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-public import Mathlib.FieldTheory.SplittingField.Construction
-public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public section
 @[expose] section
@@ -1537,22 +1534,6 @@ variable {e : ℕ} [he : Fact (e > 0)]
 abbrev AIRProtocolField (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)] :=
   GaloisField p e
 
-/-- A canonical algebraic closure of the Protocol 3 (IOP for AIR using DEEP-ALI) ambient field. -/
-abbrev AIRProtocolAlgebraicClosure (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)] :=
-  AlgebraicClosure (AIRProtocolField p e)
-
-lemma protocolField_natCast_ne_zero_of_zmod_ne_zero
-    {d : ℕ}
-    (h_d_base_nonzero : (d : ZMod p) ≠ 0) :
-    (d : AIRProtocolField p e) ≠ 0 := by
-  intro h_zero
-  have h_map_zero :
-      (algebraMap (ZMod p) (AIRProtocolField p e)) (d : ZMod p) =
-        (algebraMap (ZMod p) (AIRProtocolField p e)) 0 := by
-    simpa using h_zero
-  exact h_d_base_nonzero
-    ((algebraMap (ZMod p) (AIRProtocolField p e)).injective h_map_zero)
-
 /-- The translated DEEP queries `g · Q_F` from the paper. -/
 def deepQueryTranslate
     (g : ZMod p)
@@ -1714,31 +1695,6 @@ lemma protocolEnvelopePolynomial_ne_zero
     protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D ≠ 0 := by
   exact (protocolEnvelopePolynomial_monic (p := p) (e := e) g h_d_pos Q_F Q_D).ne_zero
 
-/-- The envelope-root set inside the protocol field `F`.
-
-This records the roots already available before passing to a splitting field. -/
-def protocolEnvelopeRoots
-    (g : ZMod p)
-    {d_air : ℕ}
-    (Q_F : Finset (AIRProtocolField p e))
-    (Q_D : Finset (ZMod p)) :
-    Finset (AIRProtocolField p e) :=
-  (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).roots.toFinset
-
-lemma mem_protocolEnvelopeRoots_iff
-    (g : ZMod p)
-    {d_air : ℕ}
-    (h_d_pos : 0 < d_air)
-    (Q_F : Finset (AIRProtocolField p e))
-    (Q_D : Finset (ZMod p))
-    (x : AIRProtocolField p e) :
-    x ∈ protocolEnvelopeRoots (p := p) (e := e) g (d_air := d_air) Q_F Q_D ↔
-      (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).eval x = 0 := by
-  unfold protocolEnvelopeRoots
-  rw [Multiset.mem_toFinset, Polynomial.mem_roots
-      (protocolEnvelopePolynomial_ne_zero (p := p) (e := e) g h_d_pos Q_F Q_D)]
-  exact IsRoot.def
-
 lemma protocolEnvelopePolynomial_natDegree
     (g : ZMod p)
     {d_air : ℕ}
@@ -1801,73 +1757,6 @@ lemma protocolEnvelopePolynomial_natDegree
   rw [h_prod1_deg]
   simp [Polynomial.natDegree_prod', h_d_pos]
   ring
-
-lemma protocolEnvelopeRoots_card_le_natDegree
-    (g : ZMod p)
-    {d_air : ℕ}
-    (h_d_pos : 0 < d_air)
-    (Q_F : Finset (AIRProtocolField p e))
-    (Q_D : Finset (ZMod p)) :
-    (protocolEnvelopeRoots (p := p) (e := e) g (d_air := d_air) Q_F Q_D).card ≤
-      (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).natDegree := by
-  unfold protocolEnvelopeRoots
-  exact poly_roots_card_bound _
-    (protocolEnvelopePolynomial_ne_zero (p := p) (e := e) g h_d_pos Q_F Q_D)
-
-lemma protocolEnvelopeRoots_card_bound
-    (g : ZMod p)
-    {d_air : ℕ}
-    (h_d_pos : 0 < d_air)
-    (Q_F : Finset (AIRProtocolField p e))
-    (Q_D : Finset (ZMod p)) :
-    (protocolEnvelopeRoots (p := p) (e := e) g (d_air := d_air) Q_F Q_D).card ≤
-      2 * d_air * (e * Q_F.card + Q_D.card) + Q_D.card := by
-  have h_Q1 :
-      (airQ1 (p := p) (e := e) g Q_F).card ≤ 2 * e * Q_F.card := by
-    have h_union :
-        (Q_F ∪ deepQueryTranslate (p := p) (e := e) g Q_F).card ≤
-          Q_F.card + (deepQueryTranslate (p := p) (e := e) g Q_F).card := by
-      exact Finset.card_union_le _ _
-    have h_translate :
-        (deepQueryTranslate (p := p) (e := e) g Q_F).card ≤ Q_F.card := by
-      exact Finset.card_image_le
-    calc
-      (airQ1 (p := p) (e := e) g Q_F).card
-        ≤ e * (Q_F ∪ deepQueryTranslate (p := p) (e := e) g Q_F).card := by
-          simpa [airQ1] using galoisOrbit.card_bound (p := p) (e := e)
-            (Q_F ∪ deepQueryTranslate (p := p) (e := e) g Q_F)
-      _ ≤ e * (Q_F.card + (deepQueryTranslate (p := p) (e := e) g Q_F).card) := by
-          gcongr
-      _ ≤ e * (Q_F.card + Q_F.card) := by
-          gcongr
-      _ = 2 * e * Q_F.card := by ring
-  have h_Q2 :
-      (airQ2 g d_air Q_D).card ≤ 2 * Q_D.card := by
-    have h_img :
-        (Q_D.image (fun x => (g ^ d_air) * x)).card ≤ Q_D.card := by
-      exact Finset.card_image_le
-    calc
-      (airQ2 g d_air Q_D).card
-        ≤ Q_D.card + (Q_D.image (fun x => (g ^ d_air) * x)).card := by
-          exact Finset.card_union_le _ _
-      _ ≤ Q_D.card + Q_D.card := by
-          exact add_le_add_right h_img Q_D.card
-      _ = 2 * Q_D.card := by ring
-  have h_sum12 :
-      d_air * (airQ1 (p := p) (e := e) g Q_F).card + d_air * (airQ2 g d_air Q_D).card ≤
-        d_air * (2 * e * Q_F.card) + d_air * (2 * Q_D.card) := by
-    exact add_le_add (Nat.mul_le_mul_left _ h_Q1) (Nat.mul_le_mul_left _ h_Q2)
-  calc
-    (protocolEnvelopeRoots (p := p) (e := e) g (d_air := d_air) Q_F Q_D).card
-      ≤ (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).natDegree := by
-        exact protocolEnvelopeRoots_card_le_natDegree (p := p) (e := e) g h_d_pos Q_F Q_D
-    _ = d_air * (airQ1 (p := p) (e := e) g Q_F).card +
-          d_air * (airQ2 g d_air Q_D).card +
-          (airQ3 Q_D).card := by
-        rw [protocolEnvelopePolynomial_natDegree (p := p) (e := e) g h_d_pos Q_F Q_D]
-    _ ≤ d_air * (2 * e * Q_F.card) + d_air * (2 * Q_D.card) + Q_D.card := by
-        exact add_le_add h_sum12 (by simp [airQ3])
-    _ = 2 * d_air * (e * Q_F.card + Q_D.card) + Q_D.card := by ring
 
 lemma deepQueryTranslate_card_le
     (g : ZMod p)
@@ -1974,33 +1863,6 @@ structure AIRBaseQueryEnvironment
     Q3.card = Q_D.card := by
       simpa [Q3] using airQ3_card Q_D
 
-/-- A concrete root environment already available inside the protocol field `F`.
-
-This is weaker than the paper's splitting-field construction: it only keeps the roots of the
-envelope polynomial that already lie in `F`. But it is honest, concrete, and already satisfies
-the same cardinality bound proved from the polynomial degree argument. -/
-structure AIRProtocolFieldRootEnvironment
-    (g : ZMod p)
-    (d_air : ℕ)
-    (Q_F : Finset (AIRProtocolField p e))
-    (Q_D : Finset (ZMod p))
-    (h_d_pos : 0 < d_air) where
-  Qbar : Finset (AIRProtocolField p e) :=
-    protocolEnvelopeRoots (p := p) (e := e) g (d_air := d_air) Q_F Q_D
-  h_Qbar_roots_envelope :
-    ∀ x : AIRProtocolField p e,
-      x ∈ Qbar ↔
-        (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).eval x = 0 := by
-      intro x
-      change x ∈ protocolEnvelopeRoots (p := p) (e := e) g (d_air := d_air) Q_F Q_D ↔
-        (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).eval x = 0
-      exact mem_protocolEnvelopeRoots_iff (p := p) (e := e) g h_d_pos Q_F Q_D x
-  h_Qbar_card :
-    Qbar.card ≤ 2 * d_air * (e * Q_F.card + Q_D.card) + Q_D.card := by
-      change (protocolEnvelopeRoots (p := p) (e := e) g (d_air := d_air) Q_F Q_D).card ≤
-        2 * d_air * (e * Q_F.card + Q_D.card) + Q_D.card
-      exact protocolEnvelopeRoots_card_bound (p := p) (e := e) g h_d_pos Q_F Q_D
-
 /-- Paper splitting-field setup for Lemma 3 (Quotient components).
 
 This structure corresponds to the paper's finite extension field `K` together
@@ -2033,127 +1895,6 @@ structure AIRSplittingFieldSetup
   /-- The paper's cardinality target for the enlarged environment. -/
   h_Qbar_card :
     Qbar.card ≤ 2 * d_air * (e * n_F + n_D) + n_D
-
-/-- The protocol field provides an `AIRSplittingFieldSetup` using the envelope
-roots that already lie in `F`.
-
-This does not assert that the envelope polynomial fully splits over `F`; it
-records the root environment available in the ambient protocol field, together
-with the paper-shaped cardinality bound after enlarging the bookkeeping
-parameters `n_F`, `n_D`. -/
-def protocolFieldSplittingSetup
-    (g : ZMod p)
-    (d_air : ℕ)
-    (Q_F : Finset (AIRProtocolField p e))
-    (Q_D : Finset (ZMod p))
-    (n_F n_D : ℕ)
-    (h_d_pos : 0 < d_air)
-    (h_nF : Q_F.card ≤ n_F)
-    (h_nD : Q_D.card ≤ n_D) :
-    AIRSplittingFieldSetup (p := p) (e := e) (AIRProtocolField p e)
-      g d_air Q_F Q_D n_F n_D where
-  baseEnv :=
-    { Q1 := airQ1 (p := p) (e := e) g Q_F
-      Q2 := airQ2 g d_air Q_D
-      Q3 := airQ3 Q_D
-      h_Q1_card := by
-        simpa using airQ1_card_bound (p := p) (e := e) g Q_F
-      h_Q2_card := by
-        simpa using airQ2_card_bound g d_air Q_D
-      h_Q3_card := by
-        rfl }
-  Qbar := protocolEnvelopeRoots (p := p) (e := e) g (d_air := d_air) Q_F Q_D
-  h_Qbar_roots_envelope := by
-    intro x
-    simpa using
-      mem_protocolEnvelopeRoots_iff (p := p) (e := e) g h_d_pos Q_F Q_D x
-  h_Qbar_card := by
-    have h_inner :
-        e * Q_F.card + Q_D.card ≤ e * n_F + n_D := by
-      exact add_le_add (Nat.mul_le_mul_left _ h_nF) h_nD
-    calc
-      (protocolEnvelopeRoots (p := p) (e := e) g (d_air := d_air) Q_F Q_D).card
-        ≤ 2 * d_air * (e * Q_F.card + Q_D.card) + Q_D.card := by
-          exact protocolEnvelopeRoots_card_bound (p := p) (e := e) g h_d_pos Q_F Q_D
-      _ ≤ 2 * d_air * (e * n_F + n_D) + n_D := by
-          exact add_le_add (Nat.mul_le_mul_left _ h_inner) h_nD
-
-/-- The actual envelope splitting-field setup used in the paper-shaped Layer 2 scaffold.
-
-Unlike `protocolFieldSplittingSetup`, this chooses the canonical Mathlib splitting field
-of the AIR envelope polynomial and takes `Qbar` to be the roots of the base-changed
-envelope polynomial in that field. This discharges the splitting-field part of the
-enlarged-query-environment construction; primitive roots, FRI root bases, and trace-domain
-avoidance remain separate obligations packaged by `AIRSplittingRootChoices` and
-`AIRRecoveryCosetAvoidance`. -/
-def protocolEnvelopeSplittingFieldSetup
-    (g : ZMod p)
-    (d_air : ℕ)
-    (Q_F : Finset (AIRProtocolField p e))
-    (Q_D : Finset (ZMod p))
-    (n_F n_D : ℕ)
-    (h_d_pos : 0 < d_air)
-    (h_nF : Q_F.card ≤ n_F)
-    (h_nD : Q_D.card ≤ n_D) :
-    AIRSplittingFieldSetup (p := p) (e := e)
-      (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).SplittingField
-      g d_air Q_F Q_D n_F n_D where
-  baseEnv :=
-    { Q1 := airQ1 (p := p) (e := e) g Q_F
-      Q2 := airQ2 g d_air Q_D
-      Q3 := airQ3 Q_D
-      h_Q1_card := by
-        simpa using airQ1_card_bound (p := p) (e := e) g Q_F
-      h_Q2_card := by
-        simpa using airQ2_card_bound g d_air Q_D
-      h_Q3_card := by
-        rfl }
-  Qbar := by
-    classical
-    exact (((protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).map
-      (algebraMap (AIRProtocolField p e)
-        (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).SplittingField)).roots.toFinset)
-  h_Qbar_roots_envelope := by
-    classical
-    intro x
-    let P := protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D
-    have hP_ne : P ≠ 0 := by
-      simpa [P] using
-        protocolEnvelopePolynomial_ne_zero (p := p) (e := e) g h_d_pos Q_F Q_D
-    have hmap_ne :
-        P.map (algebraMap (AIRProtocolField p e) P.SplittingField) ≠ 0 := by
-      exact Polynomial.map_ne_zero hP_ne
-    change x ∈ (P.map (algebraMap (AIRProtocolField p e) P.SplittingField)).roots.toFinset ↔
-      (P.map (algebraMap (AIRProtocolField p e) P.SplittingField)).eval x = 0
-    rw [Multiset.mem_toFinset, Polynomial.mem_roots hmap_ne]
-    exact IsRoot.def
-  h_Qbar_card := by
-    classical
-    let P := protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D
-    have hP_ne : P ≠ 0 := by
-      simpa [P] using
-        protocolEnvelopePolynomial_ne_zero (p := p) (e := e) g h_d_pos Q_F Q_D
-    have hmap_ne :
-        P.map (algebraMap (AIRProtocolField p e) P.SplittingField) ≠ 0 := by
-      exact Polynomial.map_ne_zero hP_ne
-    have h_roots_degree :
-        (P.map (algebraMap (AIRProtocolField p e) P.SplittingField)).roots.toFinset.card ≤
-          (P.map (algebraMap (AIRProtocolField p e) P.SplittingField)).natDegree := by
-      exact poly_roots_card_bound _ hmap_ne
-    have h_degree_bound :
-        P.natDegree ≤ 2 * d_air * (e * Q_F.card + Q_D.card) + Q_D.card := by
-      simpa [P] using
-        protocolEnvelopePolynomial_natDegree_bound (p := p) (e := e) g h_d_pos Q_F Q_D
-    have h_inner :
-        e * Q_F.card + Q_D.card ≤ e * n_F + n_D := by
-      exact add_le_add (Nat.mul_le_mul_left _ h_nF) h_nD
-    calc
-      (P.map (algebraMap (AIRProtocolField p e) P.SplittingField)).roots.toFinset.card
-          ≤ (P.map (algebraMap (AIRProtocolField p e) P.SplittingField)).natDegree := h_roots_degree
-      _ = P.natDegree := by simp
-      _ ≤ 2 * d_air * (e * Q_F.card + Q_D.card) + Q_D.card := h_degree_bound
-      _ ≤ 2 * d_air * (e * n_F + n_D) + n_D := by
-          exact add_le_add (Nat.mul_le_mul_left _ h_inner) h_nD
 
 /-- Envelope-root setup over an arbitrary candidate paper field `Ksplit`.
 
@@ -2227,238 +1968,6 @@ def protocolEnvelopeRootSetSetup
     calc
       (P.map (algebraMap (AIRProtocolField p e) Ksplit)).roots.toFinset.card
           ≤ (P.map (algebraMap (AIRProtocolField p e) Ksplit)).natDegree := h_roots_degree
-      _ = P.natDegree := by simp
-      _ ≤ 2 * d_air * (e * Q_F.card + Q_D.card) + Q_D.card := h_degree_bound
-      _ ≤ 2 * d_air * (e * n_F + n_D) + n_D := by
-          exact add_le_add (Nat.mul_le_mul_left _ h_inner) h_nD
-
-/-- The envelope polynomial splits in its canonical Mathlib splitting field. -/
-lemma protocolEnvelopeSplittingField_splits
-    (g : ZMod p)
-    (d_air : ℕ)
-    (Q_F : Finset (AIRProtocolField p e))
-    (Q_D : Finset (ZMod p)) :
-    ((protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).map
-      (algebraMap (AIRProtocolField p e)
-        (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).SplittingField)).Splits := by
-  exact Polynomial.SplittingField.splits
-    (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D)
-
-/-- Each FRI target in `Q_D` has a `d`-th root in the envelope splitting field.
-
-This uses the `Q₂` factor `X^d - x` in the paper's envelope polynomial. It does not choose
-a primitive FFT root; it only discharges the separate FRI root-base existence obligation. -/
-lemma protocolEnvelopeSplittingField_exists_friRoot
-    (g : ZMod p)
-    {d_air : ℕ}
-    (h_d_pos : 0 < d_air)
-    (Q_F : Finset (AIRProtocolField p e))
-    (Q_D : Finset (ZMod p))
-    (x : Q_D) :
-    ∃ y : (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).SplittingField,
-      y ^ d_air =
-        embedBasePoint
-          (K := (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).SplittingField)
-          x.1 := by
-  classical
-  let P := protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D
-  let factor : Polynomial (AIRProtocolField p e) :=
-    Polynomial.X ^ d_air -
-      Polynomial.C (embedBasePoint (K := AIRProtocolField p e) x.1)
-  have hx_Q2 : x.1 ∈ airQ2 g d_air Q_D := by
-    unfold airQ2
-    exact Finset.mem_union_left _ x.2
-  have h_factor_dvd_prod2 :
-      factor ∣
-        ∏ y ∈ airQ2 g d_air Q_D,
-          (Polynomial.X ^ d_air -
-            Polynomial.C (embedBasePoint (K := AIRProtocolField p e) y)) := by
-    simpa [factor] using
-      (Finset.dvd_prod_of_mem
-        (fun y : ZMod p =>
-          Polynomial.X ^ d_air -
-            Polynomial.C (embedBasePoint (K := AIRProtocolField p e) y))
-        hx_Q2)
-  have h_factor_dvd_P : factor ∣ P := by
-    unfold P protocolEnvelopePolynomial airEnvelopePolynomial
-    obtain ⟨q, hq⟩ := h_factor_dvd_prod2
-    refine ⟨(∏ w ∈ airQ1 (p := p) (e := e) g Q_F,
-        (Polynomial.X ^ d_air - Polynomial.C (w ^ d_air))) * q *
-        (∏ y ∈ airQ3 Q_D,
-          (Polynomial.X - Polynomial.C (embedBasePoint (K := AIRProtocolField p e) y))), ?_⟩
-    rw [hq]
-    ring
-  have hP_ne : P ≠ 0 := by
-    simpa [P] using
-      protocolEnvelopePolynomial_ne_zero (p := p) (e := e) g h_d_pos Q_F Q_D
-  have hfactor_ne : factor ≠ 0 := by
-    simpa [factor] using
-      (Polynomial.X_pow_sub_C_ne_zero h_d_pos
-        (embedBasePoint (K := AIRProtocolField p e) x.1))
-  have hfactor_splits :
-      (factor.map (algebraMap (AIRProtocolField p e) P.SplittingField)).Splits := by
-    refine Polynomial.Splits.of_dvd (Polynomial.SplittingField.splits P) ?_ ?_
-    · exact (Polynomial.map_ne_zero_iff
-        (algebraMap (AIRProtocolField p e) P.SplittingField).injective).mpr hP_ne
-    · exact Polynomial.map_dvd (algebraMap (AIRProtocolField p e) P.SplittingField) h_factor_dvd_P
-  have hfactor_degree_ne : factor.degree ≠ 0 := by
-    change (Polynomial.X ^ d_air -
-      Polynomial.C (embedBasePoint (K := AIRProtocolField p e) x.1)).degree ≠ 0
-    rw [Polynomial.degree_X_pow_sub_C h_d_pos]
-    exact_mod_cast (Nat.ne_of_gt h_d_pos)
-  have hy := Polynomial.eval_rootOfSplits hfactor_splits (by
-    simpa using hfactor_degree_ne)
-  refine ⟨Polynomial.rootOfSplits hfactor_splits (by
-    simpa using hfactor_degree_ne), ?_⟩
-  rw [← sub_eq_zero]
-  simp only [embedBasePoint]
-  rw [IsScalarTower.algebraMap_apply (ZMod p) (AIRProtocolField p e) P.SplittingField]
-  simpa [factor, P, embedBasePoint] using hy
-
-/-- A canonical, noncomputable choice of FRI root bases in the envelope splitting field. -/
-noncomputable def protocolEnvelopeSplittingFieldFRIRootBase
-    (g : ZMod p)
-    {d_air : ℕ}
-    (h_d_pos : 0 < d_air)
-    (Q_F : Finset (AIRProtocolField p e))
-    (Q_D : Finset (ZMod p)) :
-    Q_D →
-      (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).SplittingField :=
-  fun x =>
-    Classical.choose
-      (protocolEnvelopeSplittingField_exists_friRoot
-        (p := p) (e := e) g h_d_pos Q_F Q_D x)
-
-lemma protocolEnvelopeSplittingFieldFRIRootBase_pow
-    (g : ZMod p)
-    {d_air : ℕ}
-    (h_d_pos : 0 < d_air)
-    (Q_F : Finset (AIRProtocolField p e))
-    (Q_D : Finset (ZMod p))
-    (x : Q_D) :
-    (protocolEnvelopeSplittingFieldFRIRootBase
-      (p := p) (e := e) g h_d_pos Q_F Q_D x) ^ d_air =
-      embedBasePoint
-        (K := (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).SplittingField)
-        x.1 := by
-  exact Classical.choose_spec
-    (protocolEnvelopeSplittingField_exists_friRoot
-      (p := p) (e := e) g h_d_pos Q_F Q_D x)
-
-/-- The envelope splitting field supplies the FRI root-base environment whenever the AIR
-constraint system's reduced degree is the envelope degree and `Q_D` avoids zero. -/
-def protocolEnvelopeSplittingFieldFRIRootBaseEnvironment
-    {M C : ℕ}
-    (g : ZMod p)
-    {d_air : ℕ}
-    (h_d_pos : 0 < d_air)
-    (Q_F : Finset (AIRProtocolField p e))
-    (Q_D : Finset (ZMod p))
-    (air : AIRConstraintSystem p
-      (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).SplittingField M C)
-    (h_degree_eq : air.reducedDegree = d_air)
-    (h_QD_zero_not_mem : (0 : ZMod p) ∉ Q_D) :
-    AIRFRIRootBaseEnvironment
-      (K := (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).SplittingField)
-      air Q_D :=
-  AIRFRIRootBaseEnvironment.ofNonzeroTargets
-    (K := (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).SplittingField)
-    air
-    Q_D
-    (protocolEnvelopeSplittingFieldFRIRootBase (p := p) (e := e) g h_d_pos Q_F Q_D)
-    (by
-      rw [h_degree_eq]
-      exact Nat.ne_of_gt h_d_pos)
-    (by
-      intro x
-      rw [h_degree_eq]
-      exact protocolEnvelopeSplittingFieldFRIRootBase_pow
-        (p := p) (e := e) g h_d_pos Q_F Q_D x)
-    (by
-      intro x h_zero
-      have h_map_zero :
-          (algebraMap (ZMod p)
-              (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).SplittingField)
-              x.1 =
-            (algebraMap (ZMod p)
-              (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).SplittingField)
-              0 := by
-        simpa [embedBasePoint] using h_zero
-      have h_x_zero : x.1 = 0 :=
-        (algebraMap (ZMod p)
-          (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).SplittingField).injective
-          h_map_zero
-      exact h_QD_zero_not_mem (by simpa [h_x_zero] using x.2))
-
-/-- Algebraic-closure version of the envelope setup.
-
-This field is larger than the minimal envelope splitting field, but it is canonical in
-Mathlib and supports the later primitive-root construction. `Qbar` is still the root set of
-the base-changed envelope polynomial, so the same paper cardinality bound applies. -/
-def protocolAlgebraicClosureSplittingSetup
-    (g : ZMod p)
-    (d_air : ℕ)
-    (Q_F : Finset (AIRProtocolField p e))
-    (Q_D : Finset (ZMod p))
-    (n_F n_D : ℕ)
-    (h_d_pos : 0 < d_air)
-    (h_nF : Q_F.card ≤ n_F)
-    (h_nD : Q_D.card ≤ n_D) :
-    AIRSplittingFieldSetup (p := p) (e := e) (AIRProtocolAlgebraicClosure p e)
-      g d_air Q_F Q_D n_F n_D where
-  baseEnv :=
-    { Q1 := airQ1 (p := p) (e := e) g Q_F
-      Q2 := airQ2 g d_air Q_D
-      Q3 := airQ3 Q_D
-      h_Q1_card := by
-        simpa using airQ1_card_bound (p := p) (e := e) g Q_F
-      h_Q2_card := by
-        simpa using airQ2_card_bound g d_air Q_D
-      h_Q3_card := by
-        rfl }
-  Qbar := by
-    classical
-    exact (((protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).map
-      (algebraMap (AIRProtocolField p e) (AIRProtocolAlgebraicClosure p e))).roots.toFinset)
-  h_Qbar_roots_envelope := by
-    classical
-    intro x
-    let P := protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D
-    have hP_ne : P ≠ 0 := by
-      simpa [P] using
-        protocolEnvelopePolynomial_ne_zero (p := p) (e := e) g h_d_pos Q_F Q_D
-    have hmap_ne :
-        P.map (algebraMap (AIRProtocolField p e) (AIRProtocolAlgebraicClosure p e)) ≠ 0 := by
-      exact Polynomial.map_ne_zero hP_ne
-    change x ∈
-        (P.map (algebraMap (AIRProtocolField p e) (AIRProtocolAlgebraicClosure p e))).roots.toFinset ↔
-      (P.map (algebraMap (AIRProtocolField p e) (AIRProtocolAlgebraicClosure p e))).eval x = 0
-    rw [Multiset.mem_toFinset, Polynomial.mem_roots hmap_ne]
-    exact IsRoot.def
-  h_Qbar_card := by
-    classical
-    let P := protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D
-    have hP_ne : P ≠ 0 := by
-      simpa [P] using
-        protocolEnvelopePolynomial_ne_zero (p := p) (e := e) g h_d_pos Q_F Q_D
-    have hmap_ne :
-        P.map (algebraMap (AIRProtocolField p e) (AIRProtocolAlgebraicClosure p e)) ≠ 0 := by
-      exact Polynomial.map_ne_zero hP_ne
-    have h_roots_degree :
-        (P.map (algebraMap (AIRProtocolField p e) (AIRProtocolAlgebraicClosure p e))).roots.toFinset.card ≤
-          (P.map (algebraMap (AIRProtocolField p e) (AIRProtocolAlgebraicClosure p e))).natDegree := by
-      exact poly_roots_card_bound _ hmap_ne
-    have h_degree_bound :
-        P.natDegree ≤ 2 * d_air * (e * Q_F.card + Q_D.card) + Q_D.card := by
-      simpa [P] using
-        protocolEnvelopePolynomial_natDegree_bound (p := p) (e := e) g h_d_pos Q_F Q_D
-    have h_inner :
-        e * Q_F.card + Q_D.card ≤ e * n_F + n_D := by
-      exact add_le_add (Nat.mul_le_mul_left _ h_nF) h_nD
-    calc
-      (P.map (algebraMap (AIRProtocolField p e) (AIRProtocolAlgebraicClosure p e))).roots.toFinset.card
-          ≤ (P.map (algebraMap (AIRProtocolField p e) (AIRProtocolAlgebraicClosure p e))).natDegree :=
-            h_roots_degree
       _ = P.natDegree := by simp
       _ ≤ 2 * d_air * (e * Q_F.card + Q_D.card) + Q_D.card := h_degree_bound
       _ ≤ 2 * d_air * (e * n_F + n_D) + n_D := by
@@ -3205,90 +2714,6 @@ def AIRGlobalRootProvider.toSplittingRootChoices
     intro x
     exact provider.h_rootBase_pow x.1 (h_QD_subset_D x.2)
 
-/-- A primitive root of the requested order in the protocol algebraic closure.
-
-The only characteristic-side input is the paper's condition that the reduced degree is
-nonzero in the base field `ZMod p`. -/
-noncomputable def protocolAlgebraicClosurePrimitiveRoot
-    (d_air : ℕ)
-    (h_degree_base_nonzero : (d_air : ZMod p) ≠ 0) :
-    AIRProtocolAlgebraicClosure p e := by
-  have h_protocol_ne :
-      (d_air : AIRProtocolField p e) ≠ 0 :=
-    protocolField_natCast_ne_zero_of_zmod_ne_zero (p := p) (e := e) h_degree_base_nonzero
-  haveI : NeZero (d_air : AIRProtocolField p e) := ⟨h_protocol_ne⟩
-  exact Classical.choose
-    (HasEnoughRootsOfUnity.exists_isPrimitiveRoot (AIRProtocolAlgebraicClosure p e) d_air)
-
-lemma protocolAlgebraicClosurePrimitiveRoot_isPrimitiveRoot
-    (d_air : ℕ)
-    (h_degree_base_nonzero : (d_air : ZMod p) ≠ 0) :
-    IsPrimitiveRoot
-      (protocolAlgebraicClosurePrimitiveRoot (p := p) (e := e) d_air h_degree_base_nonzero)
-      d_air := by
-  have h_protocol_ne :
-      (d_air : AIRProtocolField p e) ≠ 0 :=
-    protocolField_natCast_ne_zero_of_zmod_ne_zero (p := p) (e := e) h_degree_base_nonzero
-  have : NeZero (d_air : AIRProtocolField p e) := ⟨h_protocol_ne⟩
-  exact Classical.choose_spec
-    (HasEnoughRootsOfUnity.exists_isPrimitiveRoot (AIRProtocolAlgebraicClosure p e) d_air)
-
-/-- Existence of FRI `d`-th roots in the protocol algebraic closure. -/
-lemma protocolAlgebraicClosure_exists_friRoot
-    {d_air : ℕ}
-    (h_d_pos : 0 < d_air)
-    (Q_D : Finset (ZMod p))
-    (x : Q_D) :
-    ∃ y : AIRProtocolAlgebraicClosure p e,
-      y ^ d_air = embedBasePoint (K := AIRProtocolAlgebraicClosure p e) x.1 := by
-  exact IsAlgClosed.exists_pow_nat_eq
-    (embedBasePoint (K := AIRProtocolAlgebraicClosure p e) x.1)
-    h_d_pos
-
-/-- Canonical noncomputable FRI root bases in the protocol algebraic closure. -/
-noncomputable def protocolAlgebraicClosureFRIRootBase
-    {d_air : ℕ}
-    (h_d_pos : 0 < d_air)
-    (Q_D : Finset (ZMod p)) :
-    Q_D → AIRProtocolAlgebraicClosure p e :=
-  fun x =>
-    Classical.choose
-      (protocolAlgebraicClosure_exists_friRoot
-        (p := p) (e := e) h_d_pos Q_D x)
-
-lemma protocolAlgebraicClosureFRIRootBase_pow
-    {d_air : ℕ}
-    (h_d_pos : 0 < d_air)
-    (Q_D : Finset (ZMod p))
-    (x : Q_D) :
-    (protocolAlgebraicClosureFRIRootBase (p := p) (e := e) h_d_pos Q_D x) ^ d_air =
-      embedBasePoint (K := AIRProtocolAlgebraicClosure p e) x.1 := by
-  exact Classical.choose_spec
-    (protocolAlgebraicClosure_exists_friRoot
-      (p := p) (e := e) h_d_pos Q_D x)
-
-/-- The protocol algebraic closure discharges the algebraic root-choice package. -/
-noncomputable def protocolAlgebraicClosureRootChoices
-    {M C : ℕ}
-    (air : AIRConstraintSystem p (AIRProtocolAlgebraicClosure p e) M C)
-    (Q_D : Finset (ZMod p))
-    (h_d_pos : 0 < air.reducedDegree)
-    (h_degree_base_nonzero : (air.reducedDegree : ZMod p) ≠ 0) :
-    AIRSplittingRootChoices (p := p) (AIRProtocolAlgebraicClosure p e) air Q_D where
-  ζ :=
-    protocolAlgebraicClosurePrimitiveRoot
-      (p := p) (e := e) air.reducedDegree h_degree_base_nonzero
-  h_primitive :=
-    protocolAlgebraicClosurePrimitiveRoot_isPrimitiveRoot
-      (p := p) (e := e) air.reducedDegree h_degree_base_nonzero
-  friRootBase :=
-    protocolAlgebraicClosureFRIRootBase
-      (p := p) (e := e) h_d_pos Q_D
-  h_friRootBase_pow := by
-    intro x
-    exact protocolAlgebraicClosureFRIRootBase_pow
-      (p := p) (e := e) h_d_pos Q_D x
-
 /-- Geometric separation conditions for recovery cosets.
 
 These are the protocol/sampling obligations that ensure quotient values are recovered away
@@ -3505,18 +2930,6 @@ theorem AIRPaperFieldSetup.toVDPowerSplittingFieldSetup
     AIRVDPowerSplittingFieldSetup
       (p := p) (e := e) Ksplit air.reducedDegree D where
   h_vD_power_splits := fieldSetup.h_vD_power_splits
-
-/-- The canonical Mathlib splitting field of `v_D(X^d)` satisfies the paper's
-splitting-field setup obligation for that polynomial. -/
-theorem protocolVDPowerMathlibSplittingFieldSetup
-    (d : ℕ)
-    (D : Finset (ZMod p)) :
-    AIRVDPowerSplittingFieldSetup
-      (p := p) (e := e)
-      (protocolVDPowerPolynomial (p := p) (e := e) d D).SplittingField d D where
-  h_vD_power_splits := by
-    exact Polynomial.SplittingField.splits
-      (protocolVDPowerPolynomial (p := p) (e := e) d D)
 
 /-- Polynomial composition preserves divisibility.
 
@@ -4401,44 +3814,6 @@ def AIRLayerTwoSplittingFieldEnvironment.ofComponents
   h_QD_zero_not_mem := side.h_QD_zero_not_mem
   h_deep_coset_not_mem_trace := avoidance.h_deep_coset_not_mem_trace
   h_fri_coset_not_mem_trace := avoidance.h_fri_coset_not_mem_trace
-
-/-- One-stop algebraic-closure constructor for the Layer 2 splitting-field environment.
-
-This chooses the protocol algebraic closure as `Ksplit`, constructs the envelope-root
-setup and algebraic root choices automatically, and leaves only the protocol-side
-nonzeroness conditions plus trace-domain avoidance as inputs. -/
-noncomputable def AIRLayerTwoSplittingFieldEnvironment.ofAlgebraicClosure
-    {M C : ℕ}
-    {air : AIRConstraintSystem p (AIRProtocolAlgebraicClosure p e) M C}
-    [IsScalarTower (ZMod p) (AIRProtocolField p e) (AIRProtocolAlgebraicClosure p e)]
-    {H : Finset (ZMod p)}
-    {g : ZMod p}
-    {Q_F : Finset (AIRProtocolField p e)}
-    {Q_D : Finset (ZMod p)}
-    {n_F n_D : ℕ}
-    {h_d_pos : 0 < air.reducedDegree}
-    (h_nF : Q_F.card ≤ n_F)
-    (h_nD : Q_D.card ≤ n_D)
-    (side : AIRProtocolSideConditions
-      (p := p) (e := e) (AIRProtocolAlgebraicClosure p e) air Q_F Q_D)
-    (avoidance : AIRRecoveryCosetAvoidance
-      (p := p) (e := e) (AIRProtocolAlgebraicClosure p e) air H Q_F Q_D
-      (protocolAlgebraicClosureRootChoices
-        (p := p) (e := e) air Q_D h_d_pos side.h_degree_base_nonzero)) :
-    AIRLayerTwoSplittingFieldEnvironment M C (AIRProtocolAlgebraicClosure p e)
-      air H g Q_F Q_D n_F n_D h_d_pos :=
-  AIRLayerTwoSplittingFieldEnvironment.ofComponents
-    (p := p) (e := e)
-    (Ksplit := AIRProtocolAlgebraicClosure p e)
-    (air := air) (H := H) (g := g) (Q_F := Q_F) (Q_D := Q_D)
-    (n_F := n_F) (n_D := n_D) (h_d_pos := h_d_pos)
-    (protocolAlgebraicClosureSplittingSetup
-      (p := p) (e := e) g air.reducedDegree Q_F Q_D n_F n_D
-      h_d_pos h_nF h_nD)
-    side
-    (protocolAlgebraicClosureRootChoices
-      (p := p) (e := e) air Q_D h_d_pos side.h_degree_base_nonzero)
-    avoidance
 
 /-- Construct `AIRPrimitiveRootFFTEnvironment` from the splitting-field environment.
 
