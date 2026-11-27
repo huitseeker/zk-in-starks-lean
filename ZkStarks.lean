@@ -22,6 +22,7 @@ public import ZkStarks.Theorems.AIRZK
 public import ZkStarks.Theorems.CanonicalAIRIntegration
 public import ZkStarks.Theorems.ToyIdealOracle
 public import ZkStarks.Theorems.CanonicalIdealOracle
+public import ZkStarks.Theorems.FFTAIRIntegration
 public import ZkStarks.Theorems.LagrangeAIRIntegration
 public import ZkStarks.Theorems.LagrangeIdealOracle
 public section

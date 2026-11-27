@@ -16,7 +16,7 @@ variable {M C : ℕ}
 
 /-- Extend the constraint polynomials to an analysis field. The selectors and
 reduced degree stay those of the protocol-field AIR. -/
-def mappedAIR
+abbrev mappedAIR
     (air : AIRConstraintSystem p F M C) (P : Fin C → AIRConstraintPoly F M) :
     AIRConstraintSystem p K M C where
   selector := air.selector
@@ -75,7 +75,7 @@ lemma airOverallConstraintPoly_map
   intro i _
   rw [airSubstitutedConstraintPoly_map]
   congr 2
-  · simp only [Polynomial.map_map, ← IsScalarTower.algebraMap_eq (ZMod p) F K, mappedAIR]
+  · simp only [Polynomial.map_map, ← IsScalarTower.algebraMap_eq (ZMod p) F K]
   · funext j
     rw [Polynomial.map_map, ← IsScalarTower.algebraMap_eq (ZMod p) F K]
 
