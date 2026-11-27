@@ -5,6 +5,7 @@ public import ZkStarks.Prob
 public import ZkStarks.Framework.ObservationZK
 public import ZkStarks.Lemmas.Evaluation
 public import ZkStarks.Lemmas.Decoupling
+public import ZkStarks.Lemmas.Protocol2Coupling
 public import ZkStarks.Lemmas.AIR
 public import ZkStarks.Lemmas.AIRSemantics
 public import ZkStarks.Lemmas.AIRSatisfaction
