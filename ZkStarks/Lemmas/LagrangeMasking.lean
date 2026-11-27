@@ -95,14 +95,101 @@ theorem lagrangeValueSum_decode
     Fin.snoc_castSucc, Fin.snoc_last, mul_zero, Finset.sum_const_zero, zero_add]
   field_simp
 
+/-- Product-form selectors used by the Lagrange decomposition. -/
+def lagrangeSelectorPolynomial
+    (vanishing : Fin (n + 1) → Polynomial F) (c : Fin (n + 1) → F)
+    (i : Fin (n + 1)) : Polynomial F :=
+  Polynomial.C (c i) * ∏ j ∈ Finset.univ.erase i, vanishing j
+
+theorem lagrangeSelectorPolynomial_mul_vanishing
+    (vanishing : Fin (n + 1) → Polynomial F) (c : Fin (n + 1) → F)
+    (i : Fin (n + 1)) :
+    lagrangeSelectorPolynomial vanishing c i * vanishing i =
+      Polynomial.C (c i) * ∏ j, vanishing j := by
+  rw [lagrangeSelectorPolynomial, mul_assoc,
+    Finset.prod_erase_mul _ _ (Finset.mem_univ i)]
+
+/-- Actual masked polynomials, including the final selector correction. -/
+def lagrangeMaskPolynomials
+    (vanishing : Fin (n + 1) → Polynomial F) (c : Fin (n + 1) → F)
+    (q : Fin (n + 1) → Polynomial F) (t : Fin n → Polynomial F) :
+    Fin (n + 1) → Polynomial F :=
+  Fin.snoc (fun i => q i.castSucc + vanishing i.castSucc * t i)
+    (q (Fin.last n) - vanishing (Fin.last n) *
+      (Polynomial.C ((c (Fin.last n))⁻¹) * ∑ i, Polynomial.C (c i.castSucc) * t i))
+
+theorem eval_lagrangeMaskPolynomials
+    (vanishing : Fin (n + 1) → Polynomial F) (c : Fin (n + 1) → F)
+    (q : Fin (n + 1) → Polynomial F) (t : Fin n → Polynomial F) (z : F) :
+    (fun i => (lagrangeMaskPolynomials vanishing c q t i).eval z) =
+      lagrangeMaskValues (fun i => (vanishing i).eval z) c
+        (fun i => (q i).eval z) (fun i => (t i).eval z) := by
+  funext i
+  cases i using Fin.lastCases <;>
+    simp [lagrangeMaskPolynomials, lagrangeMaskValues, Polynomial.eval_finsetSum]
+
+/-- Masking preserves the full polynomial identity, including at coset nodes. -/
+theorem lagrangeMaskPolynomials_preserves_decomposition
+    (vanishing : Fin (n + 1) → Polynomial F) (c : Fin (n + 1) → F)
+    (q : Fin (n + 1) → Polynomial F) (t : Fin n → Polynomial F)
+    (hc : c (Fin.last n) ≠ 0) :
+    (∑ i, lagrangeSelectorPolynomial vanishing c i *
+      lagrangeMaskPolynomials vanishing c q t i) =
+        ∑ i, lagrangeSelectorPolynomial vanishing c i * q i := by
+  have hfirst :
+      (∑ i : Fin n, lagrangeSelectorPolynomial vanishing c i.castSucc *
+        (vanishing i.castSucc * t i)) =
+      (∏ j, vanishing j) * (∑ i : Fin n, Polynomial.C (c i.castSucc) * t i) := by
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro i _
+    rw [← mul_assoc, lagrangeSelectorPolynomial_mul_vanishing]
+    ring
+  have hlast :
+      lagrangeSelectorPolynomial vanishing c (Fin.last n) *
+        (vanishing (Fin.last n) * (Polynomial.C ((c (Fin.last n))⁻¹) *
+          ∑ i : Fin n, Polynomial.C (c i.castSucc) * t i)) =
+      (∏ j, vanishing j) * (∑ i : Fin n, Polynomial.C (c i.castSucc) * t i) := by
+    rw [← mul_assoc, lagrangeSelectorPolynomial_mul_vanishing]
+    have hC : Polynomial.C (c (Fin.last n)) *
+        Polynomial.C ((c (Fin.last n))⁻¹) = (1 : Polynomial F) := by
+      rw [← Polynomial.C_mul, mul_inv_cancel₀ hc, Polynomial.C_1]
+    calc
+      _ = (Polynomial.C (c (Fin.last n)) * Polynomial.C ((c (Fin.last n))⁻¹)) *
+          ((∏ j, vanishing j) * ∑ i : Fin n, Polynomial.C (c i.castSucc) * t i) := by ring
+      _ = _ := by rw [hC, one_mul]
+  simp only [Fin.sum_univ_castSucc, lagrangeMaskPolynomials,
+    Fin.snoc_castSucc, Fin.snoc_last, mul_add, mul_sub, Finset.sum_add_distrib]
+  rw [hfirst, hlast]
+  ring
+
+/-- The full quotient identity determines the weighted total at every query
+outside the decomposition cosets. Individual components remain unrestricted. -/
+theorem lagrangeValueSum_of_decomposition
+    (vanishing : Fin (n + 1) → Polynomial F) (c : Fin (n + 1) → F)
+    (q : Polynomial F) (components : Fin (n + 1) → Polynomial F)
+    (h_decomposition : q = ∑ i, lagrangeSelectorPolynomial vanishing c i * components i)
+    (z : F) (hv : ∀ i, (vanishing i).eval z ≠ 0) :
+    lagrangeValueSum (fun i => (vanishing i).eval z) c (fun i => (components i).eval z) =
+      q.eval z / ∏ i, (vanishing i).eval z := by
+  have hi (i : Fin (n + 1)) :
+      (lagrangeSelectorPolynomial vanishing c i).eval z =
+        (c i * ∏ j, (vanishing j).eval z) / (vanishing i).eval z := by
+    apply (eq_div_iff (hv i)).2
+    simpa only [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_prod] using
+      congrArg (Polynomial.eval z) (lagrangeSelectorPolynomial_mul_vanishing vanishing c i)
+  have hprod : (∏ i, (vanishing i).eval z) ≠ 0 :=
+    Finset.prod_ne_zero_iff.mpr (fun i _ => hv i)
+  apply (eq_div_iff hprod).2
+  rw [lagrangeValueSum, h_decomposition, Polynomial.eval_finsetSum, Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [Polynomial.eval_mul, hi]
+  ring
+
 section PolynomialMasks
 
-variable [Fintype F] [MeasurableSpace F] {hp : ℕ}
-
-attribute [local instance] boundedPolynomialFintype
-
-variable [MeasurableSpace (Polynomial.degreeLT F hp)]
-variable [DiscreteMeasurableSpace (Polynomial.degreeLT F hp)]
+variable {hp : ℕ}
 
 /-- Evaluate masks sampled as bounded-degree polynomials at the query points. -/
 def lagrangePolynomialMaskValues
@@ -111,6 +198,25 @@ def lagrangePolynomialMaskValues
     Fin (n + 1) → Q → F :=
   fun i z => lagrangeMaskValues (fun j => v j z) c (fun j => q j z)
     (fun j => (t j).val.eval z.val) i
+
+/-- The value-level masking law is exactly evaluation of the actual masked
+polynomials sampled by the prover. -/
+theorem lagrangePolynomialMaskValues_eq_polynomial_openings
+    (Q : Finset F) (vanishing : Fin (n + 1) → Polynomial F) (c : Fin (n + 1) → F)
+    (components : Fin (n + 1) → Polynomial F) (t : Fin n → Polynomial.degreeLT F hp) :
+    lagrangePolynomialMaskValues Q (fun i z => (vanishing i).eval z.val) c
+        (fun i z => (components i).eval z.val) t =
+      fun i z => (lagrangeMaskPolynomials vanishing c components (fun j => (t j).val) i).eval z.val := by
+  funext i z
+  exact (congrFun (eval_lagrangeMaskPolynomials vanishing c components
+    (fun j => (t j).val) z.val) i).symm
+
+variable [Fintype F] [MeasurableSpace F]
+
+attribute [local instance] boundedPolynomialFintype
+
+variable [MeasurableSpace (Polynomial.degreeLT F hp)]
+variable [DiscreteMeasurableSpace (Polynomial.degreeLT F hp)]
 
 def lagrangePolynomialMaskMeasure
     (Q : Finset F) (v : Fin (n + 1) → Q → F) (c : Fin (n + 1) → F)
