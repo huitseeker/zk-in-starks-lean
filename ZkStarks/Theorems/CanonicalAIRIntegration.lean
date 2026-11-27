@@ -1,7 +1,10 @@
 module
 public import ZkStarks.Lemmas.CanonicalMasking
+public import ZkStarks.Lemmas.Canonical
 public import ZkStarks.Lemmas.AIRSatisfaction
-public import ZkStarks.Lemmas.Lagrange
+public import ZkStarks.Lemmas.Evaluation
+public import ZkStarks.Framework.Protocol3Coins
+public import ZkStarks.Theorems.AIRZK
 public import ZkStarks.Theorems.ToyZK
 public import ZkStarks.Framework.ObservationZK
 public section

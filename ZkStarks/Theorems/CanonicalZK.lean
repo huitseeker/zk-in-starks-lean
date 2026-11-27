@@ -11,6 +11,7 @@ public import ZkStarks.Lemmas.Decoupling
 public import ZkStarks.Lemmas.Canonical
 public import ZkStarks.Theorems.ToyZK
 public import ZkStarks.Theorems.AIRZK
+public import ZkStarks.Framework.Protocol3Coins
 public section
 @[expose] section
 
@@ -573,34 +574,6 @@ samples the quotient challenge and ordered queries after the relevant oracle
 commitments. A coin-indexed quotient law produces the linked witness and
 canonical quotient openings. Protocol 2 then continues from that exact view.
 -/
-
-/-- Verifier randomness for canonical Protocol 3 and its Protocol 2
-continuation. The query functions preserve order and repetitions, while the
-finite sets in `QuerySet'` give their safe supports. -/
-structure CanonicalProtocol3VerifierCoins
-    (p : ℕ) [Fact p.Prime] (e : ℕ) [Fact (e > 0)]
-    (Q_F : Finset (GaloisField p e))
-    (Q_D : Finset (ZMod p))
-    (n_F n_D : ℕ) where
-  /-- Protocol 3 challenge sampled after the witness commitment. -/
-  quotient_challenge : GaloisField p e
-  /-- Ordered DEEP queries sampled after the quotient commitment. -/
-  deep_queries : Fin n_F → Q_F
-  /-- Protocol 2 batching challenge sampled after its mask commitment. -/
-  protocol2_lambda : GaloisField p e
-  /-- Ordered Protocol 2 FRI queries. -/
-  fri_queries : Fin n_D → Q_D
-
-noncomputable instance canonicalProtocol3VerifierCoinsMeasurableSpace
-    {Q_F : Finset (GaloisField p e)} {Q_D : Finset (ZMod p)} {n_F n_D : ℕ} :
-    MeasurableSpace (CanonicalProtocol3VerifierCoins p e Q_F Q_D n_F n_D) :=
-  ⊤
-
-instance canonicalProtocol3VerifierCoinsDiscreteMeasurableSpace
-    {Q_F : Finset (GaloisField p e)} {Q_D : Finset (ZMod p)} {n_F n_D : ℕ} :
-    DiscreteMeasurableSpace
-      (CanonicalProtocol3VerifierCoins p e Q_F Q_D n_F n_D) where
-  forall_measurableSet _ := MeasurableSpace.measurableSet_top
 
 /-- A canonical quotient law selected by one sampled verifier-coin value. The
 challenge equality records which Protocol 3 challenge indexes the supplied

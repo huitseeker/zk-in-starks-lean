@@ -735,4 +735,302 @@ theorem uniform_distribution_eval
     lemma1_single_witness p e H hdeg w n_F n_D qs
       h_bound h_H_nonempty h_h_pos
 
+/-! ## Mixed extension and base-field queries -/
+
+/-- Embed a base-field FRI query point into the protocol extension field. -/
+def lagrangeBaseQueryPoint
+    (x : ZMod p) : GaloisField p e :=
+  algebraMap (ZMod p) (GaloisField p e) x
+
+/-- The paper-shaped enlarged witness query set for Lemma 5 / Theorem 8:
+DEEP points, shifted DEEP points, and embedded base-domain FRI points. -/
+def lagrangeFullWitnessQuerySet
+    (g : GaloisField p e)
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p)) :
+    Finset (GaloisField p e) :=
+  Q_F ∪ Q_F.image (fun z => g * z) ∪
+    Q_D.image (fun x => lagrangeBaseQueryPoint (p := p) (e := e) x)
+
+/-- The paper-shaped enlarged quotient query set for Lemma 5 / Theorem 8:
+DEEP points and embedded base-domain FRI points. -/
+def lagrangeFullQuotientQuerySet
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p)) :
+    Finset (GaloisField p e) :=
+  Q_F ∪ Q_D.image (fun x => lagrangeBaseQueryPoint (p := p) (e := e) x)
+
+omit [Fact (e > 0)] in
+/-- Cardinality bound for the canonical full witness query set of Lemma 5 /
+Theorem 8. This is the paper's `Q_F`, shifted `g·Q_F`, and base-domain `Q_D`
+counting budget, with no disjointness assumptions. -/
+lemma lagrangeFullWitnessQuerySet_card_le
+    (g : GaloisField p e)
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p)) :
+    (lagrangeFullWitnessQuerySet (p := p) (e := e) g Q_F Q_D).card ≤
+      2 * Q_F.card + Q_D.card := by
+  have h_outer :
+      (Q_F ∪ (Q_F.image (fun z => g * z) ∪
+        Q_D.image (fun x => lagrangeBaseQueryPoint (p := p) (e := e) x))).card ≤
+        Q_F.card +
+          (Q_F.image (fun z => g * z) ∪
+            Q_D.image (fun x => lagrangeBaseQueryPoint (p := p) (e := e) x)).card :=
+    Finset.card_union_le _ _
+  have h_tail :
+      (Q_F.image (fun z => g * z) ∪
+        Q_D.image (fun x => lagrangeBaseQueryPoint (p := p) (e := e) x)).card ≤
+        (Q_F.image (fun z => g * z)).card +
+          (Q_D.image (fun x => lagrangeBaseQueryPoint (p := p) (e := e) x)).card :=
+    Finset.card_union_le _ _
+  have h_shift :
+      (Q_F.image (fun z => g * z)).card ≤ Q_F.card :=
+    Finset.card_image_le
+  have h_base :
+      (Q_D.image (fun x => lagrangeBaseQueryPoint (p := p) (e := e) x)).card ≤
+        Q_D.card :=
+    Finset.card_image_le
+  simpa [lagrangeFullWitnessQuerySet, two_mul] using (by nlinarith)
+
+omit [Fact (e > 0)] in
+/-- Cardinality bound for the canonical full quotient query set of Lemma 5 /
+Theorem 8. -/
+lemma lagrangeFullQuotientQuerySet_card_le
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p)) :
+    (lagrangeFullQuotientQuerySet (p := p) (e := e) Q_F Q_D).card ≤
+      Q_F.card + Q_D.card := by
+  have h_union :
+      (Q_F ∪ Q_D.image (fun x => lagrangeBaseQueryPoint (p := p) (e := e) x)).card ≤
+        Q_F.card +
+          (Q_D.image (fun x => lagrangeBaseQueryPoint (p := p) (e := e) x)).card :=
+    Finset.card_union_le _ _
+  have h_base :
+      (Q_D.image (fun x => lagrangeBaseQueryPoint (p := p) (e := e) x)).card ≤
+        Q_D.card :=
+    Finset.card_image_le
+  simpa [lagrangeFullQuotientQuerySet] using (by nlinarith)
+
+omit [Fact (e > 0)] in
+/-- Query-count version of `lagrangeFullWitnessQuerySet_card_le`. -/
+lemma lagrangeFullWitnessQuerySet_card_le_counts
+    (g : GaloisField p e)
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p))
+    {n_F n_D : ℕ}
+    (h_Q_F_card : Q_F.card ≤ n_F)
+    (h_Q_D_card : Q_D.card ≤ n_D) :
+    (lagrangeFullWitnessQuerySet (p := p) (e := e) g Q_F Q_D).card ≤
+      2 * n_F + n_D := by
+  have h_set := lagrangeFullWitnessQuerySet_card_le
+    (p := p) (e := e) g Q_F Q_D
+  nlinarith
+
+/-- A base-field polynomial that vanishes on every Frobenius conjugate of the
+full Lagrange witness query set. Extension-field DEEP queries use minimal
+polynomials, while embedded base-field FRI queries use linear factors. -/
+def lagrangeFullWitnessMixedQueryVanishingProduct
+    (g : GaloisField p e)
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p)) : Polynomial (ZMod p) :=
+  galoisClosureMinpolyProduct Q_F *
+    galoisClosureMinpolyProduct (Q_F.image fun z => g * z) *
+      vanishingPoly Q_D
+
+lemma lagrangeFullWitnessMixedQueryVanishingProduct_monic
+    (g : GaloisField p e)
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p)) :
+    (lagrangeFullWitnessMixedQueryVanishingProduct
+      (p := p) (e := e) g Q_F Q_D).Monic := by
+  exact ((galoisClosureMinpolyProduct_monic Q_F).mul
+    (galoisClosureMinpolyProduct_monic (Q_F.image fun z => g * z))).mul
+      vanishingPoly.monic
+
+lemma lagrangeFullWitnessMixedQueryVanishingProduct_degree_le
+    (g : GaloisField p e)
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p)) :
+    (lagrangeFullWitnessMixedQueryVanishingProduct
+      (p := p) (e := e) g Q_F Q_D).degree ≤
+        e * Q_F.card + e * Q_F.card + Q_D.card := by
+  unfold lagrangeFullWitnessMixedQueryVanishingProduct
+  calc
+    ((galoisClosureMinpolyProduct Q_F *
+        galoisClosureMinpolyProduct (Q_F.image fun z => g * z)) *
+        vanishingPoly Q_D).degree
+        ≤ (galoisClosureMinpolyProduct Q_F).degree +
+            (galoisClosureMinpolyProduct (Q_F.image fun z => g * z)).degree +
+              (vanishingPoly Q_D).degree := by
+          exact (Polynomial.degree_mul_le _ _).trans
+            (add_le_add (Polynomial.degree_mul_le _ _) le_rfl)
+    _ ≤ (e * Q_F.card : WithBot ℕ) +
+          (e * (Q_F.image fun z => g * z).card : WithBot ℕ) + Q_D.card := by
+          exact add_le_add
+            (add_le_add (galoisClosureMinpolyProduct_degree_le Q_F)
+              (galoisClosureMinpolyProduct_degree_le (Q_F.image fun z => g * z)))
+            (by rw [vanishingPoly.degree_eq_card])
+    _ ≤ (e * Q_F.card : WithBot ℕ) + e * Q_F.card + Q_D.card := by
+          exact add_le_add
+            (add_le_add le_rfl (by
+              exact_mod_cast Nat.mul_le_mul_left e (Finset.card_image_le)))
+            le_rfl
+
+lemma lagrangeFullWitnessMixedQueryVanishingProduct_eval₂_eq_zero
+    (g : GaloisField p e)
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p))
+    (q : galoisClosure
+      (lagrangeFullWitnessQuerySet (p := p) (e := e) g Q_F Q_D)) :
+    (lagrangeFullWitnessMixedQueryVanishingProduct
+      (p := p) (e := e) g Q_F Q_D).eval₂
+        (algebraMap (ZMod p) (GaloisField p e)) q = 0 := by
+  rcases q with ⟨q, hq⟩
+  simp only [galoisClosure, galoisOrbit, lagrangeFullWitnessQuerySet,
+    Finset.mem_biUnion, Finset.mem_union, Finset.mem_image, Finset.mem_range] at hq
+  rcases hq with ⟨x, hx, i, _hi, rfl⟩
+  rw [lagrangeFullWitnessMixedQueryVanishingProduct,
+    Polynomial.eval₂_mul, Polynomial.eval₂_mul]
+  rcases hx with (hxF | hxShifted) | ⟨a, haQD, rfl⟩
+  · apply mul_eq_zero_of_left
+    apply mul_eq_zero_of_left
+    rw [galoisClosureMinpolyProduct, Polynomial.eval₂_finsetProd]
+    exact Finset.prod_eq_zero hxF (minpoly_eval₂_frobenius_pow_eq_zero x i)
+  · apply mul_eq_zero_of_left
+    apply mul_eq_zero_of_right
+    rw [galoisClosureMinpolyProduct, Polynomial.eval₂_finsetProd]
+    exact Finset.prod_eq_zero (Finset.mem_image.mpr hxShifted)
+      (minpoly_eval₂_frobenius_pow_eq_zero x i)
+  · apply mul_eq_zero_of_right
+    change (vanishingPoly Q_D).eval₂
+        (algebraMap (ZMod p) (GaloisField p e))
+        ((algebraMap (ZMod p) (GaloisField p e)) a ^ p ^ i) = 0
+    rw [algebraMap_zmod_pow_pow_eq_self (p := p) (e := e) a i]
+    rw [vanishingPoly, Polynomial.eval₂_finsetProd]
+    exact Finset.prod_eq_zero haQD (by simp)
+
+/-- Degree reduction for the full Lagrange witness query set under Equation
+(17) from the paper. -/
+lemma lagrangeFullWitnessQuerySet_degreeReduction
+    (g : GaloisField p e)
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p))
+    {n_F n_D h : ℕ}
+    (h_Q_F_card : Q_F.card ≤ n_F)
+    (h_Q_D_card : Q_D.card ≤ n_D)
+    (h_budget : 2 * (e * n_F + n_D) ≤ h) :
+    EvaluationRangeDegreeReduction
+      (lagrangeFullWitnessQuerySet (p := p) (e := e) g Q_F Q_D) h := by
+  have h_query_budget :
+      e * Q_F.card + e * Q_F.card + Q_D.card ≤ h := by
+    calc
+      e * Q_F.card + e * Q_F.card + Q_D.card
+          ≤ 2 * (e * n_F + n_D) := by
+            nlinarith [Nat.mul_le_mul_left e h_Q_F_card]
+      _ ≤ h := h_budget
+  have h_degree :
+      (lagrangeFullWitnessMixedQueryVanishingProduct
+        (p := p) (e := e) g Q_F Q_D).degree ≤ (h : WithBot ℕ) := by
+    exact (lagrangeFullWitnessMixedQueryVanishingProduct_degree_le
+      (p := p) (e := e) g Q_F Q_D).trans (by exact_mod_cast h_query_budget)
+  exact evaluationRangeDegreeReduction_of_base_vanishing
+    (lagrangeFullWitnessQuerySet (p := p) (e := e) g Q_F Q_D) h
+    (lagrangeFullWitnessMixedQueryVanishingProduct_monic
+      (p := p) (e := e) g Q_F Q_D)
+    h_degree
+    (lagrangeFullWitnessMixedQueryVanishingProduct_eval₂_eq_zero
+      (p := p) (e := e) g Q_F Q_D)
+
+omit [Fact (e > 0)] in
+/-- Trace-domain avoidance for the canonical full Lagrange witness query set
+from the three paper-side avoidance obligations:
+DEEP queries, shifted DEEP queries, and embedded base-domain FRI queries. -/
+lemma lagrangeFullWitnessQuerySet_disjoint_from_trace_of_parts
+    (H : Finset (ZMod p))
+    (g : GaloisField p e)
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p))
+    (h_Q_F_disjoint : ∀ q ∈ Q_F,
+      q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
+    (h_shifted_disjoint : ∀ q ∈ Q_F,
+      g * q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
+    (h_Q_D_embedded_disjoint : ∀ x ∈ Q_D,
+      lagrangeBaseQueryPoint (p := p) (e := e) x ∉
+        H.image (algebraMap (ZMod p) (GaloisField p e))) :
+    ∀ q ∈ lagrangeFullWitnessQuerySet (p := p) (e := e) g Q_F Q_D,
+      q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)) := by
+  intro q hq
+  have h_outer := Finset.mem_union.mp hq
+  cases h_outer with
+  | inl h_deep_or_shifted =>
+      have h_inner := Finset.mem_union.mp h_deep_or_shifted
+      cases h_inner with
+      | inl h_deep =>
+          exact h_Q_F_disjoint q h_deep
+      | inr h_shifted =>
+          rcases Finset.mem_image.mp h_shifted with ⟨z, hz, rfl⟩
+          exact h_shifted_disjoint z hz
+  | inr h_base =>
+      rcases Finset.mem_image.mp h_base with ⟨x, hx, rfl⟩
+      exact h_Q_D_embedded_disjoint x hx
+
+omit [Fact (e > 0)] in
+/-- Embedded base-domain FRI queries avoid the extension-field trace image when
+the original base-field query set avoids `H`. -/
+lemma lagrangeBaseQueryPoint_disjoint_from_trace_image
+    (H : Finset (ZMod p))
+    (Q_D : Finset (ZMod p))
+    (h_Q_D_disjoint : ∀ x ∈ Q_D, x ∉ H) :
+    ∀ x ∈ Q_D,
+      lagrangeBaseQueryPoint (p := p) (e := e) x ∉
+        H.image (algebraMap (ZMod p) (GaloisField p e)) := by
+  intro x hx h_trace
+  rcases Finset.mem_image.mp h_trace with ⟨y, hyH, hyx⟩
+  have hinj : Function.Injective (algebraMap (ZMod p) (GaloisField p e)) :=
+    RingHom.injective (algebraMap (ZMod p) (GaloisField p e))
+  have hxy : x = y := hinj (by simpa [lagrangeBaseQueryPoint] using hyx.symm)
+  exact h_Q_D_disjoint x hx (by simpa [hxy] using hyH)
+
+omit [Fact (e > 0)] in
+/-- Trace-domain avoidance for the canonical full Lagrange witness query set,
+using only the existing `Q_F`/`Q_D` query-set avoidance plus the shifted-DEEP
+avoidance obligation. -/
+lemma lagrangeFullWitnessQuerySet_disjoint_from_trace_of_shifted
+    (H : Finset (ZMod p))
+    (g : GaloisField p e)
+    (Q_F : Finset (GaloisField p e))
+    (Q_D : Finset (ZMod p))
+    (h_Q_F_disjoint : ∀ q ∈ Q_F,
+      q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)))
+    (h_Q_D_disjoint : ∀ x ∈ Q_D, x ∉ H)
+    (h_shifted_disjoint : ∀ q ∈ Q_F,
+      g * q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
+    ∀ q ∈ lagrangeFullWitnessQuerySet (p := p) (e := e) g Q_F Q_D,
+      q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)) :=
+  lagrangeFullWitnessQuerySet_disjoint_from_trace_of_parts
+    (p := p) (e := e) H g Q_F Q_D
+    h_Q_F_disjoint h_shifted_disjoint
+    (lagrangeBaseQueryPoint_disjoint_from_trace_image
+      (p := p) (e := e) H Q_D h_Q_D_disjoint)
+
+lemma lagrange_mem_galoisClosure_of_mem
+    {Q : Finset (GaloisField p e)}
+    {x : GaloisField p e}
+    (hx : x ∈ Q) :
+    x ∈ Prob.galoisClosure Q := by
+  simp only [Prob.galoisClosure, galoisOrbit, Finset.mem_biUnion, Finset.mem_image,
+    Finset.mem_range]
+  exact ⟨x, hx, 0, Fact.out, by simp⟩
+
+lemma lagrange_mem_galoisClosure_of_subset
+    {Q R : Finset (GaloisField p e)}
+    (hQR : ∀ x ∈ Q, x ∈ R)
+    {x : GaloisField p e}
+    (hx : x ∈ Prob.galoisClosure Q) :
+    x ∈ Prob.galoisClosure R := by
+  simp only [Prob.galoisClosure, galoisOrbit, Finset.mem_biUnion, Finset.mem_image,
+    Finset.mem_range] at hx ⊢
+  rcases hx with ⟨y, hyQ, i, hi, rfl⟩
+  exact ⟨y, hQR y hyQ, i, hi, rfl⟩
+
 end ZkStarks
