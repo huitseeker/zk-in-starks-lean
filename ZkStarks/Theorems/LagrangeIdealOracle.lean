@@ -262,4 +262,181 @@ theorem honestLaw_eq_simulatorLaw
 
 end LaterCoins
 
+section FullProtocol
+
+variable {Coins : Type*} [MeasurableSpace Coins] [DiscreteMeasurableSpace Coins] [Countable Coins]
+variable (g : ZMod p) (queries : GaloisField p e → Coins → QuerySet' p e H h n_F n_D)
+
+abbrev FullView := Σ a : GaloisField p e, View (M := M) (n := n) g (queries a)
+
+abbrev FullQueryView := Σ a : GaloisField p e, QueryView (M := M) (n := n) (queries a)
+
+local instance (a : GaloisField p e) : MeasurableSpace (View (M := M) (n := n) g (queries a)) := ⊤
+local instance : MeasurableSpace (FullView (M := M) (n := n) g queries) := ⊤
+
+def fullProject (v : FullView (M := M) (n := n) g queries) : FullQueryView (M := M) (n := n) queries :=
+  ⟨v.1, project g (queries v.1) v.2⟩
+
+/-- Witness masks fix the witness oracles before the AIR challenge. Quotient
+oracles depend on that challenge and the same witness masks. They and R are
+fixed before all later independent verifier choices. -/
+def fullHonestLaw
+    (G : LagrangeCosetGeometry (GaloisField p e) n)
+    (air : AIRConstraintSystem p (GaloisField p e) M C) (hH : H.image (g * ·) = H)
+    (constraintPoly : Fin C → AIRConstraintPoly (GaloisField p e) M)
+    (h_tied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
+    (points : ∀ a c, Fin n_F → (queries a c).Q_F)
+    (lambda : GaloisField p e → Coins → GaloisField p e)
+    (early : Measure (GaloisField p e)) (coins : GaloisField p e → Measure Coins)
+    (w : Fin M → Polynomial (ZMod p)) (hw : airTraceSatisfiesOnH air g w H) (hp : ℕ) :
+    Measure (FullView (M := M) (n := n) g queries) :=
+  protocol2StagedLaw (H := H) (hdeg := max ((n + 2) * h) hp)
+    (fun a c => (queries a c).Q_D) lambda (fun a c j => (points a c j).val)
+    (sourceLaw p e h hp M n) early coins
+    (fun a c => observe g (queries a c) w
+      (maskedComponents G air g hH ⟨a⟩ constraintPoly h_tied w hw))
+    (fun a => polynomials G air g hH ⟨a⟩ constraintPoly h_tied w hw)
+    (fun a c v => ⟨a, ⟨c, v⟩⟩)
+
+def fullSimulatorLaw
+    (G : LagrangeCosetGeometry (GaloisField p e) n)
+    (air : AIRConstraintSystem p (GaloisField p e) M C)
+    (points : ∀ a c, Fin n_F → (queries a c).Q_F)
+    (lambda : GaloisField p e → Coins → GaloisField p e)
+    (early : Measure (GaloisField p e)) (coins : GaloisField p e → Measure Coins) (hp : ℕ) :
+    Measure (FullView (M := M) (n := n) g queries) :=
+  early.bind fun a => Measure.map (Sigma.mk a)
+    (simulatorLaw g (queries a) G air ⟨a⟩ (points a) (lambda a) (coins a) hp)
+
+omit [Countable Coins] in
+lemma fullHonestLaw_isProbabilityMeasure
+    (G : LagrangeCosetGeometry (GaloisField p e) n)
+    (air : AIRConstraintSystem p (GaloisField p e) M C) (hH : H.image (g * ·) = H)
+    (constraintPoly : Fin C → AIRConstraintPoly (GaloisField p e) M)
+    (h_tied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
+    (points : ∀ a c, Fin n_F → (queries a c).Q_F)
+    (lambda : GaloisField p e → Coins → GaloisField p e)
+    (early : Measure (GaloisField p e)) [IsProbabilityMeasure early]
+    (coins : GaloisField p e → Measure Coins) (hcoins : ∀ a, IsProbabilityMeasure (coins a))
+    (w : Fin M → Polynomial (ZMod p)) (hw : airTraceSatisfiesOnH air g w H) :
+    IsProbabilityMeasure
+      (fullHonestLaw g queries G air hH constraintPoly h_tied points lambda early coins w hw hp) := by
+  let := sourceLaw_isProbabilityMeasure (p := p) (e := e) (h := h) (hp := hp) (M := M) (n := n)
+  let := extensionMaskPolynomialSourceProbabilityMeasure_isProbabilityMeasure
+    (p := p) (e := e) (H.card + max ((n + 2) * h) hp - 1)
+  unfold fullHonestLaw protocol2StagedLaw
+  apply isProbabilityMeasure_bind Measurable.of_discrete.aemeasurable
+  filter_upwards [] with s
+  apply isProbabilityMeasure_bind Measurable.of_discrete.aemeasurable
+  filter_upwards [] with a
+  apply isProbabilityMeasure_bind Measurable.of_discrete.aemeasurable
+  filter_upwards [] with R
+  let := hcoins a
+  apply isProbabilityMeasure_bind Measurable.of_discrete.aemeasurable
+  filter_upwards [] with c
+  infer_instance
+
+omit [Countable Coins] in
+lemma fullSimulatorLaw_isProbabilityMeasure
+    (G : LagrangeCosetGeometry (GaloisField p e) n)
+    (air : AIRConstraintSystem p (GaloisField p e) M C)
+    (points : ∀ a c, Fin n_F → (queries a c).Q_F)
+    (lambda : GaloisField p e → Coins → GaloisField p e)
+    (early : Measure (GaloisField p e)) [IsProbabilityMeasure early]
+    (coins : GaloisField p e → Measure Coins) (hcoins : ∀ a, IsProbabilityMeasure (coins a)) :
+    IsProbabilityMeasure (fullSimulatorLaw g queries G air points lambda early coins hp) := by
+  unfold fullSimulatorLaw
+  apply isProbabilityMeasure_bind Measurable.of_discrete.aemeasurable
+  filter_upwards [] with a
+  let := hcoins a
+  have hconditional : IsProbabilityMeasure
+      (simulatorLaw g (queries a) G air ⟨a⟩ (points a) (lambda a) (coins a) hp) := by
+    unfold simulatorLaw
+    apply isProbabilityMeasure_bind Measurable.of_discrete.aemeasurable
+    filter_upwards [] with c
+    let := lagrangeAIRSimulatorOpenings_isProbabilityMeasure (hp := hp) G air g (queries a c) ⟨a⟩
+    apply isProbabilityMeasure_bind Measurable.of_discrete.aemeasurable
+    filter_upwards [] with v
+    let := paperMaskBatchTranscriptProbabilityMeasure_isProbabilityMeasure
+      (H := H) (hdeg := max ((n + 2) * h) hp) (queries a c).Q_D
+      (protocol2FamilyBatch (lambda a c) (fun j => (points a c j).val)
+        (protocol2Surrogates (toyWitnessQuerySet (queries a c)) (values g (queries a c) v)))
+    infer_instance
+  infer_instance
+
+theorem fullHonestLaw_eq_simulatorLaw
+    (G : LagrangeCosetGeometry (GaloisField p e) n)
+    (hcard : ∀ i, (G.cosets i).card = H.card)
+    (air : AIRConstraintSystem p (GaloisField p e) M C)
+    (hg : g ≠ 0) (hH : H.image (g * ·) = H)
+    (constraintPoly : Fin C → AIRConstraintPoly (GaloisField p e) M)
+    (h_tied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
+    (h_rules : ∀ i, (constraintPoly i).totalDegree ≤ n + 2)
+    (h_sel : ∀ i, (air.selector i).natDegree ≤ H.card - 1) (hpos : 1 ≤ h)
+    (points : ∀ a c, Fin n_F → (queries a c).Q_F)
+    (lambda : GaloisField p e → Coins → GaloisField p e)
+    (early : Measure (GaloisField p e)) [IsProbabilityMeasure early]
+    (coins : GaloisField p e → Measure Coins) (hcoins : ∀ a, IsProbabilityMeasure (coins a))
+    (hbudget : 2 * (e * n_F + n_D) ≤ h) (hpbudget : n_F + n_D ≤ hp)
+    (hsafe : ∀ a c i z, z ∈ toyWitnessQuerySet (queries a c) → z ∉ G.cosets i)
+    (hdeep : ∀ a c (x : (queries a c).Q_D) j,
+      algebraMap (ZMod p) (GaloisField p e) x.val ≠ (points a c j).val)
+    (w : Fin M → Polynomial (ZMod p)) (hw : airTraceSatisfiesOnH air g w H)
+    (hwdegree : ∀ i, (w i).degree < H.card) :
+    fullHonestLaw g queries G air hH constraintPoly h_tied points lambda early coins w hw hp =
+      fullSimulatorLaw g queries G air points lambda early coins hp := by
+  let := sourceLaw_isProbabilityMeasure (p := p) (e := e) (h := h) (hp := hp) (M := M) (n := n)
+  rw [fullHonestLaw, protocol2StagedLaw_eq_conditionals]
+  apply Measure.bind_congr_right
+  filter_upwards [] with a
+  let := hcoins a
+  have ha := honestLaw_eq_simulatorLaw g (queries a) G hcard air hg hH ⟨a⟩ constraintPoly
+    h_tied h_rules h_sel hpos (points a) (lambda a) (coins a) hbudget hpbudget
+    (hsafe a) (hdeep a) w hw hwdegree
+  rw [← ha, honestLaw, protocol2PreQueryLaw_map _ _ _ _ _ _ _ _ _ Measurable.of_discrete]
+
+end FullProtocol
+
 end ZkStarks.LagrangeIdeal
+
+namespace ZkStarks
+
+variable {p e : ℕ} [Fact p.Prime] [Fact (e > 0)]
+variable {H : Finset (ZMod p)} {h hp M C n n_F n_D : ℕ}
+
+local instance : MeasurableSpace (GaloisField p e) := ⊤
+
+/-- Lagrange ideal-oracle HVZK with the paper's degree and masking budgets.
+The simulator constructs surrogates from the opening law and invokes Lemma 2
+for the actual full polynomial batch before the FRI continuation. -/
+theorem theorem8_lagrange_ideal_hvzk
+    {Coins Next : Type*} [MeasurableSpace Coins] [DiscreteMeasurableSpace Coins]
+    [Countable Coins] [MeasurableSpace Next]
+    (G : LagrangeCosetGeometry (GaloisField p e) n)
+    (hcard : ∀ i, (G.cosets i).card = H.card)
+    (air : AIRConstraintSystem p (GaloisField p e) M C)
+    (g : ZMod p) (hg : g ≠ 0) (hH : H.image (g * ·) = H)
+    (queries : GaloisField p e → Coins → QuerySet' p e H h n_F n_D)
+    (constraintPoly : Fin C → AIRConstraintPoly (GaloisField p e) M)
+    (h_tied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
+    (h_rules : ∀ i, (constraintPoly i).totalDegree ≤ n + 2)
+    (h_sel : ∀ i, (air.selector i).natDegree ≤ H.card - 1) (hpos : 1 ≤ h)
+    (points : ∀ a c, Fin n_F → (queries a c).Q_F)
+    (lambda : GaloisField p e → Coins → GaloisField p e)
+    (early : Measure (GaloisField p e)) [IsProbabilityMeasure early]
+    (coins : GaloisField p e → Measure Coins) (hcoins : ∀ a, IsProbabilityMeasure (coins a))
+    (hbudget : 2 * (e * n_F + n_D) ≤ h) (hpbudget : n_F + n_D ≤ hp)
+    (hsafe : ∀ a c i z, z ∈ toyWitnessQuerySet (queries a c) → z ∉ G.cosets i)
+    (hdeep : ∀ a c (x : (queries a c).Q_D) j,
+      algebraMap (ZMod p) (GaloisField p e) x.val ≠ (points a c j).val)
+    (w : Fin M → Polynomial (ZMod p)) (hw : airTraceSatisfiesOnH air g w H)
+    (hwdegree : ∀ i, (w i).degree < H.card)
+    (continuation : LagrangeIdeal.FullQueryView (M := M) (n := n) queries → ProbabilityMeasure Next) :
+    (LagrangeIdeal.fullHonestLaw g queries G air hH constraintPoly h_tied points lambda early coins w hw hp).bind
+        (fun v => (continuation (LagrangeIdeal.fullProject g queries v)).toMeasure) =
+      (LagrangeIdeal.fullSimulatorLaw g queries G air points lambda early coins hp).bind
+        (fun v => (continuation (LagrangeIdeal.fullProject g queries v)).toMeasure) := by
+  rw [LagrangeIdeal.fullHonestLaw_eq_simulatorLaw g queries G hcard air hg hH constraintPoly
+    h_tied h_rules h_sel hpos points lambda early coins hcoins hbudget hpbudget hsafe hdeep w hw hwdegree]
+
+end ZkStarks
