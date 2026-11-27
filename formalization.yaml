@@ -189,9 +189,9 @@ alignment:
       module: "ZkStarks.Lemmas.Decoupling"
       status: "proved"
       note: >-
-        Proves equality of the pre-FRI batch transcript laws. The companion
-        theorem deterministic_simulator_correct_of_pretranscript_eq transports
-        that equality through any deterministic FRI transcript map.
+        Proves equality of the pre-FRI batch transcript laws. The PMF
+        simulation framework preserves these normalized laws under
+        deterministic observations and randomized continuations.
     - source: "Theorem 4 (perfect honest-verifier zero-knowledge, Protocol 1)"
       lean: "ZkStarks.theorem4_protocol1_toy_iop_hvzk"
       module: "ZkStarks.Theorems.ToyIdealOracle"

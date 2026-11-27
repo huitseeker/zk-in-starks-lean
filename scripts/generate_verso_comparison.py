@@ -41,8 +41,6 @@ CONTEXT_PRIORITY = {
             "ZkStarks.ExtensionMaskPolynomialSource",
             "ZkStarks.Protocol2BatchDifferenceCertificate",
             "ZkStarks.paperMaskBatchTranscriptProbabilityMeasure",
-            "ZkStarks.deterministicHonestTranscriptMeasure",
-            "ZkStarks.deterministicSimulatorTranscriptMeasure",
             "ZkStarks.AIRConstraintSystem",
             "ZkStarks.AIRChallenges",
             "ZkStarks.AIRProtocolField",

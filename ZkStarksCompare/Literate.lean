@@ -27,9 +27,9 @@ This chapter follows the paper's section and statement order. Each item
 shows its coverage status, source locator, scope, paper text, and exact
 Lean declarations. Checked declarations are compiled below with `#check`.
 
-The ledger contains `56` items. Of these, `48` are checked,
-`8` are documented, `0` are gaps, and
-`0` excluded. Formal coverage is `48/48`.
+The ledger contains `56` items. Of these, `47` are checked,
+`9` are documented, `0` are gaps, and
+`0` excluded. Formal coverage is `47/47`.
 
 # BSCR randomization and extension fields
 
@@ -422,11 +422,11 @@ ZkStarks.ExtensionMaskPolynomialSource (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) 
 # Protocol 2 arbitrary decomposition remark
 
 :::claimMeta
-Coverage status is `checked`.
+Coverage status is `documented`.
 
 The paper location is PDF Remark 1 after Protocol 2, page 7.
 
-The paper allows any decomposition h = h₀ + X^(h-1) h₁. Protocol2FRIDecomposition records the reconstruction law used by the linked FRI view.
+Full-batch indistinguishability supports every normalized FRI continuation. The particular two-component split and its degree bounds are not separately formalized.
 
 :::
 
@@ -439,15 +439,9 @@ The source is identified by the paper locator above.
 :::
 
 :::leanColumn
-Lean declaration
+Lean coverage
 
-```lean -show (name := lean_output_7_1)
-#check ZkStarks.Protocol2FRIDecomposition
-```
-
-```leanOutput lean_output_7_1
-ZkStarks.Protocol2FRIDecomposition (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (hdeg : ℕ) : Type
-```
+Full-batch indistinguishability supports every normalized FRI continuation. The particular two-component split and its degree bounds are not separately formalized.
 
 :::
 ::::
@@ -479,14 +473,15 @@ Lean declarations
 ```
 
 ```leanOutput lean_output_8_1
-ZkStarks.lemma1_extension_field_evaluation (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [he : Fact (e > 0)]
-  (H : Finset (ZMod p)) (hdeg M : ℕ) (w : Fin M → Polynomial (ZMod p)) (n_F n_D : ℕ)
-  (qs : ZkStarks.QuerySet' p e H hdeg n_F n_D) (h_bound : e * n_F + n_D ≤ hdeg) (_h_H_nonempty : H.Nonempty)
-  (_h_h_pos : hdeg > 0) [MeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p hdeg)]
-  [DiscreteMeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p hdeg)]
-  [MeasurableSpace (ZkStarks.Prob.EvaluationSpace qs.Q_F)]
-  [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationSpace qs.Q_F)] (i : Fin M) :
-  ZkStarks.Prob.EvaluationsUniform H (w i) qs.Q_F hdeg ∧ ZkStarks.Prob.EvaluationsIndependent H qs.Q_F hdeg
+ZkStarks.lemma1_extension_field_evaluation {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)]
+  {H : Finset (ZMod p)} {h M n_F n_D : ℕ} (qs : ZkStarks.QuerySet' p e H h n_F n_D) (hbudget : e * n_F + n_D ≤ h)
+  (w w' : Fin M → Polynomial (ZMod p)) :
+  (∀ (i : Fin M),
+      ZkStarks.Prob.randomizedWitnessEvaluationProbabilityMeasure H (w i) (ZkStarks.toyWitnessQuerySet qs) h =
+        MeasureTheory.Measure.map (ZkStarks.Prob.EvaluationRange.inclusion (ZkStarks.toyWitnessQuerySet qs) h)
+          (ZkStarks.Prob.uniformEvaluationRangeProbabilityMeasure (ZkStarks.toyWitnessQuerySet qs) h)) ∧
+    ZkStarks.jointRandomizedWitnessEvaluationProbabilityMeasure H w (ZkStarks.toyWitnessQuerySet qs) h =
+      ZkStarks.jointRandomizedWitnessEvaluationProbabilityMeasure H w' (ZkStarks.toyWitnessQuerySet qs) h
 ```
 
 ```lean -show (name := lean_output_8_2)
@@ -885,7 +880,7 @@ Coverage status is `checked`.
 
 The paper location is LaTeX label `lem:decoupling`.
 
-The first theorem proves equality of the pre-FRI probability laws. The second transports that equality through any deterministic FRI transcript map.
+The algebraic theorem compares the joint mask-opening and full-batch laws. The PMF framework preserves normalized simulation under deterministic observations.
 
 :::
 
@@ -923,16 +918,14 @@ ZkStarks.paperMaskBatchTranscriptProbabilityMeasure_eq_of_protocol2_deep_quotien
 ```
 
 ```lean -show (name := lean_output_14_2)
-#check ZkStarks.deterministic_simulator_correct_of_pretranscript_eq
+#check ZkStarks.PerfectHVZKAt.map
 ```
 
 ```leanOutput lean_output_14_2
-ZkStarks.deterministic_simulator_correct_of_pretranscript_eq.{u_1, u_2} {PreTranscript : Type u_1}
-  {Transcript : Type u_2} [MeasurableSpace PreTranscript] [MeasurableSpace Transcript]
-  (transcriptMap : PreTranscript → Transcript) {μ_honest μ_simulator : MeasureTheory.Measure PreTranscript}
-  (hμ : μ_honest = μ_simulator) :
-  ZkStarks.deterministicHonestTranscriptMeasure transcriptMap μ_honest =
-    ZkStarks.deterministicSimulatorTranscriptMeasure transcriptMap μ_simulator
+ZkStarks.PerfectHVZKAt.map.{u_1, u_2, u_3} {Witness : Type u_1} {View : Type u_2} {NextView : Type u_3}
+  {honest : Witness → PMF View} {simulator : PMF View} (h : ZkStarks.PerfectHVZKAt honest simulator)
+  (observe : View → NextView) :
+  ZkStarks.PerfectHVZKAt (fun witness => PMF.map observe (honest witness)) (PMF.map observe simulator)
 ```
 
 Lean context
@@ -960,23 +953,12 @@ ZkStarks.paperMaskBatchTranscriptProbabilityMeasure {p : ℕ} [Fact (Nat.Prime p
 ```
 
 ```lean -show (name := lean_context_14_3)
-#check ZkStarks.deterministicHonestTranscriptMeasure
+#check ZkStarks.PerfectHVZKAt
 ```
 
 ```leanOutput lean_context_14_3
-ZkStarks.deterministicHonestTranscriptMeasure.{u_1, u_2} {PreTranscript : Type u_1} {Transcript : Type u_2}
-  [MeasurableSpace PreTranscript] [MeasurableSpace Transcript] (transcriptMap : PreTranscript → Transcript)
-  (μ_honest : MeasureTheory.Measure PreTranscript) : MeasureTheory.Measure Transcript
-```
-
-```lean -show (name := lean_context_14_4)
-#check ZkStarks.deterministicSimulatorTranscriptMeasure
-```
-
-```leanOutput lean_context_14_4
-ZkStarks.deterministicSimulatorTranscriptMeasure.{u_1, u_2} {PreTranscript : Type u_1} {Transcript : Type u_2}
-  [MeasurableSpace PreTranscript] [MeasurableSpace Transcript] (transcriptMap : PreTranscript → Transcript)
-  (μ_simulator : MeasureTheory.Measure PreTranscript) : MeasureTheory.Measure Transcript
+ZkStarks.PerfectHVZKAt.{u_1, u_2} {Witness : Type u_1} {View : Type u_2} (honest : Witness → PMF View)
+  (simulator : PMF View) : Prop
 ```
 
 :::
@@ -989,7 +971,7 @@ Coverage status is `checked`.
 
 The paper location is LaTeX label `rem:decoupling`.
 
-The deterministic pushforward theorem and the Protocol 2 view theorem prove that folded components and the linked FRI view remain witness-independent.
+The full masked batch has the same PMF under the honest source and simulator. Any normalized randomized continuation acting on that batch and the permitted openings preserves this equality.
 
 :::
 
@@ -1005,71 +987,79 @@ With $`h(X)` being independent of $`\hat w_1(X), \ldots, \hat w_M(X)`, so is the
 Lean declarations
 
 ```lean -show (name := lean_output_15_1)
-#check ZkStarks.deterministic_simulator_correct_of_pretranscript_eq
+#check ZkStarks.PerfectHVZKAt.bind
 ```
 
 ```leanOutput lean_output_15_1
-ZkStarks.deterministic_simulator_correct_of_pretranscript_eq.{u_1, u_2} {PreTranscript : Type u_1}
-  {Transcript : Type u_2} [MeasurableSpace PreTranscript] [MeasurableSpace Transcript]
-  (transcriptMap : PreTranscript → Transcript) {μ_honest μ_simulator : MeasureTheory.Measure PreTranscript}
-  (hμ : μ_honest = μ_simulator) :
-  ZkStarks.deterministicHonestTranscriptMeasure transcriptMap μ_honest =
-    ZkStarks.deterministicSimulatorTranscriptMeasure transcriptMap μ_simulator
+ZkStarks.PerfectHVZKAt.bind.{u_1, u_2, u_3} {Witness : Type u_1} {View : Type u_2} {NextView : Type u_3}
+  {honest : Witness → PMF View} {simulator : PMF View} (h : ZkStarks.PerfectHVZKAt honest simulator)
+  (continuation : View → PMF NextView) :
+  ZkStarks.PerfectHVZKAt (fun witness => (honest witness).bind continuation) (simulator.bind continuation)
 ```
 
 ```lean -show (name := lean_output_15_2)
-#check ZkStarks.protocol2FRIViewProbabilityMeasure_eq_of_protocol2_inputs
+#check ZkStarks.IdealOraclePMF.honestLaw_eq_simulatorLaw
 ```
 
 ```leanOutput lean_output_15_2
-ZkStarks.protocol2FRIViewProbabilityMeasure_eq_of_protocol2_inputs {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ}
-  [he : Fact (e > 0)] {H : Finset (ZMod p)} {hdeg : ℕ} {Q_D : Finset (ZMod p)} {m M : ℕ}
-  {points : Fin m → GaloisField p e} {values : Fin M → Fin m → GaloisField p e}
-  {w_hat w_hat' : Fin M → Polynomial (ZMod p)} (lambda : GaloisField p e)
-  (data : ZkStarks.Protocol2DeepQuotientData points values w_hat)
-  (data' : ZkStarks.Protocol2DeepQuotientData points values w_hat')
-  (decomp : ZkStarks.Protocol2FRIDecomposition p e hdeg) (h_w_deg : ∀ (i : Fin M), (w_hat i).natDegree < H.card + hdeg)
-  (h_w_deg' : ∀ (i : Fin M), (w_hat' i).natDegree < H.card + hdeg) (h_budget_pos : 2 ≤ H.card + hdeg)
-  (h_qd_disjoint : ∀ (x : ↥Q_D) (j : Fin m), (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ points j)
-  (h_qd_witness_eval :
-    ∀ (i : Fin M) (x : ↥Q_D),
-      Polynomial.eval₂ (algebraMap (ZMod p) (GaloisField p e)) ((algebraMap (ZMod p) (GaloisField p e)) ↑x) (w_hat i) =
-        Polynomial.eval₂ (algebraMap (ZMod p) (GaloisField p e)) ((algebraMap (ZMod p) (GaloisField p e)) ↑x)
-          (w_hat' i)) :
-  ZkStarks.protocol2FRIViewProbabilityMeasure Q_D (ZkStarks.protocol2DeepQuotientBatchPart lambda data) decomp =
-    ZkStarks.protocol2FRIViewProbabilityMeasure Q_D (ZkStarks.protocol2DeepQuotientBatchPart lambda data') decomp
+ZkStarks.IdealOraclePMF.honestLaw_eq_simulatorLaw.{u_1, u_2, u_3, u_4, u_5} {p e : ℕ} [Fact (Nat.Prime p)]
+  [Fact (e > 0)] {H : Finset (ZMod p)} {hdeg m : ℕ} {I : Type u_1} [Fintype I] {S : Type u_2} {Early : Type u_3}
+  {Coins : Type u_4} {V : Early → Coins → Type u_5} (Q : Early → Coins → Fin m → Finset (GaloisField p e))
+  (QD : Early → Coins → Finset (ZMod p)) (lambda : Early → Coins → GaloisField p e) (family : Early → Coins → I → Fin m)
+  (points : Early → Coins → I → GaloisField p e)
+  (hQ : ∀ (a : Early) (c : Coins) (i : Fin m), (Q a c i).card ≤ H.card + hdeg)
+  (hpoints : ∀ (a : Early) (c : Coins) (j : I), points a c j ∈ Q a c (family a c j))
+  (hQD : ∀ (a : Early) (c : Coins) (i : Fin m), ∀ x ∈ QD a c, (algebraMap (ZMod p) (GaloisField p e)) x ∈ Q a c i)
+  (hsafe : ∀ (a : Early) (c : Coins) (x : ↥(QD a c)) (j : I), (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ points a c j)
+  (source : PMF S) (early : PMF Early) (coins : Early → PMF Coins) (observe : (a : Early) → (c : Coins) → S → V a c)
+  (polynomials : Early → S → Fin m → Polynomial (GaloisField p e)) (openings : (a : Early) → (c : Coins) → PMF (V a c))
+  (values : (a : Early) → (c : Coins) → V a c → (i : Fin m) → ↥(Q a c i) → GaloisField p e)
+  (hdegree : ∀ (a : Early) (s : S) (i : Fin m), (polynomials a s i).degree < ↑H.card + ↑hdeg)
+  (hvalues :
+    ∀ (a : Early) (c : Coins) (s : S) (i : Fin m) (z : ↥(Q a c i)),
+      Polynomial.eval (↑z) (polynomials a s i) = values a c (observe a c s) i z)
+  (hopenings : ∀ (a : Early) (c : Coins), PMF.map (observe a c) source = openings a c) :
+  ZkStarks.IdealOraclePMF.honestLaw QD lambda family points source early coins observe polynomials =
+    ZkStarks.IdealOraclePMF.simulatorLaw Q QD lambda family points early coins openings values
 ```
 
 Lean context
 
 ```lean -show (name := lean_context_15_1)
-#check ZkStarks.deterministicHonestTranscriptMeasure
+#check ZkStarks.PerfectHVZKAt
 ```
 
 ```leanOutput lean_context_15_1
-ZkStarks.deterministicHonestTranscriptMeasure.{u_1, u_2} {PreTranscript : Type u_1} {Transcript : Type u_2}
-  [MeasurableSpace PreTranscript] [MeasurableSpace Transcript] (transcriptMap : PreTranscript → Transcript)
-  (μ_honest : MeasureTheory.Measure PreTranscript) : MeasureTheory.Measure Transcript
+ZkStarks.PerfectHVZKAt.{u_1, u_2} {Witness : Type u_1} {View : Type u_2} (honest : Witness → PMF View)
+  (simulator : PMF View) : Prop
 ```
 
 ```lean -show (name := lean_context_15_2)
-#check ZkStarks.deterministicSimulatorTranscriptMeasure
+#check ZkStarks.IdealOraclePMF.honestLaw
 ```
 
 ```leanOutput lean_context_15_2
-ZkStarks.deterministicSimulatorTranscriptMeasure.{u_1, u_2} {PreTranscript : Type u_1} {Transcript : Type u_2}
-  [MeasurableSpace PreTranscript] [MeasurableSpace Transcript] (transcriptMap : PreTranscript → Transcript)
-  (μ_simulator : MeasureTheory.Measure PreTranscript) : MeasureTheory.Measure Transcript
+ZkStarks.IdealOraclePMF.honestLaw.{u_1, u_2, u_3, u_4, u_5} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
+  {H : Finset (ZMod p)} {hdeg m : ℕ} {I : Type u_1} [Fintype I] {S : Type u_2} {Early : Type u_3} {Coins : Type u_4}
+  {V : Early → Coins → Type u_5} (QD : Early → Coins → Finset (ZMod p)) (lambda : Early → Coins → GaloisField p e)
+  (family : Early → Coins → I → Fin m) (points : Early → Coins → I → GaloisField p e) (source : PMF S)
+  (early : PMF Early) (coins : Early → PMF Coins) (observe : (a : Early) → (c : Coins) → S → V a c)
+  (polynomials : Early → S → Fin m → Polynomial (GaloisField p e)) : PMF (ZkStarks.IdealOraclePMF.View QD V)
 ```
 
 ```lean -show (name := lean_context_15_3)
-#check ZkStarks.protocol2FRIViewProbabilityMeasure
+#check ZkStarks.IdealOraclePMF.simulatorLaw
 ```
 
 ```leanOutput lean_context_15_3
-ZkStarks.protocol2FRIViewProbabilityMeasure {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)]
-  {H : Finset (ZMod p)} {hdeg : ℕ} (Q_D : Finset (ZMod p)) (batchPart : Polynomial (GaloisField p e))
-  (decomp : ZkStarks.Protocol2FRIDecomposition p e hdeg) : MeasureTheory.Measure (ZkStarks.Protocol2FRIView p e Q_D)
+ZkStarks.IdealOraclePMF.simulatorLaw.{u_1, u_3, u_4, u_5} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
+  {H : Finset (ZMod p)} {hdeg m : ℕ} {I : Type u_1} [Fintype I] {Early : Type u_3} {Coins : Type u_4}
+  {V : Early → Coins → Type u_5} (Q : Early → Coins → Fin m → Finset (GaloisField p e))
+  (QD : Early → Coins → Finset (ZMod p)) (lambda : Early → Coins → GaloisField p e) (family : Early → Coins → I → Fin m)
+  (points : Early → Coins → I → GaloisField p e) (early : PMF Early) (coins : Early → PMF Coins)
+  (openings : (a : Early) → (c : Coins) → PMF (V a c))
+  (values : (a : Early) → (c : Coins) → V a c → (i : Fin m) → ↥(Q a c i) → GaloisField p e) :
+  PMF (ZkStarks.IdealOraclePMF.View QD V)
 ```
 
 :::
@@ -1200,18 +1190,17 @@ Lean declarations
 
 ```leanOutput lean_output_17_1
 ZkStarks.theorem4_protocol1_toy_iop_hvzk.{u_1, u_2} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
-  {h n_F n_D M : ℕ} {Coins : Type u_1} {Next : Type u_2} [MeasurableSpace Coins] [DiscreteMeasurableSpace Coins]
-  [Countable Coins] [MeasurableSpace Next] (queries : Coins → ZkStarks.QuerySet' p e H h n_F n_D)
-  (points : (c : Coins) → Fin n_F → ↥(queries c).Q_F) (lambda : Coins → GaloisField p e)
-  (coins : MeasureTheory.Measure Coins) [MeasureTheory.IsProbabilityMeasure coins] (hbudget : e * n_F + n_D ≤ h)
+  {h n_F n_D M : ℕ} {Coins : Type u_1} {Next : Type u_2} (queries : Coins → ZkStarks.QuerySet' p e H h n_F n_D)
+  (points : (c : Coins) → Fin n_F ≃ ↥(queries c).Q_F) (lambda : Coins → GaloisField p e) (coins : PMF Coins)
+  (hbudget : e * n_F + n_D ≤ h)
   (hsafe :
-    ∀ (c : Coins) (x : ↥(queries c).Q_D) (j : Fin n_F), (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ ↑(points c j))
+    ∀ (c : Coins) (x : ↥(queries c).Q_D) (j : Fin n_F), (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ ↑((points c) j))
   (w : Fin M → Polynomial (ZMod p)) (hw : ∀ (i : Fin M), (w i).degree < ↑H.card)
-  (continuation : ZkStarks.Protocol1Ideal.QueryView queries → MeasureTheory.ProbabilityMeasure Next) :
+  (continuation : ZkStarks.Protocol1Ideal.QueryView queries → PMF Next) :
   ((ZkStarks.Protocol1Ideal.honestLaw queries points lambda coins w).bind fun v =>
-      ↑(continuation (ZkStarks.Protocol1Ideal.project queries v))) =
+      continuation (ZkStarks.Protocol1Ideal.project queries v)) =
     (ZkStarks.Protocol1Ideal.simulatorLaw queries points lambda coins).bind fun v =>
-      ↑(continuation (ZkStarks.Protocol1Ideal.project queries v))
+      continuation (ZkStarks.Protocol1Ideal.project queries v)
 ```
 
 ```lean -show (name := lean_output_17_2)
@@ -1249,10 +1238,9 @@ ZkStarks.Protocol1Ideal.QueryView.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (
 
 ```leanOutput lean_context_17_3
 ZkStarks.Protocol1Ideal.honestLaw.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
-  {h n_F n_D M : ℕ} {Coins : Type u_1} [MeasurableSpace Coins] (queries : Coins → ZkStarks.QuerySet' p e H h n_F n_D)
-  (points : (c : Coins) → Fin n_F → ↥(queries c).Q_F) (lambda : Coins → GaloisField p e)
-  (coins : MeasureTheory.Measure Coins) (w : Fin M → Polynomial (ZMod p)) :
-  MeasureTheory.Measure (ZkStarks.Protocol1Ideal.View queries)
+  {h n_F n_D M : ℕ} {Coins : Type u_1} (queries : Coins → ZkStarks.QuerySet' p e H h n_F n_D)
+  (points : (c : Coins) → Fin n_F ≃ ↥(queries c).Q_F) (lambda : Coins → GaloisField p e) (coins : PMF Coins)
+  (w : Fin M → Polynomial (ZMod p)) : PMF (ZkStarks.Protocol1Ideal.View queries)
 ```
 
 ```lean -show (name := lean_context_17_4)
@@ -2318,8 +2306,7 @@ Lean declaration
 ```leanOutput lean_output_30_1
 ZkStarks.theorem6_protocol3_hvzk.{u_1, u_2, u_3} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H D : Finset (ZMod p)}
   {h M C n_F n_D : ℕ} {K : Type u_1} {Coins : Type u_2} {Next : Type u_3} [Field K] [DecidableEq K] [Algebra (ZMod p) K]
-  [Algebra (GaloisField p e) K] [IsScalarTower (ZMod p) (GaloisField p e) K] [MeasurableSpace Coins]
-  [DiscreteMeasurableSpace Coins] [Countable Coins] [MeasurableSpace Next]
+  [Algebra (GaloisField p e) K] [IsScalarTower (ZMod p) (GaloisField p e) K]
   (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hH : Finset.image (fun x => g * x) H = H)
   (QF : GaloisField p e → Coins → Finset (GaloisField p e)) (QD : GaloisField p e → Coins → Finset (ZMod p))
   (P : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
@@ -2332,21 +2319,17 @@ ZkStarks.theorem6_protocol3_hvzk.{u_1, u_2, u_3} {p e : ℕ} [Fact (Nat.Prime p)
       ZkStarks.AIRPaperQuerySetSetup K (ZkStarks.mappedAIR air P) H D g fs (QF a c) (QD a c) n_F n_D)
   (hbudget : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h)
   (points : (a : GaloisField p e) → (c : Coins) → Fin n_F ≃ ↥(QF a c))
-  (lambda : GaloisField p e → Coins → GaloisField p e) (early : MeasureTheory.Measure (GaloisField p e))
-  [MeasureTheory.IsProbabilityMeasure early] (coins : GaloisField p e → MeasureTheory.Measure Coins)
-  (hcoins : ∀ (a : GaloisField p e), MeasureTheory.IsProbabilityMeasure (coins a))
+  (lambda : GaloisField p e → Coins → GaloisField p e) (early : PMF (GaloisField p e))
+  (coins : GaloisField p e → PMF Coins)
   (hdeep :
     ∀ (a : GaloisField p e) (c : Coins) (x : ↥(QD a c)) (j : ZkStarks.AIRBatch.Claim M air.reducedDegree n_F),
       (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠
         ZkStarks.AIRBatch.point ((algebraMap (ZMod p) (GaloisField p e)) g) air.reducedDegree
           (fun j => ↑((points a c) j)) j)
   (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H)
-  (hwdegree : ∀ (i : Fin M), (w i).degree < ↑H.card)
-  (continuation : ZkStarks.FFTIdeal.View air QF QD → MeasureTheory.ProbabilityMeasure Next) :
-  ((ZkStarks.FFTIdeal.honestLaw air g QF QD P fs hH htied points lambda early coins w hw).bind fun v =>
-      ↑(continuation v)) =
-    (ZkStarks.FFTIdeal.simulatorLaw air g QF QD P fs qs hbudget points lambda early coins).bind fun v =>
-      ↑(continuation v)
+  (hwdegree : ∀ (i : Fin M), (w i).degree < ↑H.card) (continuation : ZkStarks.FFTIdeal.View air QF QD → PMF Next) :
+  (ZkStarks.FFTIdeal.honestLaw air g QF QD P fs hH htied points lambda early coins w hw).bind continuation =
+    (ZkStarks.FFTIdeal.simulatorLaw air g QF QD P fs qs hbudget points lambda early coins).bind continuation
 ```
 
 Lean context
@@ -2794,8 +2777,8 @@ ZkStarks.theorem7_canonical_opening_hvzk {p e : ℕ} [Fact (Nat.Prime p)] [Fact 
   (challenges : ZkStarks.AIRChallenges (GaloisField p e))
   (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
   (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i)) (k n : ℕ) :
-  ZkStarks.PerfectHVZKAt (ZkStarks.canonicalAIRHonestOpeningMeasure air g hH qs challenges constraintPoly h_tied k n hp)
-    (ZkStarks.canonicalAIRSimulatorTranscript air g qs challenges k n hp)
+  ZkStarks.PerfectHVZKAt (ZkStarks.canonicalAIRHonestOpeningPMF air g hH qs challenges constraintPoly h_tied k n hp)
+    (ZkStarks.canonicalAIRSimulatorOpeningPMF air g qs challenges k n hp)
 ```
 
 ```lean -show (name := lean_output_37_2)
@@ -2912,74 +2895,61 @@ Lean declarations
 
 ```leanOutput lean_output_38_1
 ZkStarks.theorem7_canonical_hvzk.{u_1, u_2} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
-  {h hp M C n n_F n_D : ℕ} {Coins : Type u_1} {Next : Type u_2} [MeasurableSpace Coins] [DiscreteMeasurableSpace Coins]
-  [Countable Coins] [MeasurableSpace Next] (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p)
-  (hg : g ≠ 0) (hH : Finset.image (fun x => g * x) H = H)
-  (queries : GaloisField p e → Coins → ZkStarks.QuerySet' p e H h n_F n_D)
+  {h hp M C n n_F n_D : ℕ} {Coins : Type u_1} {Next : Type u_2}
+  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hg : g ≠ 0)
+  (hH : Finset.image (fun x => g * x) H = H) (queries : GaloisField p e → Coins → ZkStarks.QuerySet' p e H h n_F n_D)
   (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
   (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
   (h_reduced : air.reducedDegree = n + 1)
   (h_rules : ∀ (i : Fin C), MvPolynomial.totalDegree (constraintPoly i) ≤ air.reducedDegree + 1)
   (h_sel : ∀ (i : Fin C), (air.selector i).natDegree ≤ H.card - 1) (hpos : 1 ≤ h)
   (points : (a : GaloisField p e) → (c : Coins) → Fin n_F ≃ ↥(queries a c).Q_F)
-  (lambda : GaloisField p e → Coins → GaloisField p e) (early : MeasureTheory.Measure (GaloisField p e))
-  [MeasureTheory.IsProbabilityMeasure early] (coins : GaloisField p e → MeasureTheory.Measure Coins)
-  (hcoins : ∀ (a : GaloisField p e), MeasureTheory.IsProbabilityMeasure (coins a)) (hbudget : 2 * (e * n_F + n_D) ≤ h)
-  (hpbudget : n_F + n_D ≤ hp)
+  (lambda : GaloisField p e → Coins → GaloisField p e) (early : PMF (GaloisField p e))
+  (coins : GaloisField p e → PMF Coins) (hbudget : 2 * (e * n_F + n_D) ≤ h) (hpbudget : n_F + n_D ≤ hp)
   (hdeep :
     ∀ (a : GaloisField p e) (c : Coins) (x : ↥(queries a c).Q_D) (j : ZkStarks.AIRBatch.Claim M (n + 1) n_F),
       (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠
         ZkStarks.AIRBatch.point ((algebraMap (ZMod p) (GaloisField p e)) g) 1 (fun j => ↑((points a c) j)) j)
   (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H)
   (hwdegree : ∀ (i : Fin M), (w i).degree < ↑H.card)
-  (continuation : ZkStarks.CanonicalIdeal.QueryView queries → MeasureTheory.ProbabilityMeasure Next) :
+  (continuation : ZkStarks.CanonicalIdeal.QueryView queries → PMF Next) :
   ((ZkStarks.CanonicalIdeal.honestLaw g queries air hH constraintPoly h_tied points lambda early coins w hw hp).bind
-      fun v => ↑(continuation (ZkStarks.CanonicalIdeal.project g queries v))) =
+      fun v => continuation (ZkStarks.CanonicalIdeal.project g queries v)) =
     (ZkStarks.CanonicalIdeal.simulatorLaw g queries air points lambda early coins hp).bind fun v =>
-      ↑(continuation (ZkStarks.CanonicalIdeal.project g queries v))
+      continuation (ZkStarks.CanonicalIdeal.project g queries v)
 ```
 
 ```lean -show (name := lean_output_38_2)
-#check ZkStarks.CanonicalIdeal.honestLaw_isProbabilityMeasure
+#check ZkStarks.CanonicalIdeal.honestLaw_eq_simulatorLaw
 ```
 
 ```leanOutput lean_output_38_2
-ZkStarks.CanonicalIdeal.honestLaw_isProbabilityMeasure.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
-  {H : Finset (ZMod p)} {h hp M C n n_F n_D : ℕ} {Coins : Type u_1} [MeasurableSpace Coins]
-  [DiscreteMeasurableSpace Coins] (g : ZMod p) (queries : GaloisField p e → Coins → ZkStarks.QuerySet' p e H h n_F n_D)
-  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (hH : Finset.image (fun x => g * x) H = H)
+ZkStarks.CanonicalIdeal.honestLaw_eq_simulatorLaw.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
+  {H : Finset (ZMod p)} {h hp M C n n_F n_D : ℕ} {Coins : Type u_1} (g : ZMod p)
+  (queries : GaloisField p e → Coins → ZkStarks.QuerySet' p e H h n_F n_D)
+  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (hg : g ≠ 0) (hH : Finset.image (fun x => g * x) H = H)
   (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
   (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
+  (h_rules : ∀ (i : Fin C), MvPolynomial.totalDegree (constraintPoly i) ≤ n + 2)
+  (h_sel : ∀ (i : Fin C), (air.selector i).natDegree ≤ H.card - 1) (hpos : 1 ≤ h)
   (points : (a : GaloisField p e) → (c : Coins) → Fin n_F ≃ ↥(queries a c).Q_F)
-  (lambda : GaloisField p e → Coins → GaloisField p e) (early : MeasureTheory.Measure (GaloisField p e))
-  [MeasureTheory.IsProbabilityMeasure early] (coins : GaloisField p e → MeasureTheory.Measure Coins)
-  (hcoins : ∀ (a : GaloisField p e), MeasureTheory.IsProbabilityMeasure (coins a)) (w : Fin M → Polynomial (ZMod p))
-  (hw : ZkStarks.airTraceSatisfiesOnH air g w H) :
-  MeasureTheory.IsProbabilityMeasure
-    (ZkStarks.CanonicalIdeal.honestLaw g queries air hH constraintPoly h_tied points lambda early coins w hw hp)
+  (lambda : GaloisField p e → Coins → GaloisField p e) (early : PMF (GaloisField p e))
+  (coins : GaloisField p e → PMF Coins) (hbudget : 2 * (e * n_F + n_D) ≤ h) (hpbudget : n_F + n_D ≤ hp)
+  (hdeep :
+    ∀ (a : GaloisField p e) (c : Coins) (x : ↥(queries a c).Q_D) (j : ZkStarks.AIRBatch.Claim M (n + 1) n_F),
+      (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠
+        ZkStarks.AIRBatch.point ((algebraMap (ZMod p) (GaloisField p e)) g) 1 (fun j => ↑((points a c) j)) j)
+  (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H)
+  (hwdegree : ∀ (i : Fin M), (w i).degree < ↑H.card) :
+  ZkStarks.CanonicalIdeal.honestLaw g queries air hH constraintPoly h_tied points lambda early coins w hw hp =
+    ZkStarks.CanonicalIdeal.simulatorLaw g queries air points lambda early coins hp
 ```
 
 ```lean -show (name := lean_output_38_3)
-#check ZkStarks.CanonicalIdeal.simulatorLaw_isProbabilityMeasure
-```
-
-```leanOutput lean_output_38_3
-ZkStarks.CanonicalIdeal.simulatorLaw_isProbabilityMeasure.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
-  {H : Finset (ZMod p)} {h hp M C n n_F n_D : ℕ} {Coins : Type u_1} [MeasurableSpace Coins]
-  [DiscreteMeasurableSpace Coins] (g : ZMod p) (queries : GaloisField p e → Coins → ZkStarks.QuerySet' p e H h n_F n_D)
-  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C)
-  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F ≃ ↥(queries a c).Q_F)
-  (lambda : GaloisField p e → Coins → GaloisField p e) (early : MeasureTheory.Measure (GaloisField p e))
-  [MeasureTheory.IsProbabilityMeasure early] (coins : GaloisField p e → MeasureTheory.Measure Coins)
-  (hcoins : ∀ (a : GaloisField p e), MeasureTheory.IsProbabilityMeasure (coins a)) :
-  MeasureTheory.IsProbabilityMeasure (ZkStarks.CanonicalIdeal.simulatorLaw g queries air points lambda early coins hp)
-```
-
-```lean -show (name := lean_output_38_4)
 #check ZkStarks.CanonicalIdeal.polynomials_degree
 ```
 
-```leanOutput lean_output_38_4
+```leanOutput lean_output_38_3
 ZkStarks.CanonicalIdeal.polynomials_degree {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
   {h hp M C n : ℕ} (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p)
   (hH : Finset.image (fun x => g * x) H = H) (challenges : ZkStarks.AIRChallenges (GaloisField p e))
@@ -3516,8 +3486,7 @@ Lean declarations
 
 ```leanOutput lean_output_46_1
 ZkStarks.theorem8_lagrange_hvzk.{u_1, u_2} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
-  {h hp M C n n_F n_D : ℕ} {Coins : Type u_1} {Next : Type u_2} [MeasurableSpace Coins] [DiscreteMeasurableSpace Coins]
-  [Countable Coins] [MeasurableSpace Next] (G : ZkStarks.LagrangeCosetGeometry (GaloisField p e) n)
+  {h hp M C n n_F n_D : ℕ} {Coins : Type u_1} {Next : Type u_2} (G : ZkStarks.LagrangeCosetGeometry (GaloisField p e) n)
   (hcard : ∀ (i : Fin (n + 1)), (G.cosets i).card = H.card) (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C)
   (g : ZMod p) (hg : g ≠ 0) (hH : Finset.image (fun x => g * x) H = H)
   (queries : GaloisField p e → Coins → ZkStarks.QuerySet' p e H h n_F n_D)
@@ -3527,10 +3496,8 @@ ZkStarks.theorem8_lagrange_hvzk.{u_1, u_2} {p e : ℕ} [Fact (Nat.Prime p)] [Fac
   (h_rules : ∀ (i : Fin C), MvPolynomial.totalDegree (constraintPoly i) ≤ air.reducedDegree + 1)
   (h_sel : ∀ (i : Fin C), (air.selector i).natDegree ≤ H.card - 1) (hpos : 1 ≤ h)
   (points : (a : GaloisField p e) → (c : Coins) → Fin n_F ≃ ↥(queries a c).Q_F)
-  (lambda : GaloisField p e → Coins → GaloisField p e) (early : MeasureTheory.Measure (GaloisField p e))
-  [MeasureTheory.IsProbabilityMeasure early] (coins : GaloisField p e → MeasureTheory.Measure Coins)
-  (hcoins : ∀ (a : GaloisField p e), MeasureTheory.IsProbabilityMeasure (coins a)) (hbudget : 2 * (e * n_F + n_D) ≤ h)
-  (hpbudget : n_F + n_D ≤ hp)
+  (lambda : GaloisField p e → Coins → GaloisField p e) (early : PMF (GaloisField p e))
+  (coins : GaloisField p e → PMF Coins) (hbudget : 2 * (e * n_F + n_D) ≤ h) (hpbudget : n_F + n_D ≤ hp)
   (hsafe :
     ∀ (a : GaloisField p e) (c : Coins) (i : Fin (n + 1)),
       ∀ z ∈ ZkStarks.toyWitnessQuerySet (queries a c), z ∉ G.cosets i)
@@ -3540,49 +3507,42 @@ ZkStarks.theorem8_lagrange_hvzk.{u_1, u_2} {p e : ℕ} [Fact (Nat.Prime p)] [Fac
         ZkStarks.AIRBatch.point ((algebraMap (ZMod p) (GaloisField p e)) g) 1 (fun j => ↑((points a c) j)) j)
   (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H)
   (hwdegree : ∀ (i : Fin M), (w i).degree < ↑H.card)
-  (continuation : ZkStarks.LagrangeIdeal.FullQueryView queries → MeasureTheory.ProbabilityMeasure Next) :
+  (continuation : ZkStarks.LagrangeIdeal.FullQueryView queries → PMF Next) :
   ((ZkStarks.LagrangeIdeal.fullHonestLaw g queries G air hH constraintPoly h_tied points lambda early coins w hw
           hp).bind
-      fun v => ↑(continuation (ZkStarks.LagrangeIdeal.fullProject g queries v))) =
+      fun v => continuation (ZkStarks.LagrangeIdeal.fullProject g queries v)) =
     (ZkStarks.LagrangeIdeal.fullSimulatorLaw g queries G air points lambda early coins hp).bind fun v =>
-      ↑(continuation (ZkStarks.LagrangeIdeal.fullProject g queries v))
+      continuation (ZkStarks.LagrangeIdeal.fullProject g queries v)
 ```
 
 ```lean -show (name := lean_output_46_2)
-#check ZkStarks.LagrangeIdeal.fullHonestLaw_isProbabilityMeasure
+#check ZkStarks.LagrangeIdeal.fullHonestLaw_eq_simulatorLaw
 ```
 
 ```leanOutput lean_output_46_2
-ZkStarks.LagrangeIdeal.fullHonestLaw_isProbabilityMeasure.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
-  {H : Finset (ZMod p)} {h hp M C n n_F n_D : ℕ} {Coins : Type u_1} [MeasurableSpace Coins]
-  [DiscreteMeasurableSpace Coins] (g : ZMod p) (queries : GaloisField p e → Coins → ZkStarks.QuerySet' p e H h n_F n_D)
-  (G : ZkStarks.LagrangeCosetGeometry (GaloisField p e) n) (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C)
-  (hH : Finset.image (fun x => g * x) H = H) (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+ZkStarks.LagrangeIdeal.fullHonestLaw_eq_simulatorLaw.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
+  {H : Finset (ZMod p)} {h hp M C n n_F n_D : ℕ} {Coins : Type u_1} (g : ZMod p)
+  (queries : GaloisField p e → Coins → ZkStarks.QuerySet' p e H h n_F n_D)
+  (G : ZkStarks.LagrangeCosetGeometry (GaloisField p e) n) (hcard : ∀ (i : Fin (n + 1)), (G.cosets i).card = H.card)
+  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (hg : g ≠ 0) (hH : Finset.image (fun x => g * x) H = H)
+  (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
   (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
+  (h_rules : ∀ (i : Fin C), MvPolynomial.totalDegree (constraintPoly i) ≤ n + 2)
+  (h_sel : ∀ (i : Fin C), (air.selector i).natDegree ≤ H.card - 1) (hpos : 1 ≤ h)
   (points : (a : GaloisField p e) → (c : Coins) → Fin n_F ≃ ↥(queries a c).Q_F)
-  (lambda : GaloisField p e → Coins → GaloisField p e) (early : MeasureTheory.Measure (GaloisField p e))
-  [MeasureTheory.IsProbabilityMeasure early] (coins : GaloisField p e → MeasureTheory.Measure Coins)
-  (hcoins : ∀ (a : GaloisField p e), MeasureTheory.IsProbabilityMeasure (coins a)) (w : Fin M → Polynomial (ZMod p))
-  (hw : ZkStarks.airTraceSatisfiesOnH air g w H) :
-  MeasureTheory.IsProbabilityMeasure
-    (ZkStarks.LagrangeIdeal.fullHonestLaw g queries G air hH constraintPoly h_tied points lambda early coins w hw hp)
-```
-
-```lean -show (name := lean_output_46_3)
-#check ZkStarks.LagrangeIdeal.fullSimulatorLaw_isProbabilityMeasure
-```
-
-```leanOutput lean_output_46_3
-ZkStarks.LagrangeIdeal.fullSimulatorLaw_isProbabilityMeasure.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
-  {H : Finset (ZMod p)} {h hp M C n n_F n_D : ℕ} {Coins : Type u_1} [MeasurableSpace Coins]
-  [DiscreteMeasurableSpace Coins] (g : ZMod p) (queries : GaloisField p e → Coins → ZkStarks.QuerySet' p e H h n_F n_D)
-  (G : ZkStarks.LagrangeCosetGeometry (GaloisField p e) n) (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C)
-  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F ≃ ↥(queries a c).Q_F)
-  (lambda : GaloisField p e → Coins → GaloisField p e) (early : MeasureTheory.Measure (GaloisField p e))
-  [MeasureTheory.IsProbabilityMeasure early] (coins : GaloisField p e → MeasureTheory.Measure Coins)
-  (hcoins : ∀ (a : GaloisField p e), MeasureTheory.IsProbabilityMeasure (coins a)) :
-  MeasureTheory.IsProbabilityMeasure
-    (ZkStarks.LagrangeIdeal.fullSimulatorLaw g queries G air points lambda early coins hp)
+  (lambda : GaloisField p e → Coins → GaloisField p e) (early : PMF (GaloisField p e))
+  (coins : GaloisField p e → PMF Coins) (hbudget : 2 * (e * n_F + n_D) ≤ h) (hpbudget : n_F + n_D ≤ hp)
+  (hsafe :
+    ∀ (a : GaloisField p e) (c : Coins) (i : Fin (n + 1)),
+      ∀ z ∈ ZkStarks.toyWitnessQuerySet (queries a c), z ∉ G.cosets i)
+  (hdeep :
+    ∀ (a : GaloisField p e) (c : Coins) (x : ↥(queries a c).Q_D) (j : ZkStarks.AIRBatch.Claim M (n + 1) n_F),
+      (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠
+        ZkStarks.AIRBatch.point ((algebraMap (ZMod p) (GaloisField p e)) g) 1 (fun j => ↑((points a c) j)) j)
+  (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H)
+  (hwdegree : ∀ (i : Fin M), (w i).degree < ↑H.card) :
+  ZkStarks.LagrangeIdeal.fullHonestLaw g queries G air hH constraintPoly h_tied points lambda early coins w hw hp =
+    ZkStarks.LagrangeIdeal.fullSimulatorLaw g queries G air points lambda early coins hp
 ```
 
 Lean context
@@ -3619,16 +3579,15 @@ ZkStarks.LagrangeIdeal.FullQueryView.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fac
 
 ```leanOutput lean_context_46_4
 ZkStarks.LagrangeIdeal.fullHonestLaw.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
-  {h M C n n_F n_D : ℕ} {Coins : Type u_1} [MeasurableSpace Coins] (g : ZMod p)
+  {h M C n n_F n_D : ℕ} {Coins : Type u_1} (g : ZMod p)
   (queries : GaloisField p e → Coins → ZkStarks.QuerySet' p e H h n_F n_D)
   (G : ZkStarks.LagrangeCosetGeometry (GaloisField p e) n) (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C)
   (hH : Finset.image (fun x => g * x) H = H) (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
   (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
   (points : (a : GaloisField p e) → (c : Coins) → Fin n_F ≃ ↥(queries a c).Q_F)
-  (lambda : GaloisField p e → Coins → GaloisField p e) (early : MeasureTheory.Measure (GaloisField p e))
-  (coins : GaloisField p e → MeasureTheory.Measure Coins) (w : Fin M → Polynomial (ZMod p))
-  (hw : ZkStarks.airTraceSatisfiesOnH air g w H) (hp : ℕ) :
-  MeasureTheory.Measure (ZkStarks.LagrangeIdeal.FullView g queries)
+  (lambda : GaloisField p e → Coins → GaloisField p e) (early : PMF (GaloisField p e))
+  (coins : GaloisField p e → PMF Coins) (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H)
+  (hp : ℕ) : PMF (ZkStarks.LagrangeIdeal.FullView g queries)
 ```
 
 ```lean -show (name := lean_context_46_5)
@@ -3637,13 +3596,12 @@ ZkStarks.LagrangeIdeal.fullHonestLaw.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fac
 
 ```leanOutput lean_context_46_5
 ZkStarks.LagrangeIdeal.fullSimulatorLaw.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
-  {h M C n n_F n_D : ℕ} {Coins : Type u_1} [MeasurableSpace Coins] (g : ZMod p)
+  {h M C n n_F n_D : ℕ} {Coins : Type u_1} (g : ZMod p)
   (queries : GaloisField p e → Coins → ZkStarks.QuerySet' p e H h n_F n_D)
   (G : ZkStarks.LagrangeCosetGeometry (GaloisField p e) n) (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C)
   (points : (a : GaloisField p e) → (c : Coins) → Fin n_F ≃ ↥(queries a c).Q_F)
-  (lambda : GaloisField p e → Coins → GaloisField p e) (early : MeasureTheory.Measure (GaloisField p e))
-  (coins : GaloisField p e → MeasureTheory.Measure Coins) (hp : ℕ) :
-  MeasureTheory.Measure (ZkStarks.LagrangeIdeal.FullView g queries)
+  (lambda : GaloisField p e → Coins → GaloisField p e) (early : PMF (GaloisField p e))
+  (coins : GaloisField p e → PMF Coins) (hp : ℕ) : PMF (ZkStarks.LagrangeIdeal.FullView g queries)
 ```
 
 :::

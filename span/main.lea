@@ -165,13 +165,13 @@
       ],
       "lean_decls": [
         "ZkStarks.paperMaskBatchTranscriptProbabilityMeasure_eq_of_protocol2_deep_quotient_agreement",
-        "ZkStarks.deterministic_simulator_correct_of_pretranscript_eq"
+        "ZkStarks.PerfectHVZKAt.map"
       ],
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `lem:decoupling`",
       "confidence": 0.98,
-      "note": "The first theorem proves equality of the pre-FRI probability laws. The second transports that equality through any deterministic FRI transcript map.",
-      "scope_note": "The first theorem proves equality of the pre-FRI probability laws. The second transports that equality through any deterministic FRI transcript map."
+      "note": "The algebraic theorem compares the joint mask-opening and full-batch laws. The PMF framework preserves normalized simulation under deterministic observations.",
+      "scope_note": "The algebraic theorem compares the joint mask-opening and full-batch laws. The PMF framework preserves normalized simulation under deterministic observations."
     },
     {
       "id": "align:eq-decoupling-affine-batch-space",
@@ -198,14 +198,14 @@
         "rem:decoupling"
       ],
       "lean_decls": [
-        "ZkStarks.deterministic_simulator_correct_of_pretranscript_eq",
-        "ZkStarks.protocol2FRIViewProbabilityMeasure_eq_of_protocol2_inputs"
+        "ZkStarks.PerfectHVZKAt.bind",
+        "ZkStarks.IdealOraclePMF.honestLaw_eq_simulatorLaw"
       ],
-      "note": "The deterministic pushforward theorem and the Protocol 2 view theorem prove that folded components and the linked FRI view remain witness-independent.",
+      "note": "The full masked batch has the same PMF under the honest source and simulator. Any normalized randomized continuation acting on that batch and the permitted openings preserves this equality.",
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `rem:decoupling`",
       "confidence": 0.90,
-      "scope_note": "The deterministic pushforward theorem and the Protocol 2 view theorem prove that folded components and the linked FRI view remain witness-independent."
+      "scope_note": "The full masked batch has the same PMF under the honest source and simulator. Any normalized randomized continuation acting on that batch and the permitted openings preserves this equality."
     },
     {
       "id": "align:theorem4-toy-hvzk",
@@ -408,8 +408,7 @@
       ],
       "lean_decls": [
         "ZkStarks.theorem7_canonical_hvzk",
-        "ZkStarks.CanonicalIdeal.honestLaw_isProbabilityMeasure",
-        "ZkStarks.CanonicalIdeal.simulatorLaw_isProbabilityMeasure",
+        "ZkStarks.CanonicalIdeal.honestLaw_eq_simulatorLaw",
         "ZkStarks.CanonicalIdeal.polynomials_degree"
       ],
       "coverage_status": "checked",
@@ -445,8 +444,7 @@
       ],
       "lean_decls": [
         "ZkStarks.theorem8_lagrange_hvzk",
-        "ZkStarks.LagrangeIdeal.fullHonestLaw_isProbabilityMeasure",
-        "ZkStarks.LagrangeIdeal.fullSimulatorLaw_isProbabilityMeasure"
+        "ZkStarks.LagrangeIdeal.fullHonestLaw_eq_simulatorLaw"
       ],
       "context_decls": [
         "ZkStarks.QuerySet'",
@@ -513,16 +511,14 @@
       "kind": "remark",
       "title": "Protocol 2 arbitrary decomposition remark",
       "paper_ids": [],
-      "lean_decls": [
-        "ZkStarks.Protocol2FRIDecomposition"
-      ],
-      "coverage_status": "checked",
+      "lean_decls": [],
+      "coverage_status": "documented",
       "paper_locator": "PDF Remark 1 after Protocol 2, page 7",
-      "note": "The paper allows any decomposition h = h₀ + X^(h-1) h₁. Protocol2FRIDecomposition records the reconstruction law used by the linked FRI view.",
+      "coverage_reason": "Full-batch indistinguishability supports every normalized FRI continuation. The particular two-component split and its degree bounds are not separately formalized.",
       "confidence": 0.92,
       "paper_anchor": "e:batching",
       "paper_offset": 1,
-      "scope_note": "The paper allows any decomposition h = h₀ + X^(h-1) h₁. Protocol2FRIDecomposition records the reconstruction law used by the linked FRI view."
+      "scope_note": "Full-batch indistinguishability supports every normalized FRI continuation. The particular two-component split and its degree bounds are not separately formalized."
     },
     {
       "id": "paper:section-air",
