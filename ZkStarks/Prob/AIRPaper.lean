@@ -36,9 +36,9 @@ witness-independent law. Once that is supplied, this file turns it into
 witness-independence of the full Layer 2 AIR transcript by deterministic
 pushforward.
 
-The primary API is generic over the semantic splitting field `Ksplit`.
-`AIRQuotientMeasureInterfaceOver` and `AIRLayerTwoImplementationOver` expose
-the reconstructed laws to Protocol 3.
+The primary API is generic over the analysis field. `FFTAIRIntegration` connects
+these reconstructed laws to actual honest quotient polynomials and supplies
+the protocol-field PMF used by Protocol 3.
 -/
 
 variable {p : ℕ} [Fact p.Prime]
@@ -89,18 +89,6 @@ section GeneralizedLemmaOne
 
 variable {K : Type*} [Field K] [Algebra (ZMod p) K]
 
-/-- A sufficient pointwise degree-reduction hypothesis over an enlarged query
-environment.
-
-This says every `K`-valued function on `Qbar` is represented by evaluations of
-a base-field polynomial of degree `< h`. The paper usually proves the needed
-statement through the image/range of a Reed-Solomon map; this stronger version
-is useful as a direct sufficient condition. -/
-def QbarPointwiseDegreeReduction
-    (Qbar : Finset K) (h : ℕ) : Prop :=
-  ∀ f : Qbar → K, ∃ r : PolynomialsDegreeLt p h,
-    ∀ z : Qbar, r.val.eval₂ (algebraMap (ZMod p) K) z.1 = f z
-
 /-- The exact correction-interpolation condition needed for generalized
 Lemma 1 (Extension field evaluation).
 
@@ -117,6 +105,47 @@ def QbarWitnessCorrectionInterpolable
             delta.val.eval₂ (algebraMap (ZMod p) K) z.1 =
           w.eval₂ (algebraMap (ZMod p) K) z.1 -
             w'.eval₂ (algebraMap (ZMod p) K) z.1
+
+/-- Evaluate a base-field polynomial on the analysis-field query environment. -/
+def qbarEvaluation (Qbar : Finset K) (f : Polynomial (ZMod p)) : Qbar → K :=
+  fun z => f.eval₂ (algebraMap (ZMod p) K) z.val
+lemma qbar_mask_image_eq_full {H : Finset (ZMod p)} {Qbar : Finset K} {h : ℕ}
+    (hcorr : QbarWitnessCorrectionInterpolable (p := p) H Qbar h) :
+    Set.range (fun r : Polynomial.degreeLT (ZMod p) h => qbarEvaluation Qbar (vanishingPoly H * r.val)) =
+      Set.range (qbarEvaluation (p := p) Qbar) := by
+  ext v
+  constructor
+  · rintro ⟨r, rfl⟩
+    exact ⟨vanishingPoly H * r.val, rfl⟩
+  · rintro ⟨f, rfl⟩
+    obtain ⟨r, hr⟩ := hcorr f 0
+    refine ⟨⟨r.val, Polynomial.mem_degreeLT.mpr r.property⟩, ?_⟩
+    funext z
+    simpa [qbarEvaluation, Polynomial.eval₂_mul] using hr z
+/-- The three actual evaluation images in the paper agree. This is equality
+of ranges, without assuming surjectivity onto the whole function space. -/
+-- span: paper=eq:air:qbar-evaluation-image
+lemma qbar_evaluation_images {H : Finset (ZMod p)} {Qbar : Finset K} {h : ℕ}
+    (hcorr : QbarWitnessCorrectionInterpolable (p := p) H Qbar h) :
+    Set.range (fun r : Polynomial.degreeLT (ZMod p) h => qbarEvaluation Qbar (vanishingPoly H * r.val)) =
+      Set.range (fun f : Polynomial.degreeLT (ZMod p) (H.card + h) => qbarEvaluation Qbar f.val) ∧
+    Set.range (fun f : Polynomial.degreeLT (ZMod p) (H.card + h) => qbarEvaluation Qbar f.val) =
+      Set.range (qbarEvaluation (p := p) Qbar) := by
+  have hfull := qbar_mask_image_eq_full hcorr
+  have hbounded : Set.range (fun r : Polynomial.degreeLT (ZMod p) h =>
+      qbarEvaluation Qbar (vanishingPoly H * r.val)) ⊆
+        Set.range (fun f : Polynomial.degreeLT (ZMod p) (H.card + h) => qbarEvaluation Qbar f.val) := by
+    rintro _ ⟨r, rfl⟩
+    refine ⟨⟨vanishingPoly H * r.val, Polynomial.mem_degreeLT.mpr ?_⟩, rfl⟩
+    rw [Polynomial.degree_mul, vanishingPoly.degree_eq_card]
+    simpa only [Nat.cast_add] using
+      WithBot.add_lt_add_left (x := (↑H.card : WithBot ℕ)) WithBot.coe_ne_bot (Polynomial.mem_degreeLT.mp r.property)
+  have hincluded : Set.range (fun f : Polynomial.degreeLT (ZMod p) (H.card + h) =>
+      qbarEvaluation Qbar f.val) ⊆ Set.range (qbarEvaluation (p := p) Qbar) := by
+    rintro _ ⟨f, rfl⟩
+    exact ⟨f.val, rfl⟩
+  have hmb := Set.Subset.antisymm hbounded (hincluded.trans hfull.symm.le)
+  exact ⟨hmb, hmb.symm.trans hfull⟩
 
 /-- Remainder by a monic polynomial preserves evaluation at roots of that polynomial.
 
@@ -185,126 +214,6 @@ theorem qbarWitnessCorrectionInterpolable_of_vanishing_inverse
           w'.eval₂ (algebraMap (ZMod p) K) z.1) * 1 := by rw [hinv]
     _ = w.eval₂ (algebraMap (ZMod p) K) z.1 -
           w'.eval₂ (algebraMap (ZMod p) K) z.1 := by ring
-
-/-- Base-field polynomial vanishing on a finite semantic environment: multiply
-the minimal polynomials of all points in `Qbar`. -/
-def qbarMinpolyProduct
-    (Qbar : Finset K) : Polynomial (ZMod p) :=
-  Qbar.prod (fun z => minpoly (ZMod p) z)
-
-lemma qbarMinpolyProduct_monic
-    [Algebra.IsIntegral (ZMod p) K]
-    (Qbar : Finset K) :
-    (qbarMinpolyProduct (p := p) Qbar).Monic := by
-  rw [qbarMinpolyProduct]
-  exact Polynomial.monic_prod_of_monic Qbar (fun z => minpoly (ZMod p) z)
-    (fun z _ => minpoly.monic (Algebra.IsIntegral.isIntegral z))
-
-lemma qbarMinpolyProduct_eval₂_eq_zero
-    [Algebra.IsIntegral (ZMod p) K]
-    {Qbar : Finset K} (z : Qbar) :
-    (qbarMinpolyProduct (p := p) Qbar).eval₂
-      (algebraMap (ZMod p) K) z.1 = 0 := by
-  rw [qbarMinpolyProduct, Polynomial.eval₂_finsetProd]
-  refine Finset.prod_eq_zero z.2 ?_
-  rw [← Polynomial.aeval_def, minpoly.aeval]
-
-lemma qbarMinpolyProduct_natDegree_le_sum
-    (Qbar : Finset K) :
-    (qbarMinpolyProduct (p := p) Qbar).natDegree ≤
-      ∑ z ∈ Qbar, (minpoly (ZMod p) z).natDegree := by
-  simpa [qbarMinpolyProduct] using
-    Polynomial.natDegree_prod_le Qbar (fun z => minpoly (ZMod p) z)
-
-lemma qbar_minpoly_natDegree_sum_le_card_mul_finrank
-    [FiniteDimensional (ZMod p) K]
-    (Qbar : Finset K) :
-    (∑ z ∈ Qbar, (minpoly (ZMod p) z).natDegree) ≤
-      Module.finrank (ZMod p) K * Qbar.card := by
-  calc
-    (∑ z ∈ Qbar, (minpoly (ZMod p) z).natDegree)
-        ≤ ∑ _z ∈ Qbar, Module.finrank (ZMod p) K := by
-          exact Finset.sum_le_sum (fun z _hz => minpoly.natDegree_le z)
-    _ = Module.finrank (ZMod p) K * Qbar.card := by
-          simp [mul_comm]
-
-lemma qbarMinpolyProduct_degree_le_of_natDegree_sum_le
-    {Qbar : Finset K} {h : ℕ}
-    (h_sum : (∑ z ∈ Qbar, (minpoly (ZMod p) z).natDegree) ≤ h) :
-    (qbarMinpolyProduct (p := p) Qbar).degree ≤ h := by
-  exact Polynomial.degree_le_of_natDegree_le
-    ((qbarMinpolyProduct_natDegree_le_sum (p := p) Qbar).trans h_sum)
-
-lemma vanishingPoly_eval₂_eq_zero_iff_mem_embeddedTraceDomain
-    [DecidableEq K]
-    {H : Finset (ZMod p)} {q : K} :
-    (vanishingPoly H).eval₂ (algebraMap (ZMod p) K) q = 0 ↔
-      q ∈ embeddedTraceDomain (K := K) H := by
-  classical
-  induction H using Finset.induction_on with
-  | empty =>
-      simp [vanishingPoly, embeddedTraceDomain]
-  | insert a H ha ih =>
-      rw [vanishingPoly, Finset.prod_insert ha, Polynomial.eval₂_mul,
-        Polynomial.eval₂_sub, Polynomial.eval₂_X, Polynomial.eval₂_C]
-      change
-        (q - algebraMap (ZMod p) K a) *
-            (vanishingPoly H).eval₂ (algebraMap (ZMod p) K) q = 0 ↔
-          q ∈ embeddedTraceDomain (K := K) (insert a H)
-      constructor
-      · intro hq
-        rcases mul_eq_zero.mp hq with hqa | hH
-        · exact Finset.mem_image.mpr ⟨a, Finset.mem_insert_self a H, by
-            rw [sub_eq_zero] at hqa
-            exact hqa.symm⟩
-        · have hmem : q ∈ H.image (embedBasePoint (K := K)) := by
-            simpa [embeddedTraceDomain] using ih.mp hH
-          rcases Finset.mem_image.mp hmem with ⟨b, hb, hqb⟩
-          exact Finset.mem_image.mpr ⟨b, Finset.mem_insert_of_mem hb, hqb⟩
-      · intro hq
-        have hmem : q ∈ (insert a H).image (embedBasePoint (K := K)) := by
-          simpa [embeddedTraceDomain] using hq
-        rcases Finset.mem_image.mp hmem with ⟨b, hb, hqb⟩
-        rcases Finset.mem_insert.mp hb with rfl | hbH
-        · apply mul_eq_zero_of_left
-          exact sub_eq_zero.mpr hqb.symm
-        · apply mul_eq_zero_of_right
-          exact ih.mpr (by
-            simpa [embeddedTraceDomain] using Finset.mem_image.mpr ⟨b, hbH, hqb⟩)
-
-lemma vanishingPoly_eval₂_ne_zero_of_not_mem_embeddedTraceDomain
-    [DecidableEq K]
-    {H : Finset (ZMod p)} {q : K}
-    (hq : q ∉ embeddedTraceDomain (K := K) H) :
-    (vanishingPoly H).eval₂ (algebraMap (ZMod p) K) q ≠ 0 := by
-  simpa [vanishingPoly_eval₂_eq_zero_iff_mem_embeddedTraceDomain
-    (K := K) (H := H) (q := q)] using hq
-
-lemma minpoly_isCoprime_vanishingPoly_of_eval₂_ne_zero
-    [Algebra.IsIntegral (ZMod p) K]
-    {H : Finset (ZMod p)} {z : K}
-    (h_nonzero :
-      (vanishingPoly H).eval₂ (algebraMap (ZMod p) K) z ≠ 0) :
-    IsCoprime (minpoly (ZMod p) z) (vanishingPoly H) := by
-  have h_not_dvd : ¬ minpoly (ZMod p) z ∣ vanishingPoly H := by
-    intro h_dvd
-    have h_zero := (minpoly.dvd_iff (A := ZMod p) (x := z)
-      (p := vanishingPoly H)).mp h_dvd
-    exact h_nonzero (by simpa [Polynomial.aeval_def] using h_zero)
-  exact (minpoly.irreducible (Algebra.IsIntegral.isIntegral z)).coprime_iff_not_dvd.mpr
-    h_not_dvd
-
-lemma qbarMinpolyProduct_isCoprime_vanishingPoly_of_eval₂_ne_zero
-    [Algebra.IsIntegral (ZMod p) K]
-    {H : Finset (ZMod p)} {Qbar : Finset K}
-    (h_nonzero : ∀ z : Qbar,
-      (vanishingPoly H).eval₂ (algebraMap (ZMod p) K) z.1 ≠ 0) :
-    IsCoprime (qbarMinpolyProduct (p := p) Qbar) (vanishingPoly H) := by
-  rw [qbarMinpolyProduct]
-  refine IsCoprime.prod_left ?_
-  intro z hz
-  exact minpoly_isCoprime_vanishingPoly_of_eval₂_ne_zero
-    (K := K) (H := H) (z := z) (h_nonzero ⟨z, hz⟩)
 
 /-- A complete algebraic certificate that the base-field randomizer mask can
 absorb witness differences on `Qbar`. -/
@@ -637,50 +546,6 @@ def airQbarWitnessMeasureInterfaceOfCorrectionInterpolable
     qbarRandomizedWitnessProbabilityMeasure_witness_independent
       (K := K) (M := M) (h := h) h_corr w w'
 
-/-- Instantiate the paper-shaped `Qbar` witness law from a base-field envelope
-polynomial and a pointwise inverse to `v_H` on `Qbar`.
-
-This is the preferred algebraic handoff for the paper's enlarged environment:
-the proof only needs an envelope that vanishes on `Qbar`, has degree within the
-randomizer budget, and makes `v_H` invertible on those points. -/
-def airQbarWitnessMeasureInterfaceOfVanishingInverse
-    {h : ℕ}
-    (data : AIRLayerTwoCosetReconstructionData (K := K) air H g Q_F Q_D)
-    [MeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
-    [MeasurableSpace (data.Qbar → WitnessValueVector K M)]
-    {P vH_inv : Polynomial (ZMod p)}
-    (hP_monic : P.Monic)
-    (hP_degree : P.degree ≤ h)
-    (hP_vanish : ∀ z : data.Qbar, P.eval₂ (algebraMap (ZMod p) K) z.1 = 0)
-    (h_inv : ∀ z : data.Qbar,
-      (vanishingPoly H).eval₂ (algebraMap (ZMod p) K) z.1 *
-          vH_inv.eval₂ (algebraMap (ZMod p) K) z.1 = 1) :
-    AIRQbarWitnessMeasureInterface (K := K) (air := air) (H := H)
-      (g := g) (Q_F := Q_F) (Q_D := Q_D) data :=
-  airQbarWitnessMeasureInterfaceOfCorrectionInterpolable
-    (K := K) (air := air) (H := H) (g := g) (Q_F := Q_F) (Q_D := Q_D)
-    data
-    (qbarWitnessCorrectionInterpolable_of_vanishing_inverse
-      (K := K) (H := H) (Qbar := data.Qbar) (h := h)
-      hP_monic hP_degree hP_vanish h_inv)
-
-/-- Instantiate the paper-shaped `Qbar` witness law from a complete envelope
-inverse certificate. -/
-def airQbarWitnessMeasureInterfaceOfCertificate
-    {h : ℕ}
-    (data : AIRLayerTwoCosetReconstructionData (K := K) air H g Q_F Q_D)
-    [MeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
-    [MeasurableSpace (data.Qbar → WitnessValueVector K M)]
-    (cert : QbarVanishingInverseCertificate (K := K) H data.Qbar h) :
-    AIRQbarWitnessMeasureInterface (K := K) (air := air) (H := H)
-      (g := g) (Q_F := Q_F) (Q_D := Q_D) data :=
-  airQbarWitnessMeasureInterfaceOfVanishingInverse
-    (K := K) (air := air) (H := H) (g := g) (Q_F := Q_F) (Q_D := Q_D)
-    data
-    cert.hP_monic cert.hP_degree cert.hP_vanish cert.h_inv
-
 /-- The paper-shaped masking degree budget for the AIR Layer 2 `Qbar` argument:
 
   `2 · d · (e · n_F + n_D) + n_D`.
@@ -873,270 +738,6 @@ def qbarBaseFieldEnvelopeVanishingInverseCertificate
 
 end BaseFieldEnvelopeMasking
 
-/-- Paper-environment constructor for the `Qbar` witness law.
-
-The splitting-field environment supplies the paper cardinality bound for
-`Qbar`. Generalized Lemma 1 (Extension field evaluation) over `Qbar` follows:
-the descended base-field envelope polynomial has degree at most the paper's
-bound `2·d·(e·n_F + n_D) + n_D`, and the trace-avoidance hypothesis gives the
-`v_H` inverse. The budget hypothesis is exactly the paper's lower bound of
-condition (3), with no extension-degree factor. -/
-def airQbarWitnessMeasureInterfaceOfSplittingFieldEnvironment
-    {e : ℕ} [Fact (e > 0)]
-    {M C : ℕ}
-    {Ksplit : Type*}
-    [Field Ksplit]
-    [DecidableEq Ksplit]
-    [Algebra (ZMod p) Ksplit]
-    [Algebra.IsIntegral (ZMod p) Ksplit]
-    [FiniteDimensional (ZMod p) Ksplit]
-    [Algebra (AIRProtocolField p e) Ksplit]
-    [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
-    {air : AIRConstraintSystem p Ksplit M C}
-    {H : Finset (ZMod p)}
-    {g : ZMod p}
-    {Q_F_base : Finset (AIRProtocolField p e)}
-    {Q_D : Finset (ZMod p)}
-    {n_F n_D h : ℕ}
-    {h_d_pos : 0 < air.reducedDegree}
-    (env : AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F_base Q_D
-      n_F n_D h_d_pos)
-    [MeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
-    [MeasurableSpace
-      ((AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar →
-        WitnessValueVector Ksplit M)]
-    (h_nF : Q_F_base.card ≤ n_F)
-    (h_nD : Q_D.card ≤ n_D)
-    (h_budget : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h)
-    (h_trace_avoid :
-      ∀ z : (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar,
-        z.1 ∉ embeddedTraceDomain (K := Ksplit) H) :
-    AIRQbarWitnessMeasureInterface
-      (K := Ksplit) (air := air) (H := H) (g := g)
-      (Q_F := liftedProtocolQueries (p := p) (e := e) Ksplit Q_F_base)
-      (Q_D := Q_D)
-      (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env) :=
-  airQbarWitnessMeasureInterfaceOfCertificate
-    (K := Ksplit) (air := air) (H := H) (g := g) (h := h)
-    (Q_F := liftedProtocolQueries (p := p) (e := e) Ksplit Q_F_base)
-    (Q_D := Q_D)
-    (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env)
-    (qbarBaseFieldEnvelopeVanishingInverseCertificate
-      (Ksplit := Ksplit) (p := p) (e := e) env h_nF h_nD h_budget h_trace_avoid)
-
-/-- Splitting-field constructor using factorwise envelope trace avoidance.
-
-This is the paper-facing form of the final AIR `Qbar` obligation: instead of
-asking directly that every point of `Qbar` avoids the trace domain, it asks that
-every trace-domain point avoids each factor of the paper envelope polynomial.
-The semantic layer proves that this implies global `Qbar` trace avoidance. -/
-def airQbarWitnessMeasureInterfaceOfSplittingFieldEnvelopeTraceAvoidance
-    {e : ℕ} [Fact (e > 0)]
-    {M C : ℕ}
-    {Ksplit : Type*}
-    [Field Ksplit]
-    [DecidableEq Ksplit]
-    [Algebra (ZMod p) Ksplit]
-    [Algebra.IsIntegral (ZMod p) Ksplit]
-    [FiniteDimensional (ZMod p) Ksplit]
-    [Algebra (AIRProtocolField p e) Ksplit]
-    [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
-    {air : AIRConstraintSystem p Ksplit M C}
-    {H : Finset (ZMod p)}
-    {g : ZMod p}
-    {Q_F_base : Finset (AIRProtocolField p e)}
-    {Q_D : Finset (ZMod p)}
-    {n_F n_D h : ℕ}
-    {h_d_pos : 0 < air.reducedDegree}
-    (env : AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F_base Q_D
-      n_F n_D h_d_pos)
-    [MeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
-    [MeasurableSpace
-      ((AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar →
-        WitnessValueVector Ksplit M)]
-    (h_nF : Q_F_base.card ≤ n_F)
-    (h_nD : Q_D.card ≤ n_D)
-    (h_budget : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h)
-    (h_envelope_trace :
-      AIREnvelopeTraceAvoidance (p := p) (e := e) Ksplit H g
-        air.reducedDegree Q_F_base Q_D) :
-    AIRQbarWitnessMeasureInterface
-      (K := Ksplit) (air := air) (H := H) (g := g)
-      (Q_F := liftedProtocolQueries (p := p) (e := e) Ksplit Q_F_base)
-      (Q_D := Q_D)
-      (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env) :=
-  airQbarWitnessMeasureInterfaceOfSplittingFieldEnvironment
-    (p := p) (e := e) env h_nF h_nD h_budget
-    (env.splitting.qbar_trace_avoidance_of_envelopeTraceAvoidance
-      (H := H) h_envelope_trace)
-
-/-- Splitting-field constructor using finite envelope-value exclusions.
-
-This is the most concrete paper-facing constructor in the measure layer: a
-protocol instance supplies the final masking budget and finite disjointness of
-the envelope values from trace-domain values; the semantic layer turns those
-exclusions into `Qbar` trace avoidance. -/
-def airQbarWitnessMeasureInterfaceOfSplittingFieldTraceExclusion
-    {e : ℕ} [Fact (e > 0)]
-    {M C : ℕ}
-    {Ksplit : Type*}
-    [Field Ksplit]
-    [DecidableEq Ksplit]
-    [Algebra (ZMod p) Ksplit]
-    [Algebra.IsIntegral (ZMod p) Ksplit]
-    [FiniteDimensional (ZMod p) Ksplit]
-    [Algebra (AIRProtocolField p e) Ksplit]
-    [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
-    {air : AIRConstraintSystem p Ksplit M C}
-    {H : Finset (ZMod p)}
-    {g : ZMod p}
-    {Q_F_base : Finset (AIRProtocolField p e)}
-    {Q_D : Finset (ZMod p)}
-    {n_F n_D h : ℕ}
-    {h_d_pos : 0 < air.reducedDegree}
-    (env : AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F_base Q_D
-      n_F n_D h_d_pos)
-    [MeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
-    [MeasurableSpace
-      ((AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar →
-        WitnessValueVector Ksplit M)]
-    (h_nF : Q_F_base.card ≤ n_F)
-    (h_nD : Q_D.card ≤ n_D)
-    (h_budget : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h)
-    (h_exclusion :
-      AIREnvelopeTraceExclusion (p := p) (e := e) Ksplit H g
-        air.reducedDegree Q_F_base Q_D) :
-    AIRQbarWitnessMeasureInterface
-      (K := Ksplit) (air := air) (H := H) (g := g)
-      (Q_F := liftedProtocolQueries (p := p) (e := e) Ksplit Q_F_base)
-      (Q_D := Q_D)
-      (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env) :=
-  airQbarWitnessMeasureInterfaceOfSplittingFieldEnvelopeTraceAvoidance
-    (p := p) (e := e) env h_nF h_nD h_budget
-    (AIREnvelopeTraceAvoidance.ofTraceExclusion
-      (p := p) (e := e) h_exclusion)
-
-/-- Splitting-field constructor from full paper-safe query-domain membership.
-
-The full domains combine the quotient-recovery restrictions and the envelope
-restrictions. This constructor only consumes the envelope consequence, but using
-the full domains lets the same sampler feed both the semantic reconstruction
-environment and the `Qbar` measure certificate. -/
-def airQbarWitnessMeasureInterfaceOfSplittingFieldFullQueryDomains
-    {e : ℕ} [Fact (e > 0)]
-    {M C : ℕ}
-    {Ksplit : Type*}
-    [Field Ksplit]
-    [DecidableEq Ksplit]
-    [Algebra (ZMod p) Ksplit]
-    [Algebra.IsIntegral (ZMod p) Ksplit]
-    [FiniteDimensional (ZMod p) Ksplit]
-    [Algebra (AIRProtocolField p e) Ksplit]
-    [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
-    {air : AIRConstraintSystem p Ksplit M C}
-    {H : Finset (ZMod p)}
-    {D : Finset (ZMod p)}
-    {g : ZMod p}
-    {Q_F_base : Finset (AIRProtocolField p e)}
-    {Q_D : Finset (ZMod p)}
-    {n_F n_D h : ℕ}
-    {h_d_pos : 0 < air.reducedDegree}
-    {ζ : Ksplit}
-    {rootBase : ZMod p → Ksplit}
-    (env : AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F_base Q_D
-      n_F n_D h_d_pos)
-    [MeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
-    [MeasurableSpace
-      ((AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar →
-        WitnessValueVector Ksplit M)]
-    (h_nF : Q_F_base.card ≤ n_F)
-    (h_nD : Q_D.card ≤ n_D)
-    (h_budget : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h)
-    (h_QF_subset :
-      Q_F_base ⊆
-        airDeepFullQueryDomain
-          (p := p) (e := e) Ksplit air.reducedDegree H D g ζ)
-    (h_QD_subset :
-      Q_D ⊆
-        airFRIFullQueryDomain
-          (p := p) (e := e) Ksplit air.reducedDegree H D g ζ rootBase) :
-    AIRQbarWitnessMeasureInterface
-      (K := Ksplit) (air := air) (H := H) (g := g)
-      (Q_F := liftedProtocolQueries (p := p) (e := e) Ksplit Q_F_base)
-      (Q_D := Q_D)
-      (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env) :=
-  airQbarWitnessMeasureInterfaceOfSplittingFieldTraceExclusion
-    (p := p) (e := e) env h_nF h_nD h_budget
-    (AIREnvelopeTraceExclusion.ofFullQueryDomains
-      (p := p) (e := e) h_QF_subset h_QD_subset)
-
-/-- Exact-budget variant of
-`airQbarWitnessMeasureInterfaceOfSplittingFieldFullQueryDomains`.
-
-This is the paper-facing convenience constructor: choose `h` to be exactly the
-paper's masking budget `2·d·(e·n_F + n_D) + n_D`
-(`airLayerTwoMaskingBudget`, with no extension-degree factor) and provide
-full-domain membership for the query sets. -/
-def airQbarWitnessMeasureInterfaceOfSplittingFieldFullQueryDomainsExactBudget
-    {e : ℕ} [Fact (e > 0)]
-    {M C : ℕ}
-    {Ksplit : Type*}
-    [Field Ksplit]
-    [DecidableEq Ksplit]
-    [Algebra (ZMod p) Ksplit]
-    [Algebra.IsIntegral (ZMod p) Ksplit]
-    [FiniteDimensional (ZMod p) Ksplit]
-    [Algebra (AIRProtocolField p e) Ksplit]
-    [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
-    {air : AIRConstraintSystem p Ksplit M C}
-    {H : Finset (ZMod p)}
-    {D : Finset (ZMod p)}
-    {g : ZMod p}
-    {Q_F_base : Finset (AIRProtocolField p e)}
-    {Q_D : Finset (ZMod p)}
-    {n_F n_D : ℕ}
-    {h_d_pos : 0 < air.reducedDegree}
-    {ζ : Ksplit}
-    {rootBase : ZMod p → Ksplit}
-    (env : AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F_base Q_D
-      n_F n_D h_d_pos)
-    [MeasurableSpace
-      (Fin M →
-        PolynomialsDegreeLt p
-          (airLayerTwoMaskingBudget (p := p) (e := e) air n_F n_D))]
-    [DiscreteMeasurableSpace
-      (Fin M →
-        PolynomialsDegreeLt p
-          (airLayerTwoMaskingBudget (p := p) (e := e) air n_F n_D))]
-    [MeasurableSpace
-      ((AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar →
-        WitnessValueVector Ksplit M)]
-    (h_nF : Q_F_base.card ≤ n_F)
-    (h_nD : Q_D.card ≤ n_D)
-    (h_QF_subset :
-      Q_F_base ⊆
-        airDeepFullQueryDomain
-          (p := p) (e := e) Ksplit air.reducedDegree H D g ζ)
-    (h_QD_subset :
-      Q_D ⊆
-        airFRIFullQueryDomain
-          (p := p) (e := e) Ksplit air.reducedDegree H D g ζ rootBase) :
-    AIRQbarWitnessMeasureInterface
-      (K := Ksplit) (air := air) (H := H) (g := g)
-      (Q_F := liftedProtocolQueries (p := p) (e := e) Ksplit Q_F_base)
-      (Q_D := Q_D)
-      (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env) :=
-  airQbarWitnessMeasureInterfaceOfSplittingFieldFullQueryDomains
-    (p := p) (e := e)
-    (h := airLayerTwoMaskingBudget (p := p) (e := e) air n_F n_D)
-    env h_nF h_nD
-    (airLayerTwoMaskingBudget_le (p := p) (e := e) air n_F n_D)
-    h_QF_subset h_QD_subset
-
 /-- Paper-shaped full Layer 2 AIR transcript law.
 
 This is the concrete replacement for treating `μ_joint` as primitive: the joint
@@ -1226,370 +827,6 @@ theorem airPaperLayerTwoReconstruction_recovers_honest_transcript
       layerTwoQueryTranscriptMap air H g w challenges qw Q_F Q_D :=
   reconstructLayerTwoTranscriptFromQbar_correct
     (K := K) air H g w challenges qw Q_F Q_D data
-
-/-- Quotient evaluations over the semantic splitting field in Protocol 3. -/
-def AIRQuotientEvaluationSpaceOver
-    (K : Type*) (d : ℕ) (Q_D : Finset (ZMod p)) : Type _ :=
-  Fin d → Q_D → K
-
-noncomputable instance airQuotientEvaluationSpaceOverMeasurableSpace
-    {K : Type*} {d : ℕ} {Q_D : Finset (ZMod p)} :
-    MeasurableSpace (AIRQuotientEvaluationSpaceOver K d Q_D) :=
-  ⊤
-
-noncomputable instance airQuotientEvaluationSpaceOverDiscreteMeasurableSpace
-    {K : Type*} {d : ℕ} {Q_D : Finset (ZMod p)} :
-    DiscreteMeasurableSpace (AIRQuotientEvaluationSpaceOver K d Q_D) where
-  forall_measurableSet _ := MeasurableSpace.measurableSet_top
-
-/-- Generic witness-plus-quotient transcript space for Protocol 3 (IOP for AIR using DEEP-ALI).
-
-The witness component is evaluated on the semantic DEEP query set `Q_F` over
-the chosen field `K`; the quotient component is evaluated on the base-field
-FRI query set `Q_D`, with values in `K`. -/
-structure AIRJointWitnessQuotientSpaceOver
-    (K : Type*) (M d : ℕ) (Q_F : Finset K) (Q_D : Finset (ZMod p)) where
-  witness_evals : Fin M → Q_F → K
-  quotient_evals : Fin d → Q_D → K
-
-noncomputable instance airJointWitnessQuotientSpaceOverMeasurableSpace
-    {K : Type*} {M d : ℕ} {Q_F : Finset K} {Q_D : Finset (ZMod p)} :
-    MeasurableSpace (AIRJointWitnessQuotientSpaceOver K M d Q_F Q_D) :=
-  ⊤
-
-noncomputable instance airJointWitnessQuotientSpaceOverDiscreteMeasurableSpace
-    {K : Type*} {M d : ℕ} {Q_F : Finset K} {Q_D : Finset (ZMod p)} :
-    DiscreteMeasurableSpace (AIRJointWitnessQuotientSpaceOver K M d Q_F Q_D) where
-  forall_measurableSet _ := MeasurableSpace.measurableSet_top
-
-/-- Project the paper-shaped semantic transcript to the generic quotient
-evaluation space. -/
-def projectAIRPaperLayerTwoToQuotientEvaluationSpaceOver
-    (d : ℕ)
-    (t : AIRLayerTwoQueryTranscript K M d Q_F Q_D) :
-    AIRQuotientEvaluationSpaceOver K d Q_D :=
-  fun j x => (t.fri_values x).quotient_values j
-
-/-- Project the paper-shaped semantic transcript to the generic
-witness-plus-quotient space. -/
-def projectAIRPaperLayerTwoToJointWitnessQuotientSpaceOver
-    (d : ℕ)
-    (t : AIRLayerTwoQueryTranscript K M d Q_F Q_D) :
-    AIRJointWitnessQuotientSpaceOver K M d Q_F Q_D where
-  witness_evals := fun i z => (t.deep_values z).witness_values i
-  quotient_evals := fun j x => (t.fri_values x).quotient_values j
-
-/-- Generic quotient-measure interface for the paper-shaped Protocol 3 (IOP for AIR using DEEP-ALI)
-Layer 2 transcript.
-
-This is deliberately generic in the semantic field `K`; it avoids the legacy
-`QuerySet'`/`GaloisField p e` specialization and therefore does not need any
-transport through `liftedProtocolQueries`. -/
-structure AIRQuotientMeasureInterfaceOver
-    (K : Type*) [Field K]
-    (M d : ℕ)
-    (Q_F : Finset K)
-    (Q_D : Finset (ZMod p)) where
-  /-- The full semantic Layer 2 transcript law, including every DEEP and FRI
-  witness and quotient opening. -/
-  μ_transcript :
-    (w : Fin M → Polynomial (ZMod p)) →
-      Measure (AIRLayerTwoQueryTranscript K M d Q_F Q_D)
-  /-- The full semantic Layer 2 transcript law is witness-independent. -/
-  h_transcript_witness_independent :
-    ∀ (w w' : Fin M → Polynomial (ZMod p)),
-      μ_transcript w = μ_transcript w'
-  μ_quotient :
-    ∀ [MeasurableSpace (AIRQuotientEvaluationSpaceOver K d Q_D)],
-      (w : Fin M → Polynomial (ZMod p)) →
-        Measure (AIRQuotientEvaluationSpaceOver K d Q_D)
-  h_quotient_witness_independent :
-    ∀ [MeasurableSpace (AIRQuotientEvaluationSpaceOver K d Q_D)],
-      ∀ (w w' : Fin M → Polynomial (ZMod p)),
-        μ_quotient w = μ_quotient w'
-  μ_joint :
-    ∀ [MeasurableSpace (AIRJointWitnessQuotientSpaceOver K M d Q_F Q_D)],
-      (w : Fin M → Polynomial (ZMod p)) →
-        Measure (AIRJointWitnessQuotientSpaceOver K M d Q_F Q_D)
-  h_joint_witness_independent :
-    ∀ [MeasurableSpace (AIRJointWitnessQuotientSpaceOver K M d Q_F Q_D)],
-      ∀ (w w' : Fin M → Polynomial (ZMod p)),
-        μ_joint w = μ_joint w'
-
-/-- Instantiate the generic quotient-measure interface from the paper-shaped
-`Qbar` pushforward law. -/
-def airPaperAIRQuotientMeasureInterfaceOver
-    (challenges : AIRChallenges K)
-    (data : AIRLayerTwoCosetReconstructionData (K := K) air H g Q_F Q_D)
-    [MeasurableSpace (data.Qbar → WitnessValueVector K M)]
-    (bar_interface : AIRQbarWitnessMeasureInterface (K := K) (air := air) (H := H)
-      (g := g) (Q_F := Q_F) (Q_D := Q_D) data) :
-    AIRQuotientMeasureInterfaceOver K M air.reducedDegree Q_F Q_D where
-  μ_transcript := by
-    intro w
-    exact
-      airPaperLayerTwoJointMeasure
-        (K := K) (air := air) (H := H) (g := g)
-        challenges data bar_interface w
-  h_transcript_witness_independent := by
-    intro w w'
-    exact
-      airPaperLayerTwoJointMeasure_witness_independent
-        (K := K) (air := air) (H := H) (g := g)
-        challenges data bar_interface w w'
-  μ_quotient := by
-    intro _inst w
-    exact
-      Measure.map
-        (projectAIRPaperLayerTwoToQuotientEvaluationSpaceOver
-          (K := K) (M := M) (Q_F := Q_F) (Q_D := Q_D) air.reducedDegree)
-        (airPaperLayerTwoJointMeasure
-          (K := K) (air := air) (H := H) (g := g)
-          challenges data bar_interface w)
-  h_quotient_witness_independent := by
-    intro _inst w w'
-    exact congrArg
-      (Measure.map
-        (projectAIRPaperLayerTwoToQuotientEvaluationSpaceOver
-          (K := K) (M := M) (Q_F := Q_F) (Q_D := Q_D) air.reducedDegree))
-      (airPaperLayerTwoJointMeasure_witness_independent
-        (K := K) (air := air) (H := H) (g := g)
-        challenges data bar_interface w w')
-  μ_joint := by
-    intro _inst w
-    exact
-      Measure.map
-        (projectAIRPaperLayerTwoToJointWitnessQuotientSpaceOver
-          (K := K) (M := M) (Q_F := Q_F) (Q_D := Q_D) air.reducedDegree)
-        (airPaperLayerTwoJointMeasure
-          (K := K) (air := air) (H := H) (g := g)
-          challenges data bar_interface w)
-  h_joint_witness_independent := by
-    intro _inst w w'
-    exact congrArg
-      (Measure.map
-        (projectAIRPaperLayerTwoToJointWitnessQuotientSpaceOver
-          (K := K) (M := M) (Q_F := Q_F) (Q_D := Q_D) air.reducedDegree))
-      (airPaperLayerTwoJointMeasure_witness_independent
-        (K := K) (air := air) (H := H) (g := g)
-        challenges data bar_interface w w')
-
-/-- Generic paper-shaped Layer 2 implementation bundle for Protocol 3 (IOP for AIR using DEEP-ALI). -/
-structure AIRLayerTwoImplementationOver
-    (K : Type*) [Field K]
-    (M d : ℕ)
-    (Q_F : Finset K)
-    (Q_D : Finset (ZMod p)) where
-  h_interface : AIRQuotientMeasureInterfaceOver K M d Q_F Q_D
-
-/-- Build a generic paper-shaped Layer 2 implementation from any generalized
-Lemma 1 (Extension field evaluation) `Qbar` source law. -/
-def airPaperLayerTwoImplementationOver
-    (challenges : AIRChallenges K)
-    (data : AIRLayerTwoCosetReconstructionData (K := K) air H g Q_F Q_D)
-    [MeasurableSpace (data.Qbar → WitnessValueVector K M)]
-    (bar_interface : AIRQbarWitnessMeasureInterface (K := K) (air := air) (H := H)
-      (g := g) (Q_F := Q_F) (Q_D := Q_D) data) :
-    AIRLayerTwoImplementationOver K M air.reducedDegree Q_F Q_D where
-  h_interface :=
-    airPaperAIRQuotientMeasureInterfaceOver
-      (K := K) (air := air) (H := H) (g := g)
-      challenges data bar_interface
-
-/-- Generic paper-shaped Layer 2 implementation from a splitting-field
-environment plus full paper-safe query-domain membership.
-
-This is the transport-free Protocol 3 (IOP for AIR using DEEP-ALI) path: the
-semantic field stays as the arbitrary splitting field `Ksplit`, and the DEEP
-query set is `liftedProtocolQueries Ksplit Q_F_base` throughout. -/
-def airPaperLayerTwoImplementationOverOfSplittingFieldFullQueryDomainsExactBudget
-    {e : ℕ} [Fact (e > 0)]
-    {M C : ℕ}
-    {Ksplit : Type*}
-    [Field Ksplit]
-    [DecidableEq Ksplit]
-    [Algebra (ZMod p) Ksplit]
-    [Algebra.IsIntegral (ZMod p) Ksplit]
-    [FiniteDimensional (ZMod p) Ksplit]
-    [Algebra (AIRProtocolField p e) Ksplit]
-    [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
-    {air : AIRConstraintSystem p Ksplit M C}
-    {H : Finset (ZMod p)}
-    {D : Finset (ZMod p)}
-    {g : ZMod p}
-    {Q_F_base : Finset (AIRProtocolField p e)}
-    {Q_D : Finset (ZMod p)}
-    {n_F n_D : ℕ}
-    {h_d_pos : 0 < air.reducedDegree}
-    {ζ : Ksplit}
-    {rootBase : ZMod p → Ksplit}
-    (env : AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F_base Q_D
-      n_F n_D h_d_pos)
-    (challenges : AIRChallenges Ksplit)
-    [MeasurableSpace
-      (Fin M →
-        PolynomialsDegreeLt p
-          (airLayerTwoMaskingBudget (p := p) (e := e) air n_F n_D))]
-    [DiscreteMeasurableSpace
-      (Fin M →
-        PolynomialsDegreeLt p
-          (airLayerTwoMaskingBudget (p := p) (e := e) air n_F n_D))]
-    [MeasurableSpace
-      ((AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar →
-        WitnessValueVector Ksplit M)]
-    (h_nF : Q_F_base.card ≤ n_F)
-    (h_nD : Q_D.card ≤ n_D)
-    (h_QF_subset :
-      Q_F_base ⊆
-        airDeepFullQueryDomain
-          (p := p) (e := e) Ksplit air.reducedDegree H D g ζ)
-    (h_QD_subset :
-      Q_D ⊆
-        airFRIFullQueryDomain
-          (p := p) (e := e) Ksplit air.reducedDegree H D g ζ rootBase) :
-    AIRLayerTwoImplementationOver Ksplit M air.reducedDegree
-      (liftedProtocolQueries (p := p) (e := e) Ksplit Q_F_base) Q_D :=
-  airPaperLayerTwoImplementationOver
-    (K := Ksplit) (air := air) (H := H) (g := g)
-    challenges
-    (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env)
-    (airQbarWitnessMeasureInterfaceOfSplittingFieldFullQueryDomainsExactBudget
-      (p := p) (e := e) env h_nF h_nD h_QF_subset h_QD_subset)
-
-/-- Generic paper-shaped Layer 2 implementation from a splitting-field setup and
-full paper-safe query-domain membership.
-
-This is the sampler-facing constructor for Protocol 3 (IOP for AIR using DEEP-ALI):
-callers provide the paper envelope splitting setup, a root provider, and query
-sets contained in the full safe domains. The paper masking budget
-`2·d·(e·n_F + n_D) + n_D`, protocol-side zero conditions, recovery-coset
-avoidance, and envelope trace avoidance are assembled internally. -/
-noncomputable def airPaperLayerTwoImplementationOverOfSplittingSetupFullQueryDomainsProviderExactBudget
-    {e : ℕ} [Fact (e > 0)]
-    {M C : ℕ}
-    {Ksplit : Type*}
-    [Field Ksplit]
-    [DecidableEq Ksplit]
-    [Algebra (ZMod p) Ksplit]
-    [Algebra.IsIntegral (ZMod p) Ksplit]
-    [FiniteDimensional (ZMod p) Ksplit]
-    [Algebra (AIRProtocolField p e) Ksplit]
-    [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
-    {air : AIRConstraintSystem p Ksplit M C}
-    {H : Finset (ZMod p)}
-    {D : Finset (ZMod p)}
-    {g : ZMod p}
-    {Q_F_base : Finset (AIRProtocolField p e)}
-    {Q_D : Finset (ZMod p)}
-    {n_F n_D : ℕ}
-    {h_d_pos : 0 < air.reducedDegree}
-    (splitting : AIRSplittingFieldSetup (p := p) (e := e) Ksplit
-      g air.reducedDegree Q_F_base Q_D n_F n_D)
-    (provider : AIRGlobalRootProvider (p := p) Ksplit air D)
-    (h_nF : Q_F_base.card ≤ n_F)
-    (h_nD : Q_D.card ≤ n_D)
-    (h_degree_base_nonzero : (air.reducedDegree : ZMod p) ≠ 0)
-    (challenges : AIRChallenges Ksplit)
-    (h_QF_subset :
-      Q_F_base ⊆
-        airDeepFullQueryDomain
-          (p := p) (e := e) Ksplit air.reducedDegree H D g provider.ζ)
-    (h_QD_subset :
-      Q_D ⊆
-        airFRIFullQueryDomain
-          (p := p) (e := e) Ksplit air.reducedDegree H D g provider.ζ
-          provider.rootBase) :
-    AIRLayerTwoImplementationOver Ksplit M air.reducedDegree
-      (liftedProtocolQueries (p := p) (e := e) Ksplit Q_F_base) Q_D := by
-  let h_QD_subset_D : Q_D ⊆ D := by
-    intro x hx
-    exact airFRIFullQueryDomain_subset_baseDomain
-      (p := p) (e := e) Ksplit air.reducedDegree H D g provider.ζ
-      provider.rootBase (h_QD_subset hx)
-  let roots := provider.toSplittingRootChoices (p := p) h_QD_subset_D
-  let sampling :
-      AIRQuerySamplingConditions
-        (p := p) (e := e) Ksplit air H Q_F_base Q_D n_F n_D roots :=
-    AIRQuerySamplingConditions.ofPaperFullQueryDomainsProvider
-      (p := p) (e := e) (Ksplit := Ksplit) air H D g Q_F_base Q_D
-      n_F n_D provider h_nF h_nD h_degree_base_nonzero h_QF_subset h_QD_subset
-  let env :
-      AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F_base Q_D
-        n_F n_D h_d_pos :=
-    AIRLayerTwoSplittingFieldEnvironment.ofComponents
-      (p := p) (e := e) (Ksplit := Ksplit) (air := air) (H := H)
-      (g := g) (Q_F := Q_F_base) (Q_D := Q_D) (n_F := n_F) (n_D := n_D)
-      (h_d_pos := h_d_pos)
-      splitting
-      (AIRQuerySamplingConditions.toProtocolSideConditions
-        (p := p) (e := e) sampling)
-      roots
-      (AIRQuerySamplingConditions.toRecoveryCosetAvoidance
-        (p := p) (e := e) sampling)
-  letI : MeasurableSpace
-      (Fin M →
-        PolynomialsDegreeLt p
-          (airLayerTwoMaskingBudget (p := p) (e := e) air n_F n_D)) :=
-    ⊤
-  letI : DiscreteMeasurableSpace
-      (Fin M →
-        PolynomialsDegreeLt p
-          (airLayerTwoMaskingBudget (p := p) (e := e) air n_F n_D)) :=
-    { forall_measurableSet := fun _ => MeasurableSpace.measurableSet_top }
-  letI : MeasurableSpace
-      ((AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar →
-        WitnessValueVector Ksplit M) :=
-    ⊤
-  exact
-    airPaperLayerTwoImplementationOverOfSplittingFieldFullQueryDomainsExactBudget
-      (p := p) (e := e) (env := env) challenges h_nF h_nD h_QF_subset h_QD_subset
-
-/-- Paper-package exact-budget generic Layer 2 implementation for
-Protocol 3 (IOP for AIR using DEEP-ALI).
-
-This is the paper-facing constructor: `AIRPaperFieldSetup` records the abstract
-finite field `K` and root data used in Lemma 3 (Quotient components), while
-`AIRPaperQuerySetSetup` records the paper-safe query-set assumptions. Executable
-samplers are optional adapters into this package, not part of this theorem path. -/
--- span: paper=lem:air:evaluation
-noncomputable def airPaperLayerTwoImplementationOverOfPaperSetupsExactBudget
-    {e : ℕ} [Fact (e > 0)]
-    {M C : ℕ}
-    {Ksplit : Type*}
-    [Field Ksplit]
-    [DecidableEq Ksplit]
-    [Algebra (ZMod p) Ksplit]
-    [Algebra.IsIntegral (ZMod p) Ksplit]
-    [FiniteDimensional (ZMod p) Ksplit]
-    [Algebra (AIRProtocolField p e) Ksplit]
-    [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
-    {air : AIRConstraintSystem p Ksplit M C}
-    {H : Finset (ZMod p)}
-    {D : Finset (ZMod p)}
-    {g : ZMod p}
-    {Q_F_base : Finset (AIRProtocolField p e)}
-    {Q_D : Finset (ZMod p)}
-    {n_F n_D : ℕ}
-    (fieldSetup : AIRPaperFieldSetup (p := p) (e := e) Ksplit air D)
-    (querySetup :
-      AIRPaperQuerySetSetup
-        (p := p) (e := e) Ksplit air H D g fieldSetup Q_F_base Q_D n_F n_D)
-    (challenges : AIRChallenges Ksplit) :
-    AIRLayerTwoImplementationOver Ksplit M air.reducedDegree
-      (liftedProtocolQueries (p := p) (e := e) Ksplit Q_F_base) Q_D :=
-  airPaperLayerTwoImplementationOverOfSplittingSetupFullQueryDomainsProviderExactBudget
-    (p := p) (e := e) (h_d_pos := fieldSetup.h_degree_pos)
-    (protocolEnvelopeRootSetSetup
-      (p := p) (e := e) (Ksplit := Ksplit)
-      g air.reducedDegree Q_F_base Q_D n_F n_D
-      fieldSetup.h_degree_pos querySetup.h_nF querySetup.h_nD)
-    (fieldSetup.toGlobalRootProvider (p := p) (e := e))
-    querySetup.h_nF
-    querySetup.h_nD
-    querySetup.h_degree_base_nonzero
-    challenges
-    querySetup.h_QF_subset_safe
-    querySetup.h_QD_subset_safe
 
 end AIRPaperLayerTwoMeasures
 

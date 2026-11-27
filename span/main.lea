@@ -255,15 +255,16 @@
       ],
       "lean_decls": [
         "ZkStarks.airPaperLayerTwoJointMeasure_witness_independent",
-        "ZkStarks.airPaperLayerTwoImplementationOverOfPaperSetupsExactBudget",
+        "ZkStarks.FFTIdeal.observe_law",
+        "ZkStarks.FFTIdeal.paperCorrection",
         "ZkStarks.airPaperLayerTwoReconstruction_recovers_honest_transcript",
         "ZkStarks.AIRQuotientWitness.ofSatisfaction"
       ],
-      "note": "The concrete Qbar source uses the descended base-field envelope and the paper masking budget. Deterministic reconstruction gives joint witness and quotient opening independence. A residue-class split constructs semantic quotient witnesses from AIR satisfaction. The final honest-prover pushforward is a separate integration obligation.",
+      "note": "The descended base-field envelope and the paper budget give witness-independent Qbar observations. The honest-prover pushforward theorem connects reconstruction to the quotient and residue components computed from the randomized valid witness.",
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `lem:air:evaluation`",
       "confidence": 0.98,
-      "scope_note": "The concrete Qbar source uses the descended base-field envelope and the paper masking budget. Deterministic reconstruction gives joint witness and quotient opening independence. A residue-class split constructs semantic quotient witnesses from AIR satisfaction. The final honest-prover pushforward is a separate integration obligation."
+      "scope_note": "The descended base-field envelope and the paper budget give witness-independent Qbar observations. The honest-prover pushforward theorem connects reconstruction to the quotient and residue components computed from the randomized valid witness."
     },
     {
       "id": "align:eq-air-query-root-polynomial",
@@ -304,15 +305,13 @@
       "paper_ids": [
         "eq:air:qbar-randomizer-kernel"
       ],
-      "lean_decls": [
-        "ZkStarks.qbarMinpolyProduct",
-        "ZkStarks.qbarMinpolyProduct_isCoprime_vanishingPoly_of_eval₂_ne_zero",
-        "ZkStarks.QbarVanishingInverseCertificate"
-      ],
-      "coverage_status": "checked",
+      "lean_decls": [],
+      "coverage_status": "gap",
+      "tracking_reference": "docs/protocol-model.md#supporting-identities",
+      "coverage_reason": "The protocol proof uses a descended envelope and its inverse certificate. The exact bounded-kernel identity for the squarefree Qbar vanishing polynomial is not proved.",
       "paper_locator": "LaTeX label `eq:air:qbar-randomizer-kernel`",
       "confidence": 0.98,
-      "scope_note": "The listed Lean declarations compile and formalize this paper item."
+      "scope_note": "The protocol proof uses a descended envelope and its inverse certificate. The exact bounded-kernel identity for the squarefree Qbar vanishing polynomial is not proved."
     },
     {
       "id": "align:eq-air-qbar-evaluation-image",
@@ -322,13 +321,13 @@
         "eq:air:qbar-evaluation-image"
       ],
       "lean_decls": [
-        "ZkStarks.QbarPointwiseDegreeReduction",
-        "ZkStarks.airQbarWitnessMeasureInterfaceOfSplittingFieldFullQueryDomainsExactBudget"
+        "ZkStarks.qbar_evaluation_images",
+        "ZkStarks.FFTIdeal.paperCorrection"
       ],
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `eq:air:qbar-evaluation-image`",
       "confidence": 0.98,
-      "scope_note": "The listed Lean declarations compile and formalize this paper item."
+      "scope_note": "The masked, bounded-polynomial, and full-polynomial evaluation images are equal under the correction property derived from the paper's field, query, and masking assumptions."
     },
     {
       "id": "paper:remark-air-zk",
@@ -337,15 +336,12 @@
       "paper_ids": [
         "rem:air:zk"
       ],
-      "lean_decls": [
-        "ZkStarks.AIRLayerTwoCosetReconstructionData.ofEnvironments",
-        "ZkStarks.AIRLayerTwoSplittingFieldEnvironment"
-      ],
-      "note": "The reconstruction data and splitting-field environment construct the query roots used by the simulator.",
-      "coverage_status": "checked",
+      "lean_decls": [],
+      "coverage_status": "documented",
+      "coverage_reason": "The algebraic reconstruction uses root and coset data. The paper's probabilistic polynomial-time construction and its cost analysis are not formalized.",
       "paper_locator": "LaTeX label `rem:air:zk`",
       "confidence": 0.90,
-      "scope_note": "The reconstruction data and splitting-field environment construct the query roots used by the simulator."
+      "scope_note": "The algebraic reconstruction uses root and coset data. The paper's probabilistic polynomial-time construction and its cost analysis are not formalized."
     },
     {
       "id": "align:theorem6-air-hvzk",
@@ -840,7 +836,7 @@
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `e:grand:product`, PDF Equation (18)",
       "confidence": 0.99,
-      "scope_note": "The listed Lean declarations compile and formalize this paper item."
+      "scope_note": "Defines the finite-domain ratio in Equation (18) and proves it equals one from product equality and a nonzero denominator. Permutation equivalence and soundness are not proved."
     },
     {
       "id": "align:eq-running-product-initial",
@@ -855,7 +851,7 @@
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `e:running:product:initial:constraint`, PDF Equation (19)",
       "confidence": 0.99,
-      "scope_note": "The listed Lean declarations compile and formalize this paper item."
+      "scope_note": "Defines the scalar boundary equation. A global cyclic running-product witness is not constructed."
     },
     {
       "id": "align:eq-running-product-incremental",
@@ -870,7 +866,7 @@
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `e:running:product:incremental:constraint`, PDF Equation (20)",
       "confidence": 0.99,
-      "scope_note": "The listed Lean declarations compile and formalize this paper item."
+      "scope_note": "Defines the scalar adjacent-point equation. Global satisfiability over the trace domain is not proved."
     },
     {
       "id": "align:appendix-critical-point-failures",
@@ -886,7 +882,7 @@
       "confidence": 0.97,
       "paper_anchor": "e:running:product:incremental:constraint",
       "paper_offset": 1,
-      "scope_note": "The listed Lean declarations compile and formalize this paper item."
+      "scope_note": "Proves local inconsistency when a backward critical point meets the first boundary, or a forward critical point meets the last boundary."
     },
     {
       "id": "align:appendix-muted-constraint",
@@ -904,7 +900,7 @@
       "confidence": 0.98,
       "paper_anchor": "e:running:product:incremental:constraint",
       "paper_offset": 2,
-      "scope_note": "The listed Lean declarations compile and formalize this paper item."
+      "scope_note": "Proves equivalence with the original equation at regular points and acceptance at the two critical boundary cases. Global completeness and statistical zero knowledge are not proved."
     },
     {
       "id": "paper:appendix-fractional-guidance",

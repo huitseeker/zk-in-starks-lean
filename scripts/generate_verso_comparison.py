@@ -44,7 +44,6 @@ CONTEXT_PRIORITY = {
             "ZkStarks.AIRConstraintSystem",
             "ZkStarks.AIRChallenges",
             "ZkStarks.AIRProtocolField",
-            "ZkStarks.AIRLayerTwoImplementationOver",
             "ZkStarks.AIRPaperFieldSetup",
             "ZkStarks.AIRPaperQuerySetSetup",
             "ZkStarks.AIRQbarWitnessMeasureInterface",

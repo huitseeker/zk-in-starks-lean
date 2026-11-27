@@ -73,3 +73,18 @@ Pre-existing untracked files remain outside this cleanup authorization.
 
 Soundness bounds and Fiat-Shamir security remain outside the formalization.
 The unused on-domain randomization and lookup drafts are also outside its scope.
+
+## Supporting identities
+
+The Qbar proof uses a descended base-field envelope and its inverse modulo the
+trace vanishing polynomial. This proves the masking correction and the three
+evaluation-image equalities needed for simulation. The separate bounded-kernel
+identity with the squarefree Qbar vanishing polynomial is not proved. Its ledger
+entry is a gap. The protocol theorems use the envelope proof instead.
+
+The model permits any normalized continuation of the full masked batch. It
+does not separately construct the paper's two FRI components or prove their
+individual degree bounds. The root-construction runtime remark is documented
+without a complexity proof. Appendix A covers scalar equations and local
+critical-point cases, with global completeness and statistical zero knowledge
+outside those results.
