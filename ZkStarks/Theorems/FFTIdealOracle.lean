@@ -11,26 +11,6 @@ open Polynomial MeasureTheory ZkStarks.Prob
 
 namespace ZkStarks
 
-instance airLayerTwoQueryTranscriptCountable
-    {p M d : ℕ} {F : Type*} [Field F] [Countable F]
-    {QF : Finset F} {QD : Finset (ZMod p)} :
-    Countable (AIRLayerTwoQueryTranscript F M d QF QD) := by
-  let f := fun v : AIRLayerTwoQueryTranscript F M d QF QD =>
-    ((fun z => ((v.deep_values z).witness_values,
-      (v.deep_values z).shifted_witness_values, (v.deep_values z).quotient_values)),
-      fun x => ((v.fri_values x).witness_values, (v.fri_values x).quotient_values))
-  apply Function.Injective.countable (f := f)
-  intro a b h
-  obtain ⟨hdeep, hfri⟩ := Prod.mk.inj h
-  apply AIRLayerTwoQueryTranscript.ext
-  · funext z
-    obtain ⟨hw, hrest⟩ := Prod.mk.inj (congrFun hdeep z)
-    obtain ⟨hs, hq⟩ := Prod.mk.inj hrest
-    exact AIRDeepQueryValues.ext hw hs hq
-  · funext x
-    obtain ⟨hw, hq⟩ := Prod.mk.inj (congrFun hfri x)
-    exact AIRFRIQueryValues.ext hw hq
-
 namespace FFTIdeal
 
 variable {p e : ℕ} [Fact p.Prime] [Fact (e > 0)]
