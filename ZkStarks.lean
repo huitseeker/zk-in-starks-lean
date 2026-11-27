@@ -18,6 +18,7 @@ public import ZkStarks.Lemmas.Permutation
 public import ZkStarks.Theorems.ToyZK
 public import ZkStarks.Theorems.AIRZK
 public import ZkStarks.Theorems.CanonicalAIRIntegration
+public import ZkStarks.Theorems.LagrangeAIRIntegration
 public section
 @[expose] section
 
