@@ -1,6 +1,6 @@
 module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
-public import ZkStarks.Basics
+public import Mathlib.Algebra.BigOperators.Field
 public section
 @[expose] section
 

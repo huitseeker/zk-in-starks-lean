@@ -1,6 +1,4 @@
 module
-public import ZkStarks.Basics
-public import ZkStarks.LagrangeCode
 public import ZkStarks.Polynomials
 public import ZkStarks.ExtensionField
 public import ZkStarks.Prob
@@ -59,7 +57,6 @@ zero-knowledge.
 
 ## Architecture
 
-- `ZkStarks.Basics` - Basic linear algebra over finite fields
 - `ZkStarks.Polynomials` - Polynomial spaces and vanishing polynomials
 - `ZkStarks.ExtensionField` - Extension fields and Galois theory basics
 - `ZkStarks.Prob` - Uniform and AIR measure helpers

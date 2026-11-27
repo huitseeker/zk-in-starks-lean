@@ -1,7 +1,7 @@
 module
 public import Mathlib.Algebra.Polynomial.BigOperators
 public import Mathlib.FieldTheory.Finite.Basic
-public import ZkStarks.Basics
+public import Mathlib.RingTheory.Polynomial.DegreeLT
 public section
 @[expose] section
 

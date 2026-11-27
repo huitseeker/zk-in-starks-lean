@@ -83,12 +83,10 @@ unless a paper theorem explicitly depends on them.
 
 ```text
 ZkStarks/
-├── Basics.lean
 ├── ExtensionField.lean
 ├── Framework/
 │   ├── ObservationZK.lean
 │   └── Protocol3Coins.lean
-├── LagrangeCode.lean
 ├── Polynomials.lean
 ├── Prob.lean
 ├── Prob/

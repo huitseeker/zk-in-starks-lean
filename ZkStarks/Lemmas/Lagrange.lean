@@ -2,7 +2,6 @@ module
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.Probability.Independence.Basic
-public import ZkStarks.Basics
 public import ZkStarks.Polynomials
 public import ZkStarks.ExtensionField
 public import ZkStarks.Prob.Uniform
