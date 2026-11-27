@@ -52,9 +52,6 @@ the trace domain, ensuring uniform evaluations.
 
 - `uniformPolynomialCountingMeasure`: Counting measure on polynomials of degree < h over F_p
 
-- `uniformPolynomialProbabilityMeasure`: Normalized counting measure on those
-  polynomials
-
 - `evaluationCountingMeasure`: The pushforward measure for evaluations at points in Q̄
 
 - `EvaluationRange`: The actual image of the bounded-degree base-field
@@ -254,48 +251,13 @@ instance {p : ℕ} [Fact p.Prime] {h : ℕ} : DiscreteMeasurableSpace (Polynomia
   forall_measurableSet _ := MeasurableSpace.measurableSet_top
 
 /-- Counting measure on polynomials of degree less than `h`. Each polynomial
-has mass one; the normalized law is `uniformPolynomialProbabilityMeasure`. -/
+has mass one. -/
 def uniformPolynomialCountingMeasure
     (p : ℕ) [Fact p.Prime] (h : ℕ) [MeasurableSpace (PolynomialsDegreeLt p h)]
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)] :
     Measure (PolynomialsDegreeLt p h) :=
   -- Uniform measure: each polynomial has equal weight
   Measure.count
-
-/-- The uniform probability measure on polynomials of degree < h.
-    Normalized so that the total probability is 1.
-    Uses ENNReal scalar multiplication for proper normalization. -/
-def uniformPolynomialProbabilityMeasure
-    (p : ℕ) [Fact p.Prime] (h : ℕ) [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
-    (_hh : h > 0) : Measure (PolynomialsDegreeLt p h) :=
-  -- Proper normalization: scale counting measure by 1/cardinality
-  -- This gives probability 1/(p^h) to each polynomial
-  let card := Fintype.card (PolynomialsDegreeLt p h)
-  let inv_card : ENNReal := (card : ENNReal)⁻¹
-  inv_card • Measure.count
-
-/-- The uniform probability measure is indeed a probability measure
-    (total mass = 1). -/
-lemma uniformPolynomialProbabilityMeasure_isProbabilityMeasure
-    (p : ℕ) [Fact p.Prime] (h : ℕ) [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
-    (_hh : h > 0) :
-    IsProbabilityMeasure (uniformPolynomialProbabilityMeasure p h _hh) := by
-  constructor
-  simp only [uniformPolynomialProbabilityMeasure]
-  -- Show that (1/card) * card = 1 for the counting measure
-  have h_card : (Fintype.card (PolynomialsDegreeLt p h) : ENNReal)⁻¹ * (Fintype.card (PolynomialsDegreeLt p h) : ENNReal) = 1 := by
-    rw [card_polynomials_degree_lt]
-    have hp : p > 0 := Nat.Prime.pos (Fact.elim (inferInstance : Fact p.Prime))
-    have hpow : p ^ h > 0 := Nat.pow_pos hp
-    have hfin : ((p ^ h : ℕ) : ENNReal) ≠ ⊤ := by
-      simp [ENNReal.natCast_ne_top]
-    have hpos : ((p ^ h : ℕ) : ENNReal) > 0 := by exact_mod_cast hpow
-    rw [ENNReal.inv_mul_cancel]
-    · exact hpos.ne'
-    · exact hfin
-  simpa using h_card
 
 end UniformMeasure
 
@@ -392,41 +354,15 @@ def evaluationProbabilityMeasure
   Measure.map (fun r : PolynomialsDegreeLt p h => evaluationFun Q r.val)
     (((Fintype.card (PolynomialsDegreeLt p h) : ENNReal)⁻¹) • Measure.count)
 
-/-- Counting measure on the ambient evaluation space. -/
-def uniformEvaluationCountingMeasure
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (Q : Finset (GaloisField p e))
-    [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)] :
-    Measure (EvaluationSpace Q) :=
-  Measure.count
-
-/-- The uniform probability measure on the evaluation space.
-    Uses ENNReal scalar multiplication for proper normalization. -/
-def uniformEvaluationProbabilityMeasure
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (Q : Finset (GaloisField p e))
-    [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)] :
-    Measure (EvaluationSpace Q) :=
-  -- Proper normalization: scale counting measure by 1/cardinality
-  -- Evaluation space has |F|^{|Q̄|} = p^{e·|Q̄|} elements
-  let card := Fintype.card (EvaluationSpace Q)
-  let inv_card : ENNReal := (card : ENNReal)⁻¹
-  inv_card • Measure.count
-
 end EvaluationMeasure
 
 section UniformityTheorem
 
 /-! ## The Uniformity Theorem
 
-The main theorem interface: the paper's uniformity statement is a range statement.
-The current legacy `EvaluationSpace Q` is the ambient full function type
-`Q̄ → F`, so old ambient helper theorems below keep their required equality
-`evaluationCountingMeasure Q h = uniformEvaluationCountingMeasure Q` as an explicit hypothesis.
-The primary theorem path avoids this ambient equality and uses `EvaluationRange`
-instead.
+The paper's uniformity statement concerns the evaluation range. The ambient
+`EvaluationSpace Q` is the full function type `Q̄ → F`. The theorem path uses
+`EvaluationRange` to retain the compatibility imposed by base-field coefficients.
 
 This follows from the linear algebra argument:
 1. The evaluation map E: F_p[X]^{< h} → F^{|Q̄|} is linear
@@ -702,20 +638,6 @@ lemma evaluationProbabilityMeasure_eq_map_evaluationRangeProbabilityMeasure
   rw [evaluationRangeProbabilityMeasure, evaluationProbabilityMeasure, Measure.map_map
     Measurable.of_discrete Measurable.of_discrete]
   rfl
-
-/-- The restricted evaluation map is surjective onto its own range.
-
-    The stronger former statement, surjectivity onto all functions
-    `galoisClosure Q → GaloisField p e`, is false for base-field polynomials:
-    evaluations on Galois conjugates must satisfy Frobenius compatibility. -/
-lemma evaluationMap_surjective_onto_range
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (Q : Finset (GaloisField p e)) (h : ℕ) :
-    Function.Surjective
-      (restrictedEvaluationMapToRange Q h) := by
-  intro target
-  rcases target with ⟨_, r, rfl⟩
-  exact ⟨r, rfl⟩
 
 /-- Every fiber of the range-valued evaluation map is equivalent to the zero fiber.
 
@@ -1302,22 +1224,6 @@ theorem evaluationRangeProbabilityMeasure_eq_uniform
   · exact restrictedEvaluationMapToRange_zero_fiber_card_ne_zero Q h
   · exact restrictedEvaluationMapToRange_constant_fibers Q h
 
-/-- Uniform counting measure on the evaluation space is invariant under the affine change
-of variables from `evaluationAffineEquiv`. -/
-lemma map_uniformEvaluationCountingMeasure_affine_eq
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (w : Polynomial (ZMod p))
-    (Q : Finset (GaloisField p e))
-    [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)]
-    (h_nonzero : ∀ q : galoisClosure Q,
-      (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q ≠ 0) :
-    Measure.map (evaluationAffineEquiv H w Q h_nonzero) (uniformEvaluationCountingMeasure Q) =
-      uniformEvaluationCountingMeasure Q := by
-  simpa [uniformEvaluationCountingMeasure] using
-    (map_count_eq_of_equiv (evaluationAffineEquiv H w Q h_nonzero))
-
 /-- Randomized witness evaluation is plain evaluation followed by the affine bijection. -/
 lemma randomizedWitnessEvaluationCountingMeasure_eq_map_evaluationCountingMeasure
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
@@ -1613,26 +1519,6 @@ theorem witness_independence_probability_of_degreeReduction
               exact randomizedWitnessEvaluationProbabilityMeasure_eq_uniformRangeAmbient
                 H w2 Q h h_reduce h_nonzero
 
-/-- Probability-level witness independence from the paper-shaped degree budget
-    `e * |Q| ≤ h`. -/
-theorem witness_independence_probability_of_card_mul_le
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (w1 w2 : Polynomial (ZMod p))
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
-    [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)]
-    [MeasurableSpace (EvaluationRange Q h)]
-    [DiscreteMeasurableSpace (EvaluationRange Q h)]
-    (h_card : e * Q.card ≤ h)
-    (h_disjoint : ∀ q ∈ Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
-    randomizedWitnessEvaluationProbabilityMeasure H w1 Q h =
-      randomizedWitnessEvaluationProbabilityMeasure H w2 Q h := by
-  exact witness_independence_probability_of_degreeReduction H w1 w2 Q h
-    (evaluationRangeDegreeReduction_of_card_mul_le Q h h_card) h_disjoint
-
 end IndependenceTheorem
 
 section StatementPredicates
@@ -1647,8 +1533,8 @@ They encapsulate the key properties: uniformity and independence.
     distributed over the base-field evaluation range.
 
     This is the paper-level uniformity target. It deliberately does not state
-    equality with `uniformEvaluationCountingMeasure Q` on the full ambient function
-    space, since base-field polynomial evaluations generally occupy only the
+    uniformity on the full ambient function space, since base-field polynomial
+    evaluations generally occupy only the
     Frobenius-compatible range `EvaluationRange Q h`. -/
 structure EvaluationsUniform
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
