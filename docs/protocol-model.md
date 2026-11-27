@@ -38,6 +38,11 @@ then act on that batch polynomial with independent randomness. A common
 continuation that receives only an opening transcript does not establish this
 composition on its own.
 
+For AIR, the batch includes witness claims at both `z` and `g*z` for each DEEP
+point. FFT quotient components have claims at `z^d`; canonical and Lagrange
+components have claims at `z`. The simulator interpolates each oracle on its
+own required points. The denominator safety condition covers every batch claim.
+
 ## Probability and library boundary
 
 Finite protocol laws use Mathlib `PMF`. This makes total probability one part of

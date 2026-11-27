@@ -9,6 +9,7 @@ public import ZkStarks.Lemmas.Decoupling
 public import ZkStarks.Lemmas.Protocol2Coupling
 public import ZkStarks.Lemmas.AIRSemantics
 public import ZkStarks.Lemmas.AIRSatisfaction
+public import ZkStarks.Lemmas.AIRFieldMap
 public import ZkStarks.Lemmas.EnvelopeDescent
 public import ZkStarks.Prob.AIRPaper
 public import ZkStarks.Lemmas.Canonical
