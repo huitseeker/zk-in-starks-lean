@@ -181,6 +181,7 @@ lemma lagrangeAIRSimulatorOpenings_isProbabilityMeasure
 /-- Honest component openings have the simulator law under both paper masking
 budgets. No individual unmasked component is assumed to factor through the
 witness observations. -/
+-- span: paper=lem:lagrange:decomposition:evaluation
 theorem lagrangeAIR_openings_simulator_correct
     (G : LagrangeCosetGeometry (GaloisField p e) n)
     (air : AIRConstraintSystem p (GaloisField p e) M C)

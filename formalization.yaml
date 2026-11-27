@@ -106,7 +106,7 @@ status:
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       literature_dependencies: []
     - declaration: "ZkStarks.theorem8_lagrange_hvzk"
-      file: "ZkStarks/Lemmas/Lagrange.lean"
+      file: "ZkStarks/Theorems/LagrangeIdealOracle.lean"
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       literature_dependencies: []
@@ -229,11 +229,15 @@ alignment:
         caveat as Theorem 4 applies.
     - source: "Lemma 5 / Theorem 8 (Lagrange decomposition)"
       lean: "ZkStarks.theorem8_lagrange_hvzk"
-      module: "ZkStarks.Lemmas.Lagrange"
+      module: "ZkStarks.Theorems.LagrangeIdealOracle"
       status: "proved"
       note: >-
-        Present in the development and kernel-checked; same bundled
-        signature caveat as Theorem 4.
+        The honest source computes the quotient and Lagrange components
+        from an AIR-satisfying randomized witness. Both masking budgets
+        are used. Cross-family interpolation and Lemma 2 prove equality
+        with a simulator that constructs its own surrogates. Oracle
+        families precede their relevant challenges and queries. The FRI
+        continuation acts on the full batch with the derived degree bound.
 
 acknowledgements: >-
   Mathlib and Verso, the span ledger tooling, and the paper's authors for

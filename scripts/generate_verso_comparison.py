@@ -56,14 +56,11 @@ CONTEXT_PRIORITY = {
             "ZkStarks.airFRIFullQueryDomain",
             "ZkStarks.airLayerTwoMaskingBudget",
             "ZkStarks.JointEvaluationSpace",
-            "ZkStarks.LagrangeEvaluationIndependent",
-            "ZkStarks.LagrangeFullLayerTwoTranscript",
-            "ZkStarks.LagrangeFullWitnessQueryEmbedding",
-            "ZkStarks.LagrangeFullQuotientQueryEmbedding",
-            "ZkStarks.LagrangeQuotientEvaluationSpace",
-            "ZkStarks.LagrangePaperSelectorIdentities",
-            "ZkStarks.LagrangePaperQuotientDecompositionFacts",
-            "ZkStarks.RandomizedLagrangeComponents",
+            "ZkStarks.LagrangeCosetGeometry",
+            "ZkStarks.LagrangeIdeal.Source",
+            "ZkStarks.LagrangeIdeal.FullQueryView",
+            "ZkStarks.lagrangeAIRTotal",
+            "ZkStarks.lagrangePolynomialJointLaw",
         ]
     )
 }

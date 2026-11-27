@@ -2919,28 +2919,21 @@ $$`\begin{aligned} q(X) &= \sum_{i=1}^{d} L_{H_i}(X) \cdot q_i(X), \end{aligned}
 Lean declarations
 
 ```lean -show (name := lean_output_39_1)
-#check ZkStarks.LagrangePaperQuotientDecompositionFacts
+#check ZkStarks.LagrangeCosetGeometry.components
 ```
 
 ```leanOutput lean_output_39_1
-ZkStarks.LagrangePaperQuotientDecompositionFacts {p : ℕ} [Fact (Nat.Prime p)] {e d : ℕ}
-  (q : Polynomial (GaloisField p e)) (components : Fin d → Polynomial (GaloisField p e))
-  (cosets : Fin d → Finset (ZMod p)) (selector_constants : Fin d → ZMod p) : Prop
+ZkStarks.LagrangeCosetGeometry.components.{u_1} {F : Type u_1} [Field F] {n : ℕ}
+  (G : ZkStarks.LagrangeCosetGeometry F n) (q : Polynomial F) : Fin (n + 1) → Polynomial F
 ```
 
 ```lean -show (name := lean_output_39_2)
-#check ZkStarks.LagrangePaperQuotientDecompositionFacts.component_agree
+#check ZkStarks.LagrangeCosetGeometry.decomposition
 ```
 
 ```leanOutput lean_output_39_2
-ZkStarks.LagrangePaperQuotientDecompositionFacts.component_agree {p : ℕ} [Fact (Nat.Prime p)] {e d : ℕ}
-  {q : Polynomial (GaloisField p e)} {components : Fin d → Polynomial (GaloisField p e)}
-  {cosets : Fin d → Finset (ZMod p)} {selector_constants : Fin d → ZMod p}
-  (facts : ZkStarks.LagrangePaperQuotientDecompositionFacts q components cosets selector_constants) (i : Fin d)
-  (x : ZMod p) :
-  x ∈ cosets i →
-    Polynomial.eval ((algebraMap (ZMod p) (GaloisField p e)) x) q =
-      Polynomial.eval ((algebraMap (ZMod p) (GaloisField p e)) x) (components i)
+ZkStarks.LagrangeCosetGeometry.decomposition.{u_1} {F : Type u_1} [Field F] {n : ℕ}
+  (G : ZkStarks.LagrangeCosetGeometry F n) (q : Polynomial F) : ∑ i, G.selector i * G.components q i = q
 ```
 
 :::
@@ -2969,21 +2962,20 @@ $$`L_{H_i}(X) = c_i \cdot \prod_{j\neq i} v_{H_j}(X)`
 Lean declarations
 
 ```lean -show (name := lean_output_40_1)
-#check ZkStarks.lagrangePaperSelectorFromCosets
+#check ZkStarks.lagrangeSelectorPolynomial
 ```
 
 ```leanOutput lean_output_40_1
-ZkStarks.lagrangePaperSelectorFromCosets {p : ℕ} [Fact (Nat.Prime p)] {e d : ℕ} (cosets : Fin d → Finset (ZMod p))
-  (selector_constants : Fin d → ZMod p) : Fin d → Polynomial (GaloisField p e)
+ZkStarks.lagrangeSelectorPolynomial.{u_1} {F : Type u_1} [Field F] {n : ℕ} (vanishing : Fin (n + 1) → Polynomial F)
+  (c : Fin (n + 1) → F) (i : Fin (n + 1)) : Polynomial F
 ```
 
 ```lean -show (name := lean_output_40_2)
-#check ZkStarks.LagrangePaperCosetSelectorData
+#check ZkStarks.LagrangeCosetGeometry
 ```
 
 ```leanOutput lean_output_40_2
-ZkStarks.LagrangePaperCosetSelectorData {p : ℕ} [Fact (Nat.Prime p)] {d : ℕ} (cosets : Fin d → Finset (ZMod p))
-  (selector_constants : Fin d → ZMod p) : Prop
+ZkStarks.LagrangeCosetGeometry.{u_1} (F : Type u_1) [Field F] (n : ℕ) : Type u_1
 ```
 
 :::
@@ -3012,24 +3004,35 @@ $$`\begin{aligned} \hat q_i(X) &= q_i(X) + v_{H_i}(X) \cdot t_i(X) \in F[X]^{\lt
 Lean declarations
 
 ```lean -show (name := lean_output_41_1)
-#check ZkStarks.RandomizedLagrangeComponents
+#check ZkStarks.lagrangeMaskPolynomials
 ```
 
 ```leanOutput lean_output_41_1
-ZkStarks.RandomizedLagrangeComponents (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p))
-  (hdeg d : ℕ) : Type
+ZkStarks.lagrangeMaskPolynomials.{u_1} {F : Type u_1} [Field F] {n : ℕ} (vanishing : Fin (n + 1) → Polynomial F)
+  (c : Fin (n + 1) → F) (q : Fin (n + 1) → Polynomial F) (t : Fin n → Polynomial F) : Fin (n + 1) → Polynomial F
 ```
 
 ```lean -show (name := lean_output_41_2)
-#check ZkStarks.randomizedLagrangeComponentsOfFormula
+#check ZkStarks.eval_lagrangeMaskPolynomials
 ```
 
 ```leanOutput lean_output_41_2
-ZkStarks.randomizedLagrangeComponentsOfFormula {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] {H : Finset (ZMod p)}
-  {hdeg d : ℕ} (original_components : Fin d → Polynomial (GaloisField p e))
-  (randomizers : Fin (d - 1) → Polynomial (GaloisField p e)) (vanishing_polys : Fin d → Polynomial (ZMod p))
-  (selector_constants : Fin d → ZMod p) (h_randomizer_degree : ∀ (i : Fin (d - 1)), (randomizers i).degree < ↑hdeg) :
-  ZkStarks.RandomizedLagrangeComponents p e H hdeg d
+ZkStarks.eval_lagrangeMaskPolynomials.{u_1} {F : Type u_1} [Field F] {n : ℕ} (vanishing : Fin (n + 1) → Polynomial F)
+  (c : Fin (n + 1) → F) (q : Fin (n + 1) → Polynomial F) (t : Fin n → Polynomial F) (z : F) :
+  (fun i => Polynomial.eval z (ZkStarks.lagrangeMaskPolynomials vanishing c q t i)) =
+    ZkStarks.lagrangeMaskValues (fun i => Polynomial.eval z (vanishing i)) c (fun i => Polynomial.eval z (q i)) fun i =>
+      Polynomial.eval z (t i)
+```
+
+Lean context
+
+```lean -show (name := lean_context_41_1)
+#check ZkStarks.lagrangeMaskValues
+```
+
+```leanOutput lean_context_41_1
+ZkStarks.lagrangeMaskValues.{u_1} {F : Type u_1} [Field F] {n : ℕ} (v c q : Fin (n + 1) → F) (t : Fin n → F) :
+  Fin (n + 1) → F
 ```
 
 :::
@@ -3055,54 +3058,16 @@ $$`q(X) = \sum_{i=1}^{d} L_{H_i}(X) \cdot \hat q_i(X).`
 :::
 
 :::leanColumn
-Lean declarations
+Lean declaration
 
 ```lean -show (name := lean_output_42_1)
-#check ZkStarks.lagrangeSelectorDecompositionPolynomial
+#check ZkStarks.LagrangeCosetGeometry.masked_decomposition
 ```
 
 ```leanOutput lean_output_42_1
-ZkStarks.lagrangeSelectorDecompositionPolynomial {p : ℕ} [Fact (Nat.Prime p)] {e d : ℕ}
-  (selectors components : Fin d → Polynomial (GaloisField p e)) : Polynomial (GaloisField p e)
-```
-
-```lean -show (name := lean_output_42_2)
-#check ZkStarks.RandomizedLagrangeComponents.toPolynomialCorrectionsOfDecomposition
-```
-
-```leanOutput lean_output_42_2
-ZkStarks.RandomizedLagrangeComponents.toPolynomialCorrectionsOfDecomposition {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ}
-  [Fact (e > 0)] {H : Finset (ZMod p)} {hdeg d : ℕ} {selectors : Fin d → Polynomial (GaloisField p e)}
-  (components : ZkStarks.RandomizedLagrangeComponents p e H hdeg d)
-  (h_decomposition :
-    ZkStarks.lagrangeSelectorDecompositionPolynomial selectors components.randomized_components =
-      ZkStarks.lagrangeSelectorDecompositionPolynomial selectors components.original_components)
-  (identities :
-    ZkStarks.LagrangePaperSelectorIdentities selectors components.vanishing_polys components.selector_constants) :
-  ZkStarks.LagrangeSelectorPolynomialCorrections components.randomized_components components.original_components
-    components.vanishing_polys components.selector_constants
-```
-
-Lean context
-
-```lean -show (name := lean_context_42_1)
-#check ZkStarks.LagrangePaperSelectorIdentities
-```
-
-```leanOutput lean_context_42_1
-ZkStarks.LagrangePaperSelectorIdentities {p : ℕ} [Fact (Nat.Prime p)] {e d : ℕ}
-  (selectors : Fin d → Polynomial (GaloisField p e)) (vanishing_polys : Fin d → Polynomial (ZMod p))
-  (selector_constants : Fin d → ZMod p) : Prop
-```
-
-```lean -show (name := lean_context_42_2)
-#check ZkStarks.LagrangeSelectorPolynomialCorrections
-```
-
-```leanOutput lean_context_42_2
-ZkStarks.LagrangeSelectorPolynomialCorrections {p : ℕ} [Fact (Nat.Prime p)] {e hdeg d : ℕ}
-  (original_components original_components' : Fin d → Polynomial (GaloisField p e))
-  (vanishing_polys : Fin d → Polynomial (ZMod p)) (selector_constants : Fin d → ZMod p) : Type
+ZkStarks.LagrangeCosetGeometry.masked_decomposition.{u_1} {F : Type u_1} [Field F] {n : ℕ}
+  (G : ZkStarks.LagrangeCosetGeometry F n) (q : Polynomial F) (t : Fin n → Polynomial F) :
+  ∑ i, G.selector i * ZkStarks.lagrangeMaskPolynomials G.vanishing G.constants (G.components q) t i = q
 ```
 
 :::
@@ -3131,11 +3096,59 @@ $$`n_F + n_D \leq h_p,`
 Lean declaration
 
 ```lean -show (name := lean_output_43_1)
-#check ZkStarks.LagrangeMaskingBounds
+#check ZkStarks.lagrangeAIR_openings_simulator_correct
 ```
 
 ```leanOutput lean_output_43_1
-ZkStarks.LagrangeMaskingBounds (extensionDegree n_F n_D quotientFreedom witnessFreedom traceSize : ℕ) : Prop
+ZkStarks.lagrangeAIR_openings_simulator_correct {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
+  {h n_F n_D M C n hp : ℕ} (G : ZkStarks.LagrangeCosetGeometry (GaloisField p e) n)
+  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hg : g ≠ 0)
+  (hH : Finset.image (fun x => g * x) H = H) (qs : ZkStarks.QuerySet' p e H h n_F n_D)
+  (hsafe : ∀ (i : Fin (n + 1)), ∀ z ∈ ZkStarks.toyWitnessQuerySet qs, z ∉ G.cosets i)
+  (h_budget : 2 * (e * n_F + n_D) ≤ h) (hp_budget : n_F + n_D ≤ hp)
+  (challenges : ZkStarks.AIRChallenges (GaloisField p e))
+  (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
+  (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H) :
+  ZkStarks.lagrangeAIRHonestOpenings G g qs w hp
+      (ZkStarks.lagrangeAIRComponents G air g hH challenges constraintPoly h_tied w hw) =
+    ZkStarks.lagrangeAIRSimulatorOpenings G air g qs challenges hp
+```
+
+Lean context
+
+```lean -show (name := lean_context_43_1)
+#check ZkStarks.QuerySet'
+```
+
+```leanOutput lean_context_43_1
+ZkStarks.QuerySet' (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p)) (h n_F n_D : ℕ) : Type
+```
+
+```lean -show (name := lean_context_43_2)
+#check ZkStarks.AIRConstraintSystem
+```
+
+```leanOutput lean_context_43_2
+ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
+  (M C : ℕ) : Type u_1
+```
+
+```lean -show (name := lean_context_43_3)
+#check ZkStarks.AIRChallenges
+```
+
+```leanOutput lean_context_43_3
+ZkStarks.AIRChallenges.{u_1} (K : Type u_1) : Type u_1
+```
+
+```lean -show (name := lean_context_43_4)
+#check ZkStarks.toyWitnessQuerySet
+```
+
+```leanOutput lean_context_43_4
+ZkStarks.toyWitnessQuerySet {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] {H : Finset (ZMod p)} {hdeg n_F n_D : ℕ}
+  (qs : ZkStarks.QuerySet' p e H hdeg n_F n_D) : Finset (GaloisField p e)
 ```
 
 :::
@@ -3164,11 +3177,59 @@ $$`2 \cdot\left(e \cdot n_F + n_D\right) \leq h \leq |H|.`
 Lean declaration
 
 ```lean -show (name := lean_output_44_1)
-#check ZkStarks.LagrangeMaskingBounds
+#check ZkStarks.lagrangeAIR_openings_simulator_correct
 ```
 
 ```leanOutput lean_output_44_1
-ZkStarks.LagrangeMaskingBounds (extensionDegree n_F n_D quotientFreedom witnessFreedom traceSize : ℕ) : Prop
+ZkStarks.lagrangeAIR_openings_simulator_correct {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
+  {h n_F n_D M C n hp : ℕ} (G : ZkStarks.LagrangeCosetGeometry (GaloisField p e) n)
+  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hg : g ≠ 0)
+  (hH : Finset.image (fun x => g * x) H = H) (qs : ZkStarks.QuerySet' p e H h n_F n_D)
+  (hsafe : ∀ (i : Fin (n + 1)), ∀ z ∈ ZkStarks.toyWitnessQuerySet qs, z ∉ G.cosets i)
+  (h_budget : 2 * (e * n_F + n_D) ≤ h) (hp_budget : n_F + n_D ≤ hp)
+  (challenges : ZkStarks.AIRChallenges (GaloisField p e))
+  (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
+  (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H) :
+  ZkStarks.lagrangeAIRHonestOpenings G g qs w hp
+      (ZkStarks.lagrangeAIRComponents G air g hH challenges constraintPoly h_tied w hw) =
+    ZkStarks.lagrangeAIRSimulatorOpenings G air g qs challenges hp
+```
+
+Lean context
+
+```lean -show (name := lean_context_44_1)
+#check ZkStarks.QuerySet'
+```
+
+```leanOutput lean_context_44_1
+ZkStarks.QuerySet' (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p)) (h n_F n_D : ℕ) : Type
+```
+
+```lean -show (name := lean_context_44_2)
+#check ZkStarks.AIRConstraintSystem
+```
+
+```leanOutput lean_context_44_2
+ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
+  (M C : ℕ) : Type u_1
+```
+
+```lean -show (name := lean_context_44_3)
+#check ZkStarks.AIRChallenges
+```
+
+```leanOutput lean_context_44_3
+ZkStarks.AIRChallenges.{u_1} (K : Type u_1) : Type u_1
+```
+
+```lean -show (name := lean_context_44_4)
+#check ZkStarks.toyWitnessQuerySet
+```
+
+```leanOutput lean_context_44_4
+ZkStarks.toyWitnessQuerySet {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] {H : Finset (ZMod p)} {hdeg n_F n_D : ℕ}
+  (qs : ZkStarks.QuerySet' p e H hdeg n_F n_D) : Finset (GaloisField p e)
 ```
 
 :::
@@ -3181,7 +3242,7 @@ Coverage status is `checked`.
 
 The paper location is LaTeX label `lem:lagrange:decomposition:evaluation`.
 
-The full Lean law samples one randomized-witness vector. A fixed verifier challenge and deterministic derivation compute the quotient and its Lagrange components from that same vector before selector masking. The simulator therefore proves the joint law instead of combining separate witness and quotient marginals.
+The honest prover derives its quotient from the full randomized witness and constructs its Lagrange components. Cross-family masking hides individual component values conditional on their weighted total. The proof uses both masking budgets and avoidance of every decomposition coset.
 
 :::
 
@@ -3201,65 +3262,56 @@ is independent of the witness polynomials $`(w_1(X), \ldots, w_M(X))`.
 Lean declarations
 
 ```lean -show (name := lean_output_45_1)
-#check ZkStarks.lagrange_evaluation_independent
+#check ZkStarks.lagrangePolynomialMaskLaw_eq_of_sum_eq
 ```
 
 ```leanOutput lean_output_45_1
-ZkStarks.lagrange_evaluation_independent (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [he : Fact (e > 0)] (H : Finset (ZMod p))
-  (hdeg M d n_F n_D : ℕ) (qs : ZkStarks.QuerySet' p e H hdeg n_F n_D) (h_bound : e * n_F + n_D ≤ hdeg)
-  (h_H_nonempty : H.Nonempty) (h_h_pos : hdeg > 0) : ZkStarks.LagrangeEvaluationIndependent p e H hdeg M d n_F n_D qs
+ZkStarks.lagrangePolynomialMaskLaw_eq_of_sum_eq.{u_1} {F : Type u_1} [Field F] {n hp : ℕ} [Fintype F]
+  [MeasurableSpace F] [MeasurableSpace ↥(Polynomial.degreeLT F hp)]
+  [DiscreteMeasurableSpace ↥(Polynomial.degreeLT F hp)] (Q : Finset F) (hQ : Q.card ≤ hp) (v : Fin (n + 1) → ↥Q → F)
+  (c : Fin (n + 1) → F) (q q' : Fin (n + 1) → ↥Q → F) (hv : ∀ (i : Fin (n + 1)) (z : ↥Q), v i z ≠ 0)
+  (hc : c (Fin.last n) ≠ 0)
+  (h :
+    ∀ (z : ↥Q),
+      (ZkStarks.lagrangeValueSum (fun i => v i z) c fun i => q' i z) =
+        ZkStarks.lagrangeValueSum (fun i => v i z) c fun i => q i z) :
+  ZkStarks.lagrangePolynomialMaskMeasure Q v c q = ZkStarks.lagrangePolynomialMaskMeasure Q v c q'
 ```
 
 ```lean -show (name := lean_output_45_2)
-#check ZkStarks.lagrangeLayerTwoProbabilityMeasure_eq_of_randomized_components
+#check ZkStarks.lagrangeAIR_openings_simulator_correct
 ```
 
 ```leanOutput lean_output_45_2
-ZkStarks.lagrangeLayerTwoProbabilityMeasure_eq_of_randomized_components {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ}
-  [Fact (e > 0)] {H : Finset (ZMod p)} {hdeg M d n_F n_D : ℕ} (qs : ZkStarks.QuerySet' p e H hdeg n_F n_D)
-  (Q_quot : Finset (GaloisField p e)) (w : Fin M → Polynomial (ZMod p))
-  (selectors : Fin d → Polynomial (GaloisField p e)) (components : ZkStarks.RandomizedLagrangeComponents p e H hdeg d)
-  (h_bound : e * n_F + n_D ≤ hdeg) [MeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p hdeg)]
-  [DiscreteMeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p hdeg)]
-  [MeasurableSpace (ZkStarks.Prob.EvaluationSpace qs.Q_F)]
-  [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationSpace qs.Q_F)]
-  [MeasurableSpace (ZkStarks.Prob.EvaluationRange qs.Q_F hdeg)]
-  [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationRange qs.Q_F hdeg)]
-  [MeasurableSpace (Fin (d - 1) → ZkStarks.LagrangeRandomizerPolynomial p e hdeg)]
-  [DiscreteMeasurableSpace (Fin (d - 1) → ZkStarks.LagrangeRandomizerPolynomial p e hdeg)]
-  [MeasurableSpace (ZkStarks.LagrangeQuotientEvaluationSpace p e d Q_quot)] (final : Fin d) (h_final : ¬↑final < d - 1)
-  (identities :
-    ZkStarks.LagrangePaperSelectorIdentities selectors components.vanishing_polys components.selector_constants) :
-  ZkStarks.lagrangeLayerTwoProbabilityMeasure qs Q_quot (fun x => 0) components.randomized_components
-      components.vanishing_polys components.selector_constants =
-    ZkStarks.lagrangeLayerTwoProbabilityMeasure qs Q_quot w components.original_components components.vanishing_polys
-      components.selector_constants
+ZkStarks.lagrangeAIR_openings_simulator_correct {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
+  {h n_F n_D M C n hp : ℕ} (G : ZkStarks.LagrangeCosetGeometry (GaloisField p e) n)
+  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hg : g ≠ 0)
+  (hH : Finset.image (fun x => g * x) H = H) (qs : ZkStarks.QuerySet' p e H h n_F n_D)
+  (hsafe : ∀ (i : Fin (n + 1)), ∀ z ∈ ZkStarks.toyWitnessQuerySet qs, z ∉ G.cosets i)
+  (h_budget : 2 * (e * n_F + n_D) ≤ h) (hp_budget : n_F + n_D ≤ hp)
+  (challenges : ZkStarks.AIRChallenges (GaloisField p e))
+  (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
+  (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H) :
+  ZkStarks.lagrangeAIRHonestOpenings G g qs w hp
+      (ZkStarks.lagrangeAIRComponents G air g hH challenges constraintPoly h_tied w hw) =
+    ZkStarks.lagrangeAIRSimulatorOpenings G air g qs challenges hp
 ```
 
 ```lean -show (name := lean_output_45_3)
-#check ZkStarks.lagrangeFullLayerTwoProjectedProbabilityMeasure_simulator_correct
+#check ZkStarks.LagrangeIdeal.observe_law
 ```
 
 ```leanOutput lean_output_45_3
-ZkStarks.lagrangeFullLayerTwoProjectedProbabilityMeasure_simulator_correct {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ}
-  [Fact (e > 0)] {H : Finset (ZMod p)} {h h_p M d : ℕ} {g : GaloisField p e}
-  {Q_F Q_all Q_quot : Finset (GaloisField p e)} {Q_D : Finset (ZMod p)}
-  (witnessEmbed : ZkStarks.LagrangeFullWitnessQueryEmbedding p e g Q_F Q_all Q_D)
-  (quotientEmbed : ZkStarks.LagrangeFullQuotientQueryEmbedding p e Q_F Q_quot Q_D) (w : Fin M → Polynomial (ZMod p))
-  (derivation : ZkStarks.LagrangeCoupledQuotientDerivation) [MeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p h)]
-  [DiscreteMeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p h)]
-  [MeasurableSpace (ZkStarks.Prob.EvaluationSpace Q_all)]
-  [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationSpace Q_all)]
-  [MeasurableSpace (ZkStarks.Prob.EvaluationRange Q_all h)]
-  [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationRange Q_all h)]
-  [MeasurableSpace (Fin (d - 1) → ZkStarks.LagrangeRandomizerPolynomial p e h_p)]
-  [DiscreteMeasurableSpace (Fin (d - 1) → ZkStarks.LagrangeRandomizerPolynomial p e h_p)]
-  [MeasurableSpace (ZkStarks.LagrangeQuotientEvaluationSpace p e d Q_quot)]
-  [MeasurableSpace (ZkStarks.LagrangeFullLayerTwoTranscript p e M d Q_F Q_D)]
-  (h_reduce : ZkStarks.Prob.EvaluationRangeDegreeReduction Q_all h)
-  (h_disjoint : ∀ q ∈ Q_all, q ∉ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) H) :
-  ZkStarks.lagrangeFullLayerTwoSimulatorProjectedProbabilityMeasure witnessEmbed quotientEmbed derivation =
-    ZkStarks.lagrangeFullLayerTwoHonestProjectedProbabilityMeasure witnessEmbed quotientEmbed w derivation
+ZkStarks.LagrangeIdeal.observe_law {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
+  {h hp M n n_F n_D : ℕ} (G : ZkStarks.LagrangeCosetGeometry (GaloisField p e) n) (g : ZMod p)
+  (qs : ZkStarks.QuerySet' p e H h n_F n_D) (w : Fin M → Polynomial (ZMod p))
+  (components : (Fin M → ZkStarks.Prob.PolynomialsDegreeLt p h) → Fin (n + 1) → Polynomial (GaloisField p e)) :
+  MeasureTheory.Measure.map
+      (ZkStarks.LagrangeIdeal.observe g qs w fun s =>
+        ZkStarks.lagrangeMaskPolynomials G.vanishing G.constants (components s.1) fun j => ↑(s.2 j))
+      (ZkStarks.LagrangeIdeal.sourceLaw p e h hp M n) =
+    ZkStarks.lagrangeAIRHonestOpenings G g qs w hp components
 ```
 
 Lean context
@@ -3281,20 +3333,20 @@ ZkStarks.Prob.PolynomialsDegreeLt (p : ℕ) [Fact (Nat.Prime p)] (h : ℕ) : Typ
 ```
 
 ```lean -show (name := lean_context_45_3)
-#check ZkStarks.Prob.EvaluationSpace
+#check ZkStarks.AIRConstraintSystem
 ```
 
 ```leanOutput lean_context_45_3
-ZkStarks.Prob.EvaluationSpace {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e)) : Type
+ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
+  (M C : ℕ) : Type u_1
 ```
 
 ```lean -show (name := lean_context_45_4)
-#check ZkStarks.Prob.EvaluationRange
+#check ZkStarks.AIRChallenges
 ```
 
 ```leanOutput lean_context_45_4
-ZkStarks.Prob.EvaluationRange {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e))
-  (h : ℕ) : Type
+ZkStarks.AIRChallenges.{u_1} (K : Type u_1) : Type u_1
 ```
 
 :::
@@ -3307,7 +3359,7 @@ Coverage status is `checked`.
 
 The paper location is LaTeX label `thm:zk:lagrange`.
 
-`lagrangeProtocol3View\_hvzk` states that the honest measure for every witness equals one simulator measure. `lagrangeFullVerifierView\_hvzk` applies the same Protocol 2 step to both measures. The Lagrange masking proof is separate.
+The honest experiment fixes witnesses before the AIR challenge and quotient oracles before later queries. Openings and batching use the same full polynomial source. The simulator constructs surrogates, and Lemma 2 equates the entire masked batch law. A probability-valued FRI continuation receives that batch and permitted openings. The source laws are normalized; concrete hash and FRI security are outside this model.
 
 :::
 
@@ -3323,100 +3375,76 @@ The IOP from Protocol prot:deep\_ali, with quotient decomposition e:zk:quotient:
 Lean declarations
 
 ```lean -show (name := lean_output_46_1)
-#check ZkStarks.lagrangeProtocol3View_hvzk
-```
-
-```leanOutput lean_output_46_1
-ZkStarks.lagrangeProtocol3View_hvzk {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] {H : Finset (ZMod p)}
-  {h h_p M d n_F n_D : ℕ} {g : GaloisField p e} {Q_F Q_all Q_quot : Finset (GaloisField p e)} {Q_D : Finset (ZMod p)}
-  (witnessEmbed : ZkStarks.LagrangeFullWitnessQueryEmbedding p e g Q_F Q_all Q_D)
-  (quotientEmbed : ZkStarks.LagrangeFullQuotientQueryEmbedding p e Q_F Q_quot Q_D)
-  (verifierCoins : MeasureTheory.Measure (ZkStarks.LagrangeProtocol3VerifierCoins p e Q_F Q_D n_F n_D))
-  (commitments : ZkStarks.LagrangeFullLayerTwoTranscript p e M d Q_F Q_D → ZkStarks.AIRProtocol3OracleCommitments M d)
-  (derivation :
-    (coins : ZkStarks.LagrangeProtocol3VerifierCoins p e Q_F Q_D n_F n_D) →
-      ZkStarks.LagrangeVerifierCoinDerivation coins)
-  [MeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p h)]
-  [DiscreteMeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p h)]
-  [MeasurableSpace (ZkStarks.Prob.EvaluationSpace Q_all)]
-  [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationSpace Q_all)]
-  [MeasurableSpace (ZkStarks.Prob.EvaluationRange Q_all h)]
-  [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationRange Q_all h)]
-  [MeasurableSpace (Fin (d - 1) → ZkStarks.LagrangeRandomizerPolynomial p e h_p)]
-  [DiscreteMeasurableSpace (Fin (d - 1) → ZkStarks.LagrangeRandomizerPolynomial p e h_p)]
-  [MeasurableSpace (ZkStarks.LagrangeQuotientEvaluationSpace p e d Q_quot)]
-  (h_reduce : ZkStarks.Prob.EvaluationRangeDegreeReduction Q_all h)
-  (h_disjoint : ∀ q ∈ Q_all, q ∉ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) H) :
-  ZkStarks.PerfectHVZKAt
-    (fun w =>
-      ZkStarks.lagrangeProtocol3HonestViewMeasure witnessEmbed quotientEmbed verifierCoins commitments w derivation)
-    (ZkStarks.lagrangeProtocol3SimulatorViewMeasure witnessEmbed quotientEmbed verifierCoins commitments derivation)
-```
-
-```lean -show (name := lean_output_46_2)
-#check ZkStarks.lagrangeFullVerifierView_hvzk
-```
-
-```leanOutput lean_output_46_2
-ZkStarks.lagrangeFullVerifierView_hvzk {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] {H : Finset (ZMod p)}
-  {h h_p M d n_F n_D : ℕ} {g : GaloisField p e} {Q_F Q_all Q_quot : Finset (GaloisField p e)} {Q_D : Finset (ZMod p)}
-  (witnessEmbed : ZkStarks.LagrangeFullWitnessQueryEmbedding p e g Q_F Q_all Q_D)
-  (quotientEmbed : ZkStarks.LagrangeFullQuotientQueryEmbedding p e Q_F Q_quot Q_D)
-  (verifierCoins : MeasureTheory.Measure (ZkStarks.LagrangeProtocol3VerifierCoins p e Q_F Q_D n_F n_D))
-  (commitments : ZkStarks.LagrangeFullLayerTwoTranscript p e M d Q_F Q_D → ZkStarks.AIRProtocol3OracleCommitments M d)
-  (derivation :
-    (coins : ZkStarks.LagrangeProtocol3VerifierCoins p e Q_F Q_D n_F n_D) →
-      ZkStarks.LagrangeVerifierCoinDerivation coins)
-  (batchPart : ZkStarks.LagrangeProtocol3View p e M d n_F n_D Q_F Q_D → Polynomial (GaloisField p e))
-  (decomp : ZkStarks.Protocol2FRIDecomposition p e h) [MeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p h)]
-  [DiscreteMeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p h)]
-  [MeasurableSpace (ZkStarks.Prob.EvaluationSpace Q_all)]
-  [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationSpace Q_all)]
-  [MeasurableSpace (ZkStarks.Prob.EvaluationRange Q_all h)]
-  [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationRange Q_all h)]
-  [MeasurableSpace (Fin (d - 1) → ZkStarks.LagrangeRandomizerPolynomial p e h_p)]
-  [DiscreteMeasurableSpace (Fin (d - 1) → ZkStarks.LagrangeRandomizerPolynomial p e h_p)]
-  [MeasurableSpace (ZkStarks.LagrangeQuotientEvaluationSpace p e d Q_quot)]
-  (h_reduce : ZkStarks.Prob.EvaluationRangeDegreeReduction Q_all h)
-  (h_disjoint : ∀ q ∈ Q_all, q ∉ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) H) :
-  ZkStarks.PerfectHVZKAt
-    (fun w =>
-      ZkStarks.lagrangeFullHonestVerifierViewMeasure witnessEmbed quotientEmbed verifierCoins commitments w derivation
-        batchPart decomp)
-    (ZkStarks.lagrangeFullSimulatorVerifierViewMeasure witnessEmbed quotientEmbed verifierCoins commitments derivation
-      batchPart decomp)
-```
-
-```lean -show (name := lean_output_46_3)
 #check ZkStarks.theorem8_lagrange_hvzk
 ```
 
+```leanOutput lean_output_46_1
+ZkStarks.theorem8_lagrange_hvzk.{u_1, u_2} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
+  {h hp M C n n_F n_D : ℕ} {Coins : Type u_1} {Next : Type u_2} [MeasurableSpace Coins] [DiscreteMeasurableSpace Coins]
+  [Countable Coins] [MeasurableSpace Next] (G : ZkStarks.LagrangeCosetGeometry (GaloisField p e) n)
+  (hcard : ∀ (i : Fin (n + 1)), (G.cosets i).card = H.card) (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C)
+  (g : ZMod p) (hg : g ≠ 0) (hH : Finset.image (fun x => g * x) H = H)
+  (queries : GaloisField p e → Coins → ZkStarks.QuerySet' p e H h n_F n_D)
+  (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
+  (h_rules : ∀ (i : Fin C), MvPolynomial.totalDegree (constraintPoly i) ≤ n + 2)
+  (h_sel : ∀ (i : Fin C), (air.selector i).natDegree ≤ H.card - 1) (hpos : 1 ≤ h)
+  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F → ↥(queries a c).Q_F)
+  (lambda : GaloisField p e → Coins → GaloisField p e) (early : MeasureTheory.Measure (GaloisField p e))
+  [MeasureTheory.IsProbabilityMeasure early] (coins : GaloisField p e → MeasureTheory.Measure Coins)
+  (hcoins : ∀ (a : GaloisField p e), MeasureTheory.IsProbabilityMeasure (coins a)) (hbudget : 2 * (e * n_F + n_D) ≤ h)
+  (hpbudget : n_F + n_D ≤ hp)
+  (hsafe :
+    ∀ (a : GaloisField p e) (c : Coins) (i : Fin (n + 1)),
+      ∀ z ∈ ZkStarks.toyWitnessQuerySet (queries a c), z ∉ G.cosets i)
+  (hdeep :
+    ∀ (a : GaloisField p e) (c : Coins) (x : ↥(queries a c).Q_D) (j : Fin n_F),
+      (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ ↑(points a c j))
+  (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H)
+  (hwdegree : ∀ (i : Fin M), (w i).degree < ↑H.card)
+  (continuation : ZkStarks.LagrangeIdeal.FullQueryView queries → MeasureTheory.ProbabilityMeasure Next) :
+  ((ZkStarks.LagrangeIdeal.fullHonestLaw g queries G air hH constraintPoly h_tied points lambda early coins w hw
+          hp).bind
+      fun v => ↑(continuation (ZkStarks.LagrangeIdeal.fullProject g queries v))) =
+    (ZkStarks.LagrangeIdeal.fullSimulatorLaw g queries G air points lambda early coins hp).bind fun v =>
+      ↑(continuation (ZkStarks.LagrangeIdeal.fullProject g queries v))
+```
+
+```lean -show (name := lean_output_46_2)
+#check ZkStarks.LagrangeIdeal.fullHonestLaw_isProbabilityMeasure
+```
+
+```leanOutput lean_output_46_2
+ZkStarks.LagrangeIdeal.fullHonestLaw_isProbabilityMeasure.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
+  {H : Finset (ZMod p)} {h hp M C n n_F n_D : ℕ} {Coins : Type u_1} [MeasurableSpace Coins]
+  [DiscreteMeasurableSpace Coins] (g : ZMod p) (queries : GaloisField p e → Coins → ZkStarks.QuerySet' p e H h n_F n_D)
+  (G : ZkStarks.LagrangeCosetGeometry (GaloisField p e) n) (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C)
+  (hH : Finset.image (fun x => g * x) H = H) (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
+  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F → ↥(queries a c).Q_F)
+  (lambda : GaloisField p e → Coins → GaloisField p e) (early : MeasureTheory.Measure (GaloisField p e))
+  [MeasureTheory.IsProbabilityMeasure early] (coins : GaloisField p e → MeasureTheory.Measure Coins)
+  (hcoins : ∀ (a : GaloisField p e), MeasureTheory.IsProbabilityMeasure (coins a)) (w : Fin M → Polynomial (ZMod p))
+  (hw : ZkStarks.airTraceSatisfiesOnH air g w H) :
+  MeasureTheory.IsProbabilityMeasure
+    (ZkStarks.LagrangeIdeal.fullHonestLaw g queries G air hH constraintPoly h_tied points lambda early coins w hw hp)
+```
+
+```lean -show (name := lean_output_46_3)
+#check ZkStarks.LagrangeIdeal.fullSimulatorLaw_isProbabilityMeasure
+```
+
 ```leanOutput lean_output_46_3
-ZkStarks.theorem8_lagrange_hvzk (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [he : Fact (e > 0)] (H : Finset (ZMod p))
-  (h h_p M d : ℕ) (w : Fin M → Polynomial (ZMod p)) (n_F n_D : ℕ) (qs : ZkStarks.QuerySet' p e H h n_F n_D)
-  (_h_component_bound : n_F + n_D ≤ h_p) (h_witness_bound : 2 * (e * n_F + n_D) ≤ h) (_h_trace_bound : h ≤ H.card)
-  (_h_H_nonempty : H.Nonempty) (_h_h_pos : h > 0) (g : GaloisField p e)
-  (verifierCoins : MeasureTheory.Measure (ZkStarks.LagrangeProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D))
-  (commitments :
-    ZkStarks.LagrangeFullLayerTwoTranscript p e M d qs.Q_F qs.Q_D → ZkStarks.AIRProtocol3OracleCommitments M d)
-  (derivation :
-    (coins : ZkStarks.LagrangeProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D) →
-      ZkStarks.LagrangeVerifierCoinDerivation coins)
-  (batchPart : ZkStarks.LagrangeProtocol3View p e M d n_F n_D qs.Q_F qs.Q_D → Polynomial (GaloisField p e))
-  (decomp : ZkStarks.Protocol2FRIDecomposition p e h)
-  (h_shifted_disjoint : ∀ q ∈ qs.Q_F, g * q ∉ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) H)
-  (_h_d_pos : 0 < d) [MeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p h)]
-  [DiscreteMeasurableSpace (ZkStarks.Prob.PolynomialsDegreeLt p h)]
-  [MeasurableSpace (ZkStarks.Prob.EvaluationSpace (ZkStarks.lagrangeFullWitnessQuerySet g qs.Q_F qs.Q_D))]
-  [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationSpace (ZkStarks.lagrangeFullWitnessQuerySet g qs.Q_F qs.Q_D))]
-  [MeasurableSpace (ZkStarks.Prob.EvaluationRange (ZkStarks.lagrangeFullWitnessQuerySet g qs.Q_F qs.Q_D) h)]
-  [DiscreteMeasurableSpace (ZkStarks.Prob.EvaluationRange (ZkStarks.lagrangeFullWitnessQuerySet g qs.Q_F qs.Q_D) h)]
-  [MeasurableSpace (Fin (d - 1) → ZkStarks.LagrangeRandomizerPolynomial p e h_p)]
-  [DiscreteMeasurableSpace (Fin (d - 1) → ZkStarks.LagrangeRandomizerPolynomial p e h_p)]
-  [MeasurableSpace
-      (ZkStarks.LagrangeQuotientEvaluationSpace p e d (ZkStarks.lagrangeFullQuotientQuerySet qs.Q_F qs.Q_D))] :
-  ZkStarks.lagrangeFullSimulatorVerifierViewMeasure ⋯ ⋯ verifierCoins commitments derivation batchPart decomp =
-    ZkStarks.lagrangeFullHonestVerifierViewMeasure ⋯ ⋯ verifierCoins commitments w derivation batchPart decomp
+ZkStarks.LagrangeIdeal.fullSimulatorLaw_isProbabilityMeasure.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
+  {H : Finset (ZMod p)} {h hp M C n n_F n_D : ℕ} {Coins : Type u_1} [MeasurableSpace Coins]
+  [DiscreteMeasurableSpace Coins] (g : ZMod p) (queries : GaloisField p e → Coins → ZkStarks.QuerySet' p e H h n_F n_D)
+  (G : ZkStarks.LagrangeCosetGeometry (GaloisField p e) n) (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C)
+  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F → ↥(queries a c).Q_F)
+  (lambda : GaloisField p e → Coins → GaloisField p e) (early : MeasureTheory.Measure (GaloisField p e))
+  [MeasureTheory.IsProbabilityMeasure early] (coins : GaloisField p e → MeasureTheory.Measure Coins)
+  (hcoins : ∀ (a : GaloisField p e), MeasureTheory.IsProbabilityMeasure (coins a)) :
+  MeasureTheory.IsProbabilityMeasure
+    (ZkStarks.LagrangeIdeal.fullSimulatorLaw g queries G air points lambda early coins hp)
 ```
 
 Lean context
@@ -3430,31 +3458,54 @@ ZkStarks.QuerySet' (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : 
 ```
 
 ```lean -show (name := lean_context_46_2)
-#check ZkStarks.LagrangeFullVerifierView
+#check ZkStarks.LagrangeCosetGeometry
 ```
 
 ```leanOutput lean_context_46_2
-ZkStarks.LagrangeFullVerifierView (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (M d n_F n_D : ℕ)
-  (Q_F : Finset (GaloisField p e)) (Q_D : Finset (ZMod p)) : Type
+ZkStarks.LagrangeCosetGeometry.{u_1} (F : Type u_1) [Field F] (n : ℕ) : Type u_1
 ```
 
 ```lean -show (name := lean_context_46_3)
-#check ZkStarks.LagrangeProtocol3VerifierCoins
+#check ZkStarks.LagrangeIdeal.FullQueryView
 ```
 
 ```leanOutput lean_context_46_3
-ZkStarks.LagrangeProtocol3VerifierCoins (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)]
-  (Q_F : Finset (GaloisField p e)) (Q_D : Finset (ZMod p)) (n_F n_D : ℕ) : Type
+ZkStarks.LagrangeIdeal.FullQueryView.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
+  {h M n n_F n_D : ℕ} {Coins : Type u_1} (queries : GaloisField p e → Coins → ZkStarks.QuerySet' p e H h n_F n_D) :
+  Type u_1
 ```
 
 ```lean -show (name := lean_context_46_4)
-#check ZkStarks.LagrangeVerifierCoinDerivation
+#check ZkStarks.LagrangeIdeal.fullHonestLaw
 ```
 
 ```leanOutput lean_context_46_4
-ZkStarks.LagrangeVerifierCoinDerivation {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] {M d n_F n_D : ℕ}
-  {Q_F Q_all : Finset (GaloisField p e)} {Q_D : Finset (ZMod p)}
-  (coins : ZkStarks.LagrangeProtocol3VerifierCoins p e Q_F Q_D n_F n_D) : Type
+ZkStarks.LagrangeIdeal.fullHonestLaw.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
+  {h M C n n_F n_D : ℕ} {Coins : Type u_1} [MeasurableSpace Coins] (g : ZMod p)
+  (queries : GaloisField p e → Coins → ZkStarks.QuerySet' p e H h n_F n_D)
+  (G : ZkStarks.LagrangeCosetGeometry (GaloisField p e) n) (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C)
+  (hH : Finset.image (fun x => g * x) H = H) (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
+  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F → ↥(queries a c).Q_F)
+  (lambda : GaloisField p e → Coins → GaloisField p e) (early : MeasureTheory.Measure (GaloisField p e))
+  (coins : GaloisField p e → MeasureTheory.Measure Coins) (w : Fin M → Polynomial (ZMod p))
+  (hw : ZkStarks.airTraceSatisfiesOnH air g w H) (hp : ℕ) :
+  MeasureTheory.Measure (ZkStarks.LagrangeIdeal.FullView g queries)
+```
+
+```lean -show (name := lean_context_46_5)
+#check ZkStarks.LagrangeIdeal.fullSimulatorLaw
+```
+
+```leanOutput lean_context_46_5
+ZkStarks.LagrangeIdeal.fullSimulatorLaw.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
+  {h M C n n_F n_D : ℕ} {Coins : Type u_1} [MeasurableSpace Coins] (g : ZMod p)
+  (queries : GaloisField p e → Coins → ZkStarks.QuerySet' p e H h n_F n_D)
+  (G : ZkStarks.LagrangeCosetGeometry (GaloisField p e) n) (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C)
+  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F → ↥(queries a c).Q_F)
+  (lambda : GaloisField p e → Coins → GaloisField p e) (early : MeasureTheory.Measure (GaloisField p e))
+  (coins : GaloisField p e → MeasureTheory.Measure Coins) (hp : ℕ) :
+  MeasureTheory.Measure (ZkStarks.LagrangeIdeal.FullView g queries)
 ```
 
 :::

@@ -260,5 +260,13 @@ theorem maskedComponents_degree (q : Polynomial F) (N extra hp : ℕ)
       simpa only [components, Fin.snoc_castSucc] using hj.trans_le hsmall
     · exact (hmask _ _ (Polynomial.mem_degreeLT.mp (t j).property)).trans_le hright
 
+theorem masked_decomposition (q : Polynomial F) (t : Fin n → Polynomial F) :
+    ∑ i, G.selector i *
+      lagrangeMaskPolynomials G.vanishing G.constants (G.components q) t i = q := by
+  change (∑ i, lagrangeSelectorPolynomial G.vanishing G.constants i *
+    lagrangeMaskPolynomials G.vanishing G.constants (G.components q) t i) = q
+  rw [lagrangeMaskPolynomials_preserves_decomposition _ _ _ _ (G.constants_ne_zero _)]
+  exact G.decomposition q
+
 end LagrangeCosetGeometry
 end ZkStarks

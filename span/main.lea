@@ -427,15 +427,15 @@
         "lem:lagrange:decomposition:evaluation"
       ],
       "lean_decls": [
-        "ZkStarks.lagrange_evaluation_independent",
-        "ZkStarks.lagrangeLayerTwoProbabilityMeasure_eq_of_randomized_components",
-        "ZkStarks.lagrangeFullLayerTwoProjectedProbabilityMeasure_simulator_correct"
+        "ZkStarks.lagrangePolynomialMaskLaw_eq_of_sum_eq",
+        "ZkStarks.lagrangeAIR_openings_simulator_correct",
+        "ZkStarks.LagrangeIdeal.observe_law"
       ],
-      "note": "The full Lean law samples one randomized-witness vector. A fixed verifier challenge and deterministic derivation compute the quotient and its Lagrange components from that same vector before selector masking. The simulator therefore proves the joint law instead of combining separate witness and quotient marginals.",
+      "note": "The honest prover derives its quotient from the full randomized witness and constructs its Lagrange components. Cross-family masking hides individual component values conditional on their weighted total. The proof uses both masking budgets and avoidance of every decomposition coset.",
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `lem:lagrange:decomposition:evaluation`",
       "confidence": 0.98,
-      "scope_note": "The full Lean law samples one randomized-witness vector. A fixed verifier challenge and deterministic derivation compute the quotient and its Lagrange components from that same vector before selector masking. The simulator therefore proves the joint law instead of combining separate witness and quotient marginals."
+      "scope_note": "The honest prover derives its quotient from the full randomized witness and constructs its Lagrange components. Cross-family masking hides individual component values conditional on their weighted total. The proof uses both masking budgets and avoidance of every decomposition coset."
     },
     {
       "id": "align:theorem8-lagrange-hvzk",
@@ -445,21 +445,22 @@
         "thm:zk:lagrange"
       ],
       "lean_decls": [
-        "ZkStarks.lagrangeProtocol3View_hvzk",
-        "ZkStarks.lagrangeFullVerifierView_hvzk",
-        "ZkStarks.theorem8_lagrange_hvzk"
+        "ZkStarks.theorem8_lagrange_hvzk",
+        "ZkStarks.LagrangeIdeal.fullHonestLaw_isProbabilityMeasure",
+        "ZkStarks.LagrangeIdeal.fullSimulatorLaw_isProbabilityMeasure"
       ],
       "context_decls": [
         "ZkStarks.QuerySet'",
-        "ZkStarks.LagrangeFullVerifierView",
-        "ZkStarks.LagrangeProtocol3VerifierCoins",
-        "ZkStarks.LagrangeVerifierCoinDerivation"
+        "ZkStarks.LagrangeCosetGeometry",
+        "ZkStarks.LagrangeIdeal.FullQueryView",
+        "ZkStarks.LagrangeIdeal.fullHonestLaw",
+        "ZkStarks.LagrangeIdeal.fullSimulatorLaw"
       ],
-      "note": "`lagrangeProtocol3View_hvzk` states that the honest measure for every witness equals one simulator measure. `lagrangeFullVerifierView_hvzk` applies the same Protocol 2 step to both measures. The Lagrange masking proof is separate.",
+      "note": "The honest experiment fixes witnesses before the AIR challenge and quotient oracles before later queries. Openings and batching use the same full polynomial source. The simulator constructs surrogates, and Lemma 2 equates the entire masked batch law. A probability-valued FRI continuation receives that batch and permitted openings. The source laws are normalized; concrete hash and FRI security are outside this model.",
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `thm:zk:lagrange`",
       "confidence": 0.98,
-      "scope_note": "`lagrangeProtocol3View_hvzk` states that the honest measure for every witness equals one simulator measure. `lagrangeFullVerifierView_hvzk` applies the same Protocol 2 step to both measures. The Lagrange masking proof is separate."
+      "scope_note": "The honest experiment fixes witnesses before the AIR challenge and quotient oracles before later queries. Openings and batching use the same full polynomial source. The simulator constructs surrogates, and Lemma 2 equates the entire masked batch law. A probability-valued FRI continuation receives that batch and permitted openings. The source laws are normalized; concrete hash and FRI security are outside this model."
     },
     {
       "id": "paper:section-bscr",
@@ -687,8 +688,8 @@
         "e:Lagrange:decomposition"
       ],
       "lean_decls": [
-        "ZkStarks.LagrangePaperQuotientDecompositionFacts",
-        "ZkStarks.LagrangePaperQuotientDecompositionFacts.component_agree"
+        "ZkStarks.LagrangeCosetGeometry.components",
+        "ZkStarks.LagrangeCosetGeometry.decomposition"
       ],
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `e:Lagrange:decomposition`, PDF Equation (11)",
@@ -703,8 +704,8 @@
         "e:Lagrange:selector"
       ],
       "lean_decls": [
-        "ZkStarks.lagrangePaperSelectorFromCosets",
-        "ZkStarks.LagrangePaperCosetSelectorData"
+        "ZkStarks.lagrangeSelectorPolynomial",
+        "ZkStarks.LagrangeCosetGeometry"
       ],
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `e:Lagrange:selector`, PDF Equation (12)",
@@ -719,8 +720,8 @@
         "e:zk:quotients:lagrange"
       ],
       "lean_decls": [
-        "ZkStarks.RandomizedLagrangeComponents",
-        "ZkStarks.randomizedLagrangeComponentsOfFormula"
+        "ZkStarks.lagrangeMaskPolynomials",
+        "ZkStarks.eval_lagrangeMaskPolynomials"
       ],
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `e:zk:quotients:lagrange`, PDF Equation (13)",
@@ -735,8 +736,7 @@
         "e:zk:quotient:lagrange"
       ],
       "lean_decls": [
-        "ZkStarks.lagrangeSelectorDecompositionPolynomial",
-        "ZkStarks.RandomizedLagrangeComponents.toPolynomialCorrectionsOfDecomposition"
+        "ZkStarks.LagrangeCosetGeometry.masked_decomposition"
       ],
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `e:zk:quotient:lagrange`, PDF Equation (15)",
@@ -751,7 +751,7 @@
         "e:lagrange:degfreedom:quotient"
       ],
       "lean_decls": [
-        "ZkStarks.LagrangeMaskingBounds"
+        "ZkStarks.lagrangeAIR_openings_simulator_correct"
       ],
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `e:lagrange:degfreedom:quotient`, PDF Equation (16)",
@@ -766,7 +766,7 @@
         "e:lagrange:degfreedom:witness"
       ],
       "lean_decls": [
-        "ZkStarks.LagrangeMaskingBounds"
+        "ZkStarks.lagrangeAIR_openings_simulator_correct"
       ],
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `e:lagrange:degfreedom:witness`, PDF Equation (17)",

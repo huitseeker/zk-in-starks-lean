@@ -32,7 +32,7 @@ The main paper-facing declarations are:
 | Protocol 3 (IOP for AIR using DEEP-ALI) / Lemma 3 (Quotient components) | `ZkStarks.Lemmas.AIRSemantics`, `ZkStarks.Prob.AIRPaper` | `Qbar` reconstruction and joint opening independence from the concrete envelope source. The reconstruction theorem takes a semantic quotient witness. |
 | Protocol 3 (IOP for AIR using DEEP-ALI) / Theorem 6 | `theorem6_protocol3_hvzk` in `ZkStarks.Theorems.AIRZK` | Full linked verifier view with commitments, sampled challenges and queries, witness and quotient openings, and the Protocol 2 transcript. |
 | Lemma 4 / Theorem 7 | `theorem7_canonical_opening_hvzk`, `theorem7_canonical_phase3_hvzk`, and `theorem7_canonical_phase3_hvzk_continue` in `ZkStarks.Theorems.CanonicalAIRIntegration` | The first theorem proves that the joint opening view has the same measure as the simulator view for every valid AIR witness. The second adds verifier coins and commitment encodings computed from the openings. The third allows later steps that use only the resulting Protocol 3 view. |
-| Lemma 5 / Theorem 8 | `lagrangeProtocol3View_hvzk`, `lagrangeFullVerifierView_hvzk`, and `theorem8_lagrange_hvzk` in `ZkStarks.Lemmas.Lagrange` | The Protocol 3 theorem uses the same definition of measure equality as Theorem 7. The full verifier view theorem then applies the same Protocol 2 step to the honest and simulator measures. The Lagrange masking proof is separate. |
+| Lemma 5 / Theorem 8 | `lagrangeAIR_openings_simulator_correct` and `theorem8_lagrange_hvzk` in `ZkStarks.Theorems.LagrangeAIRIntegration` and `ZkStarks.Theorems.LagrangeIdealOracle` | Actual AIR quotient construction, cross-family Lagrange masking, and coupled full-batch simulation. Oracle families precede their relevant verifier choices. |
 
 ## Paper-level hypotheses
 
@@ -43,9 +43,9 @@ states them abstractly.
   splitting of `v_D(X^d)`, and the primitive root data.
 - Protocol 3 uses `AIRPaperQuerySetSetup` for paper-safe query-set cardinality
   and domain assumptions.
-- The Lagrange path uses `LagrangePaperQuotientDecompositionFacts` for disjoint
-  cosets, normalized product-form selectors, the decomposition identity
-  `q = Σ_i L_i q_i`, the nonempty final coset, and the quotient degree bound.
+- The Lagrange path uses `LagrangeCosetGeometry` for public disjoint domains
+  and normalized product-form selectors. It computes the quotient components
+  by interpolation and division, including the enlarged final component.
 
 These packages mirror the paper. They do not instantiate a specific field,
 sampler, VM, or deployment.
@@ -93,7 +93,6 @@ ZkStarks/
 │   ├── AIRPaper.lean
 │   └── Uniform.lean
 ├── Lemmas/
-│   ├── AIR.lean
 │   ├── AIRSatisfaction.lean
 │   ├── AIRSemantics.lean
 │   ├── Canonical.lean
@@ -101,11 +100,17 @@ ZkStarks/
 │   ├── Decoupling.lean
 │   ├── EnvelopeDescent.lean
 │   ├── Evaluation.lean
-│   ├── Lagrange.lean
-│   └── Permutation.lean
+│   ├── LagrangeMasking.lean
+│   ├── LagrangeDecomposition.lean
+│   ├── Permutation.lean
+│   ├── Protocol2Coupling.lean
+│   └── ResidueDecomposition.lean
 └── Theorems/
     ├── AIRZK.lean
     ├── CanonicalAIRIntegration.lean
+    ├── LagrangeAIRIntegration.lean
+    ├── LagrangeIdealOracle.lean
+    ├── ToyIdealOracle.lean
     └── ToyZK.lean
 ZkStarksCompare/              # Verso crosswalk source
 paper/zk-in-starks/main.tex   # Vendored paper source

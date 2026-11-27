@@ -409,7 +409,8 @@ local instance : MeasurableSpace (GaloisField p e) := ⊤
 /-- Lagrange ideal-oracle HVZK with the paper's degree and masking budgets.
 The simulator constructs surrogates from the opening law and invokes Lemma 2
 for the actual full polynomial batch before the FRI continuation. -/
-theorem theorem8_lagrange_ideal_hvzk
+-- span: paper=thm:zk:lagrange
+theorem theorem8_lagrange_hvzk
     {Coins Next : Type*} [MeasurableSpace Coins] [DiscreteMeasurableSpace Coins]
     [Countable Coins] [MeasurableSpace Next]
     (G : LagrangeCosetGeometry (GaloisField p e) n)

@@ -13,7 +13,6 @@ public import ZkStarks.Prob.AIRPaper
 public import ZkStarks.Lemmas.Canonical
 public import ZkStarks.Lemmas.LagrangeMasking
 public import ZkStarks.Lemmas.LagrangeDecomposition
-public import ZkStarks.Lemmas.Lagrange
 public import ZkStarks.Lemmas.Permutation
 public import ZkStarks.Theorems.ToyZK
 public import ZkStarks.Theorems.AIRZK
@@ -43,8 +42,9 @@ by Ulrich Haböck and Al Kindi.
 - `ZkStarks.Lemmas.CanonicalMasking` and
   `ZkStarks.Theorems.CanonicalAIRIntegration`: Lemma 4 and Theorem 7 for
   the canonical decomposition
-- `ZkStarks.Lemmas.Lagrange`: Lemma 5 and Theorem 8 for the Lagrange
-  decomposition path
+- `ZkStarks.Lemmas.LagrangeMasking`, `ZkStarks.Theorems.LagrangeAIRIntegration`,
+  and `ZkStarks.Theorems.LagrangeIdealOracle`: Lemma 5 and Theorem 8 for
+  the Lagrange decomposition
 
 ## Terminology
 
