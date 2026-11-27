@@ -86,7 +86,7 @@ ZkStarks/
 ├── ExtensionField.lean
 ├── Framework/
 │   ├── ObservationZK.lean
-│   └── IdealOracle.lean
+│   └── IdealOraclePMF.lean
 ├── Polynomials.lean
 ├── Prob.lean
 ├── Prob/
@@ -103,7 +103,7 @@ ZkStarks/
 │   ├── LagrangeMasking.lean
 │   ├── LagrangeDecomposition.lean
 │   ├── Permutation.lean
-│   ├── Protocol2Coupling.lean
+│   ├── Protocol2Claims.lean
 │   └── ResidueDecomposition.lean
 └── Theorems/
     ├── AIRZK.lean

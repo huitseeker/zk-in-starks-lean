@@ -1,6 +1,5 @@
 module
 public import ZkStarks.Theorems.CanonicalAIRIntegration
-public import ZkStarks.Framework.IdealOracle
 public section
 @[expose] section
 

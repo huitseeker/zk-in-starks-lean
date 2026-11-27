@@ -47,7 +47,7 @@ The proof can be read in this order:
    `PerfectHVZKAt`.
 5. `CanonicalIdeal.polynomials_degree` derives the full oracle degree bound
    from the AIR rules and the ceiling-sized quotient blocks.
-6. `IdealOracle.honestLaw_eq_simulatorLaw` constructs surrogates and applies
+6. `IdealOraclePMF.honestLaw_eq_simulatorLaw` constructs surrogates and applies
    Lemma 2 to the coupled full batch law.
 7. `theorem7_canonical_hvzk` includes the staged verifier coins and an abstract
    FRI continuation of that batch.

@@ -1,5 +1,4 @@
 module
-public import ZkStarks.Lemmas.Protocol2Coupling
 public import ZkStarks.Theorems.CanonicalAIRIntegration
 public import ZkStarks.Framework.IdealOraclePMF
 public section

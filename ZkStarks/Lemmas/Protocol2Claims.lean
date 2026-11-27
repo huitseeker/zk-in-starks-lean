@@ -1,5 +1,7 @@
 module
-public import ZkStarks.Lemmas.Protocol2Coupling
+public import ZkStarks.Lemmas.Decoupling
+public import Mathlib.LinearAlgebra.Lagrange
+public import Mathlib.Algebra.MonoidAlgebra.Cardinal
 public section
 @[expose] section
 
@@ -8,6 +10,62 @@ open scoped BigOperators Classical
 open Polynomial MeasureTheory
 
 namespace ZkStarks
+
+instance maskBatchTranscriptCountable
+    {p e : ℕ} [Fact p.Prime] [Fact (e > 0)] (Q_D : Finset (ZMod p)) :
+    Countable (MaskBatchTranscript p e Q_D) := by
+  have hinj : Function.Injective
+      (fun t : MaskBatchTranscript p e Q_D => (t.mask_evals, t.batch_poly)) := by
+    rintro ⟨a, b⟩ ⟨a', b'⟩ h
+    obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
+    rfl
+  exact hinj.countable
+
+section Quotients
+
+variable {F : Type*} [Field F] {B : ℕ}
+
+def protocol2FamilyQuotient (f : Polynomial F) (z : F) : Polynomial F :=
+  f /ₘ (Polynomial.X - Polynomial.C z)
+
+lemma protocol2FamilyQuotient_identity (f : Polynomial F) (z : F) :
+    (Polynomial.X - Polynomial.C z) * protocol2FamilyQuotient f z =
+      f - Polynomial.C (f.eval z) := by
+  have h := Polynomial.modByMonic_add_div f (Polynomial.X - Polynomial.C z)
+  rw [Polynomial.modByMonic_X_sub_C_eq_C_eval] at h
+  exact eq_sub_iff_add_eq.mpr (by simpa only [protocol2FamilyQuotient, add_comm] using h)
+
+lemma protocol2FamilyQuotient_eval_eq
+    (f f' : Polynomial F) (z x : F) (hx : x ≠ z)
+    (hdeep : f.eval z = f'.eval z) (hfri : f.eval x = f'.eval x) :
+    (protocol2FamilyQuotient f z).eval x = (protocol2FamilyQuotient f' z).eval x := by
+  have h := congrArg (fun q : Polynomial F => q.eval x) (protocol2FamilyQuotient_identity f z)
+  have h' := congrArg (fun q : Polynomial F => q.eval x) (protocol2FamilyQuotient_identity f' z)
+  simp only [Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C] at h h'
+  exact mul_left_cancel₀ (sub_ne_zero.mpr hx) (by rw [h, h', hdeep, hfri])
+
+lemma protocol2FamilyQuotient_degree (f : Polynomial F) (z : F)
+    (hf : f.degree < B) : (protocol2FamilyQuotient f z).degree < (B - 1 : ℕ) := by
+  by_cases hz : protocol2FamilyQuotient f z = 0
+  · rw [hz, Polynomial.degree_zero]
+    exact WithBot.bot_lt_coe _
+  have hf0 : f ≠ 0 := by
+    intro h
+    exact hz (by simp [protocol2FamilyQuotient, h])
+  have hge : (Polynomial.X - Polynomial.C z).degree ≤ f.degree :=
+    le_of_not_gt (fun h => hz ((Polynomial.divByMonic_eq_zero_iff
+      (Polynomial.monic_X_sub_C z)).mpr h))
+  have hadd := Polynomial.degree_add_divByMonic (Polynomial.monic_X_sub_C z) hge
+  change _ + (protocol2FamilyQuotient f z).degree = _ at hadd
+  rw [Polynomial.degree_X_sub_C, Polynomial.degree_eq_natDegree hf0,
+    Polynomial.degree_eq_natDegree hz] at hadd
+  rw [Polynomial.degree_eq_natDegree hf0] at hf
+  have hn : 1 + (protocol2FamilyQuotient f z).natDegree = f.natDegree := by exact_mod_cast hadd
+  have hB : f.natDegree < B := by exact_mod_cast hf
+  rw [Polynomial.degree_eq_natDegree hz]
+  exact_mod_cast (show (protocol2FamilyQuotient f z).natDegree < B - 1 by omega)
+
+end Quotients
 
 section Algebra
 
@@ -104,57 +162,6 @@ theorem protocol2ClaimMaskLaw_eq
     protocol2ClaimBatch lambda family points polynomials') = 0
   rw [Polynomial.eval_sub, protocol2ClaimBatch_eval_eq lambda family points polynomials polynomials'
     _ (hsafe x) hdeep (fun i => hfri i x), sub_self]
-
-variable {S V : Type*} [MeasurableSpace S] [DiscreteMeasurableSpace S]
-variable [MeasurableSpace V] [DiscreteMeasurableSpace V]
-
-def protocol2ClaimCoupledLaw
-    (Q_D : Finset (ZMod p)) (lambda : GaloisField p e)
-    (family : I → Fin m) (points : I → GaloisField p e)
-    (mu : Measure S) (observe : S → V)
-    (polynomials : S → Fin m → Polynomial (GaloisField p e)) :=
-  mu.bind fun s => Measure.map (fun batch => (observe s, batch))
-    (paperMaskBatchTranscriptProbabilityMeasure (H := H) (hdeg := hdeg) Q_D
-      (protocol2ClaimBatch lambda family points (polynomials s)))
-
-/-- Factor the coupled actual polynomial source through its observations.
-The simulator constructs its own per-oracle interpolants. -/
-theorem protocol2ClaimCoupledLaw_factor
-    (Q : Fin m → Finset (GaloisField p e)) (hQ : ∀ i, (Q i).card ≤ H.card + hdeg)
-    (Q_D : Finset (ZMod p)) (lambda : GaloisField p e)
-    (family : I → Fin m) (points : I → GaloisField p e)
-    (hpoints : ∀ j, points j ∈ Q (family j))
-    (hQD : ∀ i x, x ∈ Q_D → algebraMap (ZMod p) (GaloisField p e) x ∈ Q i)
-    (hsafe : ∀ (x : Q_D) j, algebraMap (ZMod p) (GaloisField p e) x.val ≠ points j)
-    (mu : Measure S) (observe : S → V)
-    (polynomials : S → Fin m → Polynomial (GaloisField p e))
-    (values : V → (i : Fin m) → Q i → GaloisField p e)
-    (hdegree : ∀ s i, (polynomials s i).degree < H.card + hdeg)
-    (hvalues : ∀ s i z, (polynomials s i).eval z.val = values (observe s) i z) :
-    protocol2ClaimCoupledLaw (H := H) (hdeg := hdeg) Q_D lambda family points mu observe polynomials =
-      (Measure.map observe mu).bind (fun v => Measure.map (fun batch => (v, batch))
-        (paperMaskBatchTranscriptProbabilityMeasure (H := H) (hdeg := hdeg) Q_D
-          (protocol2ClaimBatch lambda family points (protocol2ClaimSurrogates Q (values v))))) := by
-  unfold protocol2ClaimCoupledLaw
-  calc
-    _ = mu.bind (fun s => Measure.map (fun batch => (observe s, batch))
-        (paperMaskBatchTranscriptProbabilityMeasure (H := H) (hdeg := hdeg) Q_D
-          (protocol2ClaimBatch lambda family points (protocol2ClaimSurrogates Q (values (observe s)))))) := by
-      apply Measure.bind_congr_right
-      filter_upwards [] with s
-      rw [protocol2ClaimMaskLaw_eq Q_D lambda family points (polynomials s)
-        (protocol2ClaimSurrogates Q (values (observe s))) (hdegree s)
-        (protocol2ClaimSurrogates_degree Q hQ _) hsafe]
-      · intro j
-        rw [protocol2ClaimSurrogates_eval Q _ (family j) ⟨points j, hpoints j⟩]
-        exact hvalues s (family j) ⟨points j, hpoints j⟩
-      · intro i x
-        rw [protocol2ClaimSurrogates_eval Q _ i ⟨_, hQD i x.val x.property⟩]
-        exact hvalues s i ⟨_, hQD i x.val x.property⟩
-    _ = _ := by
-      unfold Measure.bind
-      rw [Measure.map_map Measurable.of_discrete Measurable.of_discrete]
-      rfl
 
 end Coupling
 end ZkStarks
