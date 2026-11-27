@@ -57,7 +57,6 @@ CONTEXT_PRIORITY = {
             "ZkStarks.airLayerTwoMaskingBudget",
             "ZkStarks.JointEvaluationSpace",
             "ZkStarks.LagrangeEvaluationIndependent",
-            "ZkStarks.LagrangeFullProtocolZK",
             "ZkStarks.LagrangeFullLayerTwoTranscript",
             "ZkStarks.LagrangeFullWitnessQueryEmbedding",
             "ZkStarks.LagrangeFullQuotientQueryEmbedding",
