@@ -4,6 +4,7 @@ public import ZkStarks.ExtensionField
 public import ZkStarks.Prob
 public import ZkStarks.Framework.ObservationZK
 public import ZkStarks.Framework.IdealOracle
+public import ZkStarks.Framework.IdealOraclePMF
 public import ZkStarks.Lemmas.Evaluation
 public import ZkStarks.Lemmas.Decoupling
 public import ZkStarks.Lemmas.Protocol2Coupling
