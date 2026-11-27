@@ -154,5 +154,71 @@ theorem decomposition (q : Polynomial F) :
         _ = _ := by rw [hc, one_mul]
     _ = q := by rw [hdiv]; ring
 
+lemma firstProduct_natDegree (N : ℕ) (hcard : ∀ i, (G.cosets i).card = N) :
+    G.firstProduct.natDegree = n * N := by
+  simp only [firstProduct, vanishing]
+  rw [Polynomial.natDegree_prod_of_monic _ _ (fun _ _ => Lagrange.nodal_monic)]
+  simp [hcard]
+
+lemma selector_degree (N : ℕ) (hcard : ∀ i, (G.cosets i).card = N)
+    (i : Fin (n + 1)) : (G.selector i).degree = (n * N : ℕ) := by
+  classical
+  rw [selector, lagrangeSelectorPolynomial, Polynomial.degree_C_mul (G.constants_ne_zero i)]
+  have hmonic : (∏ j ∈ Finset.univ.erase i, G.vanishing j).Monic :=
+    Polynomial.monic_prod_of_monic _ _ (fun _ _ => Lagrange.nodal_monic)
+  rw [Polynomial.degree_eq_natDegree hmonic.ne_zero]
+  unfold vanishing
+  rw [
+    Polynomial.natDegree_prod_of_monic _ _ (fun _ _ => Lagrange.nodal_monic)]
+  simp [hcard]
+
+lemma firstSum_degree (q : Polynomial F) (N : ℕ)
+    (hcard : ∀ i, (G.cosets i).card = N) :
+    (G.firstSum q).degree < ((n + 1) * N : ℕ) := by
+  unfold firstSum
+  apply (Polynomial.degree_sum_le _ _).trans_lt
+  apply (Finset.sup_lt_iff (WithBot.bot_lt_coe _)).mpr
+  intro i _
+  have hi := G.firstComponents_degree q i
+  rw [hcard] at hi
+  calc
+    (G.selector i.castSucc * G.firstComponents q i).degree =
+        (n * N : ℕ) + (G.firstComponents q i).degree := by
+      rw [Polynomial.degree_mul, G.selector_degree N hcard]
+    _ < (n * N : ℕ) + (N : WithBot ℕ) := by
+      exact WithBot.add_lt_add_left WithBot.coe_ne_bot hi
+    _ = ((n + 1) * N : ℕ) := by push_cast; ring
+
+/-- The final component has precisely the larger degree budget needed for the
+zero-knowledge quotient. The first components retain degree below `N`. -/
+theorem components_last_degree (q : Polynomial F) (N extra : ℕ)
+    (hcard : ∀ i, (G.cosets i).card = N)
+    (hq : q.degree < ((n + 1) * N + extra : ℕ)) :
+    (G.components q (Fin.last n)).degree < (N + extra : ℕ) := by
+  have hs : (G.firstSum q).degree < ((n + 1) * N + extra : ℕ) :=
+    (G.firstSum_degree q N hcard).trans_le (by exact_mod_cast Nat.le_add_right _ _)
+  have hnum : (q - G.firstSum q).degree < ((n + 1) * N + extra : ℕ) :=
+    (Polynomial.degree_sub_le _ _).trans_lt (max_lt hq hs)
+  simp only [components, Fin.snoc_last]
+  rw [Polynomial.degree_C_mul (inv_ne_zero (G.constants_ne_zero _))]
+  by_cases hz : (q - G.firstSum q) /ₘ G.firstProduct = 0
+  · rw [hz, Polynomial.degree_zero]
+    exact WithBot.bot_lt_coe _
+  have hnonzero : q - G.firstSum q ≠ 0 := by
+    intro h
+    exact hz (by rw [h, Polynomial.zero_divByMonic])
+  have hge : G.firstProduct.degree ≤ (q - G.firstSum q).degree :=
+    le_of_not_gt (fun h => hz ((Polynomial.divByMonic_eq_zero_iff G.firstProduct_monic).mpr h))
+  have hnat : G.firstProduct.natDegree ≤ (q - G.firstSum q).natDegree :=
+    Polynomial.natDegree_le_natDegree hge
+  rw [Polynomial.degree_eq_natDegree hnonzero] at hnum
+  rw [Polynomial.degree_eq_natDegree hz, Polynomial.natDegree_divByMonic _ G.firstProduct_monic,
+    G.firstProduct_natDegree N hcard]
+  rw [G.firstProduct_natDegree N hcard] at hnat
+  have hbound : (q - G.firstSum q).natDegree < (n + 1) * N + extra := by
+    exact_mod_cast hnum
+  rw [Nat.add_mul, one_mul] at hbound
+  exact_mod_cast (show (q - G.firstSum q).natDegree - n * N < N + extra by omega)
+
 end LagrangeCosetGeometry
 end ZkStarks
