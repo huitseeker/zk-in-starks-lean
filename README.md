@@ -86,13 +86,13 @@ ZkStarks/
 ├── Basics.lean
 ├── ExtensionField.lean
 ├── Framework/
-│   └── ObservationZK.lean
+│   ├── ObservationZK.lean
+│   └── Protocol3Coins.lean
 ├── LagrangeCode.lean
 ├── Polynomials.lean
 ├── Prob.lean
 ├── Prob/
 │   ├── AIRPaper.lean
-│   ├── Canonical.lean
 │   └── Uniform.lean
 ├── Lemmas/
 │   ├── AIR.lean
@@ -108,7 +108,6 @@ ZkStarks/
 └── Theorems/
     ├── AIRZK.lean
     ├── CanonicalAIRIntegration.lean
-    ├── CanonicalZK.lean
     └── ToyZK.lean
 ZkStarksCompare/              # Verso crosswalk source
 paper/zk-in-starks/main.tex   # Vendored paper source

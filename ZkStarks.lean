@@ -12,13 +12,11 @@ public import ZkStarks.Lemmas.AIRSemantics
 public import ZkStarks.Lemmas.AIRSatisfaction
 public import ZkStarks.Lemmas.EnvelopeDescent
 public import ZkStarks.Prob.AIRPaper
-public import ZkStarks.Prob.Canonical
 public import ZkStarks.Lemmas.Canonical
 public import ZkStarks.Lemmas.Lagrange
 public import ZkStarks.Lemmas.Permutation
 public import ZkStarks.Theorems.ToyZK
 public import ZkStarks.Theorems.AIRZK
-public import ZkStarks.Theorems.CanonicalZK
 public import ZkStarks.Theorems.CanonicalAIRIntegration
 public section
 @[expose] section
@@ -64,7 +62,7 @@ zero-knowledge.
 - `ZkStarks.Basics` - Basic linear algebra over finite fields
 - `ZkStarks.Polynomials` - Polynomial spaces and vanishing polynomials
 - `ZkStarks.ExtensionField` - Extension fields and Galois theory basics
-- `ZkStarks.Prob` - Uniform, product, AIR, and canonical measure helpers
+- `ZkStarks.Prob` - Uniform and AIR measure helpers
 
 ## References
 
