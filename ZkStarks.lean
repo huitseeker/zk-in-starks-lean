@@ -12,7 +12,6 @@ public import ZkStarks.Lemmas.AIRSemantics
 public import ZkStarks.Lemmas.AIRSatisfaction
 public import ZkStarks.Lemmas.EnvelopeDescent
 public import ZkStarks.Prob.AIRPaper
-public import ZkStarks.Prob.AIRQuotient
 public import ZkStarks.Prob.Canonical
 public import ZkStarks.Lemmas.Canonical
 public import ZkStarks.Lemmas.Lagrange
