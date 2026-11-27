@@ -348,25 +348,6 @@ def EvaluationRangeDegreeReduction
   ∀ f : Polynomial (ZMod p),
     ∃ r : PolynomialsDegreeLt p h, restrictedEvaluationMap Q h r = evaluationFun Q f
 
-/-- Reducing a polynomial modulo a monic polynomial that vanishes at `x`
-    preserves its value at `x`. -/
-lemma eval₂_modByMonic_eq_of_eval₂_eq_zero
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    {P f : Polynomial (ZMod p)} {x : GaloisField p e}
-    (_hP : P.Monic)
-    (hx : P.eval₂ (algebraMap (ZMod p) (GaloisField p e)) x = 0) :
-    (f %ₘ P).eval₂ (algebraMap (ZMod p) (GaloisField p e)) x =
-      f.eval₂ (algebraMap (ZMod p) (GaloisField p e)) x := by
-  have h := congrArg
-    (fun poly : Polynomial (ZMod p) =>
-      poly.eval₂ (algebraMap (ZMod p) (GaloisField p e)) x)
-    (Polynomial.modByMonic_add_div f P)
-  change (f %ₘ P + P * (f /ₘ P)).eval₂
-      (algebraMap (ZMod p) (GaloisField p e)) x =
-    f.eval₂ (algebraMap (ZMod p) (GaloisField p e)) x at h
-  rw [Polynomial.eval₂_add, Polynomial.eval₂_mul, hx, zero_mul, add_zero] at h
-  exact h
-
 /-- Degree reduction from any monic base-field polynomial that vanishes on
     the Galois-closed query set.
 
@@ -390,8 +371,7 @@ theorem evaluationRangeDegreeReduction_of_base_vanishing
     ⟨f %ₘ P, (Polynomial.degree_modByMonic_lt f hP_monic).trans_le hP_degree⟩
   refine ⟨r, ?_⟩
   funext q
-  exact eval₂_modByMonic_eq_of_eval₂_eq_zero (P := P) (f := f)
-    hP_monic (hP_vanish q)
+  exact Polynomial.aeval_modByMonic_eq_self_of_root (hP_vanish q)
 
 /-- A base-field polynomial that vanishes on the Galois closure of `Q`.
 

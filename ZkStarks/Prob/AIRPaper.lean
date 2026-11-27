@@ -147,26 +147,6 @@ lemma qbar_evaluation_images {H : Finset (ZMod p)} {Qbar : Finset K} {h : ℕ}
   have hmb := Set.Subset.antisymm hbounded (hincluded.trans hfull.symm.le)
   exact ⟨hmb, hmb.symm.trans hfull⟩
 
-/-- Remainder by a monic polynomial preserves evaluation at roots of that polynomial.
-
-This is the generic semantic-field version used by the paper-shaped `Qbar`
-correction argument. -/
-lemma qbar_eval₂_modByMonic_eq_of_eval₂_eq_zero
-    {P f : Polynomial (ZMod p)} {x : K}
-    (_hP : P.Monic)
-    (hx : P.eval₂ (algebraMap (ZMod p) K) x = 0) :
-    (f %ₘ P).eval₂ (algebraMap (ZMod p) K) x =
-      f.eval₂ (algebraMap (ZMod p) K) x := by
-  have h := congrArg
-    (fun poly : Polynomial (ZMod p) =>
-      poly.eval₂ (algebraMap (ZMod p) K) x)
-    (Polynomial.modByMonic_add_div f P)
-  change (f %ₘ P + P * (f /ₘ P)).eval₂
-      (algebraMap (ZMod p) K) x =
-    f.eval₂ (algebraMap (ZMod p) K) x at h
-  rw [Polynomial.eval₂_add, Polynomial.eval₂_mul, hx, zero_mul, add_zero] at h
-  exact h
-
 /-- Paper-shaped correction interpolation from a base-field envelope polynomial
 and a pointwise inverse to `v_H` on `Qbar`.
 
@@ -195,8 +175,7 @@ theorem qbarWitnessCorrectionInterpolable_of_vanishing_inverse
   have h_eval_delta :
       delta.val.eval₂ (algebraMap (ZMod p) K) z.1 =
         correction.eval₂ (algebraMap (ZMod p) K) z.1 := by
-    exact qbar_eval₂_modByMonic_eq_of_eval₂_eq_zero
-      (K := K) (P := P) (f := correction) hP_monic (hP_vanish z)
+    exact Polynomial.aeval_modByMonic_eq_self_of_root (hP_vanish z)
   have hinv := h_inv z
   simp [delta, deltaPoly, correction, h_eval_delta, Polynomial.eval₂_mul,
     Polynomial.eval₂_sub] at hinv ⊢
