@@ -1,5 +1,4 @@
 module
-public import Mathlib.Algebra.MonoidAlgebra.Cardinal
 public import ZkStarks.Lemmas.Protocol2Coupling
 public import ZkStarks.Theorems.CanonicalAIRIntegration
 public section
@@ -53,14 +52,6 @@ local instance : MeasurableSpace (View (M := M) queries) := ⊤
 local instance (Q : Finset (GaloisField p e)) : Fintype (JointEvaluationSpace p e Q M) := by
   unfold JointEvaluationSpace
   infer_instance
-
-local instance (Q_D : Finset (ZMod p)) : Countable (MaskBatchTranscript p e Q_D) := by
-  have hinj : Function.Injective
-      (fun t : MaskBatchTranscript p e Q_D => (t.mask_evals, t.batch_poly)) := by
-    rintro ⟨a, b⟩ ⟨a', b'⟩ h
-    obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
-    rfl
-  exact hinj.countable
 
 /-- Restrict the sampled Galois-compatible observation to the required query
 values. The interpolating simulator receives only these values. -/
