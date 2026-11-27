@@ -48,19 +48,6 @@ noncomputable local instance galoisFieldDecidableEq :
 section PrimeFieldDescent
 
 omit he in
-/-- The natural degree of `X^p − X` over a field of characteristic `p` is at
-most `p`. -/
-lemma natDegree_X_pow_sub_X_le :
-    (Polynomial.X ^ p - Polynomial.X : (GaloisField p e)[X]).natDegree ≤ p := by
-  have hp1 : 1 ≤ p := (Fact.out (p := p.Prime)).one_lt.le
-  calc (Polynomial.X ^ p - Polynomial.X : (GaloisField p e)[X]).natDegree
-      ≤ max (Polynomial.X ^ p : (GaloisField p e)[X]).natDegree
-        Polynomial.X.natDegree := Polynomial.natDegree_sub_le _ _
-    _ = max p 1 := by
-        rw [Polynomial.natDegree_pow, Polynomial.natDegree_X, mul_one]
-    _ = p := max_eq_left hp1
-
-omit he in
 /-- The roots of `X^p − X` in `GaloisField p e` are exactly the prime-field
 range. In particular, every Frobenius-fixed element lies in the range of
 `algebraMap (ZMod p)`. -/
@@ -70,15 +57,7 @@ lemma mem_range_algebraMap_zmod_of_pow_eq_self
     c ∈ Set.range (algebraMap (ZMod p) (GaloisField p e)) := by
   classical
   let q : (GaloisField p e)[X] := Polynomial.X ^ p - Polynomial.X
-  have hq_ne : q ≠ 0 := by
-    intro hq0
-    have hp1 : (1 : ℕ) ≠ p := ((Fact.out (p := p.Prime)).one_lt.ne').symm
-    have hcoeff : q.coeff p = 1 := by
-      simp only [q, Polynomial.coeff_sub, Polynomial.coeff_X_pow_self,
-        Polynomial.coeff_X, ite_eq_right hp1, sub_zero]
-    have : q.coeff p = 0 := by rw [hq0]; simp
-    rw [hcoeff] at this
-    exact one_ne_zero this
+  have hq_ne : q ≠ 0 := Polynomial.X_pow_sub_X_ne_zero (Fact.out : p.Prime).one_lt
   -- Every prime-field element is a root of `X^p − X`.
   have hbase_root : ∀ a : ZMod p,
       q.eval (algebraMap (ZMod p) (GaloisField p e) a) = 0 := by
@@ -101,7 +80,7 @@ lemma mem_range_algebraMap_zmod_of_pow_eq_self
     calc q.roots.toFinset.card
         ≤ q.roots.card := Multiset.toFinset_card_le _
       _ ≤ q.natDegree := Polynomial.card_roots' _
-      _ ≤ p := natDegree_X_pow_sub_X_le (p := p) (e := e)
+      _ ≤ p := (Polynomial.natDegree_X_pow_sub_X (Fact.out : p.Prime).one_lt).le
   -- The Frobenius-fixed point `c` is a root, hence in the range.
   have hc_root : c ∈ q.roots.toFinset := by
     rw [Multiset.mem_toFinset, Polynomial.mem_roots hq_ne, Polynomial.IsRoot.def]

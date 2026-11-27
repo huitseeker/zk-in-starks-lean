@@ -91,13 +91,8 @@ lemma mem_frobeniusOrbit_iff {x z : GaloisField p e} :
 
 lemma frobenius_periodic (x : GaloisField p e) :
     x ^ (p ^ e) = x := by
-  have : Finite (GaloisField p e) := by infer_instance
-  have : Fintype (GaloisField p e) := Fintype.ofFinite (GaloisField p e)
-  have h_card : Fintype.card (GaloisField p e) = p ^ e := by
-    rw [Nat.card_eq_fintype_card.symm]
-    exact GaloisField.card p e (ne_of_gt he.1)
-  rw [← h_card]
-  exact FiniteField.pow_card x
+  simpa only [← Nat.card_eq_fintype_card, GaloisField.card p e (ne_of_gt he.1)] using
+    FiniteField.pow_card x
 
 omit he in
 lemma mem_galoisOrbit_of_mem_frobeniusOrbit {Q : Finset (GaloisField p e)}
@@ -121,11 +116,7 @@ omit he in
 lemma algebraMap_zmod_pow_pow_eq_self (a : ZMod p) (i : ℕ) :
     (algebraMap (ZMod p) (GaloisField p e) a) ^ (p ^ i) =
       algebraMap (ZMod p) (GaloisField p e) a := by
-  induction i with
-  | zero =>
-      norm_num
-  | succ i ih =>
-      rw [pow_succ, pow_mul, ih, ← map_pow, ZMod.pow_card]
+  rw [← map_pow, ZMod.pow_card_pow]
 
 omit he in
 lemma eval_frobenius_commute (r : Polynomial (ZMod p)) (z : GaloisField p e) (i : ℕ) :
