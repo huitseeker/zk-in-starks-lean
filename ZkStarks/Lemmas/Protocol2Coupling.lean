@@ -275,6 +275,31 @@ def protocol2PreQueryLaw
           paperMaskBatchTranscriptMap (H := H) (hdeg := hdeg) (Q_D c)
             (protocol2FamilyBatch (lambda c) (points c) (polynomials s)) R))
 
+omit [∀ c, MeasurableSpace (V c)] in
+theorem protocol2PreQueryLaw_map
+    {Next : Type*} [MeasurableSpace Next]
+    (Q_D : Coins → Finset (ZMod p)) (lambda : Coins → GaloisField p e)
+    (points : Coins → Fin k → GaloisField p e)
+    (mu : Measure S) (coins : Measure Coins)
+    (observe : ∀ c, S → V c) (polynomials : S → Fin m → Polynomial (GaloisField p e))
+    (render : ∀ c, V c × MaskBatchTranscript p e (Q_D c) → T)
+    (f : T → Next) (hf : Measurable f) :
+    Measure.map f (protocol2PreQueryLaw (H := H) (hdeg := hdeg)
+      Q_D lambda points mu coins observe polynomials render) =
+      protocol2PreQueryLaw (H := H) (hdeg := hdeg)
+        Q_D lambda points mu coins observe polynomials (fun c v => f (render c v)) := by
+  unfold protocol2PreQueryLaw
+  rw [Measure.map_bind Measurable.of_discrete.aemeasurable hf.aemeasurable]
+  apply Measure.bind_congr_right
+  filter_upwards [] with s
+  rw [Measure.map_bind Measurable.of_discrete.aemeasurable hf.aemeasurable]
+  apply Measure.bind_congr_right
+  filter_upwards [] with R
+  rw [Measure.map_bind Measurable.of_discrete.aemeasurable hf.aemeasurable]
+  apply Measure.bind_congr_right
+  filter_upwards [] with c
+  exact Measure.map_dirac' hf _
+
 /-- Independence permits presampling verifier choices in the simulator. This
 identity does not change when the honest prover fixes either oracle. -/
 theorem protocol2PreQueryLaw_eq_conditional
@@ -309,4 +334,44 @@ theorem protocol2PreQueryLaw_eq_conditional
   rfl
 
 end OracleOrder
+
+section StagedOracles
+
+variable {p e : ℕ} [Fact p.Prime] [Fact (e > 0)]
+variable {H : Finset (ZMod p)} {hdeg m k : ℕ}
+variable {S Early Coins T : Type*} [MeasurableSpace S] [DiscreteMeasurableSpace S]
+variable [MeasurableSpace Early] [DiscreteMeasurableSpace Early]
+variable [MeasurableSpace Coins] [MeasurableSpace T]
+variable {V : Early → Coins → Type*}
+
+/-- Prover randomness precedes the AIR challenge. The resulting polynomial
+family and mask R precede later independent batching challenges and queries. -/
+def protocol2StagedLaw
+    (Q_D : Early → Coins → Finset (ZMod p)) (lambda : Early → Coins → GaloisField p e)
+    (points : Early → Coins → Fin k → GaloisField p e)
+    (mu : Measure S) (early : Measure Early) (coins : Early → Measure Coins)
+    (observe : ∀ a c, S → V a c) (polynomials : Early → S → Fin m → Polynomial (GaloisField p e))
+    (render : ∀ a c, V a c × MaskBatchTranscript p e (Q_D a c) → T) : Measure T :=
+  mu.bind fun s => early.bind fun a =>
+    (extensionMaskPolynomialSourceProbabilityMeasure (p := p) (e := e)
+      (H.card + hdeg - 1)).bind fun R =>
+        (coins a).bind fun c => Measure.dirac (render a c (observe a c s,
+          paperMaskBatchTranscriptMap (H := H) (hdeg := hdeg) (Q_D a c)
+            (protocol2FamilyBatch (lambda a c) (points a c) (polynomials a s)) R))
+
+theorem protocol2StagedLaw_eq_conditionals
+    [Countable S] [Countable Early]
+    (Q_D : Early → Coins → Finset (ZMod p)) (lambda : Early → Coins → GaloisField p e)
+    (points : Early → Coins → Fin k → GaloisField p e)
+    (mu : Measure S) [IsProbabilityMeasure mu]
+    (early : Measure Early) [IsProbabilityMeasure early] (coins : Early → Measure Coins)
+    (observe : ∀ a c, S → V a c) (polynomials : Early → S → Fin m → Polynomial (GaloisField p e))
+    (render : ∀ a c, V a c × MaskBatchTranscript p e (Q_D a c) → T) :
+    protocol2StagedLaw (H := H) (hdeg := hdeg) Q_D lambda points mu early coins observe polynomials render =
+      early.bind (fun a => protocol2PreQueryLaw (H := H) (hdeg := hdeg)
+        (Q_D a) (lambda a) (points a) mu (coins a) (observe a) (polynomials a) (render a)) := by
+  unfold protocol2StagedLaw protocol2PreQueryLaw
+  rw [Measure.bind_comm Measurable.of_discrete]
+
+end StagedOracles
 end ZkStarks
