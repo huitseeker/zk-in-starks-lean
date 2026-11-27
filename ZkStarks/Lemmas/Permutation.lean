@@ -1,5 +1,8 @@
-import Mathlib.Algebra.BigOperators.Group.Finset.Defs
-import ZkStarks.Basics
+module
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+public import ZkStarks.Basics
+public section
+@[expose] section
 
 noncomputable section
 open scoped BigOperators

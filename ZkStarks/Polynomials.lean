@@ -1,6 +1,9 @@
-import Mathlib.Algebra.Polynomial.BigOperators
-import Mathlib.FieldTheory.Finite.Basic
-import ZkStarks.Basics
+module
+public import Mathlib.Algebra.Polynomial.BigOperators
+public import Mathlib.FieldTheory.Finite.Basic
+public import ZkStarks.Basics
+public section
+@[expose] section
 
 noncomputable section
 open scoped BigOperators Classical

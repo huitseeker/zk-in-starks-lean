@@ -1,9 +1,12 @@
-import Mathlib.Data.Matrix.Mul
-import Mathlib.LinearAlgebra.Dimension.Free
-import Mathlib.LinearAlgebra.Lagrange
-import Mathlib.LinearAlgebra.Matrix.ToLin
-import Mathlib.Tactic
-import ZkStarks.Basics
+module
+public import Mathlib.Data.Matrix.Mul
+public import Mathlib.LinearAlgebra.Dimension.Free
+public import Mathlib.LinearAlgebra.Lagrange
+public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.Tactic
+public import ZkStarks.Basics
+public section
+@[expose] section
 
 noncomputable section
 open scoped BigOperators

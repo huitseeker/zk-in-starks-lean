@@ -1,14 +1,17 @@
-import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
-import Mathlib.MeasureTheory.Measure.Prod
-import Mathlib.Probability.Independence.Basic
-import ZkStarks.Basics
-import ZkStarks.Polynomials
-import ZkStarks.ExtensionField
-import ZkStarks.Prob.Uniform
-import ZkStarks.Lemmas.Evaluation
-import ZkStarks.Lemmas.Decoupling
-import ZkStarks.Theorems.CanonicalZK
-import ZkStarks.Framework.ObservationZK
+module
+public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+public import Mathlib.MeasureTheory.Measure.Prod
+public import Mathlib.Probability.Independence.Basic
+public import ZkStarks.Basics
+public import ZkStarks.Polynomials
+public import ZkStarks.ExtensionField
+public import ZkStarks.Prob.Uniform
+public import ZkStarks.Lemmas.Evaluation
+public import ZkStarks.Lemmas.Decoupling
+public import ZkStarks.Theorems.CanonicalZK
+public import ZkStarks.Framework.ObservationZK
+public section
+@[expose] section
 
 noncomputable section
 open scoped BigOperators ENNReal Classical

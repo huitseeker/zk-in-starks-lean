@@ -56,7 +56,7 @@ if ! cmp -s "$generated_snapshot" ZkStarksCompare/Literate.lean; then
 fi
 
 echo "[3/6] Building every project target with warnings as errors"
-lake --wfail build ZkStarks ZkStarksCompare generateZkStarksComparison
+lake --wfail build ZkStarks ZkStarksCompare Solution generateZkStarksComparison
 
 echo "[4/6] Rendering the complete multi-page Verso site"
 .lake/build/bin/generateZkStarksComparison \

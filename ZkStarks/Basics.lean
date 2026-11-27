@@ -1,9 +1,12 @@
-import Mathlib.Data.Fin.Basic
-import Mathlib.Data.Finset.Card
-import Mathlib.Data.Matrix.Basic
-import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-import Mathlib.FieldTheory.Finite.Basic
-import Mathlib.RingTheory.Polynomial.DegreeLT
+module
+public import Mathlib.Data.Fin.Basic
+public import Mathlib.Data.Finset.Card
+public import Mathlib.Data.Matrix.Basic
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.FieldTheory.Finite.Basic
+public import Mathlib.RingTheory.Polynomial.DegreeLT
+public section
+@[expose] section
 
 noncomputable section
 open scoped BigOperators Classical

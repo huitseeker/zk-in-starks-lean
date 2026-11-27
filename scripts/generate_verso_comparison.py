@@ -548,9 +548,12 @@ def write_literate(
     )
 
     lines: list[str] = [
-        "import VersoManual",
-        "import ZkStarks",
-        "import ZkStarksCompare.Layout",
+        "module",
+        "public import VersoManual",
+        "public import ZkStarks",
+        "public import ZkStarksCompare.Layout",
+        "public section",
+        "@[expose] section",
         "",
         "open Verso.Genre Manual",
         "open Verso.Genre.Manual.InlineLean",

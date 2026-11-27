@@ -1,7 +1,10 @@
-import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Data.Fin.Tuple.Basic
-import Mathlib.MeasureTheory.Measure.GiryMonad
-import ZkStarks.Prob.Uniform
+module
+public import Mathlib.Algebra.BigOperators.Fin
+public import Mathlib.Data.Fin.Tuple.Basic
+public import Mathlib.MeasureTheory.Measure.GiryMonad
+public import ZkStarks.Prob.Uniform
+public section
+@[expose] section
 
 noncomputable section
 open scoped BigOperators ENNReal

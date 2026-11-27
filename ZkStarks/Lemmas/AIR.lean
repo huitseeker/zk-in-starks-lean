@@ -1,10 +1,13 @@
-import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
-import Mathlib.Probability.Independence.Basic
-import ZkStarks.Basics
-import ZkStarks.Polynomials
-import ZkStarks.ExtensionField
-import ZkStarks.Prob.Uniform
-import ZkStarks.Lemmas.Evaluation
+module
+public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+public import Mathlib.Probability.Independence.Basic
+public import ZkStarks.Basics
+public import ZkStarks.Polynomials
+public import ZkStarks.ExtensionField
+public import ZkStarks.Prob.Uniform
+public import ZkStarks.Lemmas.Evaluation
+public section
+@[expose] section
 
 noncomputable section
 open scoped BigOperators ENNReal

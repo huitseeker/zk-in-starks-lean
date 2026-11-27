@@ -1,10 +1,13 @@
-import ZkStarks.Polynomials
-import ZkStarks.ExtensionField
-import Mathlib.Algebra.Field.GeomSum
-import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import Mathlib.FieldTheory.SplittingField.Construction
-import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
-import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+module
+public import ZkStarks.Polynomials
+public import ZkStarks.ExtensionField
+public import Mathlib.Algebra.Field.GeomSum
+public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+public import Mathlib.FieldTheory.SplittingField.Construction
+public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+public section
+@[expose] section
 
 noncomputable section
 open scoped BigOperators

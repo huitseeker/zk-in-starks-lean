@@ -1,0 +1,237 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# TODO(maintainer): confirm the automation disclosure (models, spend basis)
+# and the source author_endorsement value before an actual submission.
+version: "v0.4"
+
+project:
+  name: "ZK in STARKs"
+  description: >-
+    Lean 4 formalization of the perfect honest-verifier zero-knowledge
+    arguments from Haböck and Kindi, "A note on adding zero-knowledge to
+    STARK" (IACR ePrint 2024/1037). The development tracks the paper's
+    distributional claims: Lemma 1 (extension field evaluation) as
+    range-valued uniformity and witness independence of the randomized
+    evaluation law, Lemma 2 (decoupling lemma) and Protocol 2 as batch
+    transcript pushforwards, Protocol 3 (IOP for AIR using DEEP-ALI) with
+    Lemma 3 (quotient components) through paper-shaped AIR semantics, and
+    Theorems 4, 6, 7, and 8 as perfect honest-verifier zero-knowledge for
+    the toy IOP, the AIR protocol, the canonical decomposition path
+    (Lemma 4), and the Lagrange decomposition path (Lemma 5). The
+    submission's Comparator pair isolates the Lemma 1 witness-independence
+    core: under the paper's degree budget and trace-disjointness
+    hypotheses, the randomized witness evaluation measure does not depend
+    on the witness.
+  authors:
+    - "François Garillot"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "François Garillot"
+
+classification:
+  arxiv: ["cs.CR"]
+  msc2020: ["94A60"]
+
+sources:
+  - title: "A note on adding zero-knowledge to STARK"
+    authors:
+      - "Ulrich Haböck"
+      - "Al Kindi"
+    id: "https://eprint.iacr.org/2024/1037"
+    type: "paper"
+    location: "https://eprint.iacr.org/2024/1037"
+    relationship: "formalizes"
+    license: "unknown"
+    author_endorsement: "not-contacted"
+
+related_formalizations: []
+
+status:
+  scope: >-
+    The formalization covers the paper's perfect honest-verifier
+    zero-knowledge claims and the algebraic and probabilistic lemmas
+    leading to them: Lemma 1, Lemma 2, Lemma 3, Lemma 4, Lemma 5, Protocol
+    1, Protocol 3, Theorem 4, Theorem 6, Theorem 7, and Theorem 8. The
+    paper's abstract field setups (the splitting of v_D(X^d), primitive
+    root data, query-set safety, and quotient decomposition facts) are
+    recorded as quantified theorem inputs rather than instantiated for a
+    concrete field. Not formalized: soundness bounds, Fiat-Shamir
+    transformations, the low-degree-test internals of FRI (Protocol 2 is
+    handled through its batch transcript interfaces), separately randomized
+    FRI laws, production hash functions, VM-specific AIRs, and concrete
+    deployment parameters.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "ZkStarks.lemma1_extension_field_evaluation"
+      file: "ZkStarks/Lemmas/Evaluation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "ZkStarks.Prob.witness_independence_of_card_mul_le"
+      file: "ZkStarks/Lemmas/Evaluation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "ZkStarks.jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_card_mul_le"
+      file: "ZkStarks/Lemmas/Evaluation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "ZkStarks.paperMaskBatchTranscriptProbabilityMeasure_eq_of_protocol2_deep_quotient_agreement"
+      file: "ZkStarks/Lemmas/Decoupling.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "ZkStarks.theorem4_protocol1_toy_iop_hvzk"
+      file: "ZkStarks/Theorems/ToyZK.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "ZkStarks.quotient_components_lemma"
+      file: "ZkStarks/Lemmas/AIR.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "ZkStarks.theorem6_protocol3_hvzk"
+      file: "ZkStarks/Theorems/AIRZK.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "ZkStarks.theorem7_canonical_hvzk"
+      file: "ZkStarks/Theorems/CanonicalAIRIntegration.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "ZkStarks.theorem8_lagrange_hvzk"
+      file: "ZkStarks/Lemmas/Lagrange.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Claude (Anthropic)"]
+      framework: "pi coding agent sessions directed by the maintainer"
+      tool_setup: >-
+        AI-assisted proof development under direct maintainer supervision;
+        the repository's span ledger, regeneration checks, and a strict
+        warnings-as-errors build gate verified every iteration.
+      cost:
+        wall_time: "not tracked"
+        spend_usd: "subscription-based"
+        hardware: "local machine"
+      prompting_notes: >-
+        Maintainer-directed sessions; the paper source was vendored and
+        each session worked from the coverage ledger in span/main.lea.
+  spend_usd: "subscription-based"
+  notes: >-
+    All Lean content was produced with AI agent assistance under the
+    maintainer's direction and review; the maintainer audited statements
+    against the vendored paper through the span ledger.
+
+fidelity:
+  divergences: >-
+    The paper's Lemma 1 as printed overstates its range claim; the
+    formalization proves the corrected range-valued witness-evaluation law
+    (the uniformity target is the uniform measure on the corrected
+    evaluation range, and the degree budget is the paper-shaped
+    e * |Q| ≤ h). All other tracked items follow the paper's statements
+    with their abstract hypotheses made explicit as theorem inputs.
+
+review:
+  status: "self-assessed"
+  reviewers: []
+  notes: >-
+    The maintainer audited each tracked paper item against the vendored
+    LaTeX source through the span coverage ledger (56 entries, 48 checked)
+    and the crosswalk generation; no independent mathematical review has
+    been performed.
+
+alignment:
+  namespace: "ZkStarksPaper"
+  statements:
+    - source: "Lemma 1 (extension field evaluation), range-valued uniformity"
+      lean: "ZkStarks.lemma1_extension_field_evaluation"
+      module: "ZkStarks.Lemmas.Evaluation"
+      status: "proved"
+      note: >-
+        The corrected range-valued evaluation law under the paper's mixed
+        extension/base query budget. The fidelity difference from the printed
+        statement is described above.
+    - source: "Lemma 1 (extension field evaluation), witness independence"
+      lean: "ZkStarksPaper.witness_independence_of_card_mul_le"
+      module: "Challenge / Solution"
+      status: "proved"
+      note: >-
+        Comparator pair. The counting-measure statement: under the degree
+        budget e * |Q| ≤ h and trace disjointness, the randomized
+        evaluation law is independent of the witness. The Solution
+        delegates to the development's checked theorem, and the two
+        statements were verified to elaborate identically. A local
+        unsandboxed Comparator run accepts the pair and the default Lean
+        kernel accepts the solution. Palomar's sandboxed preflight is still
+        required before submission.
+    - source: "Lemma 1 (extension field evaluation), joint normalized form"
+      lean: "ZkStarksPaper.jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_card_mul_le"
+      module: "Challenge / Solution"
+      status: "proved"
+      note: >-
+        Comparator pair. The normalized joint law for a column of M
+        witnesses, the ledger's checked declaration for the paper's
+        lem:evaluation item. The Solution delegates to the development's
+        checked theorem; the same local Comparator result applies.
+    - source: "Lemma 2 (decoupling lemma) / Protocol 2 (FRI batch evaluation proof with zk)"
+      lean: "ZkStarks.paperMaskBatchTranscriptProbabilityMeasure_eq_of_protocol2_deep_quotient_agreement"
+      module: "ZkStarks.Lemmas.Decoupling"
+      status: "proved"
+      note: >-
+        Proves equality of the pre-FRI batch transcript laws. The companion
+        theorem deterministic_simulator_correct_of_pretranscript_eq transports
+        that equality through any deterministic FRI transcript map.
+    - source: "Theorem 4 (perfect honest-verifier zero-knowledge, Protocol 1)"
+      lean: "ZkStarks.theorem4_protocol1_toy_iop_hvzk"
+      module: "ZkStarks.Theorems.ToyZK"
+      status: "proved"
+      note: >-
+        Present in the development and kernel-checked. Its bundled
+        statement signatures (QuerySet', Protocol2DeepQuotientData,
+        Protocol2FRIDecomposition hypotheses) are not yet
+        Comparator-comparable without a statement-layer refactor.
+    - source: "Protocol 3 (IOP for AIR using DEEP-ALI) / Lemma 3 (quotient components)"
+      lean: "ZkStarks.quotient_components_lemma"
+      module: "ZkStarks.Lemmas.AIR"
+      status: "proved"
+      note: >-
+        Formalizes the quotient-component identity in the paper-shaped AIR
+        semantics. airPaperLayerTwoJointMeasure_witness_independent supplies
+        the corresponding Layer 2 distributional result.
+    - source: "Theorem 6 (perfect honest-verifier zero-knowledge, Protocol 3)"
+      lean: "ZkStarks.theorem6_protocol3_hvzk"
+      module: "ZkStarks.Theorems.AIRZK"
+      status: "proved"
+      note: >-
+        Present in the development and kernel-checked; same bundled
+        signature caveat as Theorem 4.
+    - source: "Lemma 4 / Theorem 7 (canonical decomposition)"
+      lean: "ZkStarks.theorem7_canonical_hvzk"
+      module: "ZkStarks.Theorems.CanonicalAIRIntegration"
+      status: "proved"
+      note: >-
+        The full paper-tagged theorem. Opening, Phase 3, and continuation
+        variants provide its intermediate layers; the same bundled signature
+        caveat as Theorem 4 applies.
+    - source: "Lemma 5 / Theorem 8 (Lagrange decomposition)"
+      lean: "ZkStarks.theorem8_lagrange_hvzk"
+      module: "ZkStarks.Lemmas.Lagrange"
+      status: "proved"
+      note: >-
+        Present in the development and kernel-checked; same bundled
+        signature caveat as Theorem 4.
+
+acknowledgements: >-
+  Mathlib and Verso, the span ledger tooling, and the paper's authors for
+  the clear statement architecture.

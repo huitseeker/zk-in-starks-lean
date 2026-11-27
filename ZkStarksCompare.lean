@@ -1,6 +1,9 @@
-import VersoManual
-import ZkStarksCompare.Overview
-import ZkStarksCompare.Literate
+module
+public import VersoManual
+public import ZkStarksCompare.Overview
+public import ZkStarksCompare.Literate
+public section
+@[expose] section
 
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean

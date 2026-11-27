@@ -2,8 +2,7 @@ import Lake
 
 open Lake DSL
 
-package ZkStarksPaper where
-  allowNonModules := true
+package ZkStarksPaper
 
 require mathlib from git
   "https://github.com/leanprover-community/mathlib4.git" @ "v4.36.0"
@@ -15,6 +14,12 @@ require verso from git
 lean_lib ZkStarks
 
 lean_lib ZkStarksCompare
+
+@[default_target]
+lean_lib Challenge
+
+@[default_target]
+lean_lib Solution
 
 lean_exe generateZkStarksComparison where
   root := `ZkStarksCompare.Main

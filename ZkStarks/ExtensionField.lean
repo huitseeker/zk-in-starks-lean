@@ -1,10 +1,13 @@
-import Mathlib.FieldTheory.Finite.GaloisField
-import Mathlib.FieldTheory.Finite.Basic
-import Mathlib.FieldTheory.Galois.Basic
-import Mathlib.Data.ZMod.Basic
-import Mathlib.Algebra.CharP.Lemmas
-import ZkStarks.Basics
-import ZkStarks.Polynomials
+module
+public import Mathlib.FieldTheory.Finite.GaloisField
+public import Mathlib.FieldTheory.Finite.Basic
+public import Mathlib.FieldTheory.Galois.Basic
+public import Mathlib.Data.ZMod.Basic
+public import Mathlib.Algebra.CharP.Lemmas
+public import ZkStarks.Basics
+public import ZkStarks.Polynomials
+public section
+@[expose] section
 
 noncomputable section
 open scoped BigOperators Classical

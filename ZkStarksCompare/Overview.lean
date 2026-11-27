@@ -1,4 +1,7 @@
-import VersoManual
+module
+public import VersoManual
+public section
+@[expose] section
 
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
