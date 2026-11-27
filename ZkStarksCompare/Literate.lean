@@ -1743,7 +1743,7 @@ Coverage status is `checked`.
 
 The paper location is LaTeX label `lem:air:evaluation`.
 
-The theorem path models Layer 2 through a paper-shaped quotient-measure interface. It does not supply a production FRI implementation.
+The concrete Qbar source uses the descended base-field envelope and the paper masking budget. Deterministic reconstruction gives joint witness and quotient opening independence. Reconstruction correctness assumes a semantic quotient witness; constructing that witness from AIR satisfaction is a separate integration obligation.
 
 :::
 
@@ -1795,50 +1795,54 @@ ZkStarks.airPaperLayerTwoImplementationOverOfPaperSetupsExactBudget.{u_2} {p : �
 ```
 
 ```lean -show (name := lean_output_24_3)
-#check ZkStarks.quotient_components_lemma
+#check ZkStarks.airPaperLayerTwoReconstruction_recovers_honest_transcript
 ```
 
 ```leanOutput lean_output_24_3
-ZkStarks.quotient_components_lemma (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [he : Fact (e > 0)] (H : Finset (ZMod p))
-  (hdeg M d_air : ℕ) (_w _w_hat : Fin M → Polynomial (ZMod p)) (_q : Fin d_air → Polynomial (GaloisField p e))
-  (n_F n_D : ℕ) (qs : ZkStarks.QuerySet' p e H hdeg n_F n_D) (_lambda : GaloisField p e)
-  (h_bound : e * n_F + n_D ≤ hdeg) (h_H_nonempty : H.Nonempty) (h_h_pos : hdeg > 0) :
-  ZkStarks.QuotientComponentsIndependent H hdeg M d_air n_F n_D qs h_bound
+ZkStarks.airPaperLayerTwoReconstruction_recovers_honest_transcript.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1}
+  [Field K] [DecidableEq K] [Algebra (ZMod p) K] {M C : ℕ} {air : ZkStarks.AIRConstraintSystem p K M C}
+  {H : Finset (ZMod p)} {g : ZMod p} {Q_F : Finset K} {Q_D : Finset (ZMod p)} (challenges : ZkStarks.AIRChallenges K)
+  (data : ZkStarks.AIRLayerTwoCosetReconstructionData air H g Q_F Q_D) (w : Fin M → Polynomial (ZMod p))
+  (qw : ZkStarks.AIRQuotientWitness air H g w challenges) :
+  (ZkStarks.reconstructLayerTwoTranscriptFromQbar air H g challenges Q_F Q_D data fun y =>
+      ZkStarks.witnessEvalAt w ↑y) =
+    ZkStarks.layerTwoQueryTranscriptMap air H g w challenges qw Q_F Q_D
 ```
 
 Lean context
 
 ```lean -show (name := lean_context_24_1)
-#check ZkStarks.QuerySet'
-```
-
-```leanOutput lean_context_24_1
-ZkStarks.QuerySet' (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p)) (h n_F n_D : ℕ) : Type
-```
-
-```lean -show (name := lean_context_24_2)
 #check ZkStarks.AIRConstraintSystem
 ```
 
-```leanOutput lean_context_24_2
+```leanOutput lean_context_24_1
 ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
   (M C : ℕ) : Type u_1
 ```
 
-```lean -show (name := lean_context_24_3)
+```lean -show (name := lean_context_24_2)
 #check ZkStarks.AIRChallenges
 ```
 
-```leanOutput lean_context_24_3
+```leanOutput lean_context_24_2
 ZkStarks.AIRChallenges.{u_1} (K : Type u_1) : Type u_1
 ```
 
-```lean -show (name := lean_context_24_4)
+```lean -show (name := lean_context_24_3)
 #check ZkStarks.AIRProtocolField
 ```
 
-```leanOutput lean_context_24_4
+```leanOutput lean_context_24_3
 ZkStarks.AIRProtocolField (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] : Type
+```
+
+```lean -show (name := lean_context_24_4)
+#check ZkStarks.AIRLayerTwoImplementationOver
+```
+
+```leanOutput lean_context_24_4
+ZkStarks.AIRLayerTwoImplementationOver.{u_2} {p : ℕ} [Fact (Nat.Prime p)] (K : Type u_2) [Field K] (M d : ℕ)
+  (Q_F : Finset K) (Q_D : Finset (ZMod p)) : Type u_2
 ```
 
 :::

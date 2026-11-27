@@ -90,8 +90,8 @@ status:
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       literature_dependencies: []
-    - declaration: "ZkStarks.quotient_components_lemma"
-      file: "ZkStarks/Lemmas/AIR.lean"
+    - declaration: "ZkStarks.airPaperLayerTwoJointMeasure_witness_independent"
+      file: "ZkStarks/Prob/AIRPaper.lean"
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       literature_dependencies: []
@@ -204,13 +204,14 @@ alignment:
         A probability-valued continuation receives the full batch and
         permitted openings. Concrete FRI and hash security are outside this model.
     - source: "Protocol 3 (IOP for AIR using DEEP-ALI) / Lemma 3 (quotient components)"
-      lean: "ZkStarks.quotient_components_lemma"
-      module: "ZkStarks.Lemmas.AIR"
+      lean: "ZkStarks.airPaperLayerTwoJointMeasure_witness_independent"
+      module: "ZkStarks.Prob.AIRPaper"
       status: "proved"
       note: >-
-        Formalizes the quotient-component identity in the paper-shaped AIR
-        semantics. airPaperLayerTwoJointMeasure_witness_independent supplies
-        the corresponding Layer 2 distributional result.
+        Reconstructs the joint witness and quotient opening law from the
+        witness-independent Qbar source. The concrete source constructor
+        uses the descended base-field envelope and the paper masking budget.
+        Reconstruction correctness is proved for a semantic quotient witness.
     - source: "Theorem 6 (perfect honest-verifier zero-knowledge, Protocol 3)"
       lean: "ZkStarks.theorem6_protocol3_hvzk"
       module: "ZkStarks.Theorems.AIRZK"

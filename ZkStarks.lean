@@ -6,7 +6,6 @@ public import ZkStarks.Framework.ObservationZK
 public import ZkStarks.Lemmas.Evaluation
 public import ZkStarks.Lemmas.Decoupling
 public import ZkStarks.Lemmas.Protocol2Coupling
-public import ZkStarks.Lemmas.AIR
 public import ZkStarks.Lemmas.AIRSemantics
 public import ZkStarks.Lemmas.AIRSatisfaction
 public import ZkStarks.Lemmas.EnvelopeDescent
@@ -36,7 +35,7 @@ by Ulrich Haböck and Al Kindi.
   Protocol 2 (FRI batch evaluation proof with zk [BSCR+19])
 - `ZkStarks.Theorems.ToyZK`: Protocol 1 (Toy IOP using FRI) and
   Theorem 4 (perfect honest-verifier zero-knowledge)
-- `ZkStarks.Lemmas.AIR`, `ZkStarks.Lemmas.AIRSemantics`,
+- `ZkStarks.Lemmas.AIRSemantics`,
   `ZkStarks.Prob.AIRPaper`, and `ZkStarks.Theorems.AIRZK`:
   Protocol 3 (IOP for AIR using DEEP-ALI), Lemma 3 (Quotient components),
   and Theorem 6 (perfect honest-verifier zero-knowledge)

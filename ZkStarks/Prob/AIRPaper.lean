@@ -1,7 +1,7 @@
 module
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import ZkStarks.Lemmas.AIRSemantics
-public import ZkStarks.Lemmas.AIR
+public import ZkStarks.Lemmas.Evaluation
 public import ZkStarks.Lemmas.EnvelopeDescent
 public import ZkStarks.Prob.Uniform
 public section
@@ -36,11 +36,9 @@ witness-independent law. Once that is supplied, this file turns it into
 witness-independence of the full Layer 2 AIR transcript by deterministic
 pushforward.
 
-The primary API in this file is generic over the semantic splitting field
-`Ksplit`: `AIRQuotientMeasureInterfaceOver`, `AIRLayerTwoImplementationOver`,
-and the constructors ending in `...Over...`. The `GaloisField p e` adapter
-section at the end exists only for legacy theorem wrappers that still use
-`QuerySet'`.
+The primary API is generic over the semantic splitting field `Ksplit`.
+`AIRQuotientMeasureInterfaceOver` and `AIRLayerTwoImplementationOver` expose
+the reconstructed laws to Protocol 3.
 -/
 
 variable {p : ℕ} [Fact p.Prime]
@@ -1121,11 +1119,7 @@ theorem airPaperLayerTwoReconstruction_recovers_honest_transcript
   reconstructLayerTwoTranscriptFromQbar_correct
     (K := K) air H g w challenges qw Q_F Q_D data
 
-/-- Generic quotient evaluation space for Protocol 3 (IOP for AIR using DEEP-ALI).
-
-Unlike the legacy `QuotientEvaluationSpace`, this type is generic in the
-semantic field `K`. It is the natural codomain for the paper-shaped splitting
-field path. -/
+/-- Quotient evaluations over the semantic splitting field in Protocol 3. -/
 def AIRQuotientEvaluationSpaceOver
     (K : Type*) (d : ℕ) (Q_D : Finset (ZMod p)) : Type _ :=
   Fin d → Q_D → K
