@@ -181,12 +181,11 @@ omit [Fact (e > 0)] in
 lemma canonicalAIRRandomizedWitness_satisfies
     (air : AIRConstraintSystem p (GaloisField p e) M C)
     (g : ZMod p) (hH : H.image (g * ·) = H)
-    (challenges : AIRChallenges (GaloisField p e))
     (w : Fin M → Polynomial (ZMod p))
-    (hw : airTraceSatisfiesOnH air g challenges w H)
+    (hw : airTraceSatisfiesOnH air g w H)
     (r : Fin M → PolynomialsDegreeLt p h) :
-    airTraceSatisfiesOnH air g challenges (canonicalAIRRandomizedWitness H w r) H := by
-  rintro ⟨z, hz⟩
+    airTraceSatisfiesOnH air g (canonicalAIRRandomizedWitness H w r) H := by
+  rintro i ⟨z, hz⟩
   obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hz
   have hgx : g * x ∈ H := by
     rw [← hH]
@@ -199,8 +198,8 @@ lemma canonicalAIRRandomizedWitness_satisfies
   have hcur : witnessEvalAt (K := GaloisField p e) (canonicalAIRRandomizedWitness H w r)
       (embedBasePoint x) = witnessEvalAt (K := GaloisField p e) w (embedBasePoint x) :=
     canonicalAIRRandomizedWitness_on_trace w r x hx
-  simpa only [overallConstraintAt, hshift, hcur] using
-    hw ⟨embedBasePoint x, Finset.mem_image.mpr ⟨x, hx, rfl⟩⟩
+  simpa only [hshift, hcur] using
+    hw i ⟨embedBasePoint x, Finset.mem_image.mpr ⟨x, hx, rfl⟩⟩
 
 /-- Independent uniform witness masks, using the normalization of the existing
 joint evaluation law. -/
@@ -345,17 +344,17 @@ def CanonicalAIRDecomposition.ofSatisfaction
     (constraintPoly : Fin C → AIRConstraintPoly (GaloisField p e) M)
     (h_tied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
     (w : Fin M → Polynomial (ZMod p))
-    (hw : airTraceSatisfiesOnH air g challenges w H) (h k n : ℕ) :
+    (hw : airTraceSatisfiesOnH air g w H) (h k n : ℕ) :
     CanonicalAIRDecomposition air g challenges constraintPoly w H h k n where
   components r := canonicalAIRBlocks k n
     (AIRDerivedQuotient.ofSatisfaction air H g challenges constraintPoly h_tied
       (canonicalAIRRandomizedWitness H w r)
-      (canonicalAIRRandomizedWitness_satisfies air g hH challenges w hw r)).quotient
+      (canonicalAIRRandomizedWitness_satisfies air g hH w hw r)).quotient
   quotient_identity r := by
     rw [canonicalAIRBlocks_decomposition]
     exact (AIRDerivedQuotient.ofSatisfaction air H g challenges constraintPoly h_tied
       (canonicalAIRRandomizedWitness H w r)
-      (canonicalAIRRandomizedWitness_satisfies air g hH challenges w hw r)).h_quotient_identity
+      (canonicalAIRRandomizedWitness_satisfies air g hH w hw r)).h_quotient_identity
 
 /-- Adjacent masks applied to polynomial components before they are opened. -/
 def canonicalAIRMaskedPolynomials (k : ℕ)
@@ -386,13 +385,12 @@ lemma canonicalAIRMaskedPolynomials_eval (k : ℕ)
 
 section Laws
 
-/-- A witness that satisfies the AIR for every quotient challenge sampled by
-the honest verifier. -/
+/-- A witness that satisfies every AIR constraint on the trace domain. -/
 abbrev CanonicalAIRValidWitness
     (air : AIRConstraintSystem p (GaloisField p e) M C)
     (g : ZMod p) :=
   { w : Fin M → Polynomial (ZMod p) //
-    ∀ challenges, airTraceSatisfiesOnH air g challenges w H }
+    airTraceSatisfiesOnH air g w H }
 
 local instance : MeasurableSpace (GaloisField p e) := ⊤
 local instance : DiscreteMeasurableSpace (GaloisField p e) := ⟨fun _ => trivial⟩
@@ -602,7 +600,7 @@ theorem canonicalAIR_transcript_simulator_correct
     (constraintPoly : Fin C → AIRConstraintPoly (GaloisField p e) M)
     (h_tied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
     (w : Fin M → Polynomial (ZMod p))
-    (hw : airTraceSatisfiesOnH air g challenges w H) (k n : ℕ) :
+    (hw : airTraceSatisfiesOnH air g w H) (k n : ℕ) :
     canonicalAIRHonestTranscript g qs w k n hp
         (CanonicalAIRDecomposition.ofSatisfaction air g hH challenges constraintPoly h_tied
           w hw h k n).components =
@@ -624,7 +622,7 @@ def canonicalAIRHonestOpeningMeasure
     (k n hp : ℕ) (w : CanonicalAIRValidWitness air g) :=
   canonicalAIRHonestTranscript g qs w.1 k n hp
     (CanonicalAIRDecomposition.ofSatisfaction air g hH challenges constraintPoly h_tied
-      w.1 (w.2 challenges) h k n).components
+      w.1 w.2 h k n).components
 
 /-- For every valid witness, the joint opening view in Theorem 7 has the same
 measure as the simulator view. The simulator has no witness input. -/
@@ -642,7 +640,7 @@ theorem theorem7_canonical_opening_hvzk
       (canonicalAIRSimulatorTranscript air g qs challenges k n hp) := by
   intro w
   exact canonicalAIR_transcript_simulator_correct air g hg hH qs h_budget hp_budget
-    challenges constraintPoly h_tied w.1 (w.2 challenges) k n
+    challenges constraintPoly h_tied w.1 w.2 k n
 
 /-- Theorem 7 remains true after the honest and simulator measures use the same
 continuation. The continuation can use only the joint opening view. -/
@@ -708,13 +706,13 @@ def canonicalAIRHonestPhase3
     (constraintPoly : Fin C → AIRConstraintPoly (GaloisField p e) M)
     (h_tied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
     (w : Fin M → Polynomial (ZMod p))
-    (hw : ∀ challenges, airTraceSatisfiesOnH air g challenges w H) (k hp : ℕ) :
+    (hw : airTraceSatisfiesOnH air g w H) (k hp : ℕ) :
     Measure (CanonicalAIRPhase3View qs M n) :=
   verifierCoins.bind fun coins =>
     Measure.map (fun transcript => (coins, commitments transcript, transcript))
       (canonicalAIRHonestTranscript g qs w k n hp
         (CanonicalAIRDecomposition.ofSatisfaction air g hH ⟨coins.quotient_challenge⟩
-          constraintPoly h_tied w (hw _) h k n).components)
+          constraintPoly h_tied w hw h k n).components)
 
 def canonicalAIRSimulatorPhase3
     (air : AIRConstraintSystem p (GaloisField p e) M C)
@@ -750,7 +748,7 @@ theorem theorem7_canonical_phase3_hvzk
   apply Measure.bind_congr_right
   filter_upwards [] with coins
   rw [canonicalAIR_transcript_simulator_correct air g hg hH qs h_budget hp_budget
-    ⟨coins.quotient_challenge⟩ constraintPoly h_tied w.1 (w.2 _)]
+    ⟨coins.quotient_challenge⟩ constraintPoly h_tied w.1 w.2]
 
 /-- Theorem 7 remains true after both Protocol 3 measures use the same
 continuation. This theorem does not show that the continuation implements FRI
@@ -799,7 +797,7 @@ theorem theorem7_canonical_hvzk
     (constraintPoly : Fin C → AIRConstraintPoly (GaloisField p e) M)
     (h_tied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
     (w : Fin M → Polynomial (ZMod p))
-    (hw : ∀ challenges, airTraceSatisfiesOnH air g challenges w H) (k : ℕ)
+    (hw : airTraceSatisfiesOnH air g w H) (k : ℕ)
     (batchPart : CanonicalAIRPhase3View qs M n → Polynomial (GaloisField p e))
     (decomp : Protocol2FRIDecomposition p e h) :
     canonicalAIRContinueView qs M n

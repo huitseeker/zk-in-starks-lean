@@ -2656,7 +2656,7 @@ ZkStarks.canonicalAIR_transcript_simulator_correct {p e : ℕ} [Fact (Nat.Prime 
   (challenges : ZkStarks.AIRChallenges (GaloisField p e))
   (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
   (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
-  (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g challenges w H) (k n : ℕ) :
+  (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H) (k n : ℕ) :
   ZkStarks.canonicalAIRHonestTranscript g qs w k n hp
       (ZkStarks.CanonicalAIRDecomposition.ofSatisfaction air g hH challenges constraintPoly h_tied w hw h k
           n).components =
@@ -2813,9 +2813,8 @@ ZkStarks.theorem7_canonical_hvzk {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
       ZkStarks.AIRProtocol3OracleCommitments M (n + 1))
   (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
   (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
-  (w : Fin M → Polynomial (ZMod p))
-  (hw : ∀ (challenges : ZkStarks.AIRChallenges (GaloisField p e)), ZkStarks.airTraceSatisfiesOnH air g challenges w H)
-  (k : ℕ) (batchPart : ZkStarks.CanonicalAIRPhase3View qs M n → Polynomial (GaloisField p e))
+  (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H) (k : ℕ)
+  (batchPart : ZkStarks.CanonicalAIRPhase3View qs M n → Polynomial (GaloisField p e))
   (decomp : ZkStarks.Protocol2FRIDecomposition p e h) :
   ZkStarks.canonicalAIRContinueView qs M n
       (ZkStarks.canonicalAIRHonestPhase3 air g hH qs verifierCoins commitments constraintPoly h_tied w hw k hp)
@@ -2865,20 +2864,21 @@ ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1)
 ```
 
 ```lean -show (name := lean_context_38_3)
-#check ZkStarks.AIRChallenges
-```
-
-```leanOutput lean_context_38_3
-ZkStarks.AIRChallenges.{u_1} (K : Type u_1) : Type u_1
-```
-
-```lean -show (name := lean_context_38_4)
 #check ZkStarks.CanonicalProtocol3VerifierCoins
 ```
 
-```leanOutput lean_context_38_4
+```leanOutput lean_context_38_3
 ZkStarks.CanonicalProtocol3VerifierCoins (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)]
   (Q_F : Finset (GaloisField p e)) (Q_D : Finset (ZMod p)) (n_F n_D : ℕ) : Type
+```
+
+```lean -show (name := lean_context_38_4)
+#check ZkStarks.AIRLayerTwoQueryTranscript
+```
+
+```leanOutput lean_context_38_4
+ZkStarks.AIRLayerTwoQueryTranscript.{u_2} {p : ℕ} (K : Type u_2) [Field K] (M d : ℕ) (Q_F : Finset K)
+  (Q_D : Finset (ZMod p)) : Type u_2
 ```
 
 :::
