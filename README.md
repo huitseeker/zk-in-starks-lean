@@ -31,7 +31,7 @@ The main paper-facing declarations are:
 | Protocol 1 (Toy IOP using FRI) / Theorem 4 | `theorem4_protocol1_toy_iop_hvzk` in `ZkStarks.Theorems.ToyIdealOracle` | Coupled witness and batch laws with oracles fixed before independent verifier coins. The simulator constructs surrogates and applies Lemma 2 before an abstract FRI continuation. |
 | Protocol 3 (IOP for AIR using DEEP-ALI) / Lemma 3 (Quotient components) | `ZkStarks.Lemmas.AIRSemantics`, `ZkStarks.Prob.AIRPaper` | `Qbar` reconstruction and joint opening independence from the concrete envelope source. The reconstruction theorem takes a semantic quotient witness. |
 | Protocol 3 (IOP for AIR using DEEP-ALI) / Theorem 6 | `theorem6_protocol3_hvzk` in `ZkStarks.Theorems.AIRZK` | Full linked verifier view with commitments, sampled challenges and queries, witness and quotient openings, and the Protocol 2 transcript. |
-| Lemma 4 / Theorem 7 | `theorem7_canonical_opening_hvzk`, `theorem7_canonical_phase3_hvzk`, and `theorem7_canonical_phase3_hvzk_continue` in `ZkStarks.Theorems.CanonicalAIRIntegration` | The first theorem proves that the joint opening view has the same measure as the simulator view for every valid AIR witness. The second adds verifier coins and commitment encodings computed from the openings. The third allows later steps that use only the resulting Protocol 3 view. |
+| Lemma 4 / Theorem 7 | `theorem7_canonical_opening_hvzk` in `ZkStarks.Theorems.CanonicalAIRIntegration` and `theorem7_canonical_hvzk` in `ZkStarks.Theorems.CanonicalIdealOracle` | Actual AIR quotient blocks and their masks supply the joint opening law and full batch. The staged ideal-oracle theorem applies Lemma 2 before an abstract FRI continuation. |
 | Lemma 5 / Theorem 8 | `lagrangeAIR_openings_simulator_correct` and `theorem8_lagrange_hvzk` in `ZkStarks.Theorems.LagrangeAIRIntegration` and `ZkStarks.Theorems.LagrangeIdealOracle` | Actual AIR quotient construction, cross-family Lagrange masking, and coupled full-batch simulation. Oracle families precede their relevant verifier choices. |
 
 ## Paper-level hypotheses
@@ -86,7 +86,7 @@ ZkStarks/
 ├── ExtensionField.lean
 ├── Framework/
 │   ├── ObservationZK.lean
-│   └── Protocol3Coins.lean
+│   └── IdealOracle.lean
 ├── Polynomials.lean
 ├── Prob.lean
 ├── Prob/
@@ -108,6 +108,7 @@ ZkStarks/
 └── Theorems/
     ├── AIRZK.lean
     ├── CanonicalAIRIntegration.lean
+    ├── CanonicalIdealOracle.lean
     ├── LagrangeAIRIntegration.lean
     ├── LagrangeIdealOracle.lean
     ├── ToyIdealOracle.lean

@@ -59,19 +59,6 @@ def canonicalDecompositionPolynomial
     Polynomial (GaloisField p e) :=
   ∑ i : Fin d, Polynomial.X ^ (blockSize * i.1) * components i
 
-/-- The paper's canonical decomposition with `d` consecutive coefficient
-blocks of size `blockSize`. -/
-structure CanonicalDecomposition (blockSize : ℕ) where
-  /-- The quotient polynomial `q(X)`. -/
-  q : Polynomial (GaloisField p e)
-  /-- The `d` consecutive canonical components. -/
-  components : Fin d → Polynomial (GaloisField p e)
-  /-- Equation (8). -/
-  h_decomposition :
-    q = canonicalDecompositionPolynomial blockSize components
-  /-- Each component has degree below the common block size. -/
-  h_component_degree : ∀ i : Fin d, (components i).degree < blockSize
-
 /-- The left component index affected by randomizer `i`. -/
 def canonicalRandomizerLeftIndex (i : Fin (d - 1)) : Fin d :=
   ⟨i.1, lt_of_lt_of_le i.2 (Nat.sub_le d 1)⟩
@@ -122,16 +109,6 @@ theorem canonicalDecompositionPolynomial_randomizedComponents
       simpa [canonicalRandomizedComponents, canonicalDecompositionPolynomial,
         canonicalValueSum, pow_mul] using
         canonicalValueSum_mask (Polynomial.X ^ blockSize) components randomizers
-
-/-- Equations (9) and (10), including the trace-size upper bound. -/
-structure CanonicalMaskingBounds
-    (extensionDegree n_F n_D quotientFreedom witnessFreedom traceSize : ℕ) : Prop where
-  /-- `n_F + n_D ≤ h_p`. -/
-  quotient : n_F + n_D ≤ quotientFreedom
-  /-- `2 * (e * n_F + n_D) ≤ h`. -/
-  witness : 2 * (extensionDegree * n_F + n_D) ≤ witnessFreedom
-  /-- `h ≤ |H|`. -/
-  trace : witnessFreedom ≤ traceSize
 
 end CanonicalSetup
 

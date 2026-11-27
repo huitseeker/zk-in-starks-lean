@@ -2434,11 +2434,40 @@ ZkStarks.canonicalDecompositionPolynomial {p : ℕ} [Fact (Nat.Prime p)] {e d : 
 ```
 
 ```lean -show (name := lean_output_32_2)
-#check ZkStarks.CanonicalDecomposition
+#check ZkStarks.canonicalAIRBlocks_decomposition
 ```
 
 ```leanOutput lean_output_32_2
-ZkStarks.CanonicalDecomposition {p : ℕ} [Fact (Nat.Prime p)] {e d : ℕ} (blockSize : ℕ) : Type
+ZkStarks.canonicalAIRBlocks_decomposition {p e : ℕ} [Fact (Nat.Prime p)] (k n : ℕ) (q : Polynomial (GaloisField p e)) :
+  ZkStarks.canonicalDecompositionPolynomial k (ZkStarks.canonicalAIRBlocks k n q) = q
+```
+
+```lean -show (name := lean_output_32_3)
+#check ZkStarks.canonicalAIRBlocks_degree_lt
+```
+
+```leanOutput lean_output_32_3
+ZkStarks.canonicalAIRBlocks_degree_lt {p e : ℕ} [Fact (Nat.Prime p)] (k n : ℕ) (q : Polynomial (GaloisField p e))
+  (hq : q.degree < ↑(k * (n + 1))) (i : Fin (n + 1)) : (ZkStarks.canonicalAIRBlocks k n q i).degree < ↑k
+```
+
+```lean -show (name := lean_output_32_4)
+#check ZkStarks.canonicalBlockSize
+```
+
+```leanOutput lean_output_32_4
+ZkStarks.canonicalBlockSize (N h n : ℕ) : ℕ
+```
+
+Lean context
+
+```lean -show (name := lean_context_32_1)
+#check ZkStarks.canonicalAIRBlocks
+```
+
+```leanOutput lean_context_32_1
+ZkStarks.canonicalAIRBlocks {p e : ℕ} [Fact (Nat.Prime p)] (k n : ℕ) :
+  Polynomial (GaloisField p e) → Fin (n + 1) → Polynomial (GaloisField p e)
 ```
 
 :::
@@ -2555,7 +2584,7 @@ Coverage status is `checked`.
 
 The paper location is LaTeX label `e:canonical:degfreedom:quotient`, PDF Equation (9).
 
-The listed Lean declarations compile and formalize this paper item.
+The quotient-mask query budget is used to interpolate cross-family changes in the proved opening law.
 
 :::
 
@@ -2571,11 +2600,57 @@ $$`n_F + n_D \leq h_p.`
 Lean declaration
 
 ```lean -show (name := lean_output_35_1)
-#check ZkStarks.CanonicalMaskingBounds
+#check ZkStarks.canonicalAIR_openings_simulator_correct
 ```
 
 ```leanOutput lean_output_35_1
-ZkStarks.CanonicalMaskingBounds (extensionDegree n_F n_D quotientFreedom witnessFreedom traceSize : ℕ) : Prop
+ZkStarks.canonicalAIR_openings_simulator_correct {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
+  {h n_F n_D M C n hp : ℕ} (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hg : g ≠ 0)
+  (hH : Finset.image (fun x => g * x) H = H) (qs : ZkStarks.QuerySet' p e H h n_F n_D)
+  (h_budget : 2 * (e * n_F + n_D) ≤ h) (hp_budget : n_F + n_D ≤ hp)
+  (challenges : ZkStarks.AIRChallenges (GaloisField p e))
+  (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
+  (w : Fin M → Polynomial (ZMod p)) (k : ℕ)
+  (data : ZkStarks.CanonicalAIRDecomposition air g challenges constraintPoly w H h k n) :
+  ZkStarks.canonicalAIRHonestOpenings g qs w k n hp data.components =
+    ZkStarks.canonicalAIRSimulatorOpenings air g qs challenges k n hp
+```
+
+Lean context
+
+```lean -show (name := lean_context_35_1)
+#check ZkStarks.QuerySet'
+```
+
+```leanOutput lean_context_35_1
+ZkStarks.QuerySet' (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p)) (h n_F n_D : ℕ) : Type
+```
+
+```lean -show (name := lean_context_35_2)
+#check ZkStarks.AIRConstraintSystem
+```
+
+```leanOutput lean_context_35_2
+ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
+  (M C : ℕ) : Type u_1
+```
+
+```lean -show (name := lean_context_35_3)
+#check ZkStarks.AIRChallenges
+```
+
+```leanOutput lean_context_35_3
+ZkStarks.AIRChallenges.{u_1} (K : Type u_1) : Type u_1
+```
+
+```lean -show (name := lean_context_35_4)
+#check ZkStarks.AIRConstraintEvaluatorTied
+```
+
+```leanOutput lean_context_35_4
+ZkStarks.AIRConstraintEvaluatorTied.{u_1} {K : Type u_1} [Field K] {M : ℕ} (e : ZkStarks.AIRConstraintEvaluator K M)
+  (P : ZkStarks.AIRConstraintPoly K M) : Prop
 ```
 
 :::
@@ -2588,7 +2663,7 @@ Coverage status is `checked`.
 
 The paper location is LaTeX label `e:canonical:degfreedom:witness`, PDF Equation (10).
 
-The listed Lean declarations compile and formalize this paper item.
+The lower witness-mask query budget is used in the opening theorem. The trace-size upper bound is not part of that theorem's assumptions.
 
 :::
 
@@ -2604,11 +2679,57 @@ $$`2 \cdot\left(e \cdot n_F + n_D\right) \leq h \leq |H|,`
 Lean declaration
 
 ```lean -show (name := lean_output_36_1)
-#check ZkStarks.CanonicalMaskingBounds
+#check ZkStarks.canonicalAIR_openings_simulator_correct
 ```
 
 ```leanOutput lean_output_36_1
-ZkStarks.CanonicalMaskingBounds (extensionDegree n_F n_D quotientFreedom witnessFreedom traceSize : ℕ) : Prop
+ZkStarks.canonicalAIR_openings_simulator_correct {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
+  {h n_F n_D M C n hp : ℕ} (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hg : g ≠ 0)
+  (hH : Finset.image (fun x => g * x) H = H) (qs : ZkStarks.QuerySet' p e H h n_F n_D)
+  (h_budget : 2 * (e * n_F + n_D) ≤ h) (hp_budget : n_F + n_D ≤ hp)
+  (challenges : ZkStarks.AIRChallenges (GaloisField p e))
+  (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
+  (w : Fin M → Polynomial (ZMod p)) (k : ℕ)
+  (data : ZkStarks.CanonicalAIRDecomposition air g challenges constraintPoly w H h k n) :
+  ZkStarks.canonicalAIRHonestOpenings g qs w k n hp data.components =
+    ZkStarks.canonicalAIRSimulatorOpenings air g qs challenges k n hp
+```
+
+Lean context
+
+```lean -show (name := lean_context_36_1)
+#check ZkStarks.QuerySet'
+```
+
+```leanOutput lean_context_36_1
+ZkStarks.QuerySet' (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p)) (h n_F n_D : ℕ) : Type
+```
+
+```lean -show (name := lean_context_36_2)
+#check ZkStarks.AIRConstraintSystem
+```
+
+```leanOutput lean_context_36_2
+ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
+  (M C : ℕ) : Type u_1
+```
+
+```lean -show (name := lean_context_36_3)
+#check ZkStarks.AIRChallenges
+```
+
+```leanOutput lean_context_36_3
+ZkStarks.AIRChallenges.{u_1} (K : Type u_1) : Type u_1
+```
+
+```lean -show (name := lean_context_36_4)
+#check ZkStarks.AIRConstraintEvaluatorTied
+```
+
+```leanOutput lean_context_36_4
+ZkStarks.AIRConstraintEvaluatorTied.{u_1} {K : Type u_1} [Field K] {M : ℕ} (e : ZkStarks.AIRConstraintEvaluator K M)
+  (P : ZkStarks.AIRConstraintPoly K M) : Prop
 ```
 
 :::
@@ -2749,7 +2870,7 @@ Coverage status is `checked`.
 
 The paper location is LaTeX label `thm:zk:canonical`.
 
-`theorem7\_canonical\_phase3\_hvzk` adds verifier coins and commitment encodings computed from the joint openings. `theorem7\_canonical\_phase3\_hvzk\_continue` applies the same next step to the honest and simulator measures. Concrete commitment schemes and a full FRI state are outside these theorems.
+The honest source fixes witness oracles before the AIR challenge and computes its quotient blocks before later queries. A shared full polynomial family supplies openings and batching. Ceiling division gives the actual degree budget. The simulator constructs surrogates, and Lemma 2 equates the entire masked batch law before an abstract FRI continuation. Both source laws are normalized. Concrete hash and FRI security are outside this model.
 
 :::
 
@@ -2765,95 +2886,89 @@ The IOP from Protocol prot:deep\_ali, with quotient decomposition e:zk:quotient:
 Lean declarations
 
 ```lean -show (name := lean_output_38_1)
-#check ZkStarks.theorem7_canonical_phase3_hvzk
-```
-
-```leanOutput lean_output_38_1
-ZkStarks.theorem7_canonical_phase3_hvzk {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
-  {h n_F n_D M C n hp : ℕ} (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hg : g ≠ 0)
-  (hH : Finset.image (fun x => g * x) H = H) (qs : ZkStarks.QuerySet' p e H h n_F n_D)
-  (h_budget : 2 * (e * n_F + n_D) ≤ h) (hp_budget : n_F + n_D ≤ hp)
-  (verifierCoins : MeasureTheory.Measure (ZkStarks.CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D))
-  (commitments :
-    ZkStarks.AIRLayerTwoQueryTranscript (GaloisField p e) M (n + 1) qs.Q_F qs.Q_D →
-      ZkStarks.AIRProtocol3OracleCommitments M (n + 1))
-  (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
-  (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i)) (k : ℕ) :
-  ZkStarks.PerfectHVZKAt
-    (fun w => ZkStarks.canonicalAIRHonestPhase3 air g hH qs verifierCoins commitments constraintPoly h_tied ↑w ⋯ k hp)
-    (ZkStarks.canonicalAIRSimulatorPhase3 air g qs verifierCoins commitments k hp)
-```
-
-```lean -show (name := lean_output_38_2)
-#check ZkStarks.theorem7_canonical_phase3_hvzk_continue
-```
-
-```leanOutput lean_output_38_2
-ZkStarks.theorem7_canonical_phase3_hvzk_continue {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
-  {h n_F n_D M C n hp : ℕ} (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hg : g ≠ 0)
-  (hH : Finset.image (fun x => g * x) H = H) (qs : ZkStarks.QuerySet' p e H h n_F n_D)
-  (h_budget : 2 * (e * n_F + n_D) ≤ h) (hp_budget : n_F + n_D ≤ hp)
-  (verifierCoins : MeasureTheory.Measure (ZkStarks.CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D))
-  (commitments :
-    ZkStarks.AIRLayerTwoQueryTranscript (GaloisField p e) M (n + 1) qs.Q_F qs.Q_D →
-      ZkStarks.AIRProtocol3OracleCommitments M (n + 1))
-  (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
-  (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i)) (k : ℕ)
-  (batchPart : ZkStarks.CanonicalAIRPhase3View qs M n → Polynomial (GaloisField p e))
-  (decomp : ZkStarks.Protocol2FRIDecomposition p e h) :
-  ZkStarks.PerfectHVZKAt
-    (fun w =>
-      ZkStarks.canonicalAIRContinueView qs M n
-        (ZkStarks.canonicalAIRHonestPhase3 air g hH qs verifierCoins commitments constraintPoly h_tied ↑w ⋯ k hp)
-        batchPart decomp)
-    (ZkStarks.canonicalAIRContinueView qs M n
-      (ZkStarks.canonicalAIRSimulatorPhase3 air g qs verifierCoins commitments k hp) batchPart decomp)
-```
-
-```lean -show (name := lean_output_38_3)
 #check ZkStarks.theorem7_canonical_hvzk
 ```
 
-```leanOutput lean_output_38_3
-ZkStarks.theorem7_canonical_hvzk {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
-  {h n_F n_D M C n hp : ℕ} (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hg : g ≠ 0)
-  (hH : Finset.image (fun x => g * x) H = H) (qs : ZkStarks.QuerySet' p e H h n_F n_D)
-  (h_budget : 2 * (e * n_F + n_D) ≤ h) (hp_budget : n_F + n_D ≤ hp)
-  (verifierCoins : MeasureTheory.Measure (ZkStarks.CanonicalProtocol3VerifierCoins p e qs.Q_F qs.Q_D n_F n_D))
-  (commitments :
-    ZkStarks.AIRLayerTwoQueryTranscript (GaloisField p e) M (n + 1) qs.Q_F qs.Q_D →
-      ZkStarks.AIRProtocol3OracleCommitments M (n + 1))
+```leanOutput lean_output_38_1
+ZkStarks.theorem7_canonical_hvzk.{u_1, u_2} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
+  {h hp M C n n_F n_D : ℕ} {Coins : Type u_1} {Next : Type u_2} [MeasurableSpace Coins] [DiscreteMeasurableSpace Coins]
+  [Countable Coins] [MeasurableSpace Next] (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p)
+  (hg : g ≠ 0) (hH : Finset.image (fun x => g * x) H = H)
+  (queries : GaloisField p e → Coins → ZkStarks.QuerySet' p e H h n_F n_D)
   (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
   (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
-  (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H) (k : ℕ)
-  (batchPart : ZkStarks.CanonicalAIRPhase3View qs M n → Polynomial (GaloisField p e))
-  (decomp : ZkStarks.Protocol2FRIDecomposition p e h) :
-  ZkStarks.canonicalAIRContinueView qs M n
-      (ZkStarks.canonicalAIRHonestPhase3 air g hH qs verifierCoins commitments constraintPoly h_tied w hw k hp)
-      batchPart decomp =
-    ZkStarks.canonicalAIRContinueView qs M n
-      (ZkStarks.canonicalAIRSimulatorPhase3 air g qs verifierCoins commitments k hp) batchPart decomp
+  (h_reduced : air.reducedDegree = n + 1)
+  (h_rules : ∀ (i : Fin C), MvPolynomial.totalDegree (constraintPoly i) ≤ air.reducedDegree + 1)
+  (h_sel : ∀ (i : Fin C), (air.selector i).natDegree ≤ H.card - 1) (hpos : 1 ≤ h)
+  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F → ↥(queries a c).Q_F)
+  (lambda : GaloisField p e → Coins → GaloisField p e) (early : MeasureTheory.Measure (GaloisField p e))
+  [MeasureTheory.IsProbabilityMeasure early] (coins : GaloisField p e → MeasureTheory.Measure Coins)
+  (hcoins : ∀ (a : GaloisField p e), MeasureTheory.IsProbabilityMeasure (coins a)) (hbudget : 2 * (e * n_F + n_D) ≤ h)
+  (hpbudget : n_F + n_D ≤ hp)
+  (hdeep :
+    ∀ (a : GaloisField p e) (c : Coins) (x : ↥(queries a c).Q_D) (j : Fin n_F),
+      (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ ↑(points a c j))
+  (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H)
+  (hwdegree : ∀ (i : Fin M), (w i).degree < ↑H.card)
+  (continuation : ZkStarks.CanonicalIdeal.QueryView queries → MeasureTheory.ProbabilityMeasure Next) :
+  ((ZkStarks.CanonicalIdeal.honestLaw g queries air hH constraintPoly h_tied points lambda early coins w hw hp).bind
+      fun v => ↑(continuation (ZkStarks.CanonicalIdeal.project g queries v))) =
+    (ZkStarks.CanonicalIdeal.simulatorLaw g queries air points lambda early coins hp).bind fun v =>
+      ↑(continuation (ZkStarks.CanonicalIdeal.project g queries v))
+```
+
+```lean -show (name := lean_output_38_2)
+#check ZkStarks.CanonicalIdeal.honestLaw_isProbabilityMeasure
+```
+
+```leanOutput lean_output_38_2
+ZkStarks.CanonicalIdeal.honestLaw_isProbabilityMeasure.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
+  {H : Finset (ZMod p)} {h hp M C n n_F n_D : ℕ} {Coins : Type u_1} [MeasurableSpace Coins]
+  [DiscreteMeasurableSpace Coins] (g : ZMod p) (queries : GaloisField p e → Coins → ZkStarks.QuerySet' p e H h n_F n_D)
+  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (hH : Finset.image (fun x => g * x) H = H)
+  (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
+  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F → ↥(queries a c).Q_F)
+  (lambda : GaloisField p e → Coins → GaloisField p e) (early : MeasureTheory.Measure (GaloisField p e))
+  [MeasureTheory.IsProbabilityMeasure early] (coins : GaloisField p e → MeasureTheory.Measure Coins)
+  (hcoins : ∀ (a : GaloisField p e), MeasureTheory.IsProbabilityMeasure (coins a)) (w : Fin M → Polynomial (ZMod p))
+  (hw : ZkStarks.airTraceSatisfiesOnH air g w H) :
+  MeasureTheory.IsProbabilityMeasure
+    (ZkStarks.CanonicalIdeal.honestLaw g queries air hH constraintPoly h_tied points lambda early coins w hw hp)
+```
+
+```lean -show (name := lean_output_38_3)
+#check ZkStarks.CanonicalIdeal.simulatorLaw_isProbabilityMeasure
+```
+
+```leanOutput lean_output_38_3
+ZkStarks.CanonicalIdeal.simulatorLaw_isProbabilityMeasure.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
+  {H : Finset (ZMod p)} {h hp M C n n_F n_D : ℕ} {Coins : Type u_1} [MeasurableSpace Coins]
+  [DiscreteMeasurableSpace Coins] (g : ZMod p) (queries : GaloisField p e → Coins → ZkStarks.QuerySet' p e H h n_F n_D)
+  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C)
+  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F → ↥(queries a c).Q_F)
+  (lambda : GaloisField p e → Coins → GaloisField p e) (early : MeasureTheory.Measure (GaloisField p e))
+  [MeasureTheory.IsProbabilityMeasure early] (coins : GaloisField p e → MeasureTheory.Measure Coins)
+  (hcoins : ∀ (a : GaloisField p e), MeasureTheory.IsProbabilityMeasure (coins a)) :
+  MeasureTheory.IsProbabilityMeasure (ZkStarks.CanonicalIdeal.simulatorLaw g queries air points lambda early coins hp)
 ```
 
 ```lean -show (name := lean_output_38_4)
-#check ZkStarks.CanonicalAIRPhase3View
+#check ZkStarks.CanonicalIdeal.polynomials_degree
 ```
 
 ```leanOutput lean_output_38_4
-ZkStarks.CanonicalAIRPhase3View {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)} {h n_F n_D : ℕ}
-  (qs : ZkStarks.QuerySet' p e H h n_F n_D) (M n : ℕ) : Type
-```
-
-```lean -show (name := lean_output_38_5)
-#check ZkStarks.canonicalAIR_simulator_interpolants
-```
-
-```leanOutput lean_output_38_5
-ZkStarks.canonicalAIR_simulator_interpolants {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
-  {h n_F n_D n : ℕ} (qs : ZkStarks.QuerySet' p e H h n_F n_D) (h_budget : 2 * (e * n_F + n_D) ≤ h)
-  (h_upper : h ≤ H.card) (values : Fin (n + 1) → ↥(ZkStarks.toyWitnessQuerySet qs) → GaloisField p e) :
-  ∃ components,
-    ∀ (i : Fin (n + 1)) (z : ↥(ZkStarks.toyWitnessQuerySet qs)), Polynomial.eval ↑z ↑(components i) = values i z
+ZkStarks.CanonicalIdeal.polynomials_degree {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
+  {h hp M C n : ℕ} (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p)
+  (hH : Finset.image (fun x => g * x) H = H) (challenges : ZkStarks.AIRChallenges (GaloisField p e))
+  (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
+  (h_rules : ∀ (i : Fin C), MvPolynomial.totalDegree (constraintPoly i) ≤ n + 2)
+  (h_sel : ∀ (i : Fin C), (air.selector i).natDegree ≤ H.card - 1) (hpos : 1 ≤ h) (w : Fin M → Polynomial (ZMod p))
+  (hw : ZkStarks.airTraceSatisfiesOnH air g w H) (hwdegree : ∀ (i : Fin M), (w i).degree < ↑H.card)
+  (s : ZkStarks.CanonicalIdeal.Source p e h hp M n) (i : Fin (M + (n + 1))) :
+  (ZkStarks.CanonicalIdeal.polynomials air g hH challenges constraintPoly h_tied w hw s i).degree <
+    ↑(H.card + ZkStarks.CanonicalIdeal.batchFreedom h hp n)
 ```
 
 Lean context
@@ -2876,21 +2991,20 @@ ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1)
 ```
 
 ```lean -show (name := lean_context_38_3)
-#check ZkStarks.CanonicalProtocol3VerifierCoins
+#check ZkStarks.AIRChallenges
 ```
 
 ```leanOutput lean_context_38_3
-ZkStarks.CanonicalProtocol3VerifierCoins (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)]
-  (Q_F : Finset (GaloisField p e)) (Q_D : Finset (ZMod p)) (n_F n_D : ℕ) : Type
+ZkStarks.AIRChallenges.{u_1} (K : Type u_1) : Type u_1
 ```
 
 ```lean -show (name := lean_context_38_4)
-#check ZkStarks.AIRLayerTwoQueryTranscript
+#check ZkStarks.AIRConstraintEvaluatorTied
 ```
 
 ```leanOutput lean_context_38_4
-ZkStarks.AIRLayerTwoQueryTranscript.{u_2} {p : ℕ} (K : Type u_2) [Field K] (M d : ℕ) (Q_F : Finset K)
-  (Q_D : Finset (ZMod p)) : Type u_2
+ZkStarks.AIRConstraintEvaluatorTied.{u_1} {K : Type u_1} [Field K] {M : ℕ} (e : ZkStarks.AIRConstraintEvaluator K M)
+  (P : ZkStarks.AIRConstraintPoly K M) : Prop
 ```
 
 :::
@@ -3080,7 +3194,7 @@ Coverage status is `checked`.
 
 The paper location is LaTeX label `e:lagrange:degfreedom:quotient`, PDF Equation (16).
 
-The listed Lean declarations compile and formalize this paper item.
+The quotient-mask query budget is used to interpolate cross-family changes in the proved opening law.
 
 :::
 
@@ -3161,7 +3275,7 @@ Coverage status is `checked`.
 
 The paper location is LaTeX label `e:lagrange:degfreedom:witness`, PDF Equation (17).
 
-The listed Lean declarations compile and formalize this paper item.
+The lower witness-mask query budget is used in the opening theorem. The trace-size upper bound is not part of that theorem's assumptions.
 
 :::
 
@@ -3387,7 +3501,8 @@ ZkStarks.theorem8_lagrange_hvzk.{u_1, u_2} {p e : ℕ} [Fact (Nat.Prime p)] [Fac
   (queries : GaloisField p e → Coins → ZkStarks.QuerySet' p e H h n_F n_D)
   (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
   (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
-  (h_rules : ∀ (i : Fin C), MvPolynomial.totalDegree (constraintPoly i) ≤ n + 2)
+  (h_reduced : air.reducedDegree = n + 1)
+  (h_rules : ∀ (i : Fin C), MvPolynomial.totalDegree (constraintPoly i) ≤ air.reducedDegree + 1)
   (h_sel : ∀ (i : Fin C), (air.selector i).natDegree ≤ H.card - 1) (hpos : 1 ≤ h)
   (points : (a : GaloisField p e) → (c : Coins) → Fin n_F → ↥(queries a c).Q_F)
   (lambda : GaloisField p e → Coins → GaloisField p e) (early : MeasureTheory.Measure (GaloisField p e))

@@ -304,7 +304,8 @@ local instance canonicalIdealProtocolFieldMeasurableSpace : MeasurableSpace (Gal
 /-- Canonical ideal-oracle HVZK. Actual full polynomials supply openings and
 batching, and the simulator constructs the surrogates used by Lemma 2. Oracle
 families are fixed before their relevant verifier choices. -/
-theorem theorem7_canonical_ideal_hvzk
+-- span: paper=thm:zk:canonical
+theorem theorem7_canonical_hvzk
     {Coins Next : Type*} [MeasurableSpace Coins] [DiscreteMeasurableSpace Coins]
     [Countable Coins] [MeasurableSpace Next]
     (air : AIRConstraintSystem p (GaloisField p e) M C)
@@ -312,7 +313,8 @@ theorem theorem7_canonical_ideal_hvzk
     (queries : GaloisField p e → Coins → QuerySet' p e H h n_F n_D)
     (constraintPoly : Fin C → AIRConstraintPoly (GaloisField p e) M)
     (h_tied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
-    (h_rules : ∀ i, (constraintPoly i).totalDegree ≤ n + 2)
+    (h_reduced : air.reducedDegree = n + 1)
+    (h_rules : ∀ i, (constraintPoly i).totalDegree ≤ air.reducedDegree + 1)
     (h_sel : ∀ i, (air.selector i).natDegree ≤ H.card - 1) (hpos : 1 ≤ h)
     (points : ∀ a c, Fin n_F → (queries a c).Q_F)
     (lambda : GaloisField p e → Coins → GaloisField p e)
@@ -328,7 +330,9 @@ theorem theorem7_canonical_ideal_hvzk
         (fun v => (continuation (CanonicalIdeal.project g queries v)).toMeasure) =
       (CanonicalIdeal.simulatorLaw (n := n) g queries air points lambda early coins hp).bind
         (fun v => (continuation (CanonicalIdeal.project g queries v)).toMeasure) := by
+  have h_rules' : ∀ i, (constraintPoly i).totalDegree ≤ n + 2 := by
+    simpa only [h_reduced, Nat.add_assoc] using h_rules
   rw [CanonicalIdeal.honestLaw_eq_simulatorLaw g queries air hg hH constraintPoly h_tied
-    h_rules h_sel hpos points lambda early coins hcoins hbudget hpbudget hdeep w hw hwdegree]
+    h_rules' h_sel hpos points lambda early coins hcoins hbudget hpbudget hdeep w hw hwdegree]
 
 end ZkStarks

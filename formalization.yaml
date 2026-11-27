@@ -101,7 +101,7 @@ status:
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       literature_dependencies: []
     - declaration: "ZkStarks.theorem7_canonical_hvzk"
-      file: "ZkStarks/Theorems/CanonicalAIRIntegration.lean"
+      file: "ZkStarks/Theorems/CanonicalIdealOracle.lean"
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       literature_dependencies: []
@@ -221,12 +221,14 @@ alignment:
         signature caveat as Theorem 4.
     - source: "Lemma 4 / Theorem 7 (canonical decomposition)"
       lean: "ZkStarks.theorem7_canonical_hvzk"
-      module: "ZkStarks.Theorems.CanonicalAIRIntegration"
+      module: "ZkStarks.Theorems.CanonicalIdealOracle"
       status: "proved"
       note: >-
-        The full paper-tagged theorem. Opening, Phase 3, and continuation
-        variants provide its intermediate layers; the same bundled signature
-        caveat as Theorem 4 applies.
+        The honest source computes ceiling-sized coefficient blocks of the
+        randomized AIR quotient. Openings and batching use the same full
+        polynomials. The simulator constructs surrogates and invokes Lemma 2
+        before a probability-valued FRI continuation. Both source laws are
+        normalized, and oracles precede their relevant verifier choices.
     - source: "Lemma 5 / Theorem 8 (Lagrange decomposition)"
       lean: "ZkStarks.theorem8_lagrange_hvzk"
       module: "ZkStarks.Theorems.LagrangeIdealOracle"

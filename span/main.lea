@@ -407,17 +407,16 @@
         "thm:zk:canonical"
       ],
       "lean_decls": [
-        "ZkStarks.theorem7_canonical_phase3_hvzk",
-        "ZkStarks.theorem7_canonical_phase3_hvzk_continue",
         "ZkStarks.theorem7_canonical_hvzk",
-        "ZkStarks.CanonicalAIRPhase3View",
-        "ZkStarks.canonicalAIR_simulator_interpolants"
+        "ZkStarks.CanonicalIdeal.honestLaw_isProbabilityMeasure",
+        "ZkStarks.CanonicalIdeal.simulatorLaw_isProbabilityMeasure",
+        "ZkStarks.CanonicalIdeal.polynomials_degree"
       ],
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `thm:zk:canonical`",
       "confidence": 0.98,
-      "note": "`theorem7_canonical_phase3_hvzk` adds verifier coins and commitment encodings computed from the joint openings. `theorem7_canonical_phase3_hvzk_continue` applies the same next step to the honest and simulator measures. Concrete commitment schemes and a full FRI state are outside these theorems.",
-      "scope_note": "`theorem7_canonical_phase3_hvzk` adds verifier coins and commitment encodings computed from the joint openings. `theorem7_canonical_phase3_hvzk_continue` applies the same next step to the honest and simulator measures. Concrete commitment schemes and a full FRI state are outside these theorems."
+      "note": "The honest source fixes witness oracles before the AIR challenge and computes its quotient blocks before later queries. A shared full polynomial family supplies openings and batching. Ceiling division gives the actual degree budget. The simulator constructs surrogates, and Lemma 2 equates the entire masked batch law before an abstract FRI continuation. Both source laws are normalized. Concrete hash and FRI security are outside this model.",
+      "scope_note": "The honest source fixes witness oracles before the AIR challenge and computes its quotient blocks before later queries. A shared full polynomial family supplies openings and batching. Ceiling division gives the actual degree budget. The simulator constructs surrogates, and Lemma 2 equates the entire masked batch law before an abstract FRI continuation. Both source laws are normalized. Concrete hash and FRI security are outside this model."
     },
     {
       "id": "align:lemma5-lagrange-decomposition",
@@ -627,7 +626,9 @@
       ],
       "lean_decls": [
         "ZkStarks.canonicalDecompositionPolynomial",
-        "ZkStarks.CanonicalDecomposition"
+        "ZkStarks.canonicalAIRBlocks_decomposition",
+        "ZkStarks.canonicalAIRBlocks_degree_lt",
+        "ZkStarks.canonicalBlockSize"
       ],
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `e:quotient:canonical`, PDF Equation (8)",
@@ -658,12 +659,12 @@
         "e:canonical:degfreedom:quotient"
       ],
       "lean_decls": [
-        "ZkStarks.CanonicalMaskingBounds"
+        "ZkStarks.canonicalAIR_openings_simulator_correct"
       ],
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `e:canonical:degfreedom:quotient`, PDF Equation (9)",
       "confidence": 0.99,
-      "scope_note": "The listed Lean declarations compile and formalize this paper item."
+      "scope_note": "The quotient-mask query budget is used to interpolate cross-family changes in the proved opening law."
     },
     {
       "id": "align:eq-canonical-witness-bound",
@@ -673,12 +674,12 @@
         "e:canonical:degfreedom:witness"
       ],
       "lean_decls": [
-        "ZkStarks.CanonicalMaskingBounds"
+        "ZkStarks.canonicalAIR_openings_simulator_correct"
       ],
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `e:canonical:degfreedom:witness`, PDF Equation (10)",
       "confidence": 0.99,
-      "scope_note": "The listed Lean declarations compile and formalize this paper item."
+      "scope_note": "The lower witness-mask query budget is used in the opening theorem. The trace-size upper bound is not part of that theorem's assumptions."
     },
     {
       "id": "align:eq-lagrange-decomposition",
@@ -756,7 +757,7 @@
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `e:lagrange:degfreedom:quotient`, PDF Equation (16)",
       "confidence": 0.99,
-      "scope_note": "The listed Lean declarations compile and formalize this paper item."
+      "scope_note": "The quotient-mask query budget is used to interpolate cross-family changes in the proved opening law."
     },
     {
       "id": "align:eq-lagrange-witness-bound",
@@ -771,7 +772,7 @@
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `e:lagrange:degfreedom:witness`, PDF Equation (17)",
       "confidence": 0.99,
-      "scope_note": "The listed Lean declarations compile and formalize this paper item."
+      "scope_note": "The lower witness-mask query budget is used in the opening theorem. The trace-size upper bound is not part of that theorem's assumptions."
     },
     {
       "id": "paper:section-practical-considerations",

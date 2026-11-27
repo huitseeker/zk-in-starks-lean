@@ -45,18 +45,19 @@ The proof can be read in this order:
    quotient masking results into one joint opening measure.
 4. `theorem7_canonical_opening_hvzk` states that measure equality with
    `PerfectHVZKAt`.
-5. `theorem7_canonical_phase3_hvzk` adds the public coins and commitment
-   encodings computed from the openings.
-6. `theorem7_canonical_phase3_hvzk_continue` applies the same continuation to
-   both Protocol 3 measures.
+5. `CanonicalIdeal.polynomials_degree` derives the full oracle degree bound
+   from the AIR rules and the ceiling-sized quotient blocks.
+6. `IdealOracle.honestLaw_eq_simulatorLaw` constructs surrogates and applies
+   Lemma 2 to the coupled full batch law.
+7. `theorem7_canonical_hvzk` includes the staged verifier coins and an abstract
+   FRI continuation of that batch.
 
-`PerfectHVZKAt` is equality between the honest and simulator measures for one
-verifier view. A *continuation* is a function from that view to the measure for
-the next protocol step. Measure equality is preserved because both sides use
-the same function. `PerfectHVZKAt` does not require total mass one or place a
-bound on simulator running time. The continuation theorem does not build a
-Merkle commitment or a full FRI protocol. The Lagrange proof uses the same
-definition with a separate masking proof.
+The ideal-oracle theorems fix the witness before the AIR challenge and the
+quotient oracles before later verifier choices. Both source laws have total
+probability one. A probability-valued continuation receives the entire masked
+batch and the permitted openings. The Lagrange theorem uses the same
+composition argument with a separate cross-family masking proof. Concrete
+Merkle security and FRI soundness remain outside this model.
 
 Span writes its alignment table, reading order, coverage statistics, and
 paper-facing dependency graph under `build/span/`. The graph directory also
