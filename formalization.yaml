@@ -74,7 +74,7 @@ status:
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       literature_dependencies: []
     - declaration: "ZkStarks.Prob.witness_independence_of_card_mul_le"
-      file: "ZkStarks/Lemmas/Evaluation.lean"
+      file: "ZkStarks/Prob/Uniform.lean"
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator.json"
@@ -85,8 +85,8 @@ status:
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator.json"
       literature_dependencies: []
-    - declaration: "ZkStarks.paperMaskBatchTranscriptProbabilityMeasure_eq_of_protocol2_deep_quotient_agreement"
-      file: "ZkStarks/Lemmas/Decoupling.lean"
+    - declaration: "ZkStarks.protocol2ClaimMaskLaw_eq"
+      file: "ZkStarks/Lemmas/Protocol2Claims.lean"
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       literature_dependencies: []
@@ -191,13 +191,14 @@ alignment:
         witnesses. The Solution delegates to the development's
         checked theorem; the same local Comparator result applies.
     - source: "Lemma 2 (decoupling lemma) / Protocol 2 (FRI batch evaluation proof with zk)"
-      lean: "ZkStarks.paperMaskBatchTranscriptProbabilityMeasure_eq_of_protocol2_deep_quotient_agreement"
-      module: "ZkStarks.Lemmas.Decoupling"
+      lean: "ZkStarks.protocol2ClaimMaskLaw_eq"
+      module: "ZkStarks.Lemmas.Protocol2Claims"
       status: "proved"
       note: >-
-        Proves equality of the pre-FRI batch transcript laws. The PMF
-        simulation framework preserves these normalized laws under
-        deterministic observations and randomized continuations.
+        Compares the full masked batch laws of two bounded polynomial
+        families agreeing on all DEEP claims and FRI openings, with
+        oracle-specific claim points. The PMF framework composes this
+        equality with simulator surrogates and randomized continuations.
     - source: "Theorem 4 (perfect honest-verifier zero-knowledge, Protocol 1)"
       lean: "ZkStarks.theorem4_protocol1_toy_iop_hvzk"
       module: "ZkStarks.Theorems.ToyIdealOracle"
