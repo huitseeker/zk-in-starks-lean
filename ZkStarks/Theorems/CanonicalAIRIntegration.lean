@@ -436,6 +436,25 @@ def canonicalAIRSimulatorOpenings
         (canonicalPolynomialMaskKernel (hp := hp) (n := n)
           (toyWitnessQuerySet qs) (fun z => z.val ^ k) (canonicalAIRTotal air g qs challenges v))
 
+lemma canonicalAIRSimulatorOpenings_isProbabilityMeasure
+    (air : AIRConstraintSystem p (GaloisField p e) M C)
+    (g : ZMod p) (qs : QuerySet' p e H h n_F n_D)
+    (challenges : AIRChallenges (GaloisField p e)) (k : ℕ) :
+    IsProbabilityMeasure (canonicalAIRSimulatorOpenings air g qs challenges k n hp) := by
+  let := canonicalAIRWitnessMaskMeasure_isProbabilityMeasure (p := p) (h := h) (M := M)
+  have hsource : IsProbabilityMeasure
+      (jointRandomizedWitnessEvaluationProbabilityMeasure H (fun _ : Fin M => 0)
+        (canonicalAIRWitnessQueries g qs) h) := by
+    rw [← canonicalAIR_observation_law]
+    infer_instance
+  unfold canonicalAIRSimulatorOpenings
+  apply isProbabilityMeasure_bind Measurable.of_discrete.aemeasurable
+  filter_upwards [] with v
+  unfold canonicalPolynomialMaskKernel canonicalPolynomialMaskMeasure
+  let := canonicalUniformMasks_isProbabilityMeasure (n := n)
+    (Polynomial.degreeLT (GaloisField p e) hp)
+  infer_instance
+
 /-- The joint opening law follows from the query budgets and the polynomial
 quotient identity. -/
 theorem canonicalAIR_openings_simulator_correct
