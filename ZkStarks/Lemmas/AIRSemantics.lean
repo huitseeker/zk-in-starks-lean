@@ -430,58 +430,25 @@ def primitiveRootRecoverComponents
       (((ζ ^ (i : ℕ)) ^ j.1)⁻¹) *
         values ⟨ζ ^ (i : ℕ), primitiveRootSupport_pow_mem (K := K) d ζ i⟩
 
-/-- The exact Fourier orthogonality obligation needed for the inverse-DFT formula.
-
-This is separated from `primitiveRootRecoverComponents` so the AIR semantics layer can
-make the recovery algorithm concrete while keeping the remaining algebraic proof target
-small and explicit. -/
-structure PrimitiveRootFourierOrthogonality
-    (d : ℕ)
-    (ζ : K) : Prop where
-  h_orthogonal :
-    ∀ j k : Fin d,
-      (∑ i : Fin d,
-        (((ζ ^ (i : ℕ)) ^ j.1)⁻¹) * ((ζ ^ (i : ℕ)) ^ k.1)) =
-          if j = k then (d : K) else 0
+/-- The Fourier identity used by inverse-DFT component recovery. -/
+abbrev PrimitiveRootFourierOrthogonality (d : ℕ) (ζ : K) : Prop :=
+  ∀ j k : Fin d,
+    (∑ i : Fin d, (((ζ ^ (i : ℕ)) ^ j.1)⁻¹) * ((ζ ^ (i : ℕ)) ^ k.1)) =
+      if j = k then (d : K) else 0
 
 omit [DecidableEq K] in
-/-- The diagonal Fourier orthogonality identity. -/
-lemma primitiveRootFourier_diagonal
-    {d : ℕ}
-    {ζ : K}
-    (hζ : IsPrimitiveRoot ζ d)
-    (hd : d ≠ 0)
-    (j : Fin d) :
-    (∑ i : Fin d,
-      (((ζ ^ (i : ℕ)) ^ j.1)⁻¹) * ((ζ ^ (i : ℕ)) ^ j.1)) =
-        (d : K) := by
+/-- Primitive roots give Fourier orthogonality. Off the diagonal the summands
+form a geometric progression whose ratio is a nontrivial d-th root of unity;
+that ratio need not itself have order d. -/
+lemma primitiveRootFourier_orthogonality
+    {d : ℕ} {ζ : K} (hζ : IsPrimitiveRoot ζ d) (hd : d ≠ 0) :
+    PrimitiveRootFourierOrthogonality (K := K) d ζ := by
+  intro j k
   have hζ0 : ζ ≠ 0 := hζ.ne_zero hd
-  simp [pow_ne_zero _ hζ0]
-
-/-- The remaining nontrivial part of Fourier orthogonality: off-diagonal sums vanish. -/
-structure PrimitiveRootFourierOffDiagonalVanishing
-    (d : ℕ)
-    (ζ : K) : Prop where
-  h_offDiagonal :
-    ∀ j k : Fin d,
-      j ≠ k →
-        (∑ i : Fin d,
-          (((ζ ^ (i : ℕ)) ^ j.1)⁻¹) * ((ζ ^ (i : ℕ)) ^ k.1)) = 0
-
-omit [DecidableEq K] in
-/-- Off-diagonal Fourier sums vanish for a primitive root.
-
-The proof rewrites each summand as the geometric progression
-`((ζ^k) * (ζ^j)⁻¹)^i`. For `j ≠ k`, the ratio is a nontrivial `d`-th root of
-unity, so the finite geometric sum is zero. -/
-lemma primitiveRootFourier_offDiagonal
-    {d : ℕ}
-    {ζ : K}
-    (hζ : IsPrimitiveRoot ζ d)
-    (hd : d ≠ 0) :
-    PrimitiveRootFourierOffDiagonalVanishing (K := K) d ζ where
-  h_offDiagonal := by
-    intro j k hjk
+  by_cases hjk : j = k
+  · subst k
+    simp [pow_ne_zero _ hζ0]
+  · simp only [hjk, ↓reduceIte]
     let a : K := (ζ ^ k.1) * (ζ ^ j.1)⁻¹
     have hterm : ∀ i : Fin d,
         (((ζ ^ (i : ℕ)) ^ j.1)⁻¹) * ((ζ ^ (i : ℕ)) ^ k.1) = a ^ (i : ℕ) := by
@@ -496,48 +463,17 @@ lemma primitiveRootFourier_offDiagonal
         Nat.mul_comm j.1 d, pow_mul, pow_mul, hζ.pow_eq_one]
       simp
     have ha_ne_one : a ≠ 1 := by
-      have hζ0 : ζ ≠ 0 := hζ.ne_zero hd
       intro ha
       dsimp [a] at ha
       have hzj : ζ ^ j.1 ≠ 0 := pow_ne_zero _ hζ0
       have hpow : ζ ^ k.1 = ζ ^ j.1 := by
         calc
-          ζ ^ k.1 = (ζ ^ k.1 * (ζ ^ j.1)⁻¹) * (ζ ^ j.1) := by
-            exact (inv_mul_cancel_right₀ hzj (ζ ^ k.1)).symm
+          ζ ^ k.1 = (ζ ^ k.1 * (ζ ^ j.1)⁻¹) * (ζ ^ j.1) :=
+            (inv_mul_cancel_right₀ hzj (ζ ^ k.1)).symm
           _ = 1 * ζ ^ j.1 := by rw [ha]
           _ = ζ ^ j.1 := one_mul _
-      have hfin : k = j := Fin.ext (hζ.pow_inj k.isLt j.isLt hpow)
-      exact hjk hfin.symm
-    rw [← Finset.sum_range]
-    rw [geom_sum_eq ha_ne_one, ha_pow, sub_self, zero_div]
-
-omit [DecidableEq K] in
-/-- Full Fourier orthogonality follows from the proved diagonal identity plus the
-off-diagonal vanishing statement. -/
-lemma primitiveRootFourierOrthogonality_of_offDiagonal
-    {d : ℕ}
-    {ζ : K}
-    (hζ : IsPrimitiveRoot ζ d)
-    (hd : d ≠ 0)
-    (hoff : PrimitiveRootFourierOffDiagonalVanishing (K := K) d ζ) :
-    PrimitiveRootFourierOrthogonality (K := K) d ζ where
-  h_orthogonal := by
-    intro j k
-    by_cases h : j = k
-    · subst k
-      simp [primitiveRootFourier_diagonal (K := K) hζ hd j]
-    · simp [h, hoff.h_offDiagonal j k h]
-
-omit [DecidableEq K] in
-/-- Full Fourier orthogonality for powers of a primitive root. -/
-lemma primitiveRootFourier_orthogonality
-    {d : ℕ}
-    {ζ : K}
-    (hζ : IsPrimitiveRoot ζ d)
-    (hd : d ≠ 0) :
-    PrimitiveRootFourierOrthogonality (K := K) d ζ :=
-  primitiveRootFourierOrthogonality_of_offDiagonal
-    (K := K) hζ hd (primitiveRootFourier_offDiagonal (K := K) hζ hd)
+      exact hjk (Fin.ext (hζ.pow_inj k.isLt j.isLt hpow)).symm
+    rw [← Finset.sum_range, geom_sum_eq ha_ne_one, ha_pow, sub_self, zero_div]
 
 /-- Component recovery from coset quotient values, assuming the standard Fourier
 orthogonality relation for the primitive-root support.
@@ -590,7 +526,7 @@ lemma primitiveRootRecoverComponents_correct_of_orthogonality
           (∑ k : Fin d,
             (z ^ k.1 * components k) *
               if j = k then (d : K) else 0) := by
-      simp_rw [horth.h_orthogonal]
+      simp_rw [horth]
     _ =
         (((d : K) * z ^ j.1)⁻¹) *
           ((z ^ j.1 * components j) * (d : K)) := by
