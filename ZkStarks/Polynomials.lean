@@ -51,13 +51,11 @@ lemma X_sub_C_dvd {S : Finset F} {s : F} (hs : s ∈ S) :
   Lagrange.X_sub_C_dvd_nodal id hs
 
 lemma eval_eq_zero_iff_mem {S : Finset F} {x : F} :
-    (vanishingPoly S).eval x = 0 ↔ x ∈ S := by
-  constructor
-  · intro hx
-    by_contra hmem
-    have haway : ∀ y ∈ S, x ≠ y := fun y hy heq => hmem (by simpa [heq] using hy)
-    exact Lagrange.eval_nodal_not_at_node (v := id) haway hx
-  · exact Lagrange.eval_nodal_at_node (v := id)
+    (vanishingPoly S).eval x = 0 ↔ x ∈ S :=
+  ⟨fun hx => by
+      by_contra hmem
+      exact Lagrange.eval_nodal_not_at_node (v := id) (fun y hy heq => hmem (by simpa [heq] using hy)) hx,
+    Lagrange.eval_nodal_at_node (v := id)⟩
 
 lemma coprime_of_disjoint {S T : Finset F} (h : Disjoint S T) :
     IsCoprime (vanishingPoly S) (vanishingPoly T) := by
@@ -128,8 +126,7 @@ variable {F : Type*} [Field F]
     polynomials divisible by v_H(X) with degree < |H| + h. -/
 def randomizerSpace (H : Finset F) (h : ℕ) : Submodule F (Polynomial F) :=
   Submodule.map
-    (LinearMap.mulLeft F (vanishingPoly H))
-    (Polynomial.degreeLT F h)
+    (LinearMap.mulLeft F (vanishingPoly H)) (Polynomial.degreeLT F h)
 
 namespace randomizerSpace
 

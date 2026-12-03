@@ -47,11 +47,8 @@ abbrev AIRConstraintPoly (K : Type*) [Field K] (M : ℕ) : Type _ :=
 by `AIRConstraintEvaluator.eval`: the ambient point, the selector value, the
 current-row witness values, and the shifted (next-row) witness values. -/
 def airConstraintPolyEval
-    (P : AIRConstraintPoly K M)
-    (_x : K)
-    (sv : K)
-    (w w' : WitnessValueVector K M) :
-    K :=
+    (P : AIRConstraintPoly K M) (_x : K) (sv : K)
+    (w w' : WitnessValueVector K M) : K :=
   MvPolynomial.aeval
     (R := K) (σ := AIRConstraintVar M) (S₁ := K)
     (fun v =>
@@ -96,11 +93,8 @@ structure AIRConstraintEvaluatorTied (e : AIRConstraintEvaluator K M)
 ŵ_1(g·X), ..., ŵ_M(g·X)) ∈ K[X]` obtained by algebra-mapping each witness and
 selector polynomial into `K[X]`, shifting, and substituting. -/
 def airSubstitutedConstraintPoly
-    (g : ZMod p)
-    (P : AIRConstraintPoly K M)
-    (sel : Polynomial K)
-    (w : Fin M → Polynomial K) :
-    Polynomial K :=
+    (g : ZMod p) (P : AIRConstraintPoly K M) (sel : Polynomial K)
+    (w : Fin M → Polynomial K) : Polynomial K :=
   MvPolynomial.aeval
     (R := K) (σ := AIRConstraintVar M) (S₁ := Polynomial K)
     (fun v =>
@@ -115,22 +109,15 @@ def airSubstitutedConstraintPoly
 evaluator's point value: the constraint polynomial evaluated at the selector
 and witness values. -/
 lemma airSubstitutedConstraintPoly_eval
-    (g : ZMod p)
-    (P : AIRConstraintPoly K M)
-    (sel : Polynomial K)
-    (w : Fin M → Polynomial K)
-    (x : K) :
-    (airSubstitutedConstraintPoly (K := K) g P sel w).eval x =
+    (g : ZMod p) (P : AIRConstraintPoly K M) (sel : Polynomial K) (w : Fin M → Polynomial K)
+    (x : K) : (airSubstitutedConstraintPoly (K := K) g P sel w).eval x =
       airConstraintPolyEval (K := K) P x
-        (sel.eval x)
-        (fun i => (w i).eval x)
+        (sel.eval x) (fun i => (w i).eval x)
         (fun i => (w i).eval (algebraMap (ZMod p) K g * x)) := by
-  classical
   rw [airSubstitutedConstraintPoly, airConstraintPolyEval]
   -- `Polynomial.eval x` is `Polynomial.aeval x`, a `K`-algebra hom.
   have hcomp := MvPolynomial.comp_aeval_apply
-    (R := K) (σ := AIRConstraintVar M) (S₁ := Polynomial K) (B := K)
-    (φ := Polynomial.aeval x)
+    (R := K) (σ := AIRConstraintVar M) (S₁ := Polynomial K) (B := K) (φ := Polynomial.aeval x)
     (f := fun v =>
       match v with
       | AIRConstraintVar.selector => sel
@@ -156,8 +143,7 @@ lemma airSubstitutedConstraintPoly_eval
         | AIRConstraintVar.currentWitness i => w i
         | AIRConstraintVar.nextWitness i =>
             (w i).comp (Polynomial.C (algebraMap (ZMod p) K g) * Polynomial.X))
-      P) := by
-    rfl
+      P) := rfl
   rw [heval, hcomp]
   -- Pointwise: evaluating the substituted variables agrees with the claim.
   refine congrArg (fun φ => (MvPolynomial.aeval φ P : K)) ?_
@@ -184,36 +170,28 @@ DEEP-ALI), as a single-variable polynomial over `K`:
 The witness polynomials are base-field polynomials mapped into `K[X]`; the
 selector polynomials are base-field selector polynomials likewise mapped. -/
 def airOverallConstraintPoly
-    (air : AIRConstraintSystem p K M C)
-    (g : ZMod p)
-    (challenges : AIRChallenges K)
-    (constraintPoly : Fin C → AIRConstraintPoly K M)
-    (w : Fin M → Polynomial (ZMod p)) :
-    Polynomial K :=
+    (air : AIRConstraintSystem p K M C) (g : ZMod p)
+    (challenges : AIRChallenges K) (constraintPoly : Fin C → AIRConstraintPoly K M)
+    (w : Fin M → Polynomial (ZMod p)) : Polynomial K :=
   ∑ i : Fin C,
     Polynomial.C (challenges.lambda ^ i.1) *
       airSubstitutedConstraintPoly (K := K) g (constraintPoly i)
-        ((air.selector i).map (algebraMap (ZMod p) K))
-        (fun j => (w j).map (algebraMap (ZMod p) K))
+        ((air.selector i).map (algebraMap (ZMod p) K)) (fun j => (w j).map (algebraMap (ZMod p) K))
 
 omit [DecidableEq K] in
 /-- Evaluation of the overall constraint polynomial recovers the semantic
 overall-constraint value `overallConstraintAt` when each evaluator is tied to
 its constraint polynomial. -/
 lemma airOverallConstraintPoly_eval
-    (air : AIRConstraintSystem p K M C)
-    (g : ZMod p)
-    (challenges : AIRChallenges K)
-    (constraintPoly : Fin C → AIRConstraintPoly K M)
+    (air : AIRConstraintSystem p K M C) (g : ZMod p)
+    (challenges : AIRChallenges K) (constraintPoly : Fin C → AIRConstraintPoly K M)
     (h_tied : ∀ i : Fin C,
       AIRConstraintEvaluatorTied (K := K) (air.constraint i) (constraintPoly i))
     (w : Fin M → Polynomial (ZMod p))
-    (x : K) :
-    (airOverallConstraintPoly (K := K) air g challenges constraintPoly w).eval x =
+    (x : K) : (airOverallConstraintPoly (K := K) air g challenges constraintPoly w).eval x =
       overallConstraintAt (K := K) air g challenges w x := by
   rw [airOverallConstraintPoly, Polynomial.eval_finsetSum]
-  apply Finset.sum_congr rfl
-  intro i _
+  refine Finset.sum_congr rfl fun i _ => ?_
   rw [Polynomial.eval_mul, Polynomial.eval_C]
   congr 1
   rw [airSubstitutedConstraintPoly_eval]
@@ -221,22 +199,14 @@ lemma airOverallConstraintPoly_eval
       (f.map (algebraMap (ZMod p) K)).eval y =
         f.eval₂ (algebraMap (ZMod p) K) y :=
     fun f y => Polynomial.eval_map (algebraMap (ZMod p) K) y
-  have hsel : ((air.selector i).map (algebraMap (ZMod p) K)).eval x =
-      selectorEval (K := K) air i x := hmap_eval _ _
-  have hwit : (fun j => ((w j).map (algebraMap (ZMod p) K)).eval x) =
-      witnessEvalAt (K := K) w x := funext fun j => hmap_eval _ _
-  have hshift : (fun j => ((w j).map (algebraMap (ZMod p) K)).eval
-        (algebraMap (ZMod p) K g * x)) =
-      shiftedWitnessEvalAt (K := K) g w x := funext fun j => hmap_eval _ _
-  rw [hsel, hwit, hshift]
+  rw [(hmap_eval _ _), (funext fun j => hmap_eval _ _),
+    (funext fun j => hmap_eval _ _)]
   exact ((h_tied i).eval_eq x _ _ _).symm
 
 /-- Every AIR constraint vanishes on the embedded trace domain. Satisfaction
 is independent of the verifier's random batching challenge. -/
 def airTraceSatisfiesOnH
-    (air : AIRConstraintSystem p K M C)
-    (g : ZMod p)
-    (w : Fin M → Polynomial (ZMod p))
+    (air : AIRConstraintSystem p K M C) (g : ZMod p) (w : Fin M → Polynomial (ZMod p))
     (H : Finset (ZMod p)) : Prop :=
   ∀ (i : Fin C) (x : embeddedTraceDomain (K := K) H),
     (air.constraint i).eval x.1 (selectorEval air i x.1)
@@ -245,22 +215,15 @@ def airTraceSatisfiesOnH
 /-- Satisfaction implies vanishing of every verifier-chosen constraint batch.
 The converse for one fixed challenge would allow cancellation. -/
 lemma airOverallConstraintPoly_vanishes_onH
-    (air : AIRConstraintSystem p K M C)
-    (g : ZMod p)
-    (challenges : AIRChallenges K)
-    (constraintPoly : Fin C → AIRConstraintPoly K M)
+    (air : AIRConstraintSystem p K M C) (g : ZMod p)
+    (challenges : AIRChallenges K) (constraintPoly : Fin C → AIRConstraintPoly K M)
     (h_tied : ∀ i : Fin C,
       AIRConstraintEvaluatorTied (K := K) (air.constraint i) (constraintPoly i))
-    (w : Fin M → Polynomial (ZMod p))
-    (H : Finset (ZMod p))
-    (hw : airTraceSatisfiesOnH (K := K) air g w H) :
-    ∀ x : embeddedTraceDomain (K := K) H,
-      (airOverallConstraintPoly (K := K) air g challenges constraintPoly w).eval x.1 = 0 := by
-  intro x
+    (w : Fin M → Polynomial (ZMod p)) (H : Finset (ZMod p))
+    (hw : airTraceSatisfiesOnH (K := K) air g w H) : ∀ x : embeddedTraceDomain (K := K) H,
+      (airOverallConstraintPoly (K := K) air g challenges constraintPoly w).eval x.1 = 0 := fun x => by
   rw [airOverallConstraintPoly_eval (K := K) air g challenges constraintPoly h_tied w x.1]
-  unfold overallConstraintAt
-  apply Finset.sum_eq_zero
-  intro i _
+  refine Finset.sum_eq_zero fun i _ => ?_
   rw [hw i x, mul_zero]
 
 end OverallConstraint
@@ -276,17 +239,11 @@ vanishing polynomial of that set. This is the polynomial form of "every root
 contributes a linear factor", and is the engine behind the paper's
 "satisfiability over `H` is equivalent to divisibility by `Z_H`". -/
 lemma vanishingPoly_dvd_of_forall_eval_eq_zero
-    {S : Finset K}
-    (F : Polynomial K)
-    (h : ∀ s ∈ S, F.eval s = 0) :
-    vanishingPoly S ∣ F := by
-  classical
-  rw [vanishingPoly]
-  apply Finset.prod_dvd_of_coprime
-  · intro s₁ hs₁ s₂ hs₂ hne
-    exact isCoprime_X_sub_C_of_isUnit_sub ((sub_ne_zero_of_ne hne).isUnit)
-  · intro s hs
-    exact dvd_iff_isRoot.mpr (h s hs)
+    {S : Finset K} (F : Polynomial K)
+    (h : ∀ s ∈ S, F.eval s = 0) : vanishingPoly S ∣ F := by
+  simpa [vanishingPoly] using Finset.prod_dvd_of_coprime
+    (fun s₁ hs₁ s₂ hs₂ hne => isCoprime_X_sub_C_of_isUnit_sub ((sub_ne_zero_of_ne hne).isUnit))
+    (fun s hs => dvd_iff_isRoot.mpr (h s hs))
 
 /-- The overall quotient witness derived from AIR satisfaction.
 
@@ -294,12 +251,8 @@ Each constraint vanishes on the trace domain, so every batched constraint
 polynomial is divisible by the trace-domain vanishing polynomial. This witness
 exposes the resulting quotient and its polynomial identity. -/
 structure AIRDerivedQuotient
-    {M C : ℕ}
-    (air : AIRConstraintSystem p K M C)
-    (H : Finset (ZMod p))
-    (g : ZMod p)
-    (challenges : AIRChallenges K)
-    (constraintPoly : Fin C → AIRConstraintPoly K M)
+    {M C : ℕ} (air : AIRConstraintSystem p K M C) (H : Finset (ZMod p)) (g : ZMod p)
+    (challenges : AIRChallenges K) (constraintPoly : Fin C → AIRConstraintPoly K M)
     (w : Fin M → Polynomial (ZMod p)) where
   /-- The quotient polynomial `q(X)`. -/
   quotient : Polynomial K
@@ -313,12 +266,9 @@ structure AIRDerivedQuotient
 constraint vanishes on the embedded trace domain, hence is divisible by the
 trace vanishing polynomial; the quotient is the derived quotient. -/
 def AIRDerivedQuotient.ofSatisfaction
-    (air : AIRConstraintSystem p K M C)
-    (H : Finset (ZMod p))
-    (g : ZMod p)
-    (challenges : AIRChallenges K)
-    (constraintPoly : Fin C → AIRConstraintPoly K M)
-    (h_tied : ∀ i : Fin C,
+    (air : AIRConstraintSystem p K M C) (H : Finset (ZMod p))
+    (g : ZMod p) (challenges : AIRChallenges K)
+    (constraintPoly : Fin C → AIRConstraintPoly K M) (h_tied : ∀ i : Fin C,
       AIRConstraintEvaluatorTied (K := K) (air.constraint i) (constraintPoly i))
     (w : Fin M → Polynomial (ZMod p))
     (h_satisfies : airTraceSatisfiesOnH (K := K) air g w H) :
@@ -326,14 +276,12 @@ def AIRDerivedQuotient.ofSatisfaction
   quotient :=
     airOverallConstraintPoly (K := K) air g challenges constraintPoly w /
       vanishingPoly (embeddedTraceDomain (K := K) H)
-  h_quotient_identity := by
-    have hne : vanishingPoly (embeddedTraceDomain (K := K) H) ≠ 0 :=
-      vanishingPoly.monic.ne_zero
-    apply EuclideanDomain.mul_div_cancel' hne
-    apply vanishingPoly_dvd_of_forall_eval_eq_zero
-    intro s hs
-    exact airOverallConstraintPoly_vanishes_onH air g challenges constraintPoly
-      h_tied w H h_satisfies ⟨s, hs⟩
+  h_quotient_identity :=
+    EuclideanDomain.mul_div_cancel' vanishingPoly.monic.ne_zero
+      (vanishingPoly_dvd_of_forall_eval_eq_zero
+        (S := embeddedTraceDomain (K := K) H) _ (fun s hs =>
+          airOverallConstraintPoly_vanishes_onH air g challenges constraintPoly
+            h_tied w H h_satisfies ⟨s, hs⟩))
 
 /-- The pointwise quotient identity used throughout the semantics layer follows
 from the derived quotient witness: for every ambient point `x`,
@@ -357,18 +305,13 @@ lemma AIRDerivedQuotient.overall_constraint_eq
 /-- Construct the semantic witness from a derived quotient. Residue classes
 of its coefficients supply the components and prove their decomposition. -/
 def AIRQuotientWitness.ofDerivedQuotient
-    {M C : ℕ}
-    (air : AIRConstraintSystem p K M C)
-    (H : Finset (ZMod p))
-    (g : ZMod p)
-    (challenges : AIRChallenges K)
-    (constraintPoly : Fin C → AIRConstraintPoly K M)
+    {M C : ℕ} (air : AIRConstraintSystem p K M C) (H : Finset (ZMod p)) (g : ZMod p)
+    (challenges : AIRChallenges K) (constraintPoly : Fin C → AIRConstraintPoly K M)
     (h_tied : ∀ i : Fin C,
       AIRConstraintEvaluatorTied (K := K) (air.constraint i) (constraintPoly i))
     (w : Fin M → Polynomial (ZMod p))
     (dq : AIRDerivedQuotient (K := K) air H g challenges constraintPoly w)
-    (h_d_pos : 0 < air.reducedDegree) :
-    AIRQuotientWitness (K := K) air H g w challenges where
+    (h_d_pos : 0 < air.reducedDegree) : AIRQuotientWitness (K := K) air H g w challenges where
   quotient := dq.quotient
   components := residueComponents air.reducedDegree dq.quotient
   h_overall_constraint :=
@@ -400,21 +343,15 @@ variable {M : ℕ}
 each have natural degree at most a uniform witness budget `Bw`, given the
 selector degree rule and the randomized-witness budget `deg ŵ_j ≤ Bw`. -/
 lemma airSubstitutedConstraintPoly_var_natDegree_le
-    (g : ZMod p)
-    (sel : Polynomial K)
-    (w : Fin M → Polynomial K)
-    {Bsel Bw : ℕ}
-    (h_sel : sel.natDegree ≤ Bsel)
-    (h_w : ∀ j : Fin M, (w j).natDegree ≤ Bw)
-    (h_budget : Bsel ≤ Bw) :
-    ∀ v : AIRConstraintVar M,
+    (g : ZMod p) (sel : Polynomial K) (w : Fin M → Polynomial K) {Bsel Bw : ℕ}
+    (h_sel : sel.natDegree ≤ Bsel) (h_w : ∀ j : Fin M, (w j).natDegree ≤ Bw)
+    (h_budget : Bsel ≤ Bw) : ∀ v : AIRConstraintVar M,
       (match v with
         | AIRConstraintVar.selector => sel
         | AIRConstraintVar.currentWitness i => w i
         | AIRConstraintVar.nextWitness i =>
             (w i).comp (Polynomial.C (algebraMap (ZMod p) K g) * Polynomial.X)
-        : Polynomial K).natDegree ≤ Bw := by
-  intro v
+        : Polynomial K).natDegree ≤ Bw := fun v => by
   cases v with
   | selector => exact h_sel.trans h_budget
   | currentWitness i => exact h_w i
@@ -436,16 +373,10 @@ lemma airSubstitutedConstraintPoly_var_natDegree_le
 /-- The substitution of bounded-degree variable polynomials into one monomial
 has natural degree at most the monomial degree times the variable budget. -/
 lemma airSubstitutedConstraintPoly_monomial_natDegree_le
-    (g : ZMod p)
-    (sel : Polynomial K)
-    (w : Fin M → Polynomial K)
-    {Bsel Bw : ℕ}
-    (h_sel : sel.natDegree ≤ Bsel)
-    (h_w : ∀ j : Fin M, (w j).natDegree ≤ Bw)
-    (h_budget : Bsel ≤ Bw)
-    (m : AIRConstraintVar M →₀ ℕ)
-    (c : K) :
-    (MvPolynomial.aeval
+    (g : ZMod p) (sel : Polynomial K) (w : Fin M → Polynomial K) {Bsel Bw : ℕ}
+    (h_sel : sel.natDegree ≤ Bsel) (h_w : ∀ j : Fin M, (w j).natDegree ≤ Bw)
+    (h_budget : Bsel ≤ Bw) (m : AIRConstraintVar M →₀ ℕ)
+    (c : K) : (MvPolynomial.aeval
         (R := K) (σ := AIRConstraintVar M) (S₁ := Polynomial K)
         (fun v =>
           match v with
@@ -454,16 +385,13 @@ lemma airSubstitutedConstraintPoly_monomial_natDegree_le
           | AIRConstraintVar.nextWitness i =>
               (w i).comp (Polynomial.C (algebraMap (ZMod p) K g) * Polynomial.X))
         (MvPolynomial.monomial m c)).natDegree ≤ (m.sum fun _ e => e) * Bw := by
-  classical
   have hvar := airSubstitutedConstraintPoly_var_natDegree_le
     (K := K) g sel w h_sel h_w h_budget
   rw [MvPolynomial.monomial_eq, map_mul, MvPolynomial.aeval_C]
   apply le_trans Polynomial.natDegree_mul_le
   rw [Polynomial.algebraMap_eq, Polynomial.natDegree_C, zero_add]
   -- `aeval` of `m.prod (fun n e => X n ^ e)` is the product of substituted powers.
-  rw [map_finsuppProd]
-  simp only [map_pow, MvPolynomial.aeval_X]
-  rw [Finsupp.prod]
+  simp only [map_finsuppProd, map_pow, MvPolynomial.aeval_X]
   apply le_trans (Polynomial.natDegree_prod_le m.support _)
   apply le_trans (Finset.sum_le_sum fun n _ => Polynomial.natDegree_pow_le)
   calc ∑ n ∈ m.support, m n * (match n with
@@ -513,14 +441,11 @@ variable {M C : ℕ}
 
 /-- The embedded trace-domain vanishing polynomial has natural degree `|H|`. -/
 lemma embeddedTraceDomain_vanishingPoly_natDegree
-    (H : Finset (ZMod p)) :
-    (vanishingPoly (embeddedTraceDomain (K := K) H)).natDegree =
+    (H : Finset (ZMod p)) : (vanishingPoly (embeddedTraceDomain (K := K) H)).natDegree =
       (embeddedTraceDomain (K := K) H).card := by
-  have hmonic := vanishingPoly.monic (S := embeddedTraceDomain (K := K) H)
-  have hne : vanishingPoly (embeddedTraceDomain (K := K) H) ≠ 0 := hmonic.ne_zero
-  have hdeg := vanishingPoly.degree_eq_card (S := embeddedTraceDomain (K := K) H)
-  rw [Polynomial.degree_eq_natDegree hne] at hdeg
-  exact WithBot.coe_eq_coe.mp hdeg
+  simpa [Polynomial.degree_eq_natDegree
+    ((vanishingPoly.monic (S := embeddedTraceDomain (K := K) H)).ne_zero)] using
+    vanishingPoly.degree_eq_card (S := embeddedTraceDomain (K := K) H)
 
 omit [DecidableEq K] in
 /-- The overall constraint polynomial of Protocol 3 (IOP for AIR using
@@ -621,22 +546,15 @@ satisfies
 
 matching the budget `q ∈ F[X]^{< d·|H| + (d+1)·h}` of the paper. -/
 lemma AIRDerivedQuotient.quotient_degree_lt_paper_budget
-    (air : AIRConstraintSystem p K M C)
-    (H : Finset (ZMod p))
-    (g : ZMod p)
-    (challenges : AIRChallenges K)
-    (constraintPoly : Fin C → AIRConstraintPoly K M)
-    (w : Fin M → Polynomial (ZMod p))
-    (hdeg : ℕ)
-    {d : ℕ}
-    (h_rules : ∀ i : Fin C,
+    (air : AIRConstraintSystem p K M C) (H : Finset (ZMod p))
+    (g : ZMod p) (challenges : AIRChallenges K)
+    (constraintPoly : Fin C → AIRConstraintPoly K M) (w : Fin M → Polynomial (ZMod p))
+    (hdeg : ℕ) {d : ℕ} (h_rules : ∀ i : Fin C,
       (constraintPoly i).totalDegree ≤ d + 1)
     (h_sel : ∀ i : Fin C, (air.selector i).natDegree ≤ H.card - 1)
-    (h_w : ∀ j : Fin M, (w j).natDegree < H.card + hdeg)
-    (h_hdeg : 1 ≤ hdeg)
+    (h_w : ∀ j : Fin M, (w j).natDegree < H.card + hdeg) (h_hdeg : 1 ≤ hdeg)
     (dq : AIRDerivedQuotient (K := K) air H g challenges constraintPoly w) :
     dq.quotient.natDegree < d * H.card + (d + 1) * hdeg := by
-  classical
   -- The quotient-degree budget of `quotient_natDegree_le`, instantiated at the
   -- paper's selector and witness budgets.
   have h_le := AIRDerivedQuotient.quotient_natDegree_le (K := K) air H g challenges
@@ -647,8 +565,7 @@ lemma AIRDerivedQuotient.quotient_degree_lt_paper_budget
   -- remaining arithmetic is linear.
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show hdeg ≠ 0 by omega)
   have hsub : H.card + k.succ - 1 = H.card + k := by omega
-  rw [hsub] at h_le
-  simp only [Nat.succ_eq_add_one, Nat.add_mul, Nat.mul_add, Nat.one_mul] at h_le ⊢
+  simp only [hsub, Nat.succ_eq_add_one, Nat.add_mul, Nat.mul_add, Nat.one_mul] at h_le ⊢
   omega
 
 end OverallConstraintDegreeBound
