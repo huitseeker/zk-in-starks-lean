@@ -46,6 +46,24 @@ lemma protocol1OraclePolynomials_degree
     simpa only [Nat.cast_add] using
       (WithBot.add_lt_add_left (x := (↑H.card : WithBot ℕ)) WithBot.coe_ne_bot hr)
 
+/-- The randomized Protocol 1 witness satisfies the `|H| + h` degree budget,
+including when it is zero. -/
+lemma canonicalAIRRandomizedWitness_natDegree_lt
+    (w : Fin M → Polynomial (ZMod p)) (r : Fin M → PolynomialsDegreeLt p h)
+    (hw : ∀ i, (w i).degree < H.card) (hpos : 1 ≤ h) (j : Fin M) :
+    (canonicalAIRRandomizedWitness H w r j).natDegree < H.card + h := by
+  by_cases hz : canonicalAIRRandomizedWitness H w r j = 0
+  · rw [hz, Polynomial.natDegree_zero]
+    omega
+  · apply (Polynomial.natDegree_lt_iff_degree_lt hz).mpr
+    rw [canonicalAIRRandomizedWitness]
+    apply (Polynomial.degree_add_le _ _).trans_lt
+    apply max_lt
+    · exact (hw j).trans_le (by exact_mod_cast Nat.le_add_right H.card h)
+    · simpa only [Polynomial.degree_mul, vanishingPoly.degree_eq_card, Nat.cast_add] using
+        WithBot.add_lt_add_left (x := (↑H.card : WithBot ℕ)) WithBot.coe_ne_bot
+          ((r j).property)
+
 namespace Protocol1Ideal
 
 variable {Coins : Type*}
@@ -132,12 +150,9 @@ theorem honestLaw_eq_simulatorLaw
       jointRandomizedWitnessEvaluationFun, randomizedWitnessEvaluationFun,
       randomizedWitnessEval, Polynomial.aeval_def]
   · intro _ c
-    apply PMF.toMeasure_inj.mp
-    unfold openingPMF
-    rw [← PMF.toMeasure_map _ _ Measurable.of_discrete,
-      ← PMF.toMeasure_map _ _ Measurable.of_discrete, witnessMaskPMF_toMeasure,
-      canonicalAIR_observation_law, canonicalAIR_observation_law]
-    exact (lemma1_extension_field_evaluation (queries c) hbudget w (fun _ => 0)).2
+    simpa [← PMF.toMeasure_inj, openingPMF, ← PMF.toMeasure_map _ _ Measurable.of_discrete,
+      witnessMaskPMF_toMeasure, canonicalAIR_observation_law] using
+      (lemma1_extension_field_evaluation (queries c) hbudget w (fun _ => 0)).2
 
 end Protocol1Ideal
 

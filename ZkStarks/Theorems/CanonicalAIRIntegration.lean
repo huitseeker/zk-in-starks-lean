@@ -659,10 +659,8 @@ def canonicalAIRSimulatorOpeningPMF
     (challenges : AIRChallenges (GaloisField p e)) (k n hp : ℕ) :
     PMF (AIRLayerTwoQueryTranscript (GaloisField p e) M (n + 1) qs.Q_F qs.Q_D) := by
   let := canonicalAIRSimulatorOpenings_isProbabilityMeasure (n := n) (hp := hp) air g qs challenges k
-  have : IsProbabilityMeasure (canonicalAIRSimulatorTranscript air g qs challenges k n hp) := by
-    unfold canonicalAIRSimulatorTranscript
-    infer_instance
-  exact (canonicalAIRSimulatorTranscript air g qs challenges k n hp).toPMF
+  exact (Measure.map (canonicalAIRProjectOpenings g qs)
+    (canonicalAIRSimulatorOpenings air g qs challenges k n hp)).toPMF
 
 /-- For every valid witness, the joint opening view in Theorem 7 has the same
 measure as the simulator view. The simulator has no witness input. -/

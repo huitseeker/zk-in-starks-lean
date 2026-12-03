@@ -64,14 +64,8 @@ theorem polynomials_degree
     let wr := canonicalAIRRandomizedWitness H w s
     let dq := AIRDerivedQuotient.ofSatisfaction air H g challenges P htied wr
       (canonicalAIRRandomizedWitness_satisfies air g hH w hw s)
-    have hwr : ∀ j, (wr j).natDegree < H.card + h := by
-      intro j
-      by_cases hz : wr j = 0
-      · rw [hz, Polynomial.natDegree_zero]
-        omega
-      · apply (Polynomial.natDegree_lt_iff_degree_lt hz).mpr
-        have hdeg := protocol1OraclePolynomials_degree (e := e) w hwdegree s j
-        rwa [protocol1OraclePolynomials, Polynomial.degree_map] at hdeg
+    have hwr : ∀ j, (wr j).natDegree < H.card + h :=
+      canonicalAIRRandomizedWitness_natDegree_lt w s hwdegree hpos
     have hqnat := dq.quotient_degree_lt_paper_budget air H g challenges P wr h hrules hsel hwr hpos
     have hq : dq.quotient.degree <
         (air.reducedDegree * (H.card + batchFreedom air.reducedDegree h) : ℕ) :=
