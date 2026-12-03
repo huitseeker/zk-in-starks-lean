@@ -1,9 +1,10 @@
 # Span correspondence workflow
 
-`span/main.lea` is the source of truth for the paper coverage map. The paper
-source is `paper/zk-in-starks/main.tex`. Generated Span artifacts are written
-under `build/span/`, and the reader-facing chapter is
-`ZkStarksCompare/Literate.lean`.
+`span/main.lea` is the source of truth for the paper coverage map. Set
+`PAPER_TEX` to a local LaTeX source for IACR ePrint 2024/1037 when regenerating
+the comparison. Its default is the untracked local path
+`paper/zk-in-starks/main.tex`. Generated Span artifacts are written under
+`build/span/`, and the reader-facing chapter is `ZkStarksCompare/Literate.lean`.
 
 ## Coverage statuses
 
@@ -42,9 +43,10 @@ Generation fails when a checked declaration is missing. It also fails when a
 paper label has no coverage status, a gap has no tracking reference, or an
 unlabelled entry has no paper anchor.
 
-The repository's strict check script runs validation, regeneration drift
-checking, warning-free Lean builds, site rendering, and rendered-site checks.
-Use that script before committing a ledger or documentation change.
+The repository's strict check script runs paper validation and regeneration
+drift checking when the local LaTeX source exists. It always builds the Lean
+targets and renders and checks the site. Use the local paper source when
+checking a ledger change.
 
 ```bash
 scripts/check.sh

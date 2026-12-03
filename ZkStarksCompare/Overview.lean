@@ -8,9 +8,9 @@ open Verso.Genre.Manual.InlineLean
 
 #doc (Manual) "Overview" =>
 
-The comparison reads the paper source at `paper/zk-in-starks/main.tex`, the
-Lean sources rooted at `ZkStarks.lean`, and the coverage ledger at
-`span/main.lea`.
+The comparison covers IACR ePrint 2024/1037 using the Lean sources rooted at
+`ZkStarks.lean` and the coverage ledger at `span/main.lea`. Regeneration uses
+a local LaTeX source selected by `PAPER_TEX`.
 
 The reader-facing paper and formalization view is generated in
 `ZkStarksCompare/Literate.lean`. Its paper fragments, coverage status, source

@@ -131,7 +131,6 @@ ZkStarks/
     └── ToyIdealOracle.lean
 ZkStarksCompare/              # Verso crosswalk source
 docs/protocol-model.md        # Ideal-oracle specification and proof scope
-paper/zk-in-starks/main.tex   # Vendored paper source
 span/main.lea                 # Paper coverage ledger
 scripts/check.sh              # Strict project and site gate
 ```
@@ -145,14 +144,17 @@ every module reachable from the root import, run:
 lake --wfail build ZkStarks
 ```
 
-The complete check also validates the paper ledger, checks that the generated
-Verso chapter is current, builds every Lean target with warnings treated as
-errors, renders the multi-page site, and checks its contents and layout.
+The complete check builds every Lean target with warnings treated as errors,
+renders the multi-page Verso site, and checks its contents and layout.
+Node.js is needed to validate the site's bundled KaTeX. CI builds the
+checked-in comparison chapter without the paper source.
 
-Install the vendored Span tool in a virtual environment before running this
-check. The check also needs Node.js to validate the site's bundled KaTeX,
-Graphviz, and a TeX installation that provides `latex` and `dvipng`. The CI
-workflow lists the Ubuntu packages it installs.
+Paper validation and chapter regeneration are optional local steps. Set
+`PAPER_TEX=/path/to/main.tex` to a local LaTeX source for IACR ePrint 2024/1037,
+or keep it at the default untracked path `paper/zk-in-starks/main.tex`.
+When the source exists, the check validates the ledger and verifies that the
+generated chapter is current. Local regeneration also needs Graphviz, a TeX
+installation with `latex` and `dvipng`, and the vendored Span tool:
 
 ```bash
 python3 -m venv .venv

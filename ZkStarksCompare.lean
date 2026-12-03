@@ -16,8 +16,9 @@ set_option pp.rawOnError true
 authors := ["François Garillot"]
 %%%
 
-This manual compares the Lean formalization in this repository with the
-vendored paper source in `paper/zk-in-starks/main.tex`.
+This manual compares the Lean formalization in this repository with
+IACR ePrint 2024/1037. A local LaTeX source selected by `PAPER_TEX` is used
+when regenerating the comparison.
 
 The paper, *A note on adding zero-knowledge to STARK*, is by Ulrich Haböck
 and Al Kindi. The formalization is by François Garillot.
