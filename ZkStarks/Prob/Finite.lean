@@ -16,16 +16,14 @@ variable {A B : Type*}
 /-- Uniform sampling on a nonempty finite type, with normalization in its type. -/
 def uniform [Fintype A] [Nonempty A] : PMF A :=
   PMF.ofFintype (fun _ => (Fintype.card A : ℝ≥0∞)⁻¹) (by
-    simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-    exact ENNReal.mul_inv_cancel (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)
-      (ENNReal.natCast_ne_top _))
+    simpa only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul] using
+      ENNReal.mul_inv_cancel (Nat.cast_ne_zero.mpr Fintype.card_ne_zero) (ENNReal.natCast_ne_top _))
 
 /-- Connect finite PMF sampling to the existing algebraic counting proofs. -/
 lemma uniform_toMeasure [Fintype A] [Nonempty A] [MeasurableSpace A] [MeasurableSingletonClass A] :
-    (uniform (A := A)).toMeasure = (Fintype.card A : ℝ≥0∞)⁻¹ • Measure.count := by
-  apply Measure.ext_of_singleton
-  intro a
-  simp [PMF.toMeasure_apply_singleton _ a (measurableSet_singleton a), uniform]
+    (uniform (A := A)).toMeasure = (Fintype.card A : ℝ≥0∞)⁻¹ • Measure.count :=
+  Measure.ext_of_singleton fun a => by
+    simp [PMF.toMeasure_apply_singleton _ a (measurableSet_singleton a), uniform]
 
 /-- On a discrete countable source, PMF sequencing agrees with measure bind.
 No measurability or normalization assumptions are needed by the PMF law. -/
@@ -35,8 +33,7 @@ lemma toMeasure_bind [Countable A] [MeasurableSpace A] [DiscreteMeasurableSpace 
   ext s hs : 1
   rw [PMF.toMeasure_bind_apply _ _ s hs,
     Measure.bind_apply hs Measurable.of_discrete.aemeasurable, lintegral_countable']
-  apply tsum_congr
-  intro a
+  refine tsum_congr fun a => ?_
   rw [PMF.toMeasure_apply_singleton _ a (measurableSet_singleton a), mul_comm]
 
 end ZkStarks.FiniteLaw

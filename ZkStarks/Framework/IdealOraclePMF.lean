@@ -26,8 +26,7 @@ laws, with an interpolant constructed separately for each oracle. -/
 lemma batchLaw_eq_surrogates
     (Q : Fin m → Finset (GaloisField p e)) (hQ : ∀ i, (Q i).card ≤ H.card + hdeg)
     (QD : Finset (ZMod p)) (lambda : GaloisField p e)
-    (family : I → Fin m) (points : I → GaloisField p e)
-    (hpoints : ∀ j, points j ∈ Q (family j))
+    (family : I → Fin m) (points : I → GaloisField p e) (hpoints : ∀ j, points j ∈ Q (family j))
     (hQD : ∀ i x, x ∈ QD → algebraMap (ZMod p) (GaloisField p e) x ∈ Q i)
     (hsafe : ∀ (x : QD) j, algebraMap (ZMod p) (GaloisField p e) x.val ≠ points j)
     (polynomials : Fin m → Polynomial (GaloisField p e))
@@ -99,8 +98,7 @@ theorem honestLaw_eq_simulatorLaw
     (hopenings : ∀ a c, source.map (observe a c) = openings a c) :
     honestLaw (H := H) (hdeg := hdeg) QD lambda family points source early coins observe polynomials =
       simulatorLaw (H := H) (hdeg := hdeg) Q QD lambda family points early coins openings values := by
-  unfold honestLaw simulatorLaw
-  simp only [PMF.map]
+  simp only [honestLaw, simulatorLaw, PMF.map]
   rw [PMF.bind_comm]
   congr 1
   funext a

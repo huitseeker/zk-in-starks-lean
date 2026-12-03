@@ -47,22 +47,19 @@ theorem canonicalMaskValues_add (a : R) (q : Fin (n + 1) → R) (t u : Fin n →
   ring
 
 theorem canonicalMaskTail_injective (a : R) (q : Fin (n + 1) → R) :
-    Function.Injective (canonicalMaskTail a q) := by
-  intro t u h
+    Function.Injective (canonicalMaskTail a q) := fun t u h => by
   cases n with
   | zero => exact Subsingleton.elim _ _
   | succ n =>
     funext i
     induction i using Fin.reverseInduction with
     | last =>
-      have hi := congrFun h (Fin.last n)
-      simpa [canonicalMaskTail, canonicalMaskValues] using hi
+      simpa [canonicalMaskTail, canonicalMaskValues] using (congrFun h (Fin.last n))
     | cast i ih =>
       have hi := congrFun h i.castSucc
       simp only [canonicalMaskTail, canonicalMaskValues,
         Fin.succ_castSucc, Fin.snoc_castSucc] at hi
-      rw [ih] at hi
-      simpa using hi
+      simpa [ih] using hi
 
 def canonicalValueSum (a : R) (q : Fin (n + 1) → R) : R :=
   ∑ i, a ^ i.val * q i
@@ -85,8 +82,7 @@ def canonicalDecode (a total : R) (tail : Fin n → R) : Fin (n + 1) → R :=
   Fin.cons (total - ∑ i, a ^ (i.val + 1) * tail i) tail
 
 theorem canonicalMaskValues_eq_decode
-    (a : R) (q : Fin (n + 1) → R) (t : Fin n → R) :
-    canonicalMaskValues a q t =
+    (a : R) (q : Fin (n + 1) → R) (t : Fin n → R) : canonicalMaskValues a q t =
       canonicalDecode a (canonicalValueSum a q) (canonicalMaskTail a q t) := by
   funext i
   refine Fin.cases ?_ (fun j => ?_) i
@@ -125,9 +121,8 @@ theorem canonicalUniformMasks_isProbabilityMeasure
     IsProbabilityMeasure (canonicalUniformMasks A n) := by
   constructor
   rw [canonicalUniformMasks, smul_apply]
-  have hpos : 0 < Fintype.card (Fin n → A) := Fintype.card_pos_iff.mpr inferInstance
   simpa using ENNReal.inv_mul_cancel
-    (by exact_mod_cast Nat.ne_of_gt hpos)
+    (Nat.cast_ne_zero.mpr (Nat.ne_of_gt (Fintype.card_pos_iff.mpr inferInstance)))
     (ENNReal.natCast_ne_top (Fintype.card (Fin n → A)))
 
 section PolynomialMasks
@@ -135,20 +130,16 @@ section PolynomialMasks
 variable {F : Type*} [Field F] {hp : ℕ}
 
 theorem canonical_bounded_interpolation (Q : Finset F) (hQ : Q.card ≤ hp)
-    (values : Q → F) :
-    ∃ t : Polynomial.degreeLT F hp, ∀ z : Q, t.val.eval z.val = values z := by
+    (values : Q → F) : ∃ t : Polynomial.degreeLT F hp, ∀ z : Q, t.val.eval z.val = values z := by
   classical
   let nodes : Q → F := Subtype.val
   have hinj : Set.InjOn nodes (Finset.univ : Finset Q) :=
     fun _ _ _ _ h => Subtype.ext h
   let t := Lagrange.interpolate (Finset.univ : Finset Q) nodes values
-  have hdeg : t.degree < hp := by
-    have ht := Lagrange.degree_interpolate_lt (r := values) hinj
-    have hc : (Finset.univ : Finset Q).card ≤ hp := by simpa using hQ
-    exact lt_of_lt_of_le ht (by exact_mod_cast hc)
-  refine ⟨⟨t, Polynomial.mem_degreeLT.mpr hdeg⟩, ?_⟩
-  intro z
-  exact Lagrange.eval_interpolate_at_node values hinj (Finset.mem_univ z)
+  exact ⟨⟨t, Polynomial.mem_degreeLT.mpr
+      (lt_of_lt_of_le (Lagrange.degree_interpolate_lt (r := values) hinj)
+        (by simpa using hQ))⟩,
+    fun z => Lagrange.eval_interpolate_at_node values hinj (Finset.mem_univ z)⟩
 
 theorem canonicalMaskPolynomials_degree (k : ℕ)
     (q : Fin (n + 1) → Polynomial F) (hq : ∀ i, (q i).degree < k)
@@ -191,8 +182,7 @@ def canonicalPolynomialMaskValues
 /-- A change of quotient components with the same total can be absorbed by
 translating the actual bounded-degree mask polynomials. -/
 theorem canonicalPolynomialMaskLaw_eq_of_sum_eq
-    (Q : Finset F) (hQ : Q.card ≤ hp)
-    (a : Q → F) (q q' : Fin (n + 1) → Q → F)
+    (Q : Finset F) (hQ : Q.card ≤ hp) (a : Q → F) (q q' : Fin (n + 1) → Q → F)
     (h : canonicalValueSum a q' = canonicalValueSum a q) :
     Measure.map (fun t : Fin n → Polynomial.degreeLT F hp =>
         canonicalMaskValues a q (canonicalPolynomialMaskValues Q t))
@@ -226,8 +216,7 @@ theorem canonicalPolynomialMaskLaw_eq_of_sum_eq
   rw [hf, ← Measure.map_map (Measurable.of_discrete) (Measurable.of_discrete), he]
 
 def canonicalPolynomialMaskMeasure
-    (Q : Finset F) (a : Q → F) (q : Fin (n + 1) → Q → F) :
-    Measure (Fin (n + 1) → Q → F) :=
+    (Q : Finset F) (a : Q → F) (q : Fin (n + 1) → Q → F) : Measure (Fin (n + 1) → Q → F) :=
   Measure.map (fun t : Fin n → Polynomial.degreeLT F hp =>
     canonicalMaskValues a q (canonicalPolynomialMaskValues Q t))
     (canonicalUniformMasks (Polynomial.degreeLT F hp) n)
@@ -239,12 +228,10 @@ def canonicalPolynomialMaskKernel
 
 theorem canonicalPolynomialMaskMeasure_eq_kernel
     (Q : Finset F) (hQ : Q.card ≤ hp)
-    (a : Q → F) (q : Fin (n + 1) → Q → F) :
-    canonicalPolynomialMaskMeasure (hp := hp) Q a q =
-      canonicalPolynomialMaskKernel (hp := hp) Q a (canonicalValueSum a q) := by
-  exact canonicalPolynomialMaskLaw_eq_of_sum_eq Q hQ a q
-    (canonicalDecode a (canonicalValueSum a q) 0)
-    (canonicalValueSum_decode _ _ _)
+    (a : Q → F) (q : Fin (n + 1) → Q → F) : canonicalPolynomialMaskMeasure (hp := hp) Q a q =
+      canonicalPolynomialMaskKernel (hp := hp) Q a (canonicalValueSum a q) :=
+  canonicalPolynomialMaskLaw_eq_of_sum_eq Q hQ a q
+    (canonicalDecode a (canonicalValueSum a q) 0) (canonicalValueSum_decode _ _ _)
 
 variable {S V : Type*}
 variable [MeasurableSpace S] [DiscreteMeasurableSpace S]
@@ -263,17 +250,13 @@ def canonicalPolynomialJointLaw
 /-- The joint opening law depends only on the observed witness law when the
 quotient identity determines its total from those observations. -/
 theorem canonicalPolynomialJointLaw_factor
-    (Q : Finset F) (hQ : Q.card ≤ hp) (a : Q → F)
-    (mu : Measure S) (observe : S → V)
-    (components : S → Fin (n + 1) → Q → F)
-    (total : V → Q → F)
+    (Q : Finset F) (hQ : Q.card ≤ hp) (a : Q → F) (mu : Measure S) (observe : S → V)
+    (components : S → Fin (n + 1) → Q → F) (total : V → Q → F)
     (h_total : ∀ s, canonicalValueSum a (components s) = total (observe s)) :
     canonicalPolynomialJointLaw (hp := hp) Q a mu observe components =
       (Measure.map observe mu).bind (fun v =>
         Measure.map (fun q => (v, q))
-          (canonicalPolynomialMaskKernel (hp := hp) (n := n) Q a (total v))) := by
-  unfold canonicalPolynomialJointLaw
-  calc
+          (canonicalPolynomialMaskKernel (hp := hp) (n := n) Q a (total v))) := calc
     _ = mu.bind (fun s => Measure.map (fun q => (observe s, q))
         (canonicalPolynomialMaskKernel (hp := hp) (n := n) Q a (total (observe s)))) := by
       apply Measure.bind_congr_right

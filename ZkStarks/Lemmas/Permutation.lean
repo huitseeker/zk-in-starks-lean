@@ -74,14 +74,11 @@ theorem mutedRunningProductIncrementalConstraint_of_incremental
 /-- In the regular case, where neither witness value equals the challenge, the
 muted constraint is equivalent to Equation (20). -/
 theorem mutedRunningProductIncrementalConstraint_iff_of_regular
-    {alpha w₁ w₂ Z Znext : F}
-    (h₁ : alpha - w₁ ≠ 0)
-    (h₂ : alpha - w₂ ≠ 0) :
-    mutedRunningProductIncrementalConstraint alpha w₁ w₂ Z Znext ↔
+    {alpha w₁ w₂ Z Znext : F} (h₁ : alpha - w₁ ≠ 0)
+    (h₂ : alpha - w₂ ≠ 0) : mutedRunningProductIncrementalConstraint alpha w₁ w₂ Z Znext ↔
       runningProductIncrementalConstraint alpha w₁ w₂ Z Znext := by
-  rw [mutedRunningProductIncrementalConstraint,
-    runningProductIncrementalConstraint, mul_eq_zero]
-  simp only [mul_ne_zero h₁ h₂, false_or, sub_eq_zero]
+  simp only [mutedRunningProductIncrementalConstraint, runningProductIncrementalConstraint,
+    mul_eq_zero, mul_ne_zero h₁ h₂, false_or, sub_eq_zero]
 
 /-- If both witness values equal the challenge, the original and muted
 incremental constraints accept every pair of adjacent running-product values. -/
@@ -95,23 +92,18 @@ theorem runningProductConstraints_accept_double_critical_point
 /-- A backward critical point at the initial domain point makes Equations (19)
 and (20) inconsistent when the other witness value differs from the challenge. -/
 theorem originalRunningProduct_unsatisfiable_at_first_backward_critical_point
-    (alpha w₁ : F) (h₁ : w₁ ≠ alpha) :
-    ¬ ∃ Z Znext,
+    (alpha w₁ : F) (h₁ : w₁ ≠ alpha) : ¬ ∃ Z Znext,
       runningProductInitialConstraint (1 : F) Z ∧
       runningProductIncrementalConstraint alpha w₁ alpha Z Znext := by
   rintro ⟨Z, Znext, h_initial, h_incremental⟩
   have hZ : Z = 1 := by
-    apply sub_eq_zero.mp
-    simpa [runningProductInitialConstraint] using h_initial
-  have h_zero : alpha - w₁ = 0 := by
-    simpa [runningProductIncrementalConstraint, hZ] using h_incremental.symm
-  exact (sub_ne_zero.mpr h₁.symm) h_zero
+    simpa [runningProductInitialConstraint, ← sub_eq_zero] using h_initial
+  exact (sub_ne_zero.mpr h₁.symm) (by simpa [runningProductIncrementalConstraint, hZ] using h_incremental.symm)
 
 /-- The muted system accepts the same first backward critical point with the
 boundary value `Z = 1`. -/
 theorem mutedRunningProduct_accepts_first_backward_critical_point
-    (alpha w₁ Znext : F) :
-    runningProductInitialConstraint (1 : F) 1 ∧
+    (alpha w₁ Znext : F) : runningProductInitialConstraint (1 : F) 1 ∧
       mutedRunningProductIncrementalConstraint alpha w₁ alpha 1 Znext := by
   simp [runningProductInitialConstraint,
     mutedRunningProductIncrementalConstraint]
@@ -120,23 +112,18 @@ theorem mutedRunningProduct_accepts_first_backward_critical_point
 unit boundary value at the next cyclic point when the other witness value
 differs from the challenge. -/
 theorem originalRunningProduct_unsatisfiable_at_last_forward_critical_point
-    (alpha w₂ : F) (h₂ : w₂ ≠ alpha) :
-    ¬ ∃ Z Znext,
+    (alpha w₂ : F) (h₂ : w₂ ≠ alpha) : ¬ ∃ Z Znext,
       runningProductInitialConstraint (1 : F) Znext ∧
       runningProductIncrementalConstraint alpha alpha w₂ Z Znext := by
   rintro ⟨Z, Znext, h_initial, h_incremental⟩
   have hZnext : Znext = 1 := by
-    apply sub_eq_zero.mp
-    simpa [runningProductInitialConstraint] using h_initial
-  have h_zero : alpha - w₂ = 0 := by
-    simpa [runningProductIncrementalConstraint, hZnext] using h_incremental
-  exact (sub_ne_zero.mpr h₂.symm) h_zero
+    simpa [runningProductInitialConstraint, ← sub_eq_zero] using h_initial
+  exact (sub_ne_zero.mpr h₂.symm) (by simpa [runningProductIncrementalConstraint, hZnext] using h_incremental)
 
 /-- The muted system accepts the same last forward critical point with the
 next cyclic boundary value set to one. -/
 theorem mutedRunningProduct_accepts_last_forward_critical_point
-    (alpha w₂ Z : F) :
-    runningProductInitialConstraint (1 : F) 1 ∧
+    (alpha w₂ Z : F) : runningProductInitialConstraint (1 : F) 1 ∧
       mutedRunningProductIncrementalConstraint alpha alpha w₂ Z 1 := by
   simp [runningProductInitialConstraint,
     mutedRunningProductIncrementalConstraint]
