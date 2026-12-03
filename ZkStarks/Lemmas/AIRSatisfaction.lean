@@ -61,23 +61,6 @@ def airConstraintPolyEval
       | AIRConstraintVar.nextWitness i => w' i)
     P
 
-/-- The evaluator tied to a constraint polynomial evaluates precisely the
-polynomial `P_i` at the selector and witness values. -/
-lemma airConstraintPolyEval_eq
-    (P : AIRConstraintPoly K M)
-    (x : K)
-    (sv : K)
-    (w w' : WitnessValueVector K M) :
-    airConstraintPolyEval (K := K) P x sv w w' =
-      MvPolynomial.eval₂ (algebraMap K K)
-        (fun v =>
-          match v with
-          | AIRConstraintVar.selector => sv
-          | AIRConstraintVar.currentWitness i => w i
-          | AIRConstraintVar.nextWitness i => w' i)
-        P :=
-  MvPolynomial.aeval_def _ _
-
 /-- Degree rules for one AIR constraint polynomial, matching the paper.
 
 The paper's constraint polynomials `P_i` have total degree at most `d_AIR`

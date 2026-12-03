@@ -112,29 +112,6 @@ lemma mem_gz_airQ1
     (self_mem_frobeniusOrbit (p := p) (e := e)
       ((algebraMap (ZMod p) (AIRProtocolField p e) g) * z))
 
-/-- A base-domain FRI point belongs to `Q₂ = Q_D ∪ g^d·Q_D`. -/
-lemma mem_QD_airQ2
-    (g : ZMod p)
-    (d_air : ℕ)
-    (Q_D : Finset (ZMod p))
-    (x : ZMod p)
-    (h_x_in_QD : x ∈ Q_D) :
-    x ∈ airQ2 g d_air Q_D := by
-  unfold airQ2
-  exact Finset.mem_union_left _ h_x_in_QD
-
-omit [Fact (Nat.Prime p)] in
-/-- **FRI query membership in Q₃**: `x ∈ Q_D` implies `x ∈ airQ3 Q_D`.
-
-Since `Q₃ = Q_D`, this is immediate. -/
-lemma mem_QD_airQ3
-    (Q_D : Finset (ZMod p))
-    (x : ZMod p)
-    (h_x_in_QD : x ∈ Q_D) :
-    x ∈ airQ3 Q_D := by
-  unfold airQ3
-  exact h_x_in_QD
-
 /-- The paper's envelope polynomial over the base protocol field `F`. -/
 def protocolEnvelopePolynomial
     (g : ZMod p)
@@ -238,12 +215,6 @@ lemma protocolEnvelopePolynomial_natDegree
   simp [Polynomial.natDegree_prod', h_d_pos]
   ring
 
-lemma deepQueryTranslate_card_le
-    (g : ZMod p)
-    (Q_F : Finset (AIRProtocolField p e)) :
-    (deepQueryTranslate (p := p) (e := e) g Q_F).card ≤ Q_F.card := by
-  exact Finset.card_image_le
-
 lemma airQ1_card_bound
     (g : ZMod p)
     (Q_F : Finset (AIRProtocolField p e)) :
@@ -254,7 +225,7 @@ lemma airQ1_card_bound
     exact Finset.card_union_le _ _
   have h_translate :
       (deepQueryTranslate (p := p) (e := e) g Q_F).card ≤ Q_F.card := by
-    exact deepQueryTranslate_card_le (p := p) (e := e) g Q_F
+    exact Finset.card_image_le
   calc
     (airQ1 (p := p) (e := e) g Q_F).card
       ≤ e * (Q_F ∪ deepQueryTranslate (p := p) (e := e) g Q_F).card := by
@@ -281,12 +252,6 @@ lemma airQ2_card_bound
     _ ≤ Q_D.card + Q_D.card := by
         exact add_le_add_right h_img Q_D.card
     _ = 2 * Q_D.card := by ring
-
-omit [Fact p.Prime] in
-@[simp] lemma airQ3_card
-    (Q_D : Finset (ZMod p)) :
-    (airQ3 Q_D).card = Q_D.card := by
-  rfl
 
 /-- Degree form of the paper's cardinality bound for the envelope polynomial.
 
@@ -1096,14 +1061,6 @@ def liftedProtocolQueries
     Finset Ksplit :=
   Q_F.image (fun z => algebraMap (AIRProtocolField p e) Ksplit z)
 
-/-- Lifting Protocol 3 (IOP for AIR using DEEP-ALI) queries into the protocol
-field itself is the identity on query sets. -/
-lemma liftedProtocolQueries_self
-    (Q_F : Finset (AIRProtocolField p e)) :
-    liftedProtocolQueries (p := p) (e := e) (AIRProtocolField p e) Q_F = Q_F := by
-  ext z
-  simp [liftedProtocolQueries]
-
 /-- Protocol-side assumptions that do not depend on the choice of splitting field.
 
 These are the query-set and characteristic conditions expected from a concrete protocol
@@ -1250,83 +1207,6 @@ def recoveryCosetTraceBadBasesForRoot
   ((Finset.univ : Finset (Fin d)).product
     (embeddedTraceDomain (K := Ksplit) H)).image
       (fun pair => pair.2 / (ζ ^ (pair.1 : ℕ)))
-
-lemma recoveryCosetTraceBadBases_eq_forRoot
-    {M C : ℕ}
-    (Ksplit : Type*)
-    [Field Ksplit]
-    [DecidableEq Ksplit]
-    [Algebra (ZMod p) Ksplit]
-    (air : AIRConstraintSystem p Ksplit M C)
-    (H : Finset (ZMod p))
-    (Q_D : Finset (ZMod p))
-    (roots : AIRSplittingRootChoices (p := p) Ksplit air Q_D) :
-    recoveryCosetTraceBadBases (p := p) Ksplit air H Q_D roots =
-      recoveryCosetTraceBadBasesForRoot
-        (p := p) Ksplit air.reducedDegree H roots.ζ := by
-  rfl
-
-lemma recoveryCosetTraceBadBases_card_le
-    {M C : ℕ}
-    (Ksplit : Type*)
-    [Field Ksplit]
-    [DecidableEq Ksplit]
-    [Algebra (ZMod p) Ksplit]
-    (air : AIRConstraintSystem p Ksplit M C)
-    (H : Finset (ZMod p))
-    (Q_D : Finset (ZMod p))
-    (roots : AIRSplittingRootChoices (p := p) Ksplit air Q_D) :
-    (recoveryCosetTraceBadBases (p := p) Ksplit air H Q_D roots).card ≤
-      air.reducedDegree * H.card := by
-  classical
-  have h_trace_card :
-      (embeddedTraceDomain (K := Ksplit) H).card ≤ H.card := by
-    unfold embeddedTraceDomain
-    exact Finset.card_image_le
-  calc
-    (recoveryCosetTraceBadBases (p := p) Ksplit air H Q_D roots).card
-        ≤ ((Finset.univ : Finset (Fin air.reducedDegree)).product
-            (embeddedTraceDomain (K := Ksplit) H)).card := by
-          unfold recoveryCosetTraceBadBases
-          exact Finset.card_image_le
-    _ = (Finset.univ : Finset (Fin air.reducedDegree)).card *
-          (embeddedTraceDomain (K := Ksplit) H).card := by
-          exact
-            Finset.card_product
-              (Finset.univ : Finset (Fin air.reducedDegree))
-              (embeddedTraceDomain (K := Ksplit) H)
-    _ ≤ air.reducedDegree * H.card := by
-          simpa using Nat.mul_le_mul_left air.reducedDegree h_trace_card
-
-lemma recoveryCosetTraceBadBasesForRoot_card_le
-    (Ksplit : Type*)
-    [Field Ksplit]
-    [DecidableEq Ksplit]
-    [Algebra (ZMod p) Ksplit]
-    (d : ℕ)
-    (H : Finset (ZMod p))
-    (ζ : Ksplit) :
-    (recoveryCosetTraceBadBasesForRoot (p := p) Ksplit d H ζ).card ≤
-      d * H.card := by
-  classical
-  have h_trace_card :
-      (embeddedTraceDomain (K := Ksplit) H).card ≤ H.card := by
-    unfold embeddedTraceDomain
-    exact Finset.card_image_le
-  calc
-    (recoveryCosetTraceBadBasesForRoot (p := p) Ksplit d H ζ).card
-        ≤ ((Finset.univ : Finset (Fin d)).product
-            (embeddedTraceDomain (K := Ksplit) H)).card := by
-          unfold recoveryCosetTraceBadBasesForRoot
-          exact Finset.card_image_le
-    _ = (Finset.univ : Finset (Fin d)).card *
-          (embeddedTraceDomain (K := Ksplit) H).card := by
-          exact
-            Finset.card_product
-              (Finset.univ : Finset (Fin d))
-              (embeddedTraceDomain (K := Ksplit) H)
-    _ ≤ d * H.card := by
-          simpa using Nat.mul_le_mul_left d h_trace_card
 
 /-- Base-field FRI targets embedded into the protocol extension field. -/
 def embeddedFRITargetSet
@@ -2531,51 +2411,6 @@ def AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData
     (AIRLayerTwoSplittingFieldEnvironment.toPrimitiveRootFFTEnvironment env)
     (AIRLayerTwoSplittingFieldEnvironment.toFRIRootBaseEnvironment env)
     (AIRLayerTwoSplittingFieldEnvironment.toQbarCompatibility env)
-
-/-- Protocol-field specialization of `toCosetReconstructionData`.
-
-When the splitting field is the Protocol 3 (IOP for AIR using DEEP-ALI)
-ambient field itself, `liftedProtocolQueries` is definitionally transported
-back to the original query set. This is the handoff shape expected by the
-theorem wrappers over `GaloisField p e`. -/
-def AIRLayerTwoSplittingFieldEnvironment.toProtocolFieldCosetReconstructionData
-    {M C : ℕ}
-    {air : AIRConstraintSystem p (AIRProtocolField p e) M C}
-    {H : Finset (ZMod p)}
-    {g : ZMod p}
-    {Q_F : Finset (AIRProtocolField p e)}
-    {Q_D : Finset (ZMod p)}
-    {n_F n_D : ℕ}
-    {h_d_pos : 0 < air.reducedDegree}
-    (env : AIRLayerTwoSplittingFieldEnvironment M C (AIRProtocolField p e)
-      air H g Q_F Q_D n_F n_D h_d_pos) :
-    AIRLayerTwoCosetReconstructionData
-      (K := AIRProtocolField p e) air H g Q_F Q_D := by
-  simpa [liftedProtocolQueries_self] using
-    (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData
-      (p := p) (e := e) env)
-
-/-- The reconstruction datum produced by a splitting-field environment inherits the paper's
-cardinality bound for `Qbar`. -/
-lemma AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData_Qbar_card
-    {M C : ℕ}
-    {Ksplit : Type*}
-    {FieldK : Field Ksplit}
-    {DecidableEqK : DecidableEq Ksplit}
-    {AlgZMod : Algebra (ZMod p) Ksplit}
-    {AlgBase : Algebra (AIRProtocolField p e) Ksplit}
-    {ScalarTower : IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit}
-    {air : AIRConstraintSystem p Ksplit M C}
-    {H : Finset (ZMod p)}
-    {g : ZMod p}
-    {Q_F : Finset (AIRProtocolField p e)}
-    {Q_D : Finset (ZMod p)}
-    {n_F n_D : ℕ}
-    {h_d_pos : 0 < air.reducedDegree}
-    (env : AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F Q_D n_F n_D h_d_pos) :
-    (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar.card ≤
-      2 * air.reducedDegree * (e * n_F + n_D) + n_D := by
-  exact env.splitting.h_Qbar_card
 
 end BaseFieldQueryEnvironment
 

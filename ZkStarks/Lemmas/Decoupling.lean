@@ -58,30 +58,6 @@ preserves the pre-FRI transcript law.
 
 variable {p : ℕ} [Fact p.Prime] {e : ℕ} [he : Fact (e > 0)]
 
-section DecouplingStatement
-
-variable {H : Finset (ZMod p)}  -- Trace domain
-variable {hdeg : ℕ}           -- Randomization degree
-variable {n_F n_D : ℕ}        -- Query count bounds
-
-/-- Protocol 2 batch polynomial formed from the witness polynomials and its
-mask. The measure-based transcript map below supplies the paper's DEEP quotient
-batch part and proves the distributional statement. -/
-def batchPolynomial
-    (p : ℕ) [Fact p.Prime] (e : ℕ) [_he : Fact (e > 0)]
-    (M : ℕ)
-    (lambda : GaloisField p e)
-    (w_hat : Fin M → Polynomial (ZMod p))
-    (R : Polynomial (ZMod p)) :
-    Polynomial (GaloisField p e) :=
-  -- Σᵢ₌₁^M λⁱ · ŵ_i(X) + λ^{M+1} · R(X)
-  let witnessPart := ∑ i : Fin M, (lambda ^ (i.1 + 1)) • (w_hat i).map (algebraMap (ZMod p) (GaloisField p e))
-  let maskPart := (lambda ^ (M + 1)) • R.map (algebraMap (ZMod p) (GaloisField p e))
-  witnessPart + maskPart
-
-
-end DecouplingStatement
-
 /-- Transcript fragment controlled by Lemma 2 (Decoupling Lemma): mask evaluations on `Q_D`
 and the batched polynomial `h(X)`.
 
@@ -101,11 +77,6 @@ noncomputable instance maskBatchTranscriptMeasurableSpace
     {Q_D : Finset (ZMod p)} :
     MeasurableSpace (MaskBatchTranscript p e Q_D) :=
   ⊤
-
-noncomputable instance maskBatchTranscriptDiscreteMeasurableSpace
-    {Q_D : Finset (ZMod p)} :
-    DiscreteMeasurableSpace (MaskBatchTranscript p e Q_D) where
-  forall_measurableSet _ := MeasurableSpace.measurableSet_top
 
 section PaperMaskBatchMeasures
 
@@ -129,22 +100,6 @@ instance extensionMaskPolynomialSourceMeasurableSpace
     MeasurableSpace (ExtensionMaskPolynomialSource p e N) :=
   ⊤
 
-instance extensionMaskPolynomialSourceDiscrete
-    {N : ℕ} :
-    DiscreteMeasurableSpace (ExtensionMaskPolynomialSource p e N) where
-  forall_measurableSet _ := MeasurableSpace.measurableSet_top
-
-instance extensionMaskPolynomialSourceInhabited
-    {N : ℕ} :
-    Inhabited (ExtensionMaskPolynomialSource p e N) :=
-  ⟨0⟩
-
-/-- Counting source law for the paper-correct extension-field mask polynomial. -/
-def extensionMaskPolynomialSourceCountingMeasure
-    (N : ℕ) :
-    Measure (ExtensionMaskPolynomialSource p e N) :=
-  Measure.count
-
 /-- Normalized source law for the paper-correct extension-field mask polynomial. -/
 def extensionMaskPolynomialSourceProbabilityMeasure
     (N : ℕ) :
@@ -164,16 +119,6 @@ def extensionMaskSourceTranslate
   right_inv R := by
     ext x
     simp [sub_eq_add_neg, add_assoc]
-
-/-- Counting paper-correct extension mask law is invariant under translation. -/
-lemma extensionMaskPolynomialSourceCountingMeasure_map_translate
-    {N : ℕ}
-    (delta : ExtensionMaskPolynomialSource p e N) :
-    Measure.map (extensionMaskSourceTranslate (p := p) (e := e) delta)
-        (extensionMaskPolynomialSourceCountingMeasure (p := p) (e := e) N) =
-      extensionMaskPolynomialSourceCountingMeasure (p := p) (e := e) N := by
-  rw [extensionMaskPolynomialSourceCountingMeasure]
-  exact map_count_eq_of_equiv (extensionMaskSourceTranslate (p := p) (e := e) delta)
 
 /-- Normalized paper-correct extension mask law is invariant under translation. -/
 lemma extensionMaskPolynomialSourceProbabilityMeasure_map_translate
@@ -200,16 +145,6 @@ def paperMaskBatchTranscriptMap
   fun R =>
     { mask_evals := fun z => R.val.eval (algebraMap (ZMod p) (GaloisField p e) z.1)
       batch_poly := R.val + batchPart }
-
-/-- Counting pre-FRI law for the paper-correct Lemma 2 (Decoupling Lemma) model. -/
-def paperMaskBatchTranscriptCountingMeasure
-    (Q_D : Finset (ZMod p))
-    (batchPart : Polynomial (GaloisField p e)) :
-    Measure (MaskBatchTranscript p e Q_D) :=
-  Measure.map
-    (paperMaskBatchTranscriptMap (p := p) (e := e) (H := H) (hdeg := hdeg)
-      Q_D batchPart)
-    (extensionMaskPolynomialSourceCountingMeasure (p := p) (e := e) (H.card + hdeg - 1))
 
 /-- Normalized pre-FRI law for the paper-correct Lemma 2 (Decoupling Lemma) model. -/
 def paperMaskBatchTranscriptProbabilityMeasure
@@ -401,66 +336,6 @@ lemma paperMaskBatchTranscriptMap_translate
   · simp [extensionMaskSourceTranslate, h_delta_poly,
       sub_eq_add_neg, add_comm, add_left_comm]
 
-/-- Measure-level Lemma 2 (Decoupling Lemma), counting version.
-
-This is the explicit source-translation theorem requested by the paper proof:
-when two deterministic Protocol 2 (FRI batch evaluation proof with zk [BSCR+19])
-batch parts differ by a bounded polynomial that vanishes on the
-opened `Q_D` mask positions, the joint law of `R|_{Q_D}` and `R + batchPart`
-is identical. -/
-theorem paperMaskBatchTranscriptCountingMeasure_eq_of_bounded_vanishing_difference
-    (Q_D : Finset (ZMod p))
-    (batchPart batchPart' : Polynomial (GaloisField p e))
-    (delta : ExtensionMaskPolynomialSource p e (H.card + hdeg - 1))
-    (h_delta_poly : delta.val = batchPart - batchPart')
-    (h_delta_eval : ∀ z : Q_D,
-      delta.val.eval (algebraMap (ZMod p) (GaloisField p e) z.1) = 0) :
-    paperMaskBatchTranscriptCountingMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
-        Q_D batchPart =
-      paperMaskBatchTranscriptCountingMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
-        Q_D batchPart' := by
-  let f :=
-    paperMaskBatchTranscriptMap (p := p) (e := e) (H := H) (hdeg := hdeg)
-      Q_D batchPart
-  let g :=
-    paperMaskBatchTranscriptMap (p := p) (e := e) (H := H) (hdeg := hdeg)
-      Q_D batchPart'
-  let T := extensionMaskSourceTranslate (p := p) (e := e) delta
-  have hf : f = fun R => g (T R) := by
-    funext R
-    exact paperMaskBatchTranscriptMap_translate
-      (p := p) (e := e) (H := H) (hdeg := hdeg)
-      Q_D batchPart batchPart' delta h_delta_poly h_delta_eval R
-  calc
-    paperMaskBatchTranscriptCountingMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
-        Q_D batchPart
-        = Measure.map (fun R => g (T R))
-            (extensionMaskPolynomialSourceCountingMeasure
-              (p := p) (e := e) (H.card + hdeg - 1)) := by
-            rw [paperMaskBatchTranscriptCountingMeasure]
-            change Measure.map f
-                (extensionMaskPolynomialSourceCountingMeasure
-                  (p := p) (e := e) (H.card + hdeg - 1)) =
-              Measure.map (fun R => g (T R))
-                (extensionMaskPolynomialSourceCountingMeasure
-                  (p := p) (e := e) (H.card + hdeg - 1))
-            rw [hf]
-    _ = Measure.map (g ∘ T)
-          (extensionMaskPolynomialSourceCountingMeasure
-            (p := p) (e := e) (H.card + hdeg - 1)) := by
-          rfl
-    _ = Measure.map g
-          (Measure.map T
-            (extensionMaskPolynomialSourceCountingMeasure
-              (p := p) (e := e) (H.card + hdeg - 1))) := by
-          rw [Measure.map_map Measurable.of_discrete Measurable.of_discrete]
-    _ = paperMaskBatchTranscriptCountingMeasure
-          (p := p) (e := e) (H := H) (hdeg := hdeg)
-          Q_D batchPart' := by
-          rw [extensionMaskPolynomialSourceCountingMeasure_map_translate
-            (p := p) (e := e) delta]
-          rfl
-
 /-- Measure-level Lemma 2 (Decoupling Lemma), normalized probability version. -/
 theorem paperMaskBatchTranscriptProbabilityMeasure_eq_of_bounded_vanishing_difference
     (Q_D : Finset (ZMod p))
@@ -646,48 +521,6 @@ def protocol2BatchDifferenceCertificate
       lambda data' h_w_deg' h_budget_pos
 
 /-- Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]) instantiation of
-Lemma 2 (Decoupling Lemma), counting version.
-
-Given two witness families with the same claimed `Q_F` values and the same
-`Q_D` values, and given the concrete bounded-degree difference certificate for
-their DEEP quotient batch parts, the pre-FRI mask+batch laws are equal. -/
-theorem paperMaskBatchTranscriptCountingMeasure_eq_of_protocol2_deep_quotient_agreement
-    {m M : ℕ}
-    {points : Fin m → GaloisField p e}
-    {values : Fin M → Fin m → GaloisField p e}
-    {w_hat w_hat' : Fin M → Polynomial (ZMod p)}
-    (lambda : GaloisField p e)
-    (data : Protocol2DeepQuotientData
-      (p := p) (e := e) (m := m) (M := M) points values w_hat)
-    (data' : Protocol2DeepQuotientData
-      (p := p) (e := e) (m := m) (M := M) points values w_hat')
-    (cert : Protocol2BatchDifferenceCertificate
-      (p := p) (e := e) (H := H) (hdeg := hdeg) lambda data data')
-    (h_qd_disjoint : ∀ x : Q_D, ∀ j : Fin m,
-      algebraMap (ZMod p) (GaloisField p e) x.1 ≠ points j)
-    (h_qd_witness_eval : ∀ i : Fin M, ∀ x : Q_D,
-      (w_hat i).eval₂ (algebraMap (ZMod p) (GaloisField p e))
-          (algebraMap (ZMod p) (GaloisField p e) x.1) =
-        (w_hat' i).eval₂ (algebraMap (ZMod p) (GaloisField p e))
-          (algebraMap (ZMod p) (GaloisField p e) x.1)) :
-    paperMaskBatchTranscriptCountingMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
-        Q_D (protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data) =
-      paperMaskBatchTranscriptCountingMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
-        Q_D (protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data') := by
-  refine paperMaskBatchTranscriptCountingMeasure_eq_of_bounded_vanishing_difference
-    (p := p) (e := e) (H := H) (hdeg := hdeg)
-    Q_D
-    (protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data)
-    (protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data')
-    cert.delta cert.h_delta_poly ?_
-  intro x
-  rw [cert.h_delta_poly, Polynomial.eval_sub]
-  rw [protocol2DeepQuotientBatchPart_eval_eq_of_qd_agreement
-    (p := p) (e := e) (Q_D := Q_D) lambda data data'
-    h_qd_disjoint h_qd_witness_eval x]
-  simp
-
-/-- Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]) instantiation of
 Lemma 2 (Decoupling Lemma), normalized probability version. -/
 -- span: paper=lem:decoupling
 theorem paperMaskBatchTranscriptProbabilityMeasure_eq_of_protocol2_deep_quotient_agreement
@@ -725,45 +558,6 @@ theorem paperMaskBatchTranscriptProbabilityMeasure_eq_of_protocol2_deep_quotient
     (p := p) (e := e) (Q_D := Q_D) lambda data data'
     h_qd_disjoint h_qd_witness_eval x]
   simp
-
-/-- Certificate-free Protocol 2 (FRI batch evaluation proof with zk [BSCR+19])
-form of Lemma 2 (Decoupling Lemma), counting version.
-
-The batch-difference certificate is derived from the witness degree budget by
-`protocol2BatchDifferenceCertificate`; callers only supply the DEEP quotient
-data, the `Q_D`-disjointness of the DEEP points, and the agreement of the
-witness families on `Q_D`. -/
-theorem paperMaskBatchTranscriptCountingMeasure_eq_of_protocol2_inputs
-    {m M : ℕ}
-    {points : Fin m → GaloisField p e}
-    {values : Fin M → Fin m → GaloisField p e}
-    {w_hat w_hat' : Fin M → Polynomial (ZMod p)}
-    (lambda : GaloisField p e)
-    (data : Protocol2DeepQuotientData
-      (p := p) (e := e) (m := m) (M := M) points values w_hat)
-    (data' : Protocol2DeepQuotientData
-      (p := p) (e := e) (m := m) (M := M) points values w_hat')
-    (h_w_deg : ∀ i, (w_hat i).natDegree < H.card + hdeg)
-    (h_w_deg' : ∀ i, (w_hat' i).natDegree < H.card + hdeg)
-    (h_budget_pos : 2 ≤ H.card + hdeg)
-    (h_qd_disjoint : ∀ x : Q_D, ∀ j : Fin m,
-      algebraMap (ZMod p) (GaloisField p e) x.1 ≠ points j)
-    (h_qd_witness_eval : ∀ i : Fin M, ∀ x : Q_D,
-      (w_hat i).eval₂ (algebraMap (ZMod p) (GaloisField p e))
-          (algebraMap (ZMod p) (GaloisField p e) x.1) =
-        (w_hat' i).eval₂ (algebraMap (ZMod p) (GaloisField p e))
-          (algebraMap (ZMod p) (GaloisField p e) x.1)) :
-    paperMaskBatchTranscriptCountingMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
-        Q_D (protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data) =
-      paperMaskBatchTranscriptCountingMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
-        Q_D (protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data') := by
-  exact paperMaskBatchTranscriptCountingMeasure_eq_of_protocol2_deep_quotient_agreement
-    (p := p) (e := e) (H := H) (hdeg := hdeg) (Q_D := Q_D)
-    lambda data data'
-    (protocol2BatchDifferenceCertificate
-      (p := p) (e := e) (H := H) (hdeg := hdeg)
-      lambda data data' h_w_deg h_w_deg' h_budget_pos)
-    h_qd_disjoint h_qd_witness_eval
 
 /-- Certificate-free Protocol 2 (FRI batch evaluation proof with zk [BSCR+19])
 form of Lemma 2 (Decoupling Lemma), normalized probability version. -/

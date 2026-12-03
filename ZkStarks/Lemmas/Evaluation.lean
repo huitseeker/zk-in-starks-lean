@@ -328,27 +328,6 @@ lemma jointRandomizedWitnessEvaluationCountingMeasure_witness_independent_of_deg
   intro i
   exact Prob.witness_independence_of_degreeReduction H (w i) (w' i) Q h h_reduce h_disjoint
 
-/-- Joint witness-independence from the concrete paper-shaped degree budget
-    `e * |Q| ≤ h`, using the minpoly-product degree-reduction theorem in
-    `Prob.Uniform`. -/
-lemma jointRandomizedWitnessEvaluationCountingMeasure_witness_independent_of_card_mul_le
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (w w' : Fin M → Polynomial (ZMod p))
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
-    [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)]
-    [MeasurableSpace (EvaluationRange Q h)]
-    [DiscreteMeasurableSpace (EvaluationRange Q h)]
-    (h_card : e * Q.card ≤ h)
-    (h_disjoint : ∀ q ∈ Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
-    jointRandomizedWitnessEvaluationCountingMeasure H w Q h =
-      jointRandomizedWitnessEvaluationCountingMeasure H w' Q h := by
-  exact jointRandomizedWitnessEvaluationCountingMeasure_witness_independent_of_degreeReduction
-    H w w' Q h (Prob.evaluationRangeDegreeReduction_of_card_mul_le Q h h_card) h_disjoint
-
 /-- Normalized joint witness-independence using the corrected range model and
     degree-reduction target. -/
 lemma jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_degreeReduction
@@ -412,14 +391,6 @@ def lagrangeFullWitnessQuerySet
   Q_F ∪ Q_F.image (fun z => g * z) ∪
     Q_D.image (fun x => lagrangeBaseQueryPoint (p := p) (e := e) x)
 
-/-- The paper-shaped enlarged quotient query set for Lemma 5 / Theorem 8:
-DEEP points and embedded base-domain FRI points. -/
-def lagrangeFullQuotientQuerySet
-    (Q_F : Finset (GaloisField p e))
-    (Q_D : Finset (ZMod p)) :
-    Finset (GaloisField p e) :=
-  Q_F ∪ Q_D.image (fun x => lagrangeBaseQueryPoint (p := p) (e := e) x)
-
 omit [Fact (e > 0)] in
 /-- Cardinality bound for the canonical full witness query set of Lemma 5 /
 Theorem 8. This is the paper's `Q_F`, shifted `g·Q_F`, and base-domain `Q_D`
@@ -451,25 +422,6 @@ lemma lagrangeFullWitnessQuerySet_card_le
         Q_D.card :=
     Finset.card_image_le
   simpa [lagrangeFullWitnessQuerySet, two_mul] using (by nlinarith)
-
-omit [Fact (e > 0)] in
-/-- Cardinality bound for the canonical full quotient query set of Lemma 5 /
-Theorem 8. -/
-lemma lagrangeFullQuotientQuerySet_card_le
-    (Q_F : Finset (GaloisField p e))
-    (Q_D : Finset (ZMod p)) :
-    (lagrangeFullQuotientQuerySet (p := p) (e := e) Q_F Q_D).card ≤
-      Q_F.card + Q_D.card := by
-  have h_union :
-      (Q_F ∪ Q_D.image (fun x => lagrangeBaseQueryPoint (p := p) (e := e) x)).card ≤
-        Q_F.card +
-          (Q_D.image (fun x => lagrangeBaseQueryPoint (p := p) (e := e) x)).card :=
-    Finset.card_union_le _ _
-  have h_base :
-      (Q_D.image (fun x => lagrangeBaseQueryPoint (p := p) (e := e) x)).card ≤
-        Q_D.card :=
-    Finset.card_image_le
-  simpa [lagrangeFullQuotientQuerySet] using (by nlinarith)
 
 omit [Fact (e > 0)] in
 /-- Query-count version of `lagrangeFullWitnessQuerySet_card_le`. -/
@@ -569,38 +521,6 @@ lemma lagrangeFullWitnessMixedQueryVanishingProduct_eval₂_eq_zero
     rw [vanishingPoly, Polynomial.eval₂_finsetProd]
     exact Finset.prod_eq_zero haQD (by simp)
 
-/-- Degree reduction for the full Lagrange witness query set under Equation
-(17) from the paper. -/
-lemma lagrangeFullWitnessQuerySet_degreeReduction
-    (g : GaloisField p e)
-    (Q_F : Finset (GaloisField p e))
-    (Q_D : Finset (ZMod p))
-    {n_F n_D h : ℕ}
-    (h_Q_F_card : Q_F.card ≤ n_F)
-    (h_Q_D_card : Q_D.card ≤ n_D)
-    (h_budget : 2 * (e * n_F + n_D) ≤ h) :
-    EvaluationRangeDegreeReduction
-      (lagrangeFullWitnessQuerySet (p := p) (e := e) g Q_F Q_D) h := by
-  have h_query_budget :
-      e * Q_F.card + e * Q_F.card + Q_D.card ≤ h := by
-    calc
-      e * Q_F.card + e * Q_F.card + Q_D.card
-          ≤ 2 * (e * n_F + n_D) := by
-            nlinarith [Nat.mul_le_mul_left e h_Q_F_card]
-      _ ≤ h := h_budget
-  have h_degree :
-      (lagrangeFullWitnessMixedQueryVanishingProduct
-        (p := p) (e := e) g Q_F Q_D).degree ≤ (h : WithBot ℕ) := by
-    exact (lagrangeFullWitnessMixedQueryVanishingProduct_degree_le
-      (p := p) (e := e) g Q_F Q_D).trans (by exact_mod_cast h_query_budget)
-  exact evaluationRangeDegreeReduction_of_base_vanishing
-    (lagrangeFullWitnessQuerySet (p := p) (e := e) g Q_F Q_D) h
-    (lagrangeFullWitnessMixedQueryVanishingProduct_monic
-      (p := p) (e := e) g Q_F Q_D)
-    h_degree
-    (lagrangeFullWitnessMixedQueryVanishingProduct_eval₂_eq_zero
-      (p := p) (e := e) g Q_F Q_D)
-
 omit [Fact (e > 0)] in
 /-- Trace-domain avoidance for the canonical full Lagrange witness query set
 from the three paper-side avoidance obligations:
@@ -681,17 +601,6 @@ lemma lagrange_mem_galoisClosure_of_mem
   simp only [Prob.galoisClosure, galoisOrbit, Finset.mem_biUnion, Finset.mem_image,
     Finset.mem_range]
   exact ⟨x, hx, 0, Fact.out, by simp⟩
-
-lemma lagrange_mem_galoisClosure_of_subset
-    {Q R : Finset (GaloisField p e)}
-    (hQR : ∀ x ∈ Q, x ∈ R)
-    {x : GaloisField p e}
-    (hx : x ∈ Prob.galoisClosure Q) :
-    x ∈ Prob.galoisClosure R := by
-  simp only [Prob.galoisClosure, galoisOrbit, Finset.mem_biUnion, Finset.mem_image,
-    Finset.mem_range] at hx ⊢
-  rcases hx with ⟨y, hyQ, i, hi, rfl⟩
-  exact ⟨y, hQR y hyQ, i, hi, rfl⟩
 
 /-- The paper's witness-query set for Protocol 1 (Toy IOP using FRI): extension-field queries
     together with embedded base-field `Q_D` queries. -/

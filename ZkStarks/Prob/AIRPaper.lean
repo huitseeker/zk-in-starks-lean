@@ -58,11 +58,6 @@ noncomputable instance airLayerTwoQueryTranscriptMeasurableSpace
     MeasurableSpace (AIRLayerTwoQueryTranscript K M d Q_F Q_D) :=
   ⊤
 
-noncomputable instance airLayerTwoQueryTranscriptDiscreteMeasurableSpace
-    {M d : ℕ} {Q_F : Finset K} {Q_D : Finset (ZMod p)} :
-    DiscreteMeasurableSpace (AIRLayerTwoQueryTranscript K M d Q_F Q_D) where
-  forall_measurableSet _ := MeasurableSpace.measurableSet_top
-
 instance airLayerTwoQueryTranscriptCountable
     {p M d : ℕ} {F : Type*} [Field F] [Countable F]
     {QF : Finset F} {QD : Finset (ZMod p)} :

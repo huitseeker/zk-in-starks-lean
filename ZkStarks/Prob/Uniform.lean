@@ -144,45 +144,15 @@ def PolynomialsDegreeLt.add {p : ℕ} [Fact p.Prime] {h : ℕ}
   ⟨r.val + s.val, by
     exact (Polynomial.degree_add_le _ _).trans_lt (max_lt r.property s.property)⟩
 
-/-- Negation of a bounded-degree polynomial stays bounded. -/
-def PolynomialsDegreeLt.neg {p : ℕ} [Fact p.Prime] {h : ℕ}
-    (r : PolynomialsDegreeLt p h) : PolynomialsDegreeLt p h :=
-  ⟨-r.val, by
-    rw [Polynomial.degree_neg]
-    exact r.property⟩
-
 /-- Subtraction of bounded-degree polynomials stays bounded. -/
 def PolynomialsDegreeLt.sub {p : ℕ} [Fact p.Prime] {h : ℕ}
     (r s : PolynomialsDegreeLt p h) : PolynomialsDegreeLt p h :=
   ⟨r.val - s.val, by
     exact (Polynomial.degree_sub_le _ _).trans_lt (max_lt r.property s.property)⟩
 
-@[simp] lemma PolynomialsDegreeLt.zero_val {p : ℕ} [Fact p.Prime] {h : ℕ} :
-    (PolynomialsDegreeLt.zero (p := p) (h := h)).val = 0 := rfl
-
 @[simp] lemma PolynomialsDegreeLt.add_val {p : ℕ} [Fact p.Prime] {h : ℕ}
     (r s : PolynomialsDegreeLt p h) :
     (PolynomialsDegreeLt.add r s).val = r.val + s.val := rfl
-
-@[simp] lemma PolynomialsDegreeLt.neg_val {p : ℕ} [Fact p.Prime] {h : ℕ}
-    (r : PolynomialsDegreeLt p h) :
-    (PolynomialsDegreeLt.neg r).val = -r.val := rfl
-
-@[simp] lemma PolynomialsDegreeLt.sub_val {p : ℕ} [Fact p.Prime] {h : ℕ}
-    (r s : PolynomialsDegreeLt p h) :
-    (PolynomialsDegreeLt.sub r s).val = r.val - s.val := rfl
-
--- The cardinality of polynomials of degree < h is p^h.
--- This follows from the vector space dimension.
-lemma card_polynomials_degree_lt (p : ℕ) [Fact p.Prime] (h : ℕ) :
-    Fintype.card (PolynomialsDegreeLt p h) = p ^ h := by
-  -- We can't use ofEquiv_card directly due to dependent type issues
-  -- Use the fact that PolynomialsDegreeLt ≃ (Fin h → ZMod p)
-  have h_eq : PolynomialsDegreeLt p h ≃ (Fin h → ZMod p) := PolynomialsDegreeLt.equivFun
-  rw [Fintype.card_congr h_eq]
-  -- The cardinality of (Fin h → ZMod p) is p^h
-  -- Fintype.card_fun gives us |F^h| = |F|^h, and ZMod.card gives |F| = p
-  simp [Fintype.card_fin, ZMod.card]
 
 instance {p : ℕ} [Fact p.Prime] {h : ℕ} : MeasurableSpace (PolynomialsDegreeLt p h) :=
   ⊤
@@ -1467,26 +1437,6 @@ theorem evaluationsUniform_of_card_mul_le
     { h_degree_budget := h_card
       h_uniform := randomizedWitnessEvaluationProbabilityMeasure_eq_uniformRangeAmbient
         H w Q h (evaluationRangeDegreeReduction_of_card_mul_le Q h h_card) h_nonzero }
-
-/-- The statement that evaluations are independent of the witness.
-    This means any two witnesses produce the same distribution. -/
-structure EvaluationsIndependent
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
-    [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)] : Prop where
-  /-- The cardinality condition -/
-  h_card_le : (galoisClosure Q).card ≤ h
-  /-- The disjointness condition ensuring v_H(q) ≠ 0 -/
-  h_disjoint : ∀ q ∈ Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))
-  /-- Witness independence: equal distributions for any two witnesses -/
-  h_independent :
-    ∀ (w1 w2 : Polynomial (ZMod p)),
-      randomizedWitnessEvaluationCountingMeasure H w1 Q h =
-      randomizedWitnessEvaluationCountingMeasure H w2 Q h
 
 end StatementPredicates
 

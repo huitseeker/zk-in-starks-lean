@@ -106,16 +106,6 @@ def lagrangeAIRHonestOpenings
     (jointRandomizedWitnessEvaluationFun H w (canonicalAIRWitnessQueries g qs))
     (fun r i z => (components r i).eval z.val)
 
-lemma lagrangeAIRHonestOpenings_isProbabilityMeasure
-    (G : LagrangeCosetGeometry (GaloisField p e) n)
-    (g : ZMod p) (qs : QuerySet' p e H h n_F n_D)
-    (w : Fin M → Polynomial (ZMod p))
-    (components : (Fin M → PolynomialsDegreeLt p h) →
-      Fin (n + 1) → Polynomial (GaloisField p e)) :
-    IsProbabilityMeasure (lagrangeAIRHonestOpenings G g qs w hp components) := by
-  let := canonicalAIRWitnessMaskMeasure_isProbabilityMeasure (p := p) (h := h) (M := M)
-  exact lagrangePolynomialJointLaw_isProbabilityMeasure _ _ _ _ _ _
-
 /-- The honest law evaluates actual masked polynomials, sampled before these
 openings are taken. The same witness masks determine both parts of the pair. -/
 lemma lagrangeAIRHonestOpenings_eq_polynomial_map

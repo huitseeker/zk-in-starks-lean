@@ -11,15 +11,6 @@ open Polynomial MeasureTheory
 
 namespace ZkStarks
 
-instance maskBatchTranscriptCountable
-    {p e : ℕ} [Fact p.Prime] [Fact (e > 0)] (Q_D : Finset (ZMod p)) :
-    Countable (MaskBatchTranscript p e Q_D) := by
-  have hinj : Function.Injective
-      (fun t : MaskBatchTranscript p e Q_D => (t.mask_evals, t.batch_poly)) := by
-    rintro ⟨a, b⟩ ⟨a', b'⟩ h
-    obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
-    rfl
-  exact hinj.countable
 
 section Quotients
 

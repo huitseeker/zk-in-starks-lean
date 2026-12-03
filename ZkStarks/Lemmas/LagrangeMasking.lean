@@ -304,19 +304,6 @@ def lagrangePolynomialJointLaw
   mu.bind fun s => Measure.map (fun q => (observe s, q))
     (lagrangePolynomialMaskMeasure (hp := hp) Q v c (components s))
 
-omit [DiscreteMeasurableSpace V]
-  [DiscreteMeasurableSpace (Polynomial.degreeLT F hp)] in
-theorem lagrangePolynomialJointLaw_isProbabilityMeasure
-    (Q : Finset F) (v : Fin (n + 1) → Q → F) (c : Fin (n + 1) → F)
-    (mu : Measure S) [IsProbabilityMeasure mu] (observe : S → V)
-    (components : S → Fin (n + 1) → Q → F) :
-    IsProbabilityMeasure (lagrangePolynomialJointLaw (hp := hp) Q v c mu observe components) := by
-  unfold lagrangePolynomialJointLaw
-  apply isProbabilityMeasure_bind Measurable.of_discrete.aemeasurable
-  filter_upwards [] with s
-  let := lagrangePolynomialMaskMeasure_isProbabilityMeasure (hp := hp) Q v c (components s)
-  infer_instance
-
 /-- Once the quotient identity determines the weighted total, the joint law
 depends only on observed witness values. This does not require the individual
 unmasked components to be determined by those observations. -/
