@@ -29,18 +29,24 @@ jobs:
       - name: Install site generation dependencies
         run: |
           sudo apt-get update
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install --yes \
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends \
             graphviz \
-            dvipng \
-            poppler-utils \
-            texlive-fonts-recommended \
-            texlive-latex-base \
-            texlive-latex-extra \
-            texlive-latex-recommended \
-            texlive-pictures \
-            texlive-science
+            poppler-utils
           python3 -m pip install --user ./vendor/span-lea
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Set up cached TeX Live
+        uses: zauguin/install-texlive@fa045554710d6b4e26d4fe1bb398e2f8cf21ce95 # v4
+        with:
+          texlive_version: 2026
+          cache: true
+          # Paper preamble and standalone snippet renderer dependencies.
+          packages: >
+            scheme-basic dvipng
+            bigfoot cryptocode environ fontname forloop
+            jknapltx lipsum mathtools pbox pgf preview
+            rsfs standalone todonotes trimspaces varwidth
+            xargs xcolor xkeyval
 
       - name: Set up Lean and restore caches
         uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9 # v1.5.0
