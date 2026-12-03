@@ -18,8 +18,7 @@ abbrev Source (p h M : ℕ) [Fact p.Prime] := Fin M → PolynomialsDegreeLt p h
 /-- Compute the quotient and its residue components from the same randomized
 witness polynomials used for every opening. -/
 def quotientWitness
-    (air : AIRConstraintSystem p (GaloisField p e) M C)
-    (g : ZMod p) (hH : H.image (g * ·) = H)
+    (air : AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hH : H.image (g * ·) = H)
     (challenges : AIRChallenges (GaloisField p e))
     (P : Fin C → AIRConstraintPoly (GaloisField p e) M)
     (htied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (P i))
@@ -31,8 +30,7 @@ def quotientWitness
     (canonicalAIRRandomizedWitness_satisfies air g hH w hw s) hd
 
 def observe
-    (air : AIRConstraintSystem p (GaloisField p e) M C)
-    (g : ZMod p) (hH : H.image (g * ·) = H)
+    (air : AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hH : H.image (g * ·) = H)
     (challenges : AIRChallenges (GaloisField p e))
     (P : Fin C → AIRConstraintPoly (GaloisField p e) M)
     (htied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (P i))
@@ -164,15 +162,13 @@ theorem observe_law (hH : H.image (g * ·) = H)
     rw [hqbar, airPaperLayerTwoReconstruction_recovers_honest_transcript
       _ data wr (AIRQuotientWitness.mapDerived air H g challenges P wr dq hd)]
     exact decode_mapped_transcript air g challenges P htied wr dq hd
-  unfold simulatorOpenings
-  rw [← airPaperLayerTwoJointMeasure_witness_independent
+  rw [simulatorOpenings, ← airPaperLayerTwoJointMeasure_witness_independent
     ⟨algebraMap (GaloisField p e) K challenges.lambda⟩ data
     (airQbarWitnessMeasureInterfaceOfCorrectionInterpolable data hcorr) w (fun _ => 0),
     airPaperLayerTwoJointMeasure_eq_randomizer_map,
     Measure.map_map Measurable.of_discrete Measurable.of_discrete]
   congr 1
-  funext s
-  exact (hpoint s).symm
+  exact funext fun s => (hpoint s).symm
 
 end AnalysisField
 
