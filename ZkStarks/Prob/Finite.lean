@@ -17,15 +17,15 @@ variable {A B : Type*}
 def uniform [Fintype A] [Nonempty A] : PMF A :=
   PMF.ofFintype (fun _ => (Fintype.card A : ℝ≥0∞)⁻¹) (by
     simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-    exact ENNReal.mul_inv_cancel (by exact_mod_cast Fintype.card_ne_zero) (ENNReal.natCast_ne_top _))
+    exact ENNReal.mul_inv_cancel (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)
+      (ENNReal.natCast_ne_top _))
 
 /-- Connect finite PMF sampling to the existing algebraic counting proofs. -/
 lemma uniform_toMeasure [Fintype A] [Nonempty A] [MeasurableSpace A] [MeasurableSingletonClass A] :
     (uniform (A := A)).toMeasure = (Fintype.card A : ℝ≥0∞)⁻¹ • Measure.count := by
   apply Measure.ext_of_singleton
   intro a
-  rw [PMF.toMeasure_apply_singleton _ a (measurableSet_singleton a)]
-  simp [uniform]
+  simp [PMF.toMeasure_apply_singleton _ a (measurableSet_singleton a), uniform]
 
 /-- On a discrete countable source, PMF sequencing agrees with measure bind.
 No measurability or normalization assumptions are needed by the PMF law. -/

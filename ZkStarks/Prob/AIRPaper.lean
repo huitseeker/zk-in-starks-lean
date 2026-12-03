@@ -188,11 +188,11 @@ theorem qbarWitnessCorrectionInterpolable_of_vanishing_inverse
           (w.eval₂ (algebraMap (ZMod p) K) z.1 -
               w'.eval₂ (algebraMap (ZMod p) K) z.1) *
             ((vanishingPoly H).eval₂ (algebraMap (ZMod p) K) z.1 *
-              vH_inv.eval₂ (algebraMap (ZMod p) K) z.1) := by ring
+              vH_inv.eval₂ (algebraMap (ZMod p) K) z.1) := mul_left_comm _ _ _
     _ = (w.eval₂ (algebraMap (ZMod p) K) z.1 -
           w'.eval₂ (algebraMap (ZMod p) K) z.1) * 1 := by rw [hinv]
     _ = w.eval₂ (algebraMap (ZMod p) K) z.1 -
-          w'.eval₂ (algebraMap (ZMod p) K) z.1 := by ring
+          w'.eval₂ (algebraMap (ZMod p) K) z.1 := mul_one _
 
 /-- A complete algebraic certificate that the base-field randomizer mask can
 absorb witness differences on `Qbar`. -/
@@ -364,33 +364,15 @@ lemma qbarRandomizerTranslation_map_pi_uniformPolynomialCountingMeasure
         (Measure.pi (fun _ : Fin M => uniformPolynomialCountingMeasure p h)) =
       Measure.pi (fun _ : Fin M => uniformPolynomialCountingMeasure p h) := by
   classical
-  have h_meas :
-      ∀ i : Fin M,
-        AEMeasurable (fun r : PolynomialsDegreeLt p h =>
-          PolynomialsDegreeLt.add r (delta i)) (uniformPolynomialCountingMeasure p h) := by
-    intro i
-    exact AEMeasurable.of_discrete
-  have h_sigma :
-      ∀ i : Fin M,
-        SigmaFinite
-          (Measure.map
-            (fun r : PolynomialsDegreeLt p h => PolynomialsDegreeLt.add r (delta i))
-            (uniformPolynomialCountingMeasure p h)) := by
-    intro i
-    have : IsFiniteMeasure (uniformPolynomialCountingMeasure p h) := by
-      dsimp [uniformPolynomialCountingMeasure]
-      infer_instance
-    have : IsFiniteMeasure
-        (Measure.map
-          (fun r : PolynomialsDegreeLt p h => PolynomialsDegreeLt.add r (delta i))
-          (uniformPolynomialCountingMeasure p h)) := by
-      exact Measure.isFiniteMeasure_map (uniformPolynomialCountingMeasure p h) _
-    infer_instance
   let : ∀ i : Fin M,
       SigmaFinite
         (Measure.map
           (fun r : PolynomialsDegreeLt p h => PolynomialsDegreeLt.add r (delta i))
-          (uniformPolynomialCountingMeasure p h)) := h_sigma
+          (uniformPolynomialCountingMeasure p h)) := fun i =>
+    inferInstanceAs (SigmaFinite
+      (Measure.map
+        (fun r : PolynomialsDegreeLt p h => PolynomialsDegreeLt.add r (delta i))
+        (Measure.count : Measure (PolynomialsDegreeLt p h))))
   calc
     Measure.map (qbarRandomizerTranslation (M := M) (h := h) delta)
         (Measure.pi (fun _ : Fin M => uniformPolynomialCountingMeasure p h))
@@ -403,7 +385,7 @@ lemma qbarRandomizerTranslation_map_pi_uniformPolynomialCountingMeasure
           (Measure.pi_map_pi
             (μ := fun _ : Fin M => uniformPolynomialCountingMeasure p h)
             (f := fun i (r : PolynomialsDegreeLt p h) => PolynomialsDegreeLt.add r (delta i))
-            h_meas)
+            (fun _ => AEMeasurable.of_discrete))
     _ = Measure.pi (fun _ : Fin M => uniformPolynomialCountingMeasure p h) := by
         congr
         funext i

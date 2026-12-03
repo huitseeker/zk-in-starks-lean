@@ -564,38 +564,16 @@ lemma protocol2DeepQuotient_natDegree_lt
     (h_budget_pos : 2 ≤ H.card + hdeg)
     (i : Fin M) (j : Fin m) :
     (data.quotients i j).natDegree < H.card + hdeg - 1 := by
-  have hmap_deg : ((w_hat i).map (algebraMap (ZMod p) (GaloisField p e))).natDegree =
-      (w_hat i).natDegree :=
-    natDegree_map (algebraMap (ZMod p) (GaloisField p e))
   have h_rhs_lt : ((w_hat i).map (algebraMap (ZMod p) (GaloisField p e)) -
       C (values i j)).natDegree < H.card + hdeg := by
-    have hC : (C (values i j) : Polynomial (GaloisField p e)).natDegree ≤ 0 :=
-      (natDegree_C (values i j)).le
-    have hle : ((w_hat i).map (algebraMap (ZMod p) (GaloisField p e)) -
-        C (values i j)).natDegree ≤ (w_hat i).natDegree := by
-      have h := natDegree_sub_le
-        ((w_hat i).map (algebraMap (ZMod p) (GaloisField p e)))
-        (C (values i j))
-      rw [hmap_deg] at h
-      exact h.trans (max_le (le_refl _) (hC.trans (Nat.zero_le _)))
-    exact lt_of_le_of_lt hle (h_w_deg i)
-  have h_XC : (X - C (points j) :
-      Polynomial (GaloisField p e)).natDegree = 1 := natDegree_X_sub_C _
-  have h_XC_ne : (X - C (points j) :
-      Polynomial (GaloisField p e)) ≠ 0 := X_sub_C_ne_zero _
-  have h_eq := data.h_quotient i j
+    simpa only [natDegree_sub_C, natDegree_map] using h_w_deg i
   by_cases hq0 : data.quotients i j = 0
   · -- If the quotient is zero, its degree bound is immediate.
     rw [hq0, natDegree_zero]
     exact Nat.sub_pos_iff_lt.mpr h_budget_pos
-  · have h_mul := congrArg natDegree h_eq
-    rw [natDegree_mul h_XC_ne hq0, h_XC] at h_mul
-    -- `1 + deg q_{i,j} = deg (ŵ_i - C v) < |H| + h`, so `deg q_{i,j} < |H| + h - 1`
-    have h1 : (data.quotients i j).natDegree + 1 < H.card + hdeg := by
-      rw [add_comm]
-      exact h_mul ▸ h_rhs_lt
-    -- From `deg q + 1 < |H| + h` and `2 ≤ |H| + h`, conclude `deg q < |H| + h - 1`.
-    have hbudget : 2 ≤ H.card + hdeg := h_budget_pos
+  · have h_mul := congrArg natDegree (data.h_quotient i j)
+    rw [natDegree_mul (X_sub_C_ne_zero (points j)) hq0, natDegree_X_sub_C] at h_mul
+    -- The linear denominator lowers the nonzero quotient's degree by one.
     omega
 
 omit he in

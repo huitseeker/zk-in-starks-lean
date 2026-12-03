@@ -923,12 +923,7 @@ lemma map_count_eq_of_equiv
   rw [Measure.map_apply_of_aemeasurable (Measurable.of_discrete.aemeasurable) hs,
     Measure.count_apply (DiscreteMeasurableSpace.forall_measurableSet _),
     Measure.count_apply hs]
-  congr 1
-  have hpre : f ⁻¹' s = f.symm '' s := by
-    ext x
-    simp [Set.mem_preimage]
-  rw [hpre]
-  exact f.symm.injective.encard_image s
+  simpa [(Equiv.image_symm_eq_preimage f s).symm] using f.symm.injective.encard_image s
 
 /-- Uniform probability on the corrected evaluation range is invariant under the
     affine randomized-witness transport, once degree reduction shows that the
@@ -947,15 +942,10 @@ lemma map_uniformEvaluationRangeProbabilityMeasure_affine_eq
         (uniformEvaluationRangeProbabilityMeasure Q h) =
       uniformEvaluationRangeProbabilityMeasure Q h := by
   rw [uniformEvaluationRangeProbabilityMeasure,
-    Measure.map_smul _ (Measurable.of_discrete.aemeasurable)]
-  rw [show
-      Measure.map (evaluationAffineRangeMap H w Q h h_reduce h_nonzero) Measure.count =
-        Measure.count by
-      have hcount := map_count_eq_of_equiv
-        (evaluationAffineRangeEquiv H w Q h h_reduce h_nonzero)
-      change Measure.map (evaluationAffineRangeMap H w Q h h_reduce h_nonzero) Measure.count =
-        Measure.count at hcount
-      exact hcount]
+    Measure.map_smul _ (Measurable.of_discrete.aemeasurable),
+    show Measure.map (evaluationAffineRangeMap H w Q h h_reduce h_nonzero) Measure.count =
+      Measure.count from map_count_eq_of_equiv
+        (evaluationAffineRangeEquiv H w Q h h_reduce h_nonzero)]
 
 /-- Counting measure on the corrected evaluation range is invariant under the
     affine randomized-witness transport. -/
@@ -1009,21 +999,9 @@ lemma card_preimage_eq_card_mul_of_constant_fibers
     _ = ∑ _ : s, k := by
           apply Finset.sum_congr rfl
           intro y _
-          let e : { x : { x // f x ∈ s } // g x = y } ≃ { x : α // f x = y.1 } :=
-            { toFun := fun x => ⟨x.1.1, congrArg Subtype.val x.2⟩
-              invFun := fun x => ⟨⟨x.1, by
-                  rw [x.2]
-                  exact y.2⟩, by
-                  apply Subtype.ext
-                  exact x.2⟩
-              left_inv := by
-                intro x
-                apply Subtype.ext
-                rfl
-              right_inv := by
-                intro x
-                apply Subtype.ext
-                rfl }
+          have e : { x : { x // f x ∈ s } // g x = y } ≃ { x : α // f x = y.1 } :=
+            (Equiv.subtypeEquivRight fun x => by simp [g, Subtype.ext_iff]).trans
+              (Equiv.subtypeSubtypeEquivSubtype fun {x} hx => by rw [hx]; exact y.2)
           simpa [hf y.1] using (Fintype.card_congr e)
     _ = Fintype.card s * k := by
           simp
@@ -1082,23 +1060,15 @@ lemma map_normalizedCount_eq_normalizedCount_of_constant_fibers
       (((Fintype.card β : ENNReal)⁻¹) • Measure.count) := by
   rw [Measure.map_smul _ (Measurable.of_discrete.aemeasurable),
     map_count_eq_smul_count_of_constant_fibers (f := f) (k := k) (hf := hf), smul_smul]
-  have hcard : Fintype.card α = Fintype.card β * k :=
-    card_eq_card_mul_of_constant_fibers (f := f) (k := k) hf
-  have hk0 : (k : ℝ≥0∞) ≠ 0 := by
-    exact_mod_cast hk
-  have hk_top : (k : ℝ≥0∞) ≠ ⊤ := by simp
-  have hβ_nat : 0 < Fintype.card β := Fintype.card_pos_iff.mpr inferInstance
-  have hβ0 : (Fintype.card β : ℝ≥0∞) ≠ 0 := by
-    exact_mod_cast (Nat.ne_of_gt hβ_nat)
-  have hβ_top : (Fintype.card β : ℝ≥0∞) ≠ ⊤ := by simp
+  have hk0 : (k : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.mpr hk
+  have hβ0 : (Fintype.card β : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
   have hscale :
       ((Fintype.card α : ENNReal)⁻¹) * k = (Fintype.card β : ENNReal)⁻¹ := by
-    rw [hcard, Nat.cast_mul]
-    rw [ENNReal.mul_inv (Or.inl hβ0) (Or.inr hk0)]
-    rw [mul_assoc]
+    rw [card_eq_card_mul_of_constant_fibers (f := f) (k := k) hf, Nat.cast_mul,
+      ENNReal.mul_inv (Or.inl hβ0) (Or.inr hk0), mul_assoc]
     simpa [mul_assoc, mul_comm, mul_left_comm] using
       (ENNReal.inv_mul_cancel_right
-        (a := (Fintype.card β : ENNReal)⁻¹) (b := (k : ENNReal)) hk0 hk_top)
+        (a := (Fintype.card β : ENNReal)⁻¹) (b := (k : ENNReal)) hk0 (ENNReal.natCast_ne_top _))
   simp [hscale]
 
 /-- Probability-level uniformity on the corrected evaluation range, assuming the

@@ -37,16 +37,15 @@ lemma batchLaw_eq_surrogates
     batchLaw (H := H) (hdeg := hdeg) QD (protocol2ClaimBatch lambda family points polynomials) =
       batchLaw (H := H) (hdeg := hdeg) QD
         (protocol2ClaimBatch lambda family points (protocol2ClaimSurrogates Q values)) := by
-  apply PMF.toMeasure_inj.mp
-  rw [batchLaw_toMeasure, batchLaw_toMeasure]
+  rw [← PMF.toMeasure_inj, batchLaw_toMeasure, batchLaw_toMeasure]
   apply protocol2ClaimMaskLaw_eq QD lambda family points polynomials
     (protocol2ClaimSurrogates Q values) hdegree (protocol2ClaimSurrogates_degree Q hQ values) hsafe
   · intro j
-    rw [protocol2ClaimSurrogates_eval Q values (family j) ⟨_, hpoints j⟩]
-    exact hvalues (family j) ⟨_, hpoints j⟩
+    simpa [protocol2ClaimSurrogates_eval Q values (family j) ⟨_, hpoints j⟩] using
+      hvalues (family j) ⟨_, hpoints j⟩
   · intro i x
-    rw [protocol2ClaimSurrogates_eval Q values i ⟨_, hQD i x.val x.property⟩]
-    exact hvalues i ⟨_, hQD i x.val x.property⟩
+    simpa [protocol2ClaimSurrogates_eval Q values i ⟨_, hQD i x.val x.property⟩] using
+      hvalues i ⟨_, hQD i x.val x.property⟩
 
 variable {S Early Coins : Type*} {V : Early → Coins → Type*}
 
