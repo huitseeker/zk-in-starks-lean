@@ -2423,36 +2423,26 @@ def AIRLayerTwoSplittingFieldEnvironment.toQbarCompatibility
     intro z hz u
     unfold liftedProtocolQueries at hz
     rcases Finset.mem_image.mp hz with ⟨z0, hz0, rfl⟩
-    have hu : u.1 ∈ primitiveRootSupport (K := Ksplit) air.reducedDegree env.ζ := u.2
-    rw [primitiveRootSupport] at hu
-    rcases Finset.mem_image.mp hu with ⟨i, _hi, heq⟩
-    rw [← heq]
-    have hζ_pow : (env.ζ ^ (i : ℕ)) ^ air.reducedDegree = 1 := by
-      rw [← pow_mul, Nat.mul_comm, pow_mul, env.h_primitive.pow_eq_one, one_pow]
+    have hu_pow : u.1 ^ air.reducedDegree = 1 :=
+      primitiveRootSupport_roots_of_unity (K := Ksplit) env.h_primitive u.1 u.2
     exact env.splitting.mem_Qbar_of_airQ1_pow_eq
       (mem_QF_airQ1 (p := p) (e := e) g Q_F z0 hz0)
-      (by simp [mul_pow, hζ_pow])
+      (by simp [mul_pow, hu_pow])
   h_deep_shifted_coset_mem := by
     intro z hz u
     unfold liftedProtocolQueries at hz
     rcases Finset.mem_image.mp hz with ⟨z0, hz0, rfl⟩
-    have hu : u.1 ∈ primitiveRootSupport (K := Ksplit) air.reducedDegree env.ζ := u.2
-    rw [primitiveRootSupport] at hu
-    rcases Finset.mem_image.mp hu with ⟨i, _hi, heq⟩
-    rw [← heq]
-    have hζ_pow : (env.ζ ^ (i : ℕ)) ^ air.reducedDegree = 1 := by
-      rw [← pow_mul, Nat.mul_comm, pow_mul, env.h_primitive.pow_eq_one, one_pow]
+    have hu_pow : u.1 ^ air.reducedDegree = 1 :=
+      primitiveRootSupport_roots_of_unity (K := Ksplit) env.h_primitive u.1 u.2
     exact env.splitting.mem_Qbar_of_airQ1_pow_eq
       (mem_gz_airQ1 (p := p) (e := e) g Q_F z0 hz0)
       (by
         unfold embedBasePoint
         rw [IsScalarTower.algebraMap_apply (ZMod p) (AIRProtocolField p e) Ksplit g]
-        simp [mul_pow, hζ_pow, mul_assoc, mul_comm])
+        simp [mul_pow, hu_pow, mul_assoc, mul_comm])
   h_deep_vanishing_ne_zero := by
     intro z hz u
-    have hu : u.1 ∈ primitiveRootSupport (K := Ksplit) air.reducedDegree env.ζ := u.2
-    rw [primitiveRootSupport] at hu
-    rcases Finset.mem_image.mp hu with ⟨i, _hi, heq⟩
+    obtain ⟨i, heq⟩ := exists_pow_eq_of_mem_primitiveRootSupport u.2
     rw [← heq]
     intro h_zero
     exact env.h_deep_coset_not_mem_trace z hz i
@@ -2464,47 +2454,38 @@ def AIRLayerTwoSplittingFieldEnvironment.toQbarCompatibility
       env.splitting.mem_Qbar_of_airQ3_eq (x := x.1) x.2
   h_fri_coset_mem := by
     intro x u
-    have hu : u.1 ∈ primitiveRootSupport (K := Ksplit) air.reducedDegree env.ζ := u.2
-    rw [primitiveRootSupport] at hu
-    rcases Finset.mem_image.mp hu with ⟨i, _hi, heq⟩
-    rw [← heq]
-    have hζ_pow : (env.ζ ^ (i : ℕ)) ^ air.reducedDegree = 1 := by
-      rw [← pow_mul, Nat.mul_comm, pow_mul, env.h_primitive.pow_eq_one, one_pow]
+    have hu_pow : u.1 ^ air.reducedDegree = 1 :=
+      primitiveRootSupport_roots_of_unity (K := Ksplit) env.h_primitive u.1 u.2
     exact env.splitting.mem_Qbar_of_airQ2_pow_eq
       (Finset.mem_union_left _ x.2)
       (by
-        change (env.friRootBase x * env.ζ ^ (i : ℕ)) ^ air.reducedDegree =
+        change (env.friRootBase x * u.1) ^ air.reducedDegree =
           algebraMap (AIRProtocolField p e) Ksplit
             (embedBasePoint (K := AIRProtocolField p e) x.1)
-        rw [mul_pow, hζ_pow, env.h_friRootBase_pow x, mul_one, embedBasePoint]
+        rw [mul_pow, hu_pow, env.h_friRootBase_pow x, mul_one, embedBasePoint]
         exact IsScalarTower.algebraMap_apply (ZMod p) (AIRProtocolField p e) Ksplit x.1)
   h_fri_shifted_coset_mem := by
     intro x u
-    have hu : u.1 ∈ primitiveRootSupport (K := Ksplit) air.reducedDegree env.ζ := u.2
-    rw [primitiveRootSupport] at hu
-    rcases Finset.mem_image.mp hu with ⟨i, _hi, heq⟩
-    rw [← heq]
     have hx_shift : (g ^ air.reducedDegree) * x.1 ∈ airQ2 g air.reducedDegree Q_D := by
       unfold airQ2
       exact Finset.mem_union_right _ (Finset.mem_image_of_mem _ x.2)
-    have hζ_pow : (env.ζ ^ (i : ℕ)) ^ air.reducedDegree = 1 := by
-      rw [← pow_mul, Nat.mul_comm, pow_mul, env.h_primitive.pow_eq_one, one_pow]
+    have hu_pow : u.1 ^ air.reducedDegree = 1 :=
+      primitiveRootSupport_roots_of_unity (K := Ksplit) env.h_primitive u.1 u.2
     exact env.splitting.mem_Qbar_of_airQ2_pow_eq hx_shift
       (by
-        change (algebraMap (ZMod p) Ksplit g * (env.friRootBase x * env.ζ ^ (i : ℕ))) ^
+        change (algebraMap (ZMod p) Ksplit g * (env.friRootBase x * u.1)) ^
             air.reducedDegree =
           algebraMap (AIRProtocolField p e) Ksplit
             (embedBasePoint (K := AIRProtocolField p e) ((g ^ air.reducedDegree) * x.1))
         calc
-          (algebraMap (ZMod p) Ksplit g * (env.friRootBase x * env.ζ ^ (i : ℕ))) ^
+          (algebraMap (ZMod p) Ksplit g * (env.friRootBase x * u.1)) ^
               air.reducedDegree
               = (algebraMap (ZMod p) Ksplit g) ^ air.reducedDegree *
-                  ((env.friRootBase x) ^ air.reducedDegree *
-                    (env.ζ ^ (i : ℕ)) ^ air.reducedDegree) := by
+                  ((env.friRootBase x) ^ air.reducedDegree * u.1 ^ air.reducedDegree) := by
                     rw [mul_pow, mul_pow]
           _ = (algebraMap (ZMod p) Ksplit g) ^ air.reducedDegree *
                 ((algebraMap (ZMod p) Ksplit x.1) * 1) := by
-                rw [env.h_friRootBase_pow x, hζ_pow]
+                rw [env.h_friRootBase_pow x, hu_pow]
           _ = algebraMap (ZMod p) Ksplit ((g ^ air.reducedDegree) * x.1) := by
                 simp [map_mul, map_pow]
           _ = algebraMap (AIRProtocolField p e) Ksplit
@@ -2514,9 +2495,7 @@ def AIRLayerTwoSplittingFieldEnvironment.toQbarCompatibility
                   ((g ^ air.reducedDegree) * x.1))
   h_fri_vanishing_ne_zero := by
     intro x u
-    have hu : u.1 ∈ primitiveRootSupport (K := Ksplit) air.reducedDegree env.ζ := u.2
-    rw [primitiveRootSupport] at hu
-    rcases Finset.mem_image.mp hu with ⟨i, _hi, heq⟩
+    obtain ⟨i, heq⟩ := exists_pow_eq_of_mem_primitiveRootSupport u.2
     rw [← heq]
     intro h_zero
     exact env.h_fri_coset_not_mem_trace x i

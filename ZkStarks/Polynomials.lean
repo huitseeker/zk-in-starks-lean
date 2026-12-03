@@ -86,12 +86,8 @@ variable {F : Type*} [Field F]
     This is a linear map between F-vector spaces. -/
 def evalMap (Q : Finset F) : Polynomial F →ₗ[F] (Q → F) where
   toFun p := fun q => p.eval q.val
-  map_add' p q := by
-    funext i
-    simp
-  map_smul' c p := by
-    funext i
-    simp
+  map_add' _ _ := funext fun _ => Polynomial.eval_add
+  map_smul' c p := funext fun i => Polynomial.eval_smul c p i
 
 namespace evalMap
 
@@ -108,31 +104,17 @@ lemma kernel_eq_ideal_vanishing {Q : Finset F} [DecidableEq F] :
   constructor
   · -- Forward: p vanishes on Q → vanishingPoly Q ∣ p
     intro h
-    have h_zero : ∀ q : Q, p.eval q.val = 0 := by
-      intro q
-      simpa using congr_fun h q
-    have h_dvd : ∀ q ∈ Q, (X - C q) ∣ p := by
-      intro q hq
-      rw [dvd_iff_isRoot]
-      exact h_zero ⟨q, hq⟩
-    -- Since the linear factors are coprime, their product divides p
-    have h_coprime : ∀ q₁ q₂ : F, q₁ ≠ q₂ → IsCoprime (X - C q₁) (X - C q₂) := by
-      intro q₁ q₂ h_ne
-      apply isCoprime_X_sub_C_of_isUnit_sub
-      apply (sub_ne_zero_of_ne h_ne).isUnit
+    -- The linear factors are pairwise coprime, so their product divides p.
     apply Finset.prod_dvd_of_coprime
-    · -- Show pairwise coprimality on the set Q
-      intro q₁ hq₁ q₂ hq₂ h_ne
-      exact h_coprime q₁ q₂ (by simpa using h_ne)
-    · -- Show each factor divides p
-      exact h_dvd
+    · intro q₁ _ q₂ _ h_ne
+      exact isCoprime_X_sub_C_of_isUnit_sub (sub_ne_zero.mpr h_ne).isUnit
+    · intro q hq
+      exact dvd_iff_isRoot.mpr (congr_fun h ⟨q, hq⟩)
   · -- Backward: vanishingPoly Q ∣ p → p vanishes on Q
     rintro h_dvd
     funext q
     rcases h_dvd with ⟨c, rfl⟩
-    simp [eval_mul]
-    apply Or.inl
-    exact vanishingPoly.vanishes_on q.1 q.2
+    simpa [eval_mul, vanishingPoly] using Or.inl (vanishingPoly.vanishes_on q.1 q.2)
 
 end evalMap
 
@@ -154,71 +136,22 @@ namespace randomizerSpace
 /-- The dimension of the randomizer space equals h.
 
     Proof: The randomizer space is the image of F[X]^{< h} under multiplication
-    by vanishingPoly H. Since vanishingPoly H ≠ 0 (as H is nonempty), the map
+    by vanishingPoly H. Since vanishingPoly H is monic and nonzero, the map
     r ↦ vanishingPoly H · r is injective, giving dimension h. -/
 lemma dim_eq {H : Finset F} {h : ℕ} (_hH : H.Nonempty) :
     Module.finrank F (randomizerSpace H h) = h := by
-  -- The randomizer space is the image of degreeLT under multiplication by vanishingPoly H
-  rw [randomizerSpace]
-  -- Key facts we need:
-  -- 1. The dimension of degreeLT F h equals h (standard result)
-  -- 2. Multiplication by vanishingPoly H is injective (since vanishingPoly H ≠ 0)
-  -- 3. Submodule.map gives us the range of the linear map restricted to the submodule
-
-  -- First, establish that vanishingPoly H ≠ 0 when H is nonempty
-  have h_vanishing_ne_zero : vanishingPoly H ≠ 0 := by
-    -- vanishingPoly is monic with degree H.card > 0 (since H is nonempty)
-    have h_monic := vanishingPoly.monic (S := H)
-    have h_degree : (vanishingPoly H).degree = H.card := vanishingPoly.degree_eq_card
-    have h_card_pos : H.card > 0 := by
-      have h_nonempty : H.Nonempty := by assumption
-      exact Finset.Nonempty.card_pos h_nonempty
-    have h_deg_pos : (vanishingPoly H).degree > 0 := by
-      rw [h_degree]
-      exact_mod_cast h_card_pos
-    -- A polynomial with positive degree cannot be zero
-    intro h_zero
-    rw [h_zero] at h_deg_pos
-    simp at h_deg_pos
-
-  -- Strategy: The goal (after unfolding randomizerSpace) is to show that
-  -- Submodule.map (mulLeft vanishingPoly) (degreeLT F h) has dimension h.
-  -- Since vanishingPoly ≠ 0, multiplication is injective, so the image has
-  -- the same dimension as the source (degreeLT F h, which has dimension h).
-
-  -- Key approach: Create a linear equivalence between degreeLT and the randomizerSpace.
-  -- The randomizerSpace is the range of mulLeft ∘ subtype, and since mulLeft is injective,
-  -- this map is injective, giving us a linear equiv from degreeLT to its image.
-
-  -- Step 1: Create the linear equivalence using the injective composition
-  have h_equiv : Polynomial.degreeLT F h ≃ₗ[F]
-      LinearMap.range ((LinearMap.mulLeft F (vanishingPoly H)).comp (Polynomial.degreeLT F h).subtype) := by
-    apply LinearEquiv.ofInjective
-    -- Show the composition is injective
-    intro x y h_eq
-    simp only [LinearMap.comp_apply, Submodule.subtype_apply] at h_eq
-    -- Use injectivity of multiplication by vanishingPoly
-    have h_cancel : x.val = y.val := by
-      apply (mul_left_injective₀ h_vanishing_ne_zero)
-      simpa using h_eq
-    exact Subtype.ext h_cancel
-
-  -- Step 2: Use the linear equivalence to show equal dimensions
-  have h_finrank_eq : Module.finrank F (LinearMap.range ((LinearMap.mulLeft F (vanishingPoly H)).comp (Polynomial.degreeLT F h).subtype)) =
-      Module.finrank F (Polynomial.degreeLT F h) := by
-    rw [← LinearEquiv.finrank_eq h_equiv]
-
-  -- Step 3: Relate the goal to the linear map range
-  have h_map_eq_range : Submodule.map (LinearMap.mulLeft F (vanishingPoly H)) (Polynomial.degreeLT F h) =
-      LinearMap.range ((LinearMap.mulLeft F (vanishingPoly H)).comp (Polynomial.degreeLT F h).subtype) := by
+  have h_ne : vanishingPoly H ≠ 0 := Monic.ne_zero (vanishingPoly.monic (S := H))
+  have h_range : randomizerSpace H h =
+      LinearMap.range ((LinearMap.mulLeft F (vanishingPoly H)).comp
+        (Polynomial.degreeLT F h).subtype) := by
     ext x
-    simp [Submodule.mem_map, LinearMap.mem_range]
-
-  rw [h_map_eq_range]
-  rw [h_finrank_eq]
-
-  -- Step 4: The dimension of degreeLT F h is h (from the standard basis)
-  rw [Module.finrank_eq_card_basis (Polynomial.degreeLT.basis F h)]
+    simp [randomizerSpace, Submodule.mem_map, LinearMap.mem_range]
+  have h_inj : Function.Injective ((LinearMap.mulLeft F (vanishingPoly H)).comp
+      (Polynomial.degreeLT F h).subtype) := by
+    intro x y h_eq
+    exact Subtype.ext (mul_left_injective₀ h_ne (by simpa using h_eq))
+  rw [h_range, LinearMap.finrank_range_of_inj h_inj,
+    Module.finrank_eq_card_basis (Polynomial.degreeLT.basis F h)]
   simp
 
 end randomizerSpace

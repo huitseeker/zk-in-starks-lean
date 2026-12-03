@@ -654,44 +654,19 @@ lemma AIRDerivedQuotient.quotient_degree_lt_paper_budget
     (dq : AIRDerivedQuotient (K := K) air H g challenges constraintPoly w) :
     dq.quotient.natDegree < d * H.card + (d + 1) * hdeg := by
   classical
-  have h_w' : ∀ j : Fin M, (w j).natDegree ≤ H.card + hdeg - 1 :=
-    fun j => Nat.le_sub_one_of_lt (h_w j)
-  have h_budget : H.card - 1 ≤ H.card + hdeg - 1 :=
-    Nat.sub_le_sub_right (Nat.le_add_right _ _) 1
-  have hFbound := airOverallConstraintPoly_natDegree_le
-    (K := K) air g challenges constraintPoly w h_rules h_sel h_w' h_budget
-  -- Key expansion: `(d+1)·(|H|+h-1) + 1 ≤ d·|H| + (d+1)·h + |H|` for `h ≥ 1`.
-  have hexp : (d + 1) * (H.card + hdeg - 1) + 1 ≤
-      d * H.card + (d + 1) * hdeg + H.card := by
-    obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero
-      (show hdeg ≠ 0 by omega)
-    have hsub : H.card + k.succ - 1 = H.card + k := by omega
-    rw [hsub, Nat.succ_eq_add_one]
-    simp only [Nat.add_mul, Nat.mul_add, Nat.one_mul]
-    omega
-  set F := airOverallConstraintPoly (K := K) air g challenges constraintPoly w
-  set Z := vanishingPoly (embeddedTraceDomain (K := K) H)
-  have h_id : Z * dq.quotient = F := dq.h_quotient_identity
-  by_cases hF : F = 0
-  · have hq0 : dq.quotient = 0 :=
-      (mul_eq_zero.mp (h_id.trans hF)).resolve_left vanishingPoly.monic.ne_zero
-    rw [hq0, Polynomial.natDegree_zero]
-    have h1 : 1 ≤ (d + 1) * hdeg :=
-      calc 1 = 1 * 1 := (Nat.one_mul 1).symm
-        _ ≤ (d + 1) * hdeg :=
-          Nat.mul_le_mul (Nat.succ_le_succ (Nat.zero_le d)) h_hdeg
-    omega
-  · have hZne : Z ≠ 0 := vanishingPoly.monic.ne_zero
-    have hqne : dq.quotient ≠ 0 := by
-      intro hq0
-      exact hF (by rw [← h_id, hq0, mul_zero])
-    have hZdeg := embeddedTraceDomain_vanishingPoly_natDegree (K := K) H
-    have hcard : (embeddedTraceDomain (K := K) H).card = H.card :=
-      Finset.card_image_of_injective _ (RingHom.injective (algebraMap (ZMod p) K))
-    have hmul := congrArg Polynomial.natDegree h_id
-    rw [Polynomial.natDegree_mul hZne hqne, hZdeg, hcard] at hmul
-    -- `H.card + deg q = deg F ≤ (d+1)·(|H|+h-1)`; combine with the expansion.
-    omega
+  -- The quotient-degree budget of `quotient_natDegree_le`, instantiated at the
+  -- paper's selector and witness budgets.
+  have h_le := AIRDerivedQuotient.quotient_natDegree_le (K := K) air H g challenges
+    constraintPoly w (d_air := d + 1) (Bsel := H.card - 1) (Bw := H.card + hdeg - 1)
+    h_rules h_sel (fun j => Nat.le_sub_one_of_lt (h_w j))
+    (Nat.sub_le_sub_right (Nat.le_add_right H.card hdeg) 1) dq
+  -- With `1 ≤ hdeg`, write `hdeg = k + 1` and expand both products so the
+  -- remaining arithmetic is linear.
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show hdeg ≠ 0 by omega)
+  have hsub : H.card + k.succ - 1 = H.card + k := by omega
+  rw [hsub] at h_le
+  simp only [Nat.succ_eq_add_one, Nat.add_mul, Nat.mul_add, Nat.one_mul] at h_le ⊢
+  omega
 
 end OverallConstraintDegreeBound
 

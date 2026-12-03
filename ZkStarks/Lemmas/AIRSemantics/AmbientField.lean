@@ -378,6 +378,14 @@ lemma primitiveRootSupport_pow_mem
   unfold primitiveRootSupport
   exact Finset.mem_image_of_mem _ (Finset.mem_univ i)
 
+/-- Membership in the primitive-root support exhibits the power it indexes. -/
+lemma exists_pow_eq_of_mem_primitiveRootSupport
+    {d : ℕ} {ζ z : K}
+    (hz : z ∈ primitiveRootSupport (K := K) d ζ) :
+    ∃ i : Fin d, ζ ^ (i : ℕ) = z := by
+  unfold primitiveRootSupport at hz
+  simpa using Finset.mem_image.mp hz
+
 /-- If `ζ` is primitive, the support consists of `d`-th roots of unity. -/
 lemma primitiveRootSupport_roots_of_unity
     {d : ℕ}

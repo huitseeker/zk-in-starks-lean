@@ -140,17 +140,11 @@ lemma galoisClosure_card_le_h
     (qs : QuerySet' p e H h n_F n_D)
     (h_bound : e * n_F + n_D ≤ h) :
     (galoisClosure qs.Q_F).card ≤ h := by
-  -- Step 1: |Q̄| ≤ e · |Q_F| (each element has at most e conjugates)
-  have h_Qbar_card : (galoisClosure qs.Q_F).card ≤ e * qs.Q_F.card := by
-    apply galoisClosure_card_bound
-  -- Step 2: |Q_F| ≤ n_F (by the query set bound)
-  have h_Q_F_le_n_F : qs.Q_F.card ≤ n_F := qs.h_Q_F_card
-  -- Step 3: e · |Q_F| ≤ e · n_F (multiply the inequality)
-  have h_e_Q_F_le_e_n_F : e * qs.Q_F.card ≤ e * n_F := by
-    apply Nat.mul_le_mul_left
-    exact h_Q_F_le_n_F
-  -- Step 4: Combine: |Q̄| ≤ e·|Q_F| ≤ e·n_F ≤ e·n_F + n_D ≤ h
-  linarith [h_Qbar_card, h_e_Q_F_le_e_n_F, h_bound]
+  calc
+    (galoisClosure qs.Q_F).card ≤ e * qs.Q_F.card := galoisClosure_card_bound qs.Q_F
+    _ ≤ e * n_F := Nat.mul_le_mul_left e qs.h_Q_F_card
+    _ ≤ e * n_F + n_D := Nat.le_add_right _ _
+    _ ≤ h := h_bound
 
 /-- The concrete degree budget used by the range-model degree-reduction theorem:
     `e * |Q_F| ≤ h`. This follows directly from the paper's
@@ -162,9 +156,8 @@ lemma qF_card_mul_le_h
     (qs : QuerySet' p e H h n_F n_D)
     (h_bound : e * n_F + n_D ≤ h) :
     e * qs.Q_F.card ≤ h := by
-  have h_e_Q_F_le_e_n_F : e * qs.Q_F.card ≤ e * n_F := by
-    exact Nat.mul_le_mul_left e qs.h_Q_F_card
-  linarith [h_e_Q_F_le_e_n_F, h_bound]
+  exact (Nat.mul_le_mul_left e qs.h_Q_F_card).trans
+    ((Nat.le_add_right (e * n_F) n_D).trans h_bound)
 
 end CardinalityBound
 
