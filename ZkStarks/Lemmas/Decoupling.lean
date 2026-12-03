@@ -74,8 +74,7 @@ structure MaskBatchTranscript
   batch_poly : Polynomial (GaloisField p e)
 
 noncomputable instance maskBatchTranscriptMeasurableSpace
-    {Q_D : Finset (ZMod p)} :
-    MeasurableSpace (MaskBatchTranscript p e Q_D) :=
+    {Q_D : Finset (ZMod p)} : MeasurableSpace (MaskBatchTranscript p e Q_D) :=
   ⊤
 
 section PaperMaskBatchMeasures
@@ -96,14 +95,12 @@ abbrev ExtensionMaskPolynomialSource
   Polynomial.degreeLT (GaloisField p e) N
 
 instance extensionMaskPolynomialSourceMeasurableSpace
-    {N : ℕ} :
-    MeasurableSpace (ExtensionMaskPolynomialSource p e N) :=
+    {N : ℕ} : MeasurableSpace (ExtensionMaskPolynomialSource p e N) :=
   ⊤
 
 /-- Normalized source law for the paper-correct extension-field mask polynomial. -/
 def extensionMaskPolynomialSourceProbabilityMeasure
-    (N : ℕ) :
-    Measure (ExtensionMaskPolynomialSource p e N) :=
+    (N : ℕ) : Measure (ExtensionMaskPolynomialSource p e N) :=
   (Fintype.card (ExtensionMaskPolynomialSource p e N) : ENNReal)⁻¹ • Measure.count
 
 /-- Translation by a bounded extension-field polynomial is a source equivalence. -/
@@ -114,10 +111,8 @@ def extensionMaskSourceTranslate
   toFun R := R + delta
   invFun R := R - delta
   left_inv R := by
-    ext x
     simp [sub_eq_add_neg, add_assoc]
   right_inv R := by
-    ext x
     simp [sub_eq_add_neg, add_assoc]
 
 /-- Normalized paper-correct extension mask law is invariant under translation. -/
@@ -149,8 +144,7 @@ def paperMaskBatchTranscriptMap
 /-- Normalized pre-FRI law for the paper-correct Lemma 2 (Decoupling Lemma) model. -/
 def paperMaskBatchTranscriptProbabilityMeasure
     (Q_D : Finset (ZMod p))
-    (batchPart : Polynomial (GaloisField p e)) :
-    Measure (MaskBatchTranscript p e Q_D) :=
+    (batchPart : Polynomial (GaloisField p e)) : Measure (MaskBatchTranscript p e Q_D) :=
   Measure.map
     (paperMaskBatchTranscriptMap (p := p) (e := e) (H := H) (hdeg := hdeg)
       Q_D batchPart)
@@ -169,9 +163,7 @@ The `points` and `values` parameters are shared between honest/simulator
 instances when applying Lemma 2 (Decoupling Lemma). -/
 -- span: paper=prot:batchFRI
 structure Protocol2DeepQuotientData
-    {m M : ℕ}
-    (points : Fin m → GaloisField p e)
-    (values : Fin M → Fin m → GaloisField p e)
+    {m M : ℕ} (points : Fin m → GaloisField p e) (values : Fin M → Fin m → GaloisField p e)
     (w_hat : Fin M → Polynomial (ZMod p)) where
   /-- DEEP quotient polynomials `(ŵ_i(X)-v_i(z_j))/(X-z_j)`. -/
   quotients : Fin M → Fin m → Polynomial (GaloisField p e)
@@ -188,10 +180,8 @@ This is the second term in the paper equation
 `h(X) = R(X) + Σ_i λ^{|Q_F|(i-1)} Σ_j λ^j q_{i,j}(X)`.
 Lean uses zero-based indices, so the inner exponent is `j + 1`. -/
 def protocol2DeepQuotientBatchPart
-    {m M : ℕ}
-    {points : Fin m → GaloisField p e}
-    {values : Fin M → Fin m → GaloisField p e}
-    {w_hat : Fin M → Polynomial (ZMod p)}
+    {m M : ℕ} {points : Fin m → GaloisField p e}
+    {values : Fin M → Fin m → GaloisField p e} {w_hat : Fin M → Polynomial (ZMod p)}
     (lambda : GaloisField p e)
     (data : Protocol2DeepQuotientData
       (p := p) (e := e) (m := m) (M := M) points values w_hat) :
@@ -200,53 +190,45 @@ def protocol2DeepQuotientBatchPart
     (lambda ^ (m * i.1)) •
       (∑ j : Fin m, (lambda ^ (j.1 + 1)) • data.quotients i j)
 
+omit he in
 /-- Evaluation of one Protocol 2 (FRI batch evaluation proof with zk [BSCR+19])
 DEEP quotient is determined by the witness value at the evaluation point and
 the claimed value at the corresponding `Q_F` point. -/
 lemma protocol2DeepQuotient_eval_eq_of_witness_eval_eq
-    {m M : ℕ}
-    {points : Fin m → GaloisField p e}
-    {values : Fin M → Fin m → GaloisField p e}
-    {w_hat w_hat' : Fin M → Polynomial (ZMod p)}
+    {m M : ℕ} {points : Fin m → GaloisField p e}
+    {values : Fin M → Fin m → GaloisField p e} {w_hat w_hat' : Fin M → Polynomial (ZMod p)}
     (data : Protocol2DeepQuotientData
       (p := p) (e := e) (m := m) (M := M) points values w_hat)
     (data' : Protocol2DeepQuotientData
       (p := p) (e := e) (m := m) (M := M) points values w_hat')
-    (i : Fin M) (j : Fin m) (x : GaloisField p e)
-    (h_x_ne : x ≠ points j)
+    (i : Fin M) (j : Fin m) (x : GaloisField p e) (h_x_ne : x ≠ points j)
     (h_witness_eval :
       (w_hat i).eval₂ (algebraMap (ZMod p) (GaloisField p e)) x =
         (w_hat' i).eval₂ (algebraMap (ZMod p) (GaloisField p e)) x) :
     (data.quotients i j).eval x = (data'.quotients i j).eval x := by
-  have _he_used := he
-  have h1 := congrArg (fun P : Polynomial (GaloisField p e) => P.eval x)
-    (data.h_quotient i j)
-  have h2 := congrArg (fun P : Polynomial (GaloisField p e) => P.eval x)
-    (data'.h_quotient i j)
-  have hden : x - points j ≠ 0 := sub_ne_zero.mpr h_x_ne
-  apply mul_left_cancel₀ hden
+  apply mul_left_cancel₀ (sub_ne_zero.mpr h_x_ne)
   calc
     (x - points j) * (data.quotients i j).eval x
         = (w_hat i).eval₂ (algebraMap (ZMod p) (GaloisField p e)) x -
             values i j := by
             simpa [Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_C,
               Polynomial.eval_X, Polynomial.eval_map, mul_comm, mul_left_comm,
-              mul_assoc] using h1
-    _ = (w_hat' i).eval₂ (algebraMap (ZMod p) (GaloisField p e)) x -
-            values i j := by rw [h_witness_eval]
+              mul_assoc] using congrArg (fun P : Polynomial (GaloisField p e) => P.eval x)
+                (data.h_quotient i j)
     _ = (x - points j) * (data'.quotients i j).eval x := by
+            rw [h_witness_eval]
             simpa [Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_C,
               Polynomial.eval_X, Polynomial.eval_map, mul_comm, mul_left_comm,
-              mul_assoc] using h2.symm
+              mul_assoc] using (congrArg (fun P : Polynomial (GaloisField p e) => P.eval x)
+                (data'.h_quotient i j)).symm
 
+omit he in
 /-- The Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]) batch part has
 the same value on `Q_D` for two witness families that agree on `Q_D`, provided
 the DEEP query points are disjoint from `Q_D`. -/
 lemma protocol2DeepQuotientBatchPart_eval_eq_of_qd_agreement
-    {m M : ℕ}
-    {points : Fin m → GaloisField p e}
-    {values : Fin M → Fin m → GaloisField p e}
-    {w_hat w_hat' : Fin M → Polynomial (ZMod p)}
+    {m M : ℕ} {points : Fin m → GaloisField p e}
+    {values : Fin M → Fin m → GaloisField p e} {w_hat w_hat' : Fin M → Polynomial (ZMod p)}
     (lambda : GaloisField p e)
     (data : Protocol2DeepQuotientData
       (p := p) (e := e) (m := m) (M := M) points values w_hat)
@@ -259,23 +241,18 @@ lemma protocol2DeepQuotientBatchPart_eval_eq_of_qd_agreement
           (algebraMap (ZMod p) (GaloisField p e) x.1) =
         (w_hat' i).eval₂ (algebraMap (ZMod p) (GaloisField p e))
           (algebraMap (ZMod p) (GaloisField p e) x.1))
-    (x : Q_D) :
-    (protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data).eval
+    (x : Q_D) : (protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data).eval
         (algebraMap (ZMod p) (GaloisField p e) x.1) =
       (protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data').eval
         (algebraMap (ZMod p) (GaloisField p e) x.1) := by
-  have _he_used := he
   simp [protocol2DeepQuotientBatchPart, Polynomial.eval_finsetSum, Polynomial.eval_smul]
-  apply Finset.sum_congr rfl
-  intro i _
+  refine Finset.sum_congr rfl fun i _ => ?_
   congr 1
-  apply Finset.sum_congr rfl
-  intro j _
+  refine Finset.sum_congr rfl fun j _ => ?_
   congr 1
   exact protocol2DeepQuotient_eval_eq_of_witness_eval_eq
     (p := p) (e := e) data data' i j
-    (algebraMap (ZMod p) (GaloisField p e) x.1)
-    (h_qd_disjoint x j) (h_qd_witness_eval i x)
+    (algebraMap (ZMod p) (GaloisField p e) x.1) (h_qd_disjoint x j) (h_qd_witness_eval i x)
 
 omit he in
 /-- A polynomial of natural degree `< n` belongs to the degree-`< n` mask
@@ -319,11 +296,9 @@ If `delta = batchPart - batchPart'` is a bounded mask-source polynomial and
 `delta` vanishes on `Q_D`, then translating the mask by `delta` preserves the
 opened mask values and changes `R + batchPart'` into `R + batchPart`. -/
 lemma paperMaskBatchTranscriptMap_translate
-    (Q_D : Finset (ZMod p))
-    (batchPart batchPart' : Polynomial (GaloisField p e))
+    (Q_D : Finset (ZMod p)) (batchPart batchPart' : Polynomial (GaloisField p e))
     (delta : ExtensionMaskPolynomialSource p e (H.card + hdeg - 1))
-    (h_delta_poly : delta.val = batchPart - batchPart')
-    (h_delta_eval : ∀ z : Q_D,
+    (h_delta_poly : delta.val = batchPart - batchPart') (h_delta_eval : ∀ z : Q_D,
       delta.val.eval (algebraMap (ZMod p) (GaloisField p e) z.1) = 0)
     (R : ExtensionMaskPolynomialSource p e (H.card + hdeg - 1)) :
     paperMaskBatchTranscriptMap (p := p) (e := e) (H := H) (hdeg := hdeg)
@@ -338,11 +313,9 @@ lemma paperMaskBatchTranscriptMap_translate
 
 /-- Measure-level Lemma 2 (Decoupling Lemma), normalized probability version. -/
 theorem paperMaskBatchTranscriptProbabilityMeasure_eq_of_bounded_vanishing_difference
-    (Q_D : Finset (ZMod p))
-    (batchPart batchPart' : Polynomial (GaloisField p e))
+    (Q_D : Finset (ZMod p)) (batchPart batchPart' : Polynomial (GaloisField p e))
     (delta : ExtensionMaskPolynomialSource p e (H.card + hdeg - 1))
-    (h_delta_poly : delta.val = batchPart - batchPart')
-    (h_delta_eval : ∀ z : Q_D,
+    (h_delta_poly : delta.val = batchPart - batchPart') (h_delta_eval : ∀ z : Q_D,
       delta.val.eval (algebraMap (ZMod p) (GaloisField p e) z.1) = 0) :
     paperMaskBatchTranscriptProbabilityMeasure (p := p) (e := e) (H := H) (hdeg := hdeg)
         Q_D batchPart =
@@ -355,11 +328,11 @@ theorem paperMaskBatchTranscriptProbabilityMeasure_eq_of_bounded_vanishing_diffe
     paperMaskBatchTranscriptMap (p := p) (e := e) (H := H) (hdeg := hdeg)
       Q_D batchPart'
   let T := extensionMaskSourceTranslate (p := p) (e := e) delta
-  have hf : f = fun R => g (T R) := by
-    funext R
-    exact paperMaskBatchTranscriptMap_translate
-      (p := p) (e := e) (H := H) (hdeg := hdeg)
-      Q_D batchPart batchPart' delta h_delta_poly h_delta_eval R
+  have hf : f = fun R => g (T R) :=
+    funext fun R =>
+      paperMaskBatchTranscriptMap_translate
+        (p := p) (e := e) (H := H) (hdeg := hdeg)
+        Q_D batchPart batchPart' delta h_delta_poly h_delta_eval R
   calc
     paperMaskBatchTranscriptProbabilityMeasure
         (p := p) (e := e) (H := H) (hdeg := hdeg)
@@ -367,7 +340,6 @@ theorem paperMaskBatchTranscriptProbabilityMeasure_eq_of_bounded_vanishing_diffe
         = Measure.map (fun R => g (T R))
             (extensionMaskPolynomialSourceProbabilityMeasure
               (p := p) (e := e) (H.card + hdeg - 1)) := by
-            rw [paperMaskBatchTranscriptProbabilityMeasure]
             change Measure.map f
                 (extensionMaskPolynomialSourceProbabilityMeasure
                   (p := p) (e := e) (H.card + hdeg - 1)) =
@@ -377,19 +349,17 @@ theorem paperMaskBatchTranscriptProbabilityMeasure_eq_of_bounded_vanishing_diffe
             rw [hf]
     _ = Measure.map (g ∘ T)
           (extensionMaskPolynomialSourceProbabilityMeasure
-            (p := p) (e := e) (H.card + hdeg - 1)) := by
-          rfl
+            (p := p) (e := e) (H.card + hdeg - 1)) := rfl
     _ = Measure.map g
           (Measure.map T
             (extensionMaskPolynomialSourceProbabilityMeasure
-              (p := p) (e := e) (H.card + hdeg - 1))) := by
-          rw [Measure.map_map Measurable.of_discrete Measurable.of_discrete]
+              (p := p) (e := e) (H.card + hdeg - 1))) :=
+          (Measure.map_map Measurable.of_discrete Measurable.of_discrete).symm
     _ = paperMaskBatchTranscriptProbabilityMeasure
           (p := p) (e := e) (H := H) (hdeg := hdeg)
-          Q_D batchPart' := by
-          rw [extensionMaskPolynomialSourceProbabilityMeasure_map_translate
-            (p := p) (e := e) delta]
-          rfl
+          Q_D batchPart' :=
+          congrArg (fun μ => Measure.map g μ)
+            (extensionMaskPolynomialSourceProbabilityMeasure_map_translate (p := p) (e := e) delta)
 
 /-- Bounded source element witnessing that two Protocol 2 (FRI batch evaluation proof with zk [BSCR+19])
 batch parts differ inside the mask source.
@@ -398,10 +368,8 @@ The degree side of this certificate is the concrete Protocol 2 (FRI batch evalua
 obligation. Once supplied, the vanishing-on-`Q_D` part follows from the quotient
 equations and witness-value agreement. -/
 structure Protocol2BatchDifferenceCertificate
-    {m M : ℕ}
-    {points : Fin m → GaloisField p e}
-    {values : Fin M → Fin m → GaloisField p e}
-    {w_hat w_hat' : Fin M → Polynomial (ZMod p)}
+    {m M : ℕ} {points : Fin m → GaloisField p e}
+    {values : Fin M → Fin m → GaloisField p e} {w_hat w_hat' : Fin M → Polynomial (ZMod p)}
     (lambda : GaloisField p e)
     (data : Protocol2DeepQuotientData
       (p := p) (e := e) (m := m) (M := M) points values w_hat)
@@ -524,10 +492,8 @@ def protocol2BatchDifferenceCertificate
 Lemma 2 (Decoupling Lemma), normalized probability version. -/
 -- span: paper=lem:decoupling
 theorem paperMaskBatchTranscriptProbabilityMeasure_eq_of_protocol2_deep_quotient_agreement
-    {m M : ℕ}
-    {points : Fin m → GaloisField p e}
-    {values : Fin M → Fin m → GaloisField p e}
-    {w_hat w_hat' : Fin M → Polynomial (ZMod p)}
+    {m M : ℕ} {points : Fin m → GaloisField p e}
+    {values : Fin M → Fin m → GaloisField p e} {w_hat w_hat' : Fin M → Polynomial (ZMod p)}
     (lambda : GaloisField p e)
     (data : Protocol2DeepQuotientData
       (p := p) (e := e) (m := m) (M := M) points values w_hat)
@@ -551,10 +517,9 @@ theorem paperMaskBatchTranscriptProbabilityMeasure_eq_of_protocol2_deep_quotient
     Q_D
     (protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data)
     (protocol2DeepQuotientBatchPart (p := p) (e := e) lambda data')
-    cert.delta cert.h_delta_poly ?_
-  intro x
-  rw [cert.h_delta_poly, Polynomial.eval_sub]
-  rw [protocol2DeepQuotientBatchPart_eval_eq_of_qd_agreement
+    cert.delta cert.h_delta_poly (fun x => ?_)
+  rw [cert.h_delta_poly, Polynomial.eval_sub,
+    protocol2DeepQuotientBatchPart_eval_eq_of_qd_agreement
     (p := p) (e := e) (Q_D := Q_D) lambda data data'
     h_qd_disjoint h_qd_witness_eval x]
   simp
