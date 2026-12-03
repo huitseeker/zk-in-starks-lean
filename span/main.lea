@@ -306,7 +306,7 @@
       ],
       "lean_decls": [],
       "coverage_status": "gap",
-      "tracking_reference": "docs/protocol-model.md#supporting-identities",
+      "tracking_reference": "README.md#coverage",
       "coverage_reason": "The protocol proof uses a descended envelope and its inverse certificate. The exact bounded-kernel identity for the squarefree Qbar vanishing polynomial is not proved.",
       "paper_locator": "LaTeX label `eq:air:qbar-randomizer-kernel`",
       "confidence": 0.98,

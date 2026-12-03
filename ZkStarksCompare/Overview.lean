@@ -93,9 +93,9 @@ weighted sum of all component openings at that point. An *adjacent mask* adds a
 random polynomial to one component and subtracts the matching weighted value
 from the next component. The weighted sum stays fixed. The *joint opening
 measure* is the probability measure of all witness and quotient openings that
-the verifier sees in one run. `PerfectHVZKAt` states that this measure equals
-one simulator measure for every valid witness. The simulator has no witness
-input.
+the verifier sees in one run. `PerfectHVZKAt` equates the honest and simulator
+PMFs for every valid witness. Measure adapters connect the opening proofs to
+these finite laws. The simulator has no witness input.
 
 For Theorem 7, `n + 1` is the number of quotient components and `hp` is the
 quotient-mask degree budget. `hbudget` pays for witness queries at both
@@ -110,8 +110,8 @@ The proof can be read in this order:
    aggregate quotient openings.
 3. `canonicalAIR_transcript_simulator_correct` combines the witness masking and
    quotient masking results into one joint opening measure.
-4. `theorem7_canonical_opening_hvzk` states that measure equality with
-   `PerfectHVZKAt`.
+4. `theorem7_canonical_opening_hvzk` packages the opening law as a PMF
+   equality using `PerfectHVZKAt`.
 5. `CanonicalIdeal.polynomials_degree` derives the full oracle degree bound
    from the AIR rules and the ceiling-sized quotient blocks.
 6. `IdealOraclePMF.honestLaw_eq_simulatorLaw` constructs surrogates and applies
@@ -164,6 +164,11 @@ continuations. It does not prove concrete hash security, FRI soundness, or
 simulator running time. The separate two-component FRI split and its
 individual degree bounds are documented without a proof.
 
+The ledger tracks 56 items, with 45 checked entries and 10 documented entries.
+The remaining entry, `align:eq-air-qbar-randomizer-kernel`, is the bounded-kernel
+gap. Formal coverage is 45/46, counting checked rows among checked or gap rows.
+The fraction does not measure how much of each mathematical claim is proved.
+
 # Terminology and verification
 
 An *opening* is a polynomial value at a queried point. A *pushforward* applies
@@ -178,13 +183,14 @@ current full batch and permitted observations to a PMF for later observations.
 Measure adapters connect the finite laws to algebraic counting proofs and
 the unchanged Comparator boundary.
 
-Span writes its alignment table, reading order, coverage statistics, and
-paper-facing dependency graph under `build/span/`. The graph directory also
-contains the rendered PDF and edge-provenance data.
+Local Span regeneration writes its alignment table and reading order under
+`build/span/`, along with coverage statistics and the paper-facing dependency
+graph. The graph directory also contains the rendered PDF and edge-provenance data.
 
 Run the strict gate before committing a ledger, Lean, or documentation change.
-It validates the inventory, detects stale generated text, compiles all targets
-without warnings, renders the complete site, and checks its links and layout.
+When the local paper source exists, the gate validates the inventory and detects
+stale generated text. It always compiles all targets without warnings, renders
+the complete site, and checks its links and layout.
 
 ```
 scripts/check.sh

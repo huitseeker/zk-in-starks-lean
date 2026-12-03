@@ -43,8 +43,9 @@ by Ulrich Haböck and Al Kindi.
   Protocol 3 (IOP for AIR using DEEP-ALI), Lemma 3 (Quotient components),
   and Theorem 6 (perfect honest-verifier zero-knowledge)
 - `ZkStarks.Lemmas.CanonicalMasking` and
-  `ZkStarks.Theorems.CanonicalAIRIntegration`: Lemma 4 and Theorem 7 for
-  the canonical decomposition
+  `ZkStarks.Theorems.CanonicalAIRIntegration`, with
+  `ZkStarks.Theorems.CanonicalIdealOracle`: Lemma 4 and Theorem 7 for the
+  canonical decomposition
 - `ZkStarks.Lemmas.LagrangeMasking`, `ZkStarks.Theorems.LagrangeAIRIntegration`,
   and `ZkStarks.Theorems.LagrangeIdealOracle`: Lemma 5 and Theorem 8 for
   the Lagrange decomposition
@@ -65,6 +66,17 @@ normalized randomized continuation.
 - `ZkStarks.Polynomials` - Polynomial spaces and vanishing polynomials
 - `ZkStarks.ExtensionField` - Extension fields and Galois theory basics
 - `ZkStarks.Prob` - Uniform and AIR measure helpers
+- `ZkStarks.Prob.Finite` - Finite PMFs and measure adapters
+- `ZkStarks.Framework.AIRBatchClaims` and `ZkStarks.Framework.FFTBatchClaims` -
+  Batch claims for AIR witnesses and quotient components
+- `ZkStarks.Lemmas.AIRSemantics.AmbientField` - Ambient-field algebra and
+  primitive-root Fourier recovery
+- `ZkStarks.Lemmas.AIRSemantics.QueryEnvironment` - Splitting-field query
+  setup, safety conditions, and masking budgets
+- `ZkStarks.Lemmas.ResidueDecomposition` - Polynomial decomposition by
+  exponent residue classes
+- `ZkStarks.Theorems.FFTIdealOracle` - Full ideal-oracle laws for FFT
+  quotient components
 
 ## References
 

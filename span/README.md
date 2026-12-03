@@ -38,7 +38,8 @@ Regenerate Span artifacts and the Verso chapter:
 python3 scripts/generate_verso_comparison.py
 ```
 
-The generator obtains declaration signatures from live `#check` commands.
+The generator obtains declaration signatures from live `#check` commands and
+prints structure fields and definitions returning `Type` or `Prop` with `#print`.
 Generation fails when a checked declaration is missing. It also fails when a
 paper label has no coverage status, a gap has no tracking reference, or an
 unlabelled entry has no paper anchor.

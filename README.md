@@ -13,6 +13,11 @@ The proved formalization contains no explicit `sorry`s. `Challenge.lean` has two
 deliberate placeholders for [Lean's Comparator][comparator], and `Solution.lean`
 supplies their checked proofs.
 
+The Comparator challenge states the witness-independence part of Lemma 1
+directly over Mathlib, within Palomar's challenge size limit. `Solution.lean`
+proves those statements through the full `ZkStarks` library. The library also
+formalizes the protocol results in Theorems 4, 6, 7, and 8.
+
 [comparator]: https://lean-lang.org/doc/reference/latest/ValidatingProofs/#gold-standard-comparator-and-external-checkers
 
 In the [paper and Lean crosswalk](https://www.garillot.net/zk-in-starks-lean/),
@@ -82,13 +87,20 @@ permits an arbitrary normalized randomized FRI continuation of that full batch.
 Concrete FRI folding and soundness, hash security, Fiat-Shamir analysis,
 VM-specific AIRs, and deployment parameters remain outside the scope.
 
-The curated ledger has 56 entries: 45 checked, 10 documented, and one gap.
+## Coverage
+
+The curated ledger has 56 entries, with 45 checked and 10 documented.
+The remaining entry is a gap, tracked as `align:eq-air-qbar-randomizer-kernel`.
 The gap is the exact bounded-kernel identity for `Qbar`; the protocol proof
 uses a descended envelope instead. Root-construction complexity is documented
 without a runtime proof. Appendix A proves scalar equations and local critical
 cases, without global completeness or statistical zero knowledge. The site
 reports native Span diagnostics separately because its environment inventory
 and the curated support rows have different denominators.
+
+The model permits a normalized continuation of the full masked batch. It does
+not separately construct the paper's two FRI components or prove their
+individual degree bounds.
 
 ## Project layout
 
@@ -110,6 +122,9 @@ ZkStarks/
 │   ├── AIRFieldMap.lean
 │   ├── AIRSatisfaction.lean
 │   ├── AIRSemantics.lean
+│   ├── AIRSemantics/
+│   │   ├── AmbientField.lean
+│   │   └── QueryEnvironment.lean
 │   ├── Canonical.lean
 │   ├── CanonicalMasking.lean
 │   ├── Decoupling.lean
@@ -130,7 +145,6 @@ ZkStarks/
     ├── LagrangeIdealOracle.lean
     └── ToyIdealOracle.lean
 ZkStarksCompare/              # Verso crosswalk source
-docs/protocol-model.md        # Ideal-oracle specification and proof scope
 span/main.lea                 # Paper coverage ledger
 scripts/check.sh              # Strict project and site gate
 ```
