@@ -13,6 +13,11 @@ The proved formalization contains no explicit `sorry`s. `Challenge.lean` has two
 deliberate placeholders for [Lean's Comparator][comparator], and `Solution.lean`
 supplies their checked proofs.
 
+The Comparator challenge states the witness-independence part of Lemma 1
+directly over Mathlib, within Palomar's challenge size limit. `Solution.lean`
+proves those statements through the full `ZkStarks` library. The library also
+formalizes the protocol results in Theorems 4, 6, 7, and 8.
+
 [comparator]: https://lean-lang.org/doc/reference/latest/ValidatingProofs/#gold-standard-comparator-and-external-checkers
 
 In the [paper and Lean crosswalk](https://www.garillot.net/zk-in-starks-lean/),
@@ -82,13 +87,20 @@ permits an arbitrary normalized randomized FRI continuation of that full batch.
 Concrete FRI folding and soundness, hash security, Fiat-Shamir analysis,
 VM-specific AIRs, and deployment parameters remain outside the scope.
 
-The curated ledger has 56 entries: 45 checked, 10 documented, and one gap.
+## Coverage
+
+The curated ledger has 56 entries, with 45 checked and 10 documented.
+The remaining entry is a gap, tracked as `align:eq-air-qbar-randomizer-kernel`.
 The gap is the exact bounded-kernel identity for `Qbar`; the protocol proof
 uses a descended envelope instead. Root-construction complexity is documented
 without a runtime proof. Appendix A proves scalar equations and local critical
 cases, without global completeness or statistical zero knowledge. The site
 reports native Span diagnostics separately because its environment inventory
 and the curated support rows have different denominators.
+
+The model permits a normalized continuation of the full masked batch. It does
+not separately construct the paper's two FRI components or prove their
+individual degree bounds.
 
 ## Project layout
 
@@ -110,6 +122,9 @@ ZkStarks/
 │   ├── AIRFieldMap.lean
 │   ├── AIRSatisfaction.lean
 │   ├── AIRSemantics.lean
+│   ├── AIRSemantics/
+│   │   ├── AmbientField.lean
+│   │   └── QueryEnvironment.lean
 │   ├── Canonical.lean
 │   ├── CanonicalMasking.lean
 │   ├── Decoupling.lean
@@ -130,8 +145,6 @@ ZkStarks/
     ├── LagrangeIdealOracle.lean
     └── ToyIdealOracle.lean
 ZkStarksCompare/              # Verso crosswalk source
-docs/protocol-model.md        # Ideal-oracle specification and proof scope
-paper/zk-in-starks/main.tex   # Vendored paper source
 span/main.lea                 # Paper coverage ledger
 scripts/check.sh              # Strict project and site gate
 ```
@@ -145,14 +158,17 @@ every module reachable from the root import, run:
 lake --wfail build ZkStarks
 ```
 
-The complete check also validates the paper ledger, checks that the generated
-Verso chapter is current, builds every Lean target with warnings treated as
-errors, renders the multi-page site, and checks its contents and layout.
+The complete check builds every Lean target with warnings treated as errors,
+renders the multi-page Verso site, and checks its contents and layout.
+Node.js is needed to validate the site's bundled KaTeX. CI builds the
+checked-in comparison chapter without the paper source.
 
-Install the vendored Span tool in a virtual environment before running this
-check. The check also needs Node.js to validate the site's bundled KaTeX,
-Graphviz, and a TeX installation that provides `latex` and `dvipng`. The CI
-workflow lists the Ubuntu packages it installs.
+Paper validation and chapter regeneration are optional local steps. Set
+`PAPER_TEX=/path/to/main.tex` to a local LaTeX source for IACR ePrint 2024/1037,
+or keep it at the default untracked path `paper/zk-in-starks/main.tex`.
+When the source exists, the check validates the ledger and verifies that the
+generated chapter is current. Local regeneration also needs Graphviz, a TeX
+installation with `latex` and `dvipng`, and the vendored Span tool:
 
 ```bash
 python3 -m venv .venv

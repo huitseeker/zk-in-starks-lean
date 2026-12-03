@@ -41,19 +41,24 @@ trap cleanup EXIT
 
 export PAPER_TEX=${PAPER_TEX:-paper/zk-in-starks/main.tex}
 
-echo "[1/6] Validating the paper ledger and checked Lean declarations"
-# The declaration probe imports ZkStarks, whose olean is absent in a clean checkout.
-lake --wfail build ZkStarks
-python3 scripts/generate_verso_comparison.py --validate-only
-python3 scripts/test_generate_verso_comparison.py
+if [[ -f $PAPER_TEX ]]; then
+  echo "[1/6] Validating the paper ledger and checked Lean declarations"
+  # The declaration probe imports ZkStarks, whose olean is absent in a clean checkout.
+  lake --wfail build ZkStarks
+  python3 scripts/generate_verso_comparison.py --validate-only
+  python3 scripts/test_generate_verso_comparison.py
 
-echo "[2/6] Regenerating the comparison chapter"
-cp ZkStarksCompare/Literate.lean "$generated_snapshot"
-python3 scripts/generate_verso_comparison.py
-if ! cmp -s "$generated_snapshot" ZkStarksCompare/Literate.lean; then
-  echo "ZkStarksCompare/Literate.lean was stale; commit the regenerated file" >&2
-  diff -u "$generated_snapshot" ZkStarksCompare/Literate.lean || true
-  exit 1
+  echo "[2/6] Regenerating the comparison chapter"
+  cp ZkStarksCompare/Literate.lean "$generated_snapshot"
+  python3 scripts/generate_verso_comparison.py
+  if ! cmp -s "$generated_snapshot" ZkStarksCompare/Literate.lean; then
+    echo "ZkStarksCompare/Literate.lean was stale; commit the regenerated file" >&2
+    diff -u "$generated_snapshot" ZkStarksCompare/Literate.lean || true
+    exit 1
+  fi
+else
+  echo "[1/6] Skipping paper validation: no LaTeX source at $PAPER_TEX"
+  echo "[2/6] Skipping chapter regeneration; using checked-in ZkStarksCompare/Literate.lean"
 fi
 
 echo "[3/6] Building every project target with warnings as errors"

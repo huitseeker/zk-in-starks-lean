@@ -38,8 +38,8 @@ Span's native environment inventory reports `26` paper objects,
 Its `28` alignment entries include `21` coherent,
 `2` paper-only, `2` Lean-only, and `3` incoherent spans.
 The curated ledger also tracks supporting equations, section containers, and
-unlabeled claims. Native Span diagnostics remain in `build/span/compare.txt`
-and `build/span/stats.json`; the curated statuses do not erase those diagnostics.
+unlabeled claims. Local regeneration writes native Span diagnostics to
+`build/span/compare.txt` and `build/span/stats.json` for separate inspection.
 
 # BSCR randomization and extension fields
 
@@ -2890,7 +2890,7 @@ Lean coverage
 
 The excerpt is documented here without a corresponding Lean proof.
 
-The tracking reference is docs/protocol-model.md#supporting-identities.
+The tracking reference is README.md#coverage.
 
 :::
 ::::

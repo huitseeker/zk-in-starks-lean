@@ -18,7 +18,10 @@ project:
     submission's Comparator pair isolates the Lemma 1 witness-independence
     core: under the paper's degree budget and trace-disjointness
     hypotheses, the randomized witness evaluation measure does not depend
-    on the witness.
+    on the witness. Challenge.lean states these laws directly over Mathlib,
+    within Palomar's challenge size limit. Solution.lean imports ZkStarks
+    and uses the corresponding library proofs. The protocol theorems
+    remain separate main results in the full library.
   authors:
     - "François Garillot"
   license: "Apache-2.0"
@@ -38,7 +41,7 @@ sources:
     type: "paper"
     location: "https://eprint.iacr.org/2024/1037"
     relationship: "formalizes"
-    license: "unknown"
+    license: "CC-BY-SA-4.0"
     author_endorsement: "endorsed"
 
 related_formalizations: []
@@ -62,6 +65,8 @@ status:
     bounded-kernel identity remains a ledger gap; the protocol proof uses
     a descended envelope instead. Runtime complexity and global Appendix A
     completeness and statistical zero knowledge are not proved.
+    The sorry counts apply to the proved library and Solution.lean.
+    Challenge.lean contains two intentional statement holes for Comparator.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -119,16 +124,16 @@ automation:
     - method: "agent"
       framework: "pi and Codex sessions directed by the maintainer"
       tool_setup: >-
-        AI-assisted proof development under direct maintainer supervision;
-        the repository's span ledger, regeneration checks, and a strict
-        warnings-as-errors build gate verified every iteration.
+        AI-assisted proof development under direct maintainer supervision.
+        Validation uses the span ledger and regeneration checks, together
+        with a strict warnings-as-errors build gate.
       prompting_notes: >-
-        Maintainer-directed sessions; the paper source was vendored and
-        each session worked from the coverage ledger in span/main.lea.
+        Maintainer-directed sessions worked from a local LaTeX source for
+        the paper and the coverage ledger in span/main.lea.
   notes: >-
     All Lean content was produced with AI agent assistance under the
     maintainer's direction and review; the maintainer audited statements
-    against the vendored paper through the span ledger.
+    against the paper through the span ledger.
 
 fidelity:
   divergences: >-
@@ -144,11 +149,11 @@ review:
   status: "self-assessed"
   reviewers: []
   notes: >-
-    The maintainer audited each tracked paper item against the vendored
-    LaTeX source through the span coverage ledger (56 entries, 45 checked,
-    10 documented, 1 gap)
-    and the crosswalk generation; no independent mathematical review has
-    been performed.
+    The maintainer audited each tracked paper item against the local
+    LaTeX source through the span coverage ledger and generated crosswalk.
+    The ledger has 56 entries, with 45 checked and 10 documented. The
+    remaining entry is the Qbar bounded-kernel gap. No independent
+    mathematical review has been performed.
 
 alignment:
   namespace: "ZkStarksPaper"
@@ -170,18 +175,19 @@ alignment:
         budget e * |Q| ≤ h and trace disjointness, the randomized
         evaluation law is independent of the witness. The Solution
         delegates to the development's checked theorem, and the two
-        statements were verified to elaborate identically. A local
-        unsandboxed Comparator run accepts the pair and the default Lean
-        kernel accepts the solution. Palomar's sandboxed preflight is still
-        required before submission.
+        statements elaborate identically. Together with the joint
+        normalized variant, this is the full scope of comparator.json.
+        The mixed-query uniformity result and protocol theorems are
+        recorded separately among the library's main results.
     - source: "Lemma 1 (extension field evaluation), joint normalized form"
       lean: "ZkStarksPaper.jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_card_mul_le"
       module: "Challenge / Solution"
       status: "proved"
       note: >-
         Comparator pair. The normalized joint law for a column of M
-        witnesses. The Solution delegates to the development's
-        checked theorem; the same local Comparator result applies.
+        witnesses. The Solution delegates to the development's checked
+        theorem. This is the second of the two statements compared by
+        comparator.json.
     - source: "Lemma 2 (decoupling lemma) / Protocol 2 (FRI batch evaluation proof with zk)"
       lean: "ZkStarks.protocol2ClaimMaskLaw_eq"
       module: "ZkStarks.Lemmas.Protocol2Claims"

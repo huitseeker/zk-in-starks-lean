@@ -141,7 +141,7 @@ def alignment_rows(text: str) -> list[str]:
 
 
 def paper_references(text: str) -> tuple[dict[str, str], dict[str, str]]:
-    """Number the vendored paper's sections, statement counters, and equations."""
+    """Number the local paper's sections, statement counters, and equations."""
     references, groups = {}, {}
     section = 0
     subsection = 0
@@ -758,8 +758,8 @@ def write_literate(
         f"Its `{native['entries']}` alignment entries include `{native['coherent']}` coherent,",
         f"`{native['paper_half']}` paper-only, `{native['lean_half']}` Lean-only, and `{native['incoherent']}` incoherent spans.",
         "The curated ledger also tracks supporting equations, section containers, and",
-        "unlabeled claims. Native Span diagnostics remain in `build/span/compare.txt`",
-        "and `build/span/stats.json`; the curated statuses do not erase those diagnostics.",
+        "unlabeled claims. Local regeneration writes native Span diagnostics to",
+        "`build/span/compare.txt` and `build/span/stats.json` for separate inspection.",
         "",
     ])
 
