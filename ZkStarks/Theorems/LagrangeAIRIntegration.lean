@@ -20,8 +20,7 @@ variable {H : Finset (ZMod p)} {h n_F n_D M C n hp : ℕ}
 /-- Compute the component polynomials from the randomized AIR quotient. -/
 def lagrangeAIRComponents
     (G : LagrangeCosetGeometry (GaloisField p e) n)
-    (air : AIRConstraintSystem p (GaloisField p e) M C)
-    (g : ZMod p) (hH : H.image (g * ·) = H)
+    (air : AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hH : H.image (g * ·) = H)
     (challenges : AIRChallenges (GaloisField p e))
     (constraintPoly : Fin C → AIRConstraintPoly (GaloisField p e) M)
     (h_tied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
@@ -36,18 +35,15 @@ from enlarged witness observations. -/
 def lagrangeAIRTotal
     (G : LagrangeCosetGeometry (GaloisField p e) n)
     (air : AIRConstraintSystem p (GaloisField p e) M C)
-    (g : ZMod p) (qs : QuerySet' p e H h n_F n_D)
-    (challenges : AIRChallenges (GaloisField p e))
+    (g : ZMod p) (qs : QuerySet' p e H h n_F n_D) (challenges : AIRChallenges (GaloisField p e))
     (v : JointEvaluationSpace p e (canonicalAIRWitnessQueries g qs) M)
     (z : toyWitnessQuerySet qs) : GaloisField p e :=
   canonicalAIRTotal air g qs challenges v z / ∏ i, (G.vanishing i).eval z.val
 
 lemma lagrangeAIRComponents_total
     (G : LagrangeCosetGeometry (GaloisField p e) n)
-    (air : AIRConstraintSystem p (GaloisField p e) M C)
-    (g : ZMod p) (hH : H.image (g * ·) = H)
-    (qs : QuerySet' p e H h n_F n_D)
-    (hsafe : ∀ i z, z ∈ toyWitnessQuerySet qs → z ∉ G.cosets i)
+    (air : AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hH : H.image (g * ·) = H)
+    (qs : QuerySet' p e H h n_F n_D) (hsafe : ∀ i z, z ∈ toyWitnessQuerySet qs → z ∉ G.cosets i)
     (challenges : AIRChallenges (GaloisField p e))
     (constraintPoly : Fin C → AIRConstraintPoly (GaloisField p e) M)
     (h_tied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
@@ -95,8 +91,7 @@ local instance : DiscreteMeasurableSpace (Polynomial.degreeLT (GaloisField p e) 
 /-- Sample witness masks and quotient masks independently. The component
 polynomials depend on the same witness masks that supply the observations. -/
 def lagrangeAIRHonestOpenings
-    (G : LagrangeCosetGeometry (GaloisField p e) n)
-    (g : ZMod p) (qs : QuerySet' p e H h n_F n_D)
+    (G : LagrangeCosetGeometry (GaloisField p e) n) (g : ZMod p) (qs : QuerySet' p e H h n_F n_D)
     (w : Fin M → Polynomial (ZMod p)) (hp : ℕ)
     (components : (Fin M → PolynomialsDegreeLt p h) →
       Fin (n + 1) → Polynomial (GaloisField p e)) :=
@@ -106,21 +101,10 @@ def lagrangeAIRHonestOpenings
     (jointRandomizedWitnessEvaluationFun H w (canonicalAIRWitnessQueries g qs))
     (fun r i z => (components r i).eval z.val)
 
-lemma lagrangeAIRHonestOpenings_isProbabilityMeasure
-    (G : LagrangeCosetGeometry (GaloisField p e) n)
-    (g : ZMod p) (qs : QuerySet' p e H h n_F n_D)
-    (w : Fin M → Polynomial (ZMod p))
-    (components : (Fin M → PolynomialsDegreeLt p h) →
-      Fin (n + 1) → Polynomial (GaloisField p e)) :
-    IsProbabilityMeasure (lagrangeAIRHonestOpenings G g qs w hp components) := by
-  let := canonicalAIRWitnessMaskMeasure_isProbabilityMeasure (p := p) (h := h) (M := M)
-  exact lagrangePolynomialJointLaw_isProbabilityMeasure _ _ _ _ _ _
-
 /-- The honest law evaluates actual masked polynomials, sampled before these
 openings are taken. The same witness masks determine both parts of the pair. -/
 lemma lagrangeAIRHonestOpenings_eq_polynomial_map
-    (G : LagrangeCosetGeometry (GaloisField p e) n)
-    (g : ZMod p) (qs : QuerySet' p e H h n_F n_D)
+    (G : LagrangeCosetGeometry (GaloisField p e) n) (g : ZMod p) (qs : QuerySet' p e H h n_F n_D)
     (w : Fin M → Polynomial (ZMod p))
     (components : (Fin M → PolynomialsDegreeLt p h) →
       Fin (n + 1) → Polynomial (GaloisField p e)) :
@@ -137,8 +121,7 @@ lemma lagrangeAIRHonestOpenings_eq_polynomial_map
   filter_upwards [] with r
   rw [Measure.map_map Measurable.of_discrete Measurable.of_discrete]
   congr 1
-  funext t
-  exact Prod.ext rfl (lagrangePolynomialMaskValues_eq_polynomial_openings
+  exact funext fun t => Prod.ext rfl (lagrangePolynomialMaskValues_eq_polynomial_openings
     (toyWitnessQuerySet qs) G.vanishing G.constants (components r) t)
 
 /-- The simulator uses zero-witness observations and a reference component
@@ -167,7 +150,6 @@ lemma lagrangeAIRSimulatorOpenings_isProbabilityMeasure
         (canonicalAIRWitnessQueries g qs) h) := by
     rw [← canonicalAIR_observation_law]
     infer_instance
-  unfold lagrangeAIRSimulatorOpenings
   apply isProbabilityMeasure_bind Measurable.of_discrete.aemeasurable
   filter_upwards [] with v
   unfold lagrangePolynomialMaskKernel
@@ -184,8 +166,7 @@ witness observations. -/
 theorem lagrangeAIR_openings_simulator_correct
     (G : LagrangeCosetGeometry (GaloisField p e) n)
     (air : AIRConstraintSystem p (GaloisField p e) M C)
-    (g : ZMod p) (hg : g ≠ 0) (hH : H.image (g * ·) = H)
-    (qs : QuerySet' p e H h n_F n_D)
+    (g : ZMod p) (hg : g ≠ 0) (hH : H.image (g * ·) = H) (qs : QuerySet' p e H h n_F n_D)
     (hsafe : ∀ i z, z ∈ toyWitnessQuerySet qs → z ∉ G.cosets i)
     (h_budget : 2 * (e * n_F + n_D) ≤ h) (hp_budget : n_F + n_D ≤ hp)
     (challenges : AIRChallenges (GaloisField p e))
@@ -195,8 +176,7 @@ theorem lagrangeAIR_openings_simulator_correct
     lagrangeAIRHonestOpenings G g qs w hp
         (lagrangeAIRComponents G air g hH challenges constraintPoly h_tied w hw) =
       lagrangeAIRSimulatorOpenings G air g qs challenges hp := by
-  have hQ : (toyWitnessQuerySet qs).card ≤ hp := by
-    calc
+  have hQ : (toyWitnessQuerySet qs).card ≤ hp := calc
       (toyWitnessQuerySet qs).card ≤ qs.Q_F.card + qs.Q_D.card :=
         (Finset.card_union_le _ _).trans (Nat.add_le_add_left Finset.card_image_le _)
       _ ≤ n_F + n_D := Nat.add_le_add qs.h_Q_F_card qs.h_Q_D_card

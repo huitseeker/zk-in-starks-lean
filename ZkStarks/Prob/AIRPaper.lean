@@ -58,11 +58,6 @@ noncomputable instance airLayerTwoQueryTranscriptMeasurableSpace
     MeasurableSpace (AIRLayerTwoQueryTranscript K M d Q_F Q_D) :=
   ⊤
 
-noncomputable instance airLayerTwoQueryTranscriptDiscreteMeasurableSpace
-    {M d : ℕ} {Q_F : Finset K} {Q_D : Finset (ZMod p)} :
-    DiscreteMeasurableSpace (AIRLayerTwoQueryTranscript K M d Q_F Q_D) where
-  forall_measurableSet _ := MeasurableSpace.measurableSet_top
-
 instance airLayerTwoQueryTranscriptCountable
     {p M d : ℕ} {F : Type*} [Field F] [Countable F]
     {QF : Finset F} {QD : Finset (ZMod p)} :
@@ -134,16 +129,15 @@ lemma qbar_evaluation_images {H : Finset (ZMod p)} {Qbar : Finset K} {h : ℕ}
   have hfull := qbar_mask_image_eq_full hcorr
   have hbounded : Set.range (fun r : Polynomial.degreeLT (ZMod p) h =>
       qbarEvaluation Qbar (vanishingPoly H * r.val)) ⊆
-        Set.range (fun f : Polynomial.degreeLT (ZMod p) (H.card + h) => qbarEvaluation Qbar f.val) := by
-    rintro _ ⟨r, rfl⟩
-    refine ⟨⟨vanishingPoly H * r.val, Polynomial.mem_degreeLT.mpr ?_⟩, rfl⟩
-    rw [Polynomial.degree_mul, vanishingPoly.degree_eq_card]
-    simpa only [Nat.cast_add] using
-      WithBot.add_lt_add_left (x := (↑H.card : WithBot ℕ)) WithBot.coe_ne_bot (Polynomial.mem_degreeLT.mp r.property)
+        Set.range (fun f : Polynomial.degreeLT (ZMod p) (H.card + h) => qbarEvaluation Qbar f.val) :=
+    fun _a ⟨r, hr⟩ =>
+      ⟨⟨vanishingPoly H * r.val, Polynomial.mem_degreeLT.mpr (by
+        simpa only [Polynomial.degree_mul, vanishingPoly.degree_eq_card, Nat.cast_add] using
+          WithBot.add_lt_add_left (x := (↑H.card : WithBot ℕ)) WithBot.coe_ne_bot
+            (Polynomial.mem_degreeLT.mp r.property))⟩, hr⟩
   have hincluded : Set.range (fun f : Polynomial.degreeLT (ZMod p) (H.card + h) =>
-      qbarEvaluation Qbar f.val) ⊆ Set.range (qbarEvaluation (p := p) Qbar) := by
-    rintro _ ⟨f, rfl⟩
-    exact ⟨f.val, rfl⟩
+      qbarEvaluation Qbar f.val) ⊆ Set.range (qbarEvaluation (p := p) Qbar) :=
+    fun _a ⟨f, hf⟩ => ⟨f.val, hf⟩
   have hmb := Set.Subset.antisymm hbounded (hincluded.trans hfull.symm.le)
   exact ⟨hmb, hmb.symm.trans hfull⟩
 
@@ -155,27 +149,20 @@ environment: if `P` vanishes on `Qbar`, has degree at most `h`, and an inverse
 polynomial `vH_inv` satisfies `v_H(z) * vH_inv(z) = 1` on `Qbar`, then every
 witness difference is absorbed by translating the degree-`< h` randomizer. -/
 theorem qbarWitnessCorrectionInterpolable_of_vanishing_inverse
-    {H : Finset (ZMod p)} {Qbar : Finset K} {h : ℕ}
-    {P vH_inv : Polynomial (ZMod p)}
-    (hP_monic : P.Monic)
-    (hP_degree : P.degree ≤ h)
-    (hP_vanish : ∀ z : Qbar, P.eval₂ (algebraMap (ZMod p) K) z.1 = 0)
-    (h_inv : ∀ z : Qbar,
+    {H : Finset (ZMod p)} {Qbar : Finset K} {h : ℕ} {P vH_inv : Polynomial (ZMod p)}
+    (hP_monic : P.Monic) (hP_degree : P.degree ≤ h)
+    (hP_vanish : ∀ z : Qbar, P.eval₂ (algebraMap (ZMod p) K) z.1 = 0) (h_inv : ∀ z : Qbar,
       (vanishingPoly H).eval₂ (algebraMap (ZMod p) K) z.1 *
           vH_inv.eval₂ (algebraMap (ZMod p) K) z.1 = 1) :
-    QbarWitnessCorrectionInterpolable (p := p) H Qbar h := by
-  intro w w'
+    QbarWitnessCorrectionInterpolable (p := p) H Qbar h := fun w w' => by
   let correction := (w - w') * vH_inv
   let deltaPoly := correction %ₘ P
-  have h_delta_degree : deltaPoly.degree < h :=
-    (Polynomial.degree_modByMonic_lt correction hP_monic).trans_le hP_degree
-  let delta : PolynomialsDegreeLt p h := ⟨deltaPoly, h_delta_degree⟩
-  refine ⟨delta, ?_⟩
-  intro z
+  let delta : PolynomialsDegreeLt p h :=
+    ⟨deltaPoly, (Polynomial.degree_modByMonic_lt correction hP_monic).trans_le hP_degree⟩
+  refine ⟨delta, fun z => ?_⟩
   have h_eval_delta :
       delta.val.eval₂ (algebraMap (ZMod p) K) z.1 =
-        correction.eval₂ (algebraMap (ZMod p) K) z.1 := by
-    exact Polynomial.aeval_modByMonic_eq_self_of_root (hP_vanish z)
+        correction.eval₂ (algebraMap (ZMod p) K) z.1 := Polynomial.aeval_modByMonic_eq_self_of_root (hP_vanish z)
   have hinv := h_inv z
   simp [delta, deltaPoly, correction, h_eval_delta, Polynomial.eval₂_mul,
     Polynomial.eval₂_sub] at hinv ⊢
@@ -218,51 +205,38 @@ on `Qbar`. -/
 theorem qbar_vanishing_inverse_of_isCoprime
     {H : Finset (ZMod p)} {Qbar : Finset K} {P : Polynomial (ZMod p)}
     (hP_vanish : ∀ z : Qbar, P.eval₂ (algebraMap (ZMod p) K) z.1 = 0)
-    (h_coprime : IsCoprime P (vanishingPoly H)) :
-    ∃ vH_inv : Polynomial (ZMod p),
+    (h_coprime : IsCoprime P (vanishingPoly H)) : ∃ vH_inv : Polynomial (ZMod p),
       ∀ z : Qbar,
         (vanishingPoly H).eval₂ (algebraMap (ZMod p) K) z.1 *
             vH_inv.eval₂ (algebraMap (ZMod p) K) z.1 = 1 := by
   rcases h_coprime with ⟨a, b, hbezout⟩
-  refine ⟨b, ?_⟩
-  intro z
-  have h_eval := congrArg
-    (fun poly : Polynomial (ZMod p) =>
-      poly.eval₂ (algebraMap (ZMod p) K) z.1)
-    hbezout
-  simp [Polynomial.eval₂_add, Polynomial.eval₂_mul, hP_vanish z] at h_eval
-  simpa [mul_comm] using h_eval
+  refine ⟨b, fun z => ?_⟩
+  simpa [Polynomial.eval₂_add, Polynomial.eval₂_mul, hP_vanish z, mul_comm] using
+    congrArg (fun poly : Polynomial (ZMod p) => poly.eval₂ (algebraMap (ZMod p) K) z.1) hbezout
 
 /-- Construct the full `Qbar` inverse certificate from an arbitrary base-field
 envelope plus a coprimality proof. -/
 def qbarVanishingInverseCertificateOfCoprime
-    {H : Finset (ZMod p)} {Qbar : Finset K} {h : ℕ}
-    {P : Polynomial (ZMod p)}
-    (hP_monic : P.Monic)
-    (hP_degree : P.degree ≤ h)
+    {H : Finset (ZMod p)} {Qbar : Finset K} {h : ℕ} {P : Polynomial (ZMod p)}
+    (hP_monic : P.Monic) (hP_degree : P.degree ≤ h)
     (hP_vanish : ∀ z : Qbar, P.eval₂ (algebraMap (ZMod p) K) z.1 = 0)
     (h_coprime : IsCoprime P (vanishingPoly H)) :
     QbarVanishingInverseCertificate (K := K) H Qbar h :=
-  let inv := Classical.choose
-    (qbar_vanishing_inverse_of_isCoprime (K := K)
-      (H := H) (Qbar := Qbar) hP_vanish h_coprime)
   { P := P
     hP_monic := hP_monic
     hP_degree := hP_degree
     hP_vanish := hP_vanish
-    vH_inv := inv
+    vH_inv := Classical.choose
+      (qbar_vanishing_inverse_of_isCoprime (K := K)
+        (H := H) (Qbar := Qbar) hP_vanish h_coprime)
     h_inv := Classical.choose_spec
       (qbar_vanishing_inverse_of_isCoprime (K := K)
         (H := H) (Qbar := Qbar) hP_vanish h_coprime) }
 
 /-- Randomized witness evaluations on an enlarged semantic query environment. -/
 def qbarRandomizedWitnessOracle
-    {M h : ℕ}
-    (H : Finset (ZMod p))
-    (Qbar : Finset K)
-    (w : Fin M → Polynomial (ZMod p))
-    (r : Fin M → PolynomialsDegreeLt p h) :
-    Qbar → WitnessValueVector K M :=
+    {M h : ℕ} (H : Finset (ZMod p)) (Qbar : Finset K) (w : Fin M → Polynomial (ZMod p))
+    (r : Fin M → PolynomialsDegreeLt p h) : Qbar → WitnessValueVector K M :=
   fun z i =>
     (w i).eval₂ (algebraMap (ZMod p) K) z.1 +
       (vanishingPoly H).eval₂ (algebraMap (ZMod p) K) z.1 *
@@ -274,14 +248,10 @@ This is the paper-shaped Lemma 1 (Extension field evaluation) source law: the ra
 uniformly from all degree `< h` base-field polynomials, one per witness column,
 then pushed forward to masked evaluations on `Qbar`. -/
 def qbarRandomizedWitnessCountingMeasure
-    {M h : ℕ}
-    (H : Finset (ZMod p))
-    (Qbar : Finset K)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    {M h : ℕ} (H : Finset (ZMod p)) (Qbar : Finset K)
+    [MeasurableSpace (PolynomialsDegreeLt p h)] [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
     [MeasurableSpace (Qbar → WitnessValueVector K M)]
-    (w : Fin M → Polynomial (ZMod p)) :
-    Measure (Qbar → WitnessValueVector K M) :=
+    (w : Fin M → Polynomial (ZMod p)) : Measure (Qbar → WitnessValueVector K M) :=
   Measure.map (qbarRandomizedWitnessOracle H Qbar w)
     (Measure.pi (fun _ : Fin M => uniformPolynomialCountingMeasure p h))
 
@@ -289,8 +259,7 @@ def qbarRandomizedWitnessCountingMeasure
 transcript. Its mass is one for every number of witness columns and mask size. -/
 def qbarRandomizedWitnessProbabilityMeasure
     {M h : ℕ} (H : Finset (ZMod p)) (Qbar : Finset K)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (PolynomialsDegreeLt p h)] [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
     [MeasurableSpace (Qbar → WitnessValueVector K M)]
     (w : Fin M → Polynomial (ZMod p)) : Measure (Qbar → WitnessValueVector K M) :=
   (Fintype.card (Fin M → PolynomialsDegreeLt p h) : ENNReal)⁻¹ •
@@ -298,8 +267,7 @@ def qbarRandomizedWitnessProbabilityMeasure
 
 lemma qbarRandomizedWitnessProbabilityMeasure_isProbabilityMeasure
     {M h : ℕ} (H : Finset (ZMod p)) (Qbar : Finset K)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (PolynomialsDegreeLt p h)] [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
     [MeasurableSpace (Qbar → WitnessValueVector K M)]
     (w : Fin M → Polynomial (ZMod p)) :
     IsProbabilityMeasure (qbarRandomizedWitnessProbabilityMeasure (h := h) H Qbar w) := by
@@ -309,14 +277,11 @@ lemma qbarRandomizedWitnessProbabilityMeasure_isProbabilityMeasure
       ((Fintype.card (Fin M → PolynomialsDegreeLt p h) : ENNReal)⁻¹ •
         Measure.pi (fun _ : Fin M => uniformPolynomialCountingMeasure p h)) := by
     constructor
-    rw [smul_apply]
-    simp only [Measure.pi_univ, uniformPolynomialCountingMeasure, Measure.count_univ,
-      ENat.card_eq_coe_fintype_card, ENat.toENNReal_coe, smul_eq_mul]
-    have hcard : (∏ _ : Fin M, (Fintype.card (PolynomialsDegreeLt p h) : ENNReal)) =
-        (Fintype.card (Fin M → PolynomialsDegreeLt p h) : ENNReal) := by
-      simp
-    rw [hcard]
-    exact ENNReal.inv_mul_cancel (by exact_mod_cast Fintype.card_ne_zero)
+    simp only [smul_apply, Measure.pi_univ, uniformPolynomialCountingMeasure,
+      Measure.count_univ, ENat.card_eq_coe_fintype_card, ENat.toENNReal_coe, smul_eq_mul]
+    rw [show (∏ _ : Fin M, (Fintype.card (PolynomialsDegreeLt p h) : ENNReal)) =
+        (Fintype.card (Fin M → PolynomialsDegreeLt p h) : ENNReal) by simp]
+    exact ENNReal.inv_mul_cancel (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)
       (ENNReal.natCast_ne_top _)
   rw [qbarRandomizedWitnessProbabilityMeasure, qbarRandomizedWitnessCountingMeasure,
     ← Measure.map_smul _ Measurable.of_discrete.aemeasurable]
@@ -325,72 +290,39 @@ lemma qbarRandomizedWitnessProbabilityMeasure_isProbabilityMeasure
 /-- Translation of every randomizer column by a bounded correction polynomial. -/
 def qbarRandomizerTranslation
     {M h : ℕ}
-    (delta : Fin M → PolynomialsDegreeLt p h) :
-    (Fin M → PolynomialsDegreeLt p h) ≃
+    (delta : Fin M → PolynomialsDegreeLt p h) : (Fin M → PolynomialsDegreeLt p h) ≃
       (Fin M → PolynomialsDegreeLt p h) where
   toFun r := fun i => PolynomialsDegreeLt.add (r i) (delta i)
   invFun r := fun i => PolynomialsDegreeLt.sub (r i) (delta i)
-  left_inv r := by
-    funext i
-    apply Subtype.ext
-    simp [PolynomialsDegreeLt.add, PolynomialsDegreeLt.sub]
-  right_inv r := by
-    funext i
-    apply Subtype.ext
-    simp [PolynomialsDegreeLt.add, PolynomialsDegreeLt.sub]
+  left_inv r := funext fun i => Subtype.ext (by simp [PolynomialsDegreeLt.add, PolynomialsDegreeLt.sub])
+  right_inv r := funext fun i => Subtype.ext (by simp [PolynomialsDegreeLt.add, PolynomialsDegreeLt.sub])
 
 /-- Translation of one bounded-randomizer column. -/
 def polynomialDegreeLtTranslation
     {h : ℕ}
-    (delta : PolynomialsDegreeLt p h) :
-    PolynomialsDegreeLt p h ≃ PolynomialsDegreeLt p h where
+    (delta : PolynomialsDegreeLt p h) : PolynomialsDegreeLt p h ≃ PolynomialsDegreeLt p h where
   toFun r := PolynomialsDegreeLt.add r delta
   invFun r := PolynomialsDegreeLt.sub r delta
-  left_inv r := by
-    apply Subtype.ext
-    simp [PolynomialsDegreeLt.add, PolynomialsDegreeLt.sub]
-  right_inv r := by
-    apply Subtype.ext
-    simp [PolynomialsDegreeLt.add, PolynomialsDegreeLt.sub]
+  left_inv r := Subtype.ext (by simp [PolynomialsDegreeLt.add, PolynomialsDegreeLt.sub])
+  right_inv r := Subtype.ext (by simp [PolynomialsDegreeLt.add, PolynomialsDegreeLt.sub])
 
 /-- The product source measure for `Qbar` randomizers is invariant under
 coordinatewise translation. -/
 lemma qbarRandomizerTranslation_map_pi_uniformPolynomialCountingMeasure
-    {M h : ℕ}
-    (delta : Fin M → PolynomialsDegreeLt p h)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
+    {M h : ℕ} (delta : Fin M → PolynomialsDegreeLt p h) [MeasurableSpace (PolynomialsDegreeLt p h)]
     [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)] :
     Measure.map (qbarRandomizerTranslation (M := M) (h := h) delta)
         (Measure.pi (fun _ : Fin M => uniformPolynomialCountingMeasure p h)) =
       Measure.pi (fun _ : Fin M => uniformPolynomialCountingMeasure p h) := by
-  classical
-  have h_meas :
-      ∀ i : Fin M,
-        AEMeasurable (fun r : PolynomialsDegreeLt p h =>
-          PolynomialsDegreeLt.add r (delta i)) (uniformPolynomialCountingMeasure p h) := by
-    intro i
-    exact AEMeasurable.of_discrete
-  have h_sigma :
-      ∀ i : Fin M,
-        SigmaFinite
-          (Measure.map
-            (fun r : PolynomialsDegreeLt p h => PolynomialsDegreeLt.add r (delta i))
-            (uniformPolynomialCountingMeasure p h)) := by
-    intro i
-    have : IsFiniteMeasure (uniformPolynomialCountingMeasure p h) := by
-      dsimp [uniformPolynomialCountingMeasure]
-      infer_instance
-    have : IsFiniteMeasure
-        (Measure.map
-          (fun r : PolynomialsDegreeLt p h => PolynomialsDegreeLt.add r (delta i))
-          (uniformPolynomialCountingMeasure p h)) := by
-      exact Measure.isFiniteMeasure_map (uniformPolynomialCountingMeasure p h) _
-    infer_instance
   let : ∀ i : Fin M,
       SigmaFinite
         (Measure.map
           (fun r : PolynomialsDegreeLt p h => PolynomialsDegreeLt.add r (delta i))
-          (uniformPolynomialCountingMeasure p h)) := h_sigma
+          (uniformPolynomialCountingMeasure p h)) := fun i =>
+    inferInstanceAs (SigmaFinite
+      (Measure.map
+        (fun r : PolynomialsDegreeLt p h => PolynomialsDegreeLt.add r (delta i))
+        (Measure.count : Measure (PolynomialsDegreeLt p h))))
   calc
     Measure.map (qbarRandomizerTranslation (M := M) (h := h) delta)
         (Measure.pi (fun _ : Fin M => uniformPolynomialCountingMeasure p h))
@@ -403,15 +335,14 @@ lemma qbarRandomizerTranslation_map_pi_uniformPolynomialCountingMeasure
           (Measure.pi_map_pi
             (μ := fun _ : Fin M => uniformPolynomialCountingMeasure p h)
             (f := fun i (r : PolynomialsDegreeLt p h) => PolynomialsDegreeLt.add r (delta i))
-            h_meas)
-    _ = Measure.pi (fun _ : Fin M => uniformPolynomialCountingMeasure p h) := by
-        congr
-        funext i
-        have hmap := map_count_eq_of_equiv
-          (polynomialDegreeLtTranslation (p := p) (h := h) (delta i))
-        change Measure.map (fun r : PolynomialsDegreeLt p h =>
-          PolynomialsDegreeLt.add r (delta i)) Measure.count = Measure.count at hmap
-        simpa [uniformPolynomialCountingMeasure] using hmap
+            (fun _ => AEMeasurable.of_discrete))
+    _ = Measure.pi (fun _ : Fin M => uniformPolynomialCountingMeasure p h) :=
+        congrArg Measure.pi (funext fun i => by
+          have hmap := map_count_eq_of_equiv
+            (polynomialDegreeLtTranslation (p := p) (h := h) (delta i))
+          change Measure.map (fun r : PolynomialsDegreeLt p h =>
+            PolynomialsDegreeLt.add r (delta i)) Measure.count = Measure.count at hmap
+          simpa [uniformPolynomialCountingMeasure] using hmap)
 
 /-- Generalized Lemma 1 (Extension field evaluation) over an arbitrary semantic field and enlarged query
 environment.
@@ -421,17 +352,13 @@ pointwise correction `(w - w') / v_H` as a bounded randomizer, translate the
 randomizer source by that correction, and use invariance of counting measure
 under equivalence. -/
 theorem qbarRandomizedWitnessCountingMeasure_witness_independent
-    {M h : ℕ}
-    {H : Finset (ZMod p)}
-    {Qbar : Finset K}
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    {M h : ℕ} {H : Finset (ZMod p)} {Qbar : Finset K}
+    [MeasurableSpace (PolynomialsDegreeLt p h)] [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
     [MeasurableSpace (Qbar → WitnessValueVector K M)]
     (h_corr : QbarWitnessCorrectionInterpolable (p := p) H Qbar h)
     (w w' : Fin M → Polynomial (ZMod p)) :
     qbarRandomizedWitnessCountingMeasure (M := M) (h := h) H Qbar w =
       qbarRandomizedWitnessCountingMeasure (M := M) (h := h) H Qbar w' := by
-  classical
   choose delta h_delta using fun i : Fin M => h_corr (w i) (w' i)
   let T := qbarRandomizerTranslation (M := M) (h := h) delta
   have h_oracle :
@@ -440,38 +367,33 @@ theorem qbarRandomizedWitnessCountingMeasure_witness_independent
           qbarRandomizedWitnessOracle (M := M) (h := h) H Qbar w' (T r) := by
     funext r z i
     have hdi := h_delta i z
-    simp only [qbarRandomizedWitnessOracle, T, qbarRandomizerTranslation,
-      Equiv.coe_fn_mk, PolynomialsDegreeLt.add_val] at hdi ⊢
-    simp [Polynomial.eval₂_add, mul_add] at hdi ⊢
+    simp [qbarRandomizedWitnessOracle, T, qbarRandomizerTranslation, Equiv.coe_fn_mk,
+      PolynomialsDegreeLt.add_val, Polynomial.eval₂_add, mul_add] at hdi ⊢
     rw [hdi]
     ring
   calc
     qbarRandomizedWitnessCountingMeasure (M := M) (h := h) H Qbar w
         = Measure.map
-            (fun r =>
-              qbarRandomizedWitnessOracle (M := M) (h := h) H Qbar w' (T r))
-            (Measure.pi (fun _ : Fin M => uniformPolynomialCountingMeasure p h)) := by
-          rw [qbarRandomizedWitnessCountingMeasure, h_oracle]
-    _ = Measure.map
           (qbarRandomizedWitnessOracle (M := M) (h := h) H Qbar w')
           (Measure.map T (Measure.pi (fun _ : Fin M => uniformPolynomialCountingMeasure p h))) := by
-          rw [Measure.map_map Measurable.of_discrete Measurable.of_discrete]
+          rw [qbarRandomizedWitnessCountingMeasure, h_oracle,
+            Measure.map_map Measurable.of_discrete Measurable.of_discrete]
           rfl
-    _ = qbarRandomizedWitnessCountingMeasure (M := M) (h := h) H Qbar w' := by
-          rw [qbarRandomizerTranslation_map_pi_uniformPolynomialCountingMeasure]
-          rw [qbarRandomizedWitnessCountingMeasure]
+    _ = qbarRandomizedWitnessCountingMeasure (M := M) (h := h) H Qbar w' :=
+          congrArg (fun μ => Measure.map
+            (qbarRandomizedWitnessOracle (M := M) (h := h) H Qbar w') μ)
+            (qbarRandomizerTranslation_map_pi_uniformPolynomialCountingMeasure (M := M) (h := h) delta)
 
 theorem qbarRandomizedWitnessProbabilityMeasure_witness_independent
     {M h : ℕ} {H : Finset (ZMod p)} {Qbar : Finset K}
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (PolynomialsDegreeLt p h)] [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
     [MeasurableSpace (Qbar → WitnessValueVector K M)]
     (h_corr : QbarWitnessCorrectionInterpolable (p := p) H Qbar h)
     (w w' : Fin M → Polynomial (ZMod p)) :
     qbarRandomizedWitnessProbabilityMeasure (h := h) H Qbar w =
-      qbarRandomizedWitnessProbabilityMeasure (h := h) H Qbar w' := by
-  rw [qbarRandomizedWitnessProbabilityMeasure, qbarRandomizedWitnessProbabilityMeasure,
-    qbarRandomizedWitnessCountingMeasure_witness_independent h_corr w w']
+      qbarRandomizedWitnessProbabilityMeasure (h := h) H Qbar w' :=
+  congrArg (fun μ => (Fintype.card (Fin M → PolynomialsDegreeLt p h) : ENNReal)⁻¹ • μ)
+    (qbarRandomizedWitnessCountingMeasure_witness_independent h_corr w w')
 
 end GeneralizedLemmaOne
 
@@ -510,8 +432,7 @@ structure AIRQbarWitnessMeasureInterface
 Lemma 1 (Extension field evaluation)
 correction-interpolation hypothesis. -/
 def airQbarWitnessMeasureInterfaceOfCorrectionInterpolable
-    {h : ℕ}
-    (data : AIRLayerTwoCosetReconstructionData (K := K) air H g Q_F Q_D)
+    {h : ℕ} (data : AIRLayerTwoCosetReconstructionData (K := K) air H g Q_F Q_D)
     [MeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
     [DiscreteMeasurableSpace (Fin M → PolynomialsDegreeLt p h)]
     [MeasurableSpace (data.Qbar → WitnessValueVector K M)]
@@ -529,8 +450,7 @@ section BaseFieldEnvelopeMasking
 
 variable {e : ℕ} [Fact (e > 0)]
 variable {Ksplit : Type*} [Field Ksplit] [DecidableEq Ksplit]
-  [Algebra (ZMod p) Ksplit]
-  [Algebra (AIRProtocolField p e) Ksplit]
+  [Algebra (ZMod p) Ksplit] [Algebra (AIRProtocolField p e) Ksplit]
   [IsScalarTower (ZMod p) (AIRProtocolField p e) Ksplit]
 
 omit [DecidableEq Ksplit] in
@@ -553,25 +473,18 @@ lemma baseFieldEnvelopePolynomial_map_tower
 /-- The descended base-field envelope vanishes on every point of the
 splitting-field environment's enlarged query set `Qbar`. -/
 lemma baseFieldEnvelopePolynomial_eval₂_eq_zero_of_mem_Qbar
-    {M C : ℕ}
-    {air : AIRConstraintSystem p Ksplit M C}
-    {H : Finset (ZMod p)}
-    {g : ZMod p}
-    {Q_F_base : Finset (AIRProtocolField p e)}
-    {Q_D : Finset (ZMod p)}
-    {n_F n_D : ℕ}
-    {h_d_pos : 0 < air.reducedDegree}
+    {M C : ℕ} {air : AIRConstraintSystem p Ksplit M C} {H : Finset (ZMod p)} {g : ZMod p}
+    {Q_F_base : Finset (AIRProtocolField p e)} {Q_D : Finset (ZMod p)}
+    {n_F n_D : ℕ} {h_d_pos : 0 < air.reducedDegree}
     (env : AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F_base Q_D
       n_F n_D h_d_pos)
     (z : (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar) :
     (baseFieldEnvelopePolynomial (p := p) (e := e) g air.reducedDegree h_d_pos
         Q_F_base Q_D).eval₂ (algebraMap (ZMod p) Ksplit) z.1 = 0 := by
-  have hmem : z.1 ∈ env.splitting.Qbar := z.2
-  have hroot := (env.splitting.h_Qbar_roots_envelope z.1).mp hmem
   rw [Polynomial.eval₂_eq_eval_map,
     baseFieldEnvelopePolynomial_map_tower (Ksplit := Ksplit) (p := p) (e := e)
       g air.reducedDegree h_d_pos Q_F_base Q_D]
-  exact hroot
+  exact (env.splitting.h_Qbar_roots_envelope z.1).mp (z.2)
 
 /-- The descended base-field envelope is coprime to the trace vanishing
 polynomial: every root it would share with `v_H` would be an embedded trace
@@ -625,42 +538,30 @@ environment, via the descended base-field envelope: its degree is at most the
 paper's bound `2·d·(e·n_F + n_D) + n_D`. No extension-degree (finrank) factor
 appears, because the envelope is a base-field polynomial by Galois descent. -/
 lemma splittingFieldEnvironment_baseFieldEnvelope_natDegree_le
-    {M C : ℕ}
-    {air : AIRConstraintSystem p Ksplit M C}
-    {H : Finset (ZMod p)}
-    {g : ZMod p}
-    {Q_F_base : Finset (AIRProtocolField p e)}
-    {Q_D : Finset (ZMod p)}
-    {n_F n_D h : ℕ}
-    {h_d_pos : 0 < air.reducedDegree}
+    {M C : ℕ} {air : AIRConstraintSystem p Ksplit M C} {H : Finset (ZMod p)} {g : ZMod p}
+    {Q_F_base : Finset (AIRProtocolField p e)} {Q_D : Finset (ZMod p)}
+    {n_F n_D h : ℕ} {h_d_pos : 0 < air.reducedDegree}
     (_env : AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F_base Q_D
       n_F n_D h_d_pos)
-    (h_nF : Q_F_base.card ≤ n_F)
-    (h_nD : Q_D.card ≤ n_D)
+    (h_nF : Q_F_base.card ≤ n_F) (h_nD : Q_D.card ≤ n_D)
     (h_budget : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h) :
     (baseFieldEnvelopePolynomial (p := p) (e := e) g air.reducedDegree h_d_pos
         Q_F_base Q_D).degree ≤ h :=
   Polynomial.degree_le_of_natDegree_le
     ((baseFieldEnvelopePolynomial_natDegree_le (p := p) (e := e) g h_d_pos
       Q_F_base Q_D h_nF h_nD).trans
-      (by exact_mod_cast h_budget))
+(Nat.cast_le.mpr h_budget))
 
 /-- The complete `Qbar` inverse certificate from the descended base-field
 envelope. Unlike the minpoly-product certificate, its degree obligation is the
 paper's bound `2·d·(e·n_F + n_D) + n_D ≤ h` directly. -/
 def qbarBaseFieldEnvelopeVanishingInverseCertificate
-    {M C : ℕ}
-    {air : AIRConstraintSystem p Ksplit M C}
-    {H : Finset (ZMod p)}
-    {g : ZMod p}
-    {Q_F_base : Finset (AIRProtocolField p e)}
-    {Q_D : Finset (ZMod p)}
-    {n_F n_D h : ℕ}
-    {h_d_pos : 0 < air.reducedDegree}
+    {M C : ℕ} {air : AIRConstraintSystem p Ksplit M C} {H : Finset (ZMod p)} {g : ZMod p}
+    {Q_F_base : Finset (AIRProtocolField p e)} {Q_D : Finset (ZMod p)}
+    {n_F n_D h : ℕ} {h_d_pos : 0 < air.reducedDegree}
     (env : AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F_base Q_D
       n_F n_D h_d_pos)
-    (h_nF : Q_F_base.card ≤ n_F)
-    (h_nD : Q_D.card ≤ n_D)
+    (h_nF : Q_F_base.card ≤ n_F) (h_nD : Q_D.card ≤ n_D)
     (h_budget : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h)
     (h_trace_avoid :
       ∀ z : (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar,
@@ -669,8 +570,7 @@ def qbarBaseFieldEnvelopeVanishingInverseCertificate
       (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar h :=
   qbarVanishingInverseCertificateOfCoprime
     (K := Ksplit) (H := H)
-    (Qbar := (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar)
-    (h := h)
+    (Qbar := (AIRLayerTwoSplittingFieldEnvironment.toCosetReconstructionData env).Qbar) (h := h)
     (baseFieldEnvelopePolynomial_monic (p := p) (e := e) g air.reducedDegree h_d_pos Q_F_base Q_D)
     (splittingFieldEnvironment_baseFieldEnvelope_natDegree_le
       (Ksplit := Ksplit) (p := p) (e := e) env h_nF h_nD h_budget)
@@ -720,8 +620,7 @@ theorem airPaperLayerTwoJointMeasure_eq_randomizer_map
     [MeasurableSpace (data.Qbar → WitnessValueVector K M)]
     [DiscreteMeasurableSpace (data.Qbar → WitnessValueVector K M)]
     (h_corr : QbarWitnessCorrectionInterpolable (p := p) H data.Qbar h)
-    (w : Fin M → Polynomial (ZMod p)) :
-    airPaperLayerTwoJointMeasure challenges data
+    (w : Fin M → Polynomial (ZMod p)) : airPaperLayerTwoJointMeasure challenges data
         (airQbarWitnessMeasureInterfaceOfCorrectionInterpolable (h := h) data h_corr) w =
       Measure.map (fun r : Fin M → PolynomialsDegreeLt p h =>
         reconstructLayerTwoTranscriptFromQbar air H g challenges Q_F Q_D data
@@ -744,14 +643,13 @@ theorem airPaperLayerTwoJointMeasure_witness_independent
     [MeasurableSpace (data.Qbar → WitnessValueVector K M)]
     (bar_interface : AIRQbarWitnessMeasureInterface (K := K) (air := air) (H := H)
       (g := g) (Q_F := Q_F) (Q_D := Q_D) data)
-    (w w' : Fin M → Polynomial (ZMod p)) :
-    airPaperLayerTwoJointMeasure
+    (w w' : Fin M → Polynomial (ZMod p)) : airPaperLayerTwoJointMeasure
         (K := K) (air := air) (H := H) (g := g)
         challenges data bar_interface w =
       airPaperLayerTwoJointMeasure
         (K := K) (air := air) (H := H) (g := g)
-        challenges data bar_interface w' := by
-  exact congrArg
+        challenges data bar_interface w' :=
+  congrArg
     (Measure.map
       (reconstructLayerTwoTranscriptFromQbar
         (K := K) air H g challenges Q_F Q_D data))
@@ -763,8 +661,7 @@ theorem airPaperLayerTwoReconstruction_recovers_honest_transcript
     (challenges : AIRChallenges K)
     (data : AIRLayerTwoCosetReconstructionData (K := K) air H g Q_F Q_D)
     (w : Fin M → Polynomial (ZMod p))
-    (qw : AIRQuotientWitness (K := K) air H g w challenges) :
-    reconstructLayerTwoTranscriptFromQbar
+    (qw : AIRQuotientWitness (K := K) air H g w challenges) : reconstructLayerTwoTranscriptFromQbar
         (K := K) air H g challenges Q_F Q_D data
         (fun y => witnessEvalAt (K := K) w y.1) =
       layerTwoQueryTranscriptMap air H g w challenges qw Q_F Q_D :=

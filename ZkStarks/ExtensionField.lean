@@ -41,17 +41,13 @@ omit he in
     Each element of Q has at most e conjugates. -/
 lemma card_bound (Q : Finset (GaloisField p e)) :
     (galoisOrbit Q).card ≤ e * Q.card := by
-  simp [galoisOrbit]
   -- Each element of Q contributes at most e elements to the orbit
   calc
     (Q.biUnion fun x => Finset.image (fun i => x ^ p ^ i) (Finset.range e)).card
-        ≤ ∑ x ∈ Q, (Finset.image (fun i => x ^ p ^ i) (Finset.range e)).card := by
-          apply Finset.card_biUnion_le
-    _ ≤ ∑ x ∈ Q, (Finset.range e).card := by
-          apply Finset.sum_le_sum
-          intro x hx
-          apply Finset.card_image_le
-    _ = ∑ x ∈ Q, e := by simp
+        ≤ ∑ x ∈ Q, (Finset.image (fun i => x ^ p ^ i) (Finset.range e)).card :=
+          Finset.card_biUnion_le
+    _ ≤ ∑ _ ∈ Q, e := Finset.sum_le_sum fun _ _ =>
+      Finset.card_image_le.trans_eq (Finset.card_range e)
     _ = e * Q.card := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
 
 end galoisOrbit

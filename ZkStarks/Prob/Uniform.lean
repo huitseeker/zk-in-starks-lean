@@ -122,67 +122,31 @@ lemma PolynomialsDegreeLt.fromCoeffs_toCoeffs {p : ℕ} [Fact p.Prime] {h : ℕ}
     PolynomialsDegreeLt.fromCoeffs (PolynomialsDegreeLt.toCoeffs poly) = poly :=
   PolynomialsDegreeLt.equivFun.symm_apply_apply poly
 
-instance {p : ℕ} [Fact p.Prime] {h : ℕ} : Fintype (PolynomialsDegreeLt p h) := by
-  have h_eq : PolynomialsDegreeLt p h ≃ (Fin h → ZMod p) := PolynomialsDegreeLt.equivFun
-  apply Fintype.ofEquiv (Fin h → ZMod p) h_eq.symm
+instance {p : ℕ} [Fact p.Prime] {h : ℕ} : Fintype (PolynomialsDegreeLt p h) :=
+  Fintype.ofEquiv (Fin h → ZMod p) (PolynomialsDegreeLt.equivFun).symm
 
-instance {p : ℕ} [Fact p.Prime] {h : ℕ} : Nonempty (PolynomialsDegreeLt p h) := by
-  refine ⟨⟨0, ?_⟩⟩
-  -- The zero polynomial has degree ⊥ (negative infinity) which is < h for any h
-  rw [Polynomial.degree_zero]
-  exact WithBot.bot_lt_coe h
+instance {p : ℕ} [Fact p.Prime] {h : ℕ} : Nonempty (PolynomialsDegreeLt p h) :=
+  ⟨⟨0, by simp⟩⟩
 
 /-- The zero bounded-degree polynomial. -/
 def PolynomialsDegreeLt.zero {p : ℕ} [Fact p.Prime] {h : ℕ} : PolynomialsDegreeLt p h :=
-  ⟨0, by
-    rw [Polynomial.degree_zero]
-    exact WithBot.bot_lt_coe h⟩
+  ⟨0, by simp⟩
 
 /-- Addition of bounded-degree polynomials stays bounded. -/
 def PolynomialsDegreeLt.add {p : ℕ} [Fact p.Prime] {h : ℕ}
     (r s : PolynomialsDegreeLt p h) : PolynomialsDegreeLt p h :=
-  ⟨r.val + s.val, by
-    exact (Polynomial.degree_add_le _ _).trans_lt (max_lt r.property s.property)⟩
-
-/-- Negation of a bounded-degree polynomial stays bounded. -/
-def PolynomialsDegreeLt.neg {p : ℕ} [Fact p.Prime] {h : ℕ}
-    (r : PolynomialsDegreeLt p h) : PolynomialsDegreeLt p h :=
-  ⟨-r.val, by
-    rw [Polynomial.degree_neg]
-    exact r.property⟩
+  ⟨r.val + s.val,
+    (Polynomial.degree_add_le _ _).trans_lt (max_lt r.property s.property)⟩
 
 /-- Subtraction of bounded-degree polynomials stays bounded. -/
 def PolynomialsDegreeLt.sub {p : ℕ} [Fact p.Prime] {h : ℕ}
     (r s : PolynomialsDegreeLt p h) : PolynomialsDegreeLt p h :=
-  ⟨r.val - s.val, by
-    exact (Polynomial.degree_sub_le _ _).trans_lt (max_lt r.property s.property)⟩
+  ⟨r.val - s.val,
+    (Polynomial.degree_sub_le _ _).trans_lt (max_lt r.property s.property)⟩
 
-@[simp] lemma PolynomialsDegreeLt.zero_val {p : ℕ} [Fact p.Prime] {h : ℕ} :
-    (PolynomialsDegreeLt.zero (p := p) (h := h)).val = 0 := rfl
-
-@[simp] lemma PolynomialsDegreeLt.add_val {p : ℕ} [Fact p.Prime] {h : ℕ}
-    (r s : PolynomialsDegreeLt p h) :
-    (PolynomialsDegreeLt.add r s).val = r.val + s.val := rfl
-
-@[simp] lemma PolynomialsDegreeLt.neg_val {p : ℕ} [Fact p.Prime] {h : ℕ}
-    (r : PolynomialsDegreeLt p h) :
-    (PolynomialsDegreeLt.neg r).val = -r.val := rfl
-
-@[simp] lemma PolynomialsDegreeLt.sub_val {p : ℕ} [Fact p.Prime] {h : ℕ}
-    (r s : PolynomialsDegreeLt p h) :
-    (PolynomialsDegreeLt.sub r s).val = r.val - s.val := rfl
-
--- The cardinality of polynomials of degree < h is p^h.
--- This follows from the vector space dimension.
-lemma card_polynomials_degree_lt (p : ℕ) [Fact p.Prime] (h : ℕ) :
-    Fintype.card (PolynomialsDegreeLt p h) = p ^ h := by
-  -- We can't use ofEquiv_card directly due to dependent type issues
-  -- Use the fact that PolynomialsDegreeLt ≃ (Fin h → ZMod p)
-  have h_eq : PolynomialsDegreeLt p h ≃ (Fin h → ZMod p) := PolynomialsDegreeLt.equivFun
-  rw [Fintype.card_congr h_eq]
-  -- The cardinality of (Fin h → ZMod p) is p^h
-  -- Fintype.card_fun gives us |F^h| = |F|^h, and ZMod.card gives |F| = p
-  simp [Fintype.card_fin, ZMod.card]
+@[simp]
+lemma PolynomialsDegreeLt.add_val {p : ℕ} [Fact p.Prime] {h : ℕ}
+    (r s : PolynomialsDegreeLt p h) : (PolynomialsDegreeLt.add r s).val = r.val + s.val := rfl
 
 instance {p : ℕ} [Fact p.Prime] {h : ℕ} : MeasurableSpace (PolynomialsDegreeLt p h) :=
   ⊤
@@ -194,8 +158,7 @@ instance {p : ℕ} [Fact p.Prime] {h : ℕ} : DiscreteMeasurableSpace (Polynomia
 has mass one. -/
 def uniformPolynomialCountingMeasure
     (p : ℕ) [Fact p.Prime] (h : ℕ) [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)] :
-    Measure (PolynomialsDegreeLt p h) :=
+    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)] : Measure (PolynomialsDegreeLt p h) :=
   -- Uniform measure: each polynomial has equal weight
   Measure.count
 
@@ -224,9 +187,8 @@ def galoisClosure
     This is because each element of Q has at most e conjugates. -/
 lemma galoisClosure_card_bound
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (Q : Finset (GaloisField p e)) :
-    (galoisClosure Q).card ≤ e * Q.card := by
-  apply galoisOrbit.card_bound
+    (Q : Finset (GaloisField p e)) : (galoisClosure Q).card ≤ e * Q.card :=
+  galoisOrbit.card_bound Q
 
 /-- The evaluation type: functions from the Galois closure to the extension field.
     This represents vectors in F^{|Q̄|}. -/
@@ -236,16 +198,13 @@ def EvaluationSpace
   galoisClosure Q → GaloisField p e
 
 instance {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] {Q : Finset (GaloisField p e)} :
-    Fintype (EvaluationSpace Q) := by
+    Fintype (EvaluationSpace Q) :=
   -- Function space from finite type to finite type is finite
-  unfold EvaluationSpace galoisClosure
-  -- Use the Fintype instance for functions from a finite type to a finite type
-  exact Fintype.ofFinite (galoisOrbit Q → GaloisField p e)
+  Fintype.ofFinite (galoisOrbit Q → GaloisField p e)
 
 instance {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] {Q : Finset (GaloisField p e)} :
-    Nonempty (EvaluationSpace Q) := by
-  unfold EvaluationSpace
-  infer_instance
+    Nonempty (EvaluationSpace Q) :=
+  ⟨fun _ => 0⟩
 
 instance {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] {Q : Finset (GaloisField p e)} :
     MeasurableSpace (EvaluationSpace Q) :=
@@ -259,19 +218,15 @@ instance {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] {Q : Finset (GaloisFi
     For a polynomial r, returns the vector (r(z))_{z ∈ Q̄}. -/
 def evaluationFun
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (Q : Finset (GaloisField p e)) :
-    Polynomial (ZMod p) → EvaluationSpace Q :=
+    (Q : Finset (GaloisField p e)) : Polynomial (ZMod p) → EvaluationSpace Q :=
   fun r q => r.eval₂ (algebraMap (ZMod p) (GaloisField p e)) q
 
 /-- Pushforward of polynomial counting measure through evaluation on `Qbar`. -/
 def evaluationCountingMeasure
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)] [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
     [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)] :
-    Measure (EvaluationSpace Q) :=
+    [DiscreteMeasurableSpace (EvaluationSpace Q)] : Measure (EvaluationSpace Q) :=
   -- Pushforward of uniform measure through evaluation function (restricted to subtype)
   Measure.map (fun r : PolynomialsDegreeLt p h => evaluationFun Q r.val)
     (uniformPolynomialCountingMeasure p h)
@@ -284,13 +239,10 @@ def evaluationCountingMeasure
     image usually lies in a proper Frobenius-compatible range inside the ambient
     function space. -/
 def evaluationProbabilityMeasure
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)] [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
     [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)] :
-    Measure (EvaluationSpace Q) :=
+    [DiscreteMeasurableSpace (EvaluationSpace Q)] : Measure (EvaluationSpace Q) :=
   Measure.map (fun r : PolynomialsDegreeLt p h => evaluationFun Q r.val)
     (((Fintype.card (PolynomialsDegreeLt p h) : ENNReal)⁻¹) • Measure.count)
 
@@ -320,8 +272,7 @@ The proof requires:
     This is a linear map from an h-dimensional space to F^{|Q̄|}. -/
 def restrictedEvaluationMap
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (Q : Finset (GaloisField p e)) (h : ℕ) :
-    PolynomialsDegreeLt p h → EvaluationSpace Q :=
+    (Q : Finset (GaloisField p e)) (h : ℕ) : PolynomialsDegreeLt p h → EvaluationSpace Q :=
   fun r => evaluationFun Q r.val
 
 /-- The honest codomain for bounded-degree base-field evaluations: the actual
@@ -357,21 +308,14 @@ def EvaluationRangeDegreeReduction
     query points, avoiding a separate coefficient-descent proof for the
     extension-field vanishing polynomial of `Q̄`. -/
 theorem evaluationRangeDegreeReduction_of_base_vanishing
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    {P : Polynomial (ZMod p)}
-    (hP_monic : P.Monic)
-    (hP_degree : P.degree ≤ h)
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e)) (h : ℕ)
+    {P : Polynomial (ZMod p)} (hP_monic : P.Monic) (hP_degree : P.degree ≤ h)
     (hP_vanish :
       ∀ q : galoisClosure Q,
         P.eval₂ (algebraMap (ZMod p) (GaloisField p e)) q = 0) :
-    EvaluationRangeDegreeReduction Q h := by
-  intro f
-  let r : PolynomialsDegreeLt p h :=
-    ⟨f %ₘ P, (Polynomial.degree_modByMonic_lt f hP_monic).trans_le hP_degree⟩
-  refine ⟨r, ?_⟩
-  funext q
-  exact Polynomial.aeval_modByMonic_eq_self_of_root (hP_vanish q)
+    EvaluationRangeDegreeReduction Q h := fun f => by
+  exact ⟨⟨f %ₘ P, (Polynomial.degree_modByMonic_lt f hP_monic).trans_le hP_degree⟩,
+    funext fun q => Polynomial.aeval_modByMonic_eq_self_of_root (hP_vanish q)⟩
 
 /-- A base-field polynomial that vanishes on the Galois closure of `Q`.
 
@@ -390,30 +334,25 @@ lemma minpoly_eval₂_frobenius_pow_eq_zero
     (x : GaloisField p e) (i : ℕ) :
     (minpoly (ZMod p) x).eval₂ (algebraMap (ZMod p) (GaloisField p e))
       (x ^ (p ^ i)) = 0 := by
-  rw [eval_frobenius_commute]
-  rw [← Polynomial.aeval_def, minpoly.aeval]
+  rw [eval_frobenius_commute, ← Polynomial.aeval_def, minpoly.aeval]
   exact zero_pow (pow_ne_zero i (Fact.out : Nat.Prime p).ne_zero)
 
 lemma galoisClosureMinpolyProduct_monic
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (Q : Finset (GaloisField p e)) :
-    (galoisClosureMinpolyProduct Q).Monic := by
-  rw [galoisClosureMinpolyProduct]
-  exact Polynomial.monic_prod_of_monic Q (fun q => minpoly (ZMod p) q)
-    (fun q _ => minpoly.monic (Algebra.IsIntegral.isIntegral q))
+    (Q : Finset (GaloisField p e)) : (galoisClosureMinpolyProduct Q).Monic := by
+  simpa [galoisClosureMinpolyProduct] using
+    Polynomial.monic_prod_of_monic Q (fun q => minpoly (ZMod p) q)
+      (fun q _ => minpoly.monic (Algebra.IsIntegral.isIntegral q))
 
 lemma galoisClosureMinpolyProduct_degree_le
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (Q : Finset (GaloisField p e)) :
-    (galoisClosureMinpolyProduct Q).degree ≤ e * Q.card := by
+    (Q : Finset (GaloisField p e)) : (galoisClosureMinpolyProduct Q).degree ≤ e * Q.card := by
   refine Polynomial.degree_le_of_natDegree_le ?_
-  rw [galoisClosureMinpolyProduct]
-  rw [Polynomial.natDegree_prod_of_monic]
+  rw [galoisClosureMinpolyProduct, Polynomial.natDegree_prod_of_monic]
   · calc
       ∑ x ∈ Q, (minpoly (ZMod p) x).natDegree
           ≤ ∑ _x ∈ Q, e := by
-              refine Finset.sum_le_sum ?_
-              intro x _hx
+              refine Finset.sum_le_sum fun x _hx => ?_
               calc
                 (minpoly (ZMod p) x).natDegree
                     ≤ Module.finrank (ZMod p) (GaloisField p e) := minpoly.natDegree_le x
@@ -425,16 +364,14 @@ lemma galoisClosureMinpolyProduct_degree_le
 
 lemma galoisClosureMinpolyProduct_eval₂_eq_zero
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (Q : Finset (GaloisField p e)) (q : galoisClosure Q) :
-    (galoisClosureMinpolyProduct Q).eval₂
+    (Q : Finset (GaloisField p e)) (q : galoisClosure Q) : (galoisClosureMinpolyProduct Q).eval₂
       (algebraMap (ZMod p) (GaloisField p e)) q = 0 := by
   rcases q with ⟨q, hq⟩
   simp only [galoisClosure, galoisOrbit, Finset.mem_biUnion, Finset.mem_image,
     Finset.mem_range] at hq
   rcases hq with ⟨x, hxQ, i, _hi, rfl⟩
-  rw [galoisClosureMinpolyProduct]
-  rw [Polynomial.eval₂_finsetProd]
-  exact Finset.prod_eq_zero hxQ (minpoly_eval₂_frobenius_pow_eq_zero x i)
+  simpa [galoisClosureMinpolyProduct, Polynomial.eval₂_finsetProd] using
+    Finset.prod_eq_zero hxQ (minpoly_eval₂_frobenius_pow_eq_zero x i)
 
 /-- The paper-shaped degree-reduction theorem for base-field evaluations.
 
@@ -442,21 +379,16 @@ lemma galoisClosureMinpolyProduct_eval₂_eq_zero
     `e * |Q|`, every base-field polynomial has a degree-`< h` representative
     with the same evaluations on the Galois closure. -/
 theorem evaluationRangeDegreeReduction_of_card_mul_le
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    (h_card : e * Q.card ≤ h) :
-    EvaluationRangeDegreeReduction Q h := by
-  have h_card' : (e * Q.card : WithBot ℕ) ≤ (h : WithBot ℕ) := by
-    exact_mod_cast h_card
-  exact evaluationRangeDegreeReduction_of_base_vanishing Q h
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e)) (h : ℕ)
+    (h_card : e * Q.card ≤ h) : EvaluationRangeDegreeReduction Q h :=
+  evaluationRangeDegreeReduction_of_base_vanishing Q h
     (galoisClosureMinpolyProduct_monic Q)
-    ((galoisClosureMinpolyProduct_degree_le Q).trans h_card')
+    ((galoisClosureMinpolyProduct_degree_le Q).trans (by exact_mod_cast h_card))
     (galoisClosureMinpolyProduct_eval₂_eq_zero Q)
 
 instance {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    {Q : Finset (GaloisField p e)} {h : ℕ} : Fintype (EvaluationRange Q h) := by
-  unfold EvaluationRange
-  infer_instance
+    {Q : Finset (GaloisField p e)} {h : ℕ} : Fintype (EvaluationRange Q h) :=
+  inferInstanceAs (Fintype (Set.range (restrictedEvaluationMap Q h)))
 
 instance {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
     {Q : Finset (GaloisField p e)} {h : ℕ} : Nonempty (EvaluationRange Q h) := by
@@ -469,15 +401,13 @@ instance {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
   ⊤
 
 instance {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    {Q : Finset (GaloisField p e)} {h : ℕ} :
-    DiscreteMeasurableSpace (EvaluationRange Q h) where
+    {Q : Finset (GaloisField p e)} {h : ℕ} : DiscreteMeasurableSpace (EvaluationRange Q h) where
   forall_measurableSet _ := MeasurableSpace.measurableSet_top
 
 /-- The restricted evaluation map with codomain corrected to its range. -/
 def restrictedEvaluationMapToRange
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (Q : Finset (GaloisField p e)) (h : ℕ) :
-    PolynomialsDegreeLt p h → EvaluationRange Q h :=
+    (Q : Finset (GaloisField p e)) (h : ℕ) : PolynomialsDegreeLt p h → EvaluationRange Q h :=
   fun r => ⟨restrictedEvaluationMap Q h r, ⟨r, rfl⟩⟩
 
 /-- The zero point in the corrected evaluation range. -/
@@ -489,75 +419,56 @@ def zeroEvaluationRange
 /-- Inclusion of the honest evaluation range into the ambient function space. -/
 def EvaluationRange.inclusion
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (Q : Finset (GaloisField p e)) (h : ℕ) :
-    EvaluationRange Q h → EvaluationSpace Q :=
+    (Q : Finset (GaloisField p e)) (h : ℕ) : EvaluationRange Q h → EvaluationSpace Q :=
   fun y => y.1
 
 /-- Count-measure law of evaluations with codomain corrected to the actual range. -/
 def evaluationRangeCountingMeasure
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)] [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
     [MeasurableSpace (EvaluationRange Q h)]
-    [DiscreteMeasurableSpace (EvaluationRange Q h)] :
-    Measure (EvaluationRange Q h) :=
+    [DiscreteMeasurableSpace (EvaluationRange Q h)] : Measure (EvaluationRange Q h) :=
   Measure.map (restrictedEvaluationMapToRange Q h) (uniformPolynomialCountingMeasure p h)
 
 /-- Probability law of evaluations with codomain corrected to the actual range. -/
 def evaluationRangeProbabilityMeasure
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)] [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
     [MeasurableSpace (EvaluationRange Q h)]
-    [DiscreteMeasurableSpace (EvaluationRange Q h)] :
-    Measure (EvaluationRange Q h) :=
+    [DiscreteMeasurableSpace (EvaluationRange Q h)] : Measure (EvaluationRange Q h) :=
   Measure.map (restrictedEvaluationMapToRange Q h)
     (((Fintype.card (PolynomialsDegreeLt p h) : ENNReal)⁻¹) • Measure.count)
 
 /-- Uniform probability measure on the corrected evaluation range. -/
 def uniformEvaluationRangeProbabilityMeasure
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (Q : Finset (GaloisField p e)) (h : ℕ)
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e)) (h : ℕ)
     [MeasurableSpace (EvaluationRange Q h)]
-    [DiscreteMeasurableSpace (EvaluationRange Q h)] :
-    Measure (EvaluationRange Q h) :=
+    [DiscreteMeasurableSpace (EvaluationRange Q h)] : Measure (EvaluationRange Q h) :=
   ((Fintype.card (EvaluationRange Q h) : ENNReal)⁻¹) • Measure.count
 
 /-- The ambient count-measure evaluation law is the pushforward of the corrected
     range-valued law along the range inclusion. -/
 lemma evaluationCountingMeasure_eq_map_evaluationRangeCountingMeasure
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
-    [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)]
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)] [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)] [DiscreteMeasurableSpace (EvaluationSpace Q)]
     [MeasurableSpace (EvaluationRange Q h)]
     [DiscreteMeasurableSpace (EvaluationRange Q h)] :
     Measure.map (EvaluationRange.inclusion Q h) (evaluationRangeCountingMeasure Q h) =
-      evaluationCountingMeasure Q h := by
-  rw [evaluationRangeCountingMeasure, evaluationCountingMeasure, Measure.map_map
-    Measurable.of_discrete Measurable.of_discrete]
-  rfl
+      evaluationCountingMeasure Q h :=
+  Measure.map_map Measurable.of_discrete Measurable.of_discrete
 
 /-- The ambient probability evaluation law is the pushforward of the corrected
     range-valued probability law along the range inclusion. -/
 lemma evaluationProbabilityMeasure_eq_map_evaluationRangeProbabilityMeasure
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
-    [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)]
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)] [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)] [DiscreteMeasurableSpace (EvaluationSpace Q)]
     [MeasurableSpace (EvaluationRange Q h)]
     [DiscreteMeasurableSpace (EvaluationRange Q h)] :
     Measure.map (EvaluationRange.inclusion Q h) (evaluationRangeProbabilityMeasure Q h) =
-      evaluationProbabilityMeasure Q h := by
-  rw [evaluationRangeProbabilityMeasure, evaluationProbabilityMeasure, Measure.map_map
-    Measurable.of_discrete Measurable.of_discrete]
-  rfl
+      evaluationProbabilityMeasure Q h :=
+  Measure.map_map Measurable.of_discrete Measurable.of_discrete
 
 /-- Every fiber of the range-valued evaluation map is equivalent to the zero fiber.
 
@@ -566,8 +477,7 @@ lemma evaluationProbabilityMeasure_eq_map_evaluationRangeProbabilityMeasure
     choose one preimage `a` of the target range point, send `r` in that fiber to
     `r - a`, and invert by `s ↦ s + a`. -/
 def restrictedEvaluationMapToRangeFiberEquivZero
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (Q : Finset (GaloisField p e)) (h : ℕ)
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e)) (h : ℕ)
     (y : EvaluationRange Q h) :
     { r : PolynomialsDegreeLt p h // restrictedEvaluationMapToRange Q h r = y } ≃
       { r : PolynomialsDegreeLt p h //
@@ -578,14 +488,13 @@ def restrictedEvaluationMapToRangeFiberEquivZero
       ⟨PolynomialsDegreeLt.sub r.1 a, by
         apply Subtype.ext
         funext q
-        have hr : restrictedEvaluationMap Q h r.1 = y.1 := by
-          exact congrArg Subtype.val r.2
+        have hr : restrictedEvaluationMap Q h r.1 = y.1 := congrArg Subtype.val r.2
         calc
           restrictedEvaluationMap Q h (PolynomialsDegreeLt.sub r.1 a) q
               = restrictedEvaluationMap Q h r.1 q - restrictedEvaluationMap Q h a q := by
                   simp [restrictedEvaluationMap, evaluationFun, PolynomialsDegreeLt.sub]
-          _ = y.1 q - y.1 q := by rw [congrFun hr q, congrFun ha q]
           _ = restrictedEvaluationMap Q h (PolynomialsDegreeLt.zero (p := p) (h := h)) q := by
+                  rw [congrFun hr q, congrFun ha q]
                   simp [restrictedEvaluationMap, evaluationFun, PolynomialsDegreeLt.zero]⟩
     invFun := fun r =>
       ⟨PolynomialsDegreeLt.add r.1 a, by
@@ -593,47 +502,33 @@ def restrictedEvaluationMapToRangeFiberEquivZero
         funext q
         have hr :
             restrictedEvaluationMap Q h r.1 =
-              restrictedEvaluationMap Q h (PolynomialsDegreeLt.zero (p := p) (h := h)) := by
-          exact congrArg Subtype.val r.2
+              restrictedEvaluationMap Q h (PolynomialsDegreeLt.zero (p := p) (h := h)) := congrArg Subtype.val r.2
         calc
           restrictedEvaluationMap Q h (PolynomialsDegreeLt.add r.1 a) q
               = restrictedEvaluationMap Q h r.1 q + restrictedEvaluationMap Q h a q := by
                   simp [restrictedEvaluationMap, evaluationFun, PolynomialsDegreeLt.add]
-          _ = 0 + y.1 q := by
+          _ = y.1 q := by
                   rw [congrFun hr q, congrFun ha q]
-                  simp [restrictedEvaluationMap, evaluationFun, PolynomialsDegreeLt.zero]
-          _ = y.1 q := by simp⟩
-    left_inv := by
-      intro r
-      apply Subtype.ext
-      apply Subtype.ext
-      change (r.1.val - a.val) + a.val = r.1.val
-      abel
-    right_inv := by
-      intro r
-      apply Subtype.ext
-      apply Subtype.ext
-      change (r.1.val + a.val) - a.val = r.1.val
-      abel }
+                  simp [restrictedEvaluationMap, evaluationFun, PolynomialsDegreeLt.zero]⟩
+    left_inv := fun r =>
+      Subtype.ext (Subtype.ext (by simp [PolynomialsDegreeLt.sub, PolynomialsDegreeLt.add]))
+    right_inv := fun r =>
+      Subtype.ext (Subtype.ext (by simp [PolynomialsDegreeLt.sub, PolynomialsDegreeLt.add])) }
 
 /-- All fibers of the corrected range-valued evaluation map have the same
     cardinality, namely the cardinality of the zero fiber. -/
 theorem restrictedEvaluationMapToRange_constant_fibers
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (Q : Finset (GaloisField p e)) (h : ℕ) :
-    ∀ y : EvaluationRange Q h,
+    (Q : Finset (GaloisField p e)) (h : ℕ) : ∀ y : EvaluationRange Q h,
       Fintype.card { r : PolynomialsDegreeLt p h //
         restrictedEvaluationMapToRange Q h r = y } =
       Fintype.card { r : PolynomialsDegreeLt p h //
-        restrictedEvaluationMapToRange Q h r = zeroEvaluationRange Q h } := by
-  intro y
-  exact Fintype.card_congr (restrictedEvaluationMapToRangeFiberEquivZero Q h y)
+        restrictedEvaluationMapToRange Q h r = zeroEvaluationRange Q h } := fun y => Fintype.card_congr (restrictedEvaluationMapToRangeFiberEquivZero Q h y)
 
 /-- The zero fiber is nonempty. -/
 lemma restrictedEvaluationMapToRange_zero_fiber_card_ne_zero
     {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (Q : Finset (GaloisField p e)) (h : ℕ) :
-    Fintype.card { r : PolynomialsDegreeLt p h //
+    (Q : Finset (GaloisField p e)) (h : ℕ) : Fintype.card { r : PolynomialsDegreeLt p h //
       restrictedEvaluationMapToRange Q h r = zeroEvaluationRange Q h } ≠ 0 := by
   have h_nonempty :
       Nonempty { r : PolynomialsDegreeLt p h //
@@ -662,10 +557,8 @@ so the evaluations are uniform and witness-independent.
     For witness w, randomizer r, and query point q:
     ŵ(q) = w(q) + v_H(q) · r(q) -/
 def randomizedWitnessEval
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (w : Polynomial (ZMod p))
-    (r : Polynomial (ZMod p))
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] (H : Finset (ZMod p))
+    (w : Polynomial (ZMod p)) (r : Polynomial (ZMod p))
     (q : GaloisField p e) : GaloisField p e :=
   let v_H := vanishingPoly H
   let w_eval := w.eval₂ (algebraMap (ZMod p) (GaloisField p e)) q
@@ -676,39 +569,28 @@ def randomizedWitnessEval
 /-- The randomized witness evaluation map.
     Returns the vector (ŵ(z))_{z ∈ Q̄} for a fixed witness w and randomizer r. -/
 def randomizedWitnessEvaluationFun
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (w : Polynomial (ZMod p))
-    (Q : Finset (GaloisField p e)) :
-    Polynomial (ZMod p) → EvaluationSpace Q :=
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] (H : Finset (ZMod p)) (w : Polynomial (ZMod p))
+    (Q : Finset (GaloisField p e)) : Polynomial (ZMod p) → EvaluationSpace Q :=
   fun r q => randomizedWitnessEval H w r q
 
 /-- Pushforward counting measure for a randomized witness evaluation. -/
 def randomizedWitnessEvaluationCountingMeasure
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (w : Polynomial (ZMod p))
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] (H : Finset (ZMod p))
+    (w : Polynomial (ZMod p)) (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)] [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
     [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)] :
-    Measure (EvaluationSpace Q) :=
+    [DiscreteMeasurableSpace (EvaluationSpace Q)] : Measure (EvaluationSpace Q) :=
   -- Use the restriction of the evaluation function to the subtype
   Measure.map (fun r : PolynomialsDegreeLt p h => randomizedWitnessEvaluationFun H w Q r.val)
     (uniformPolynomialCountingMeasure p h)
 
 /-- The normalized randomized witness evaluation law. -/
 def randomizedWitnessEvaluationProbabilityMeasure
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (w : Polynomial (ZMod p))
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] (H : Finset (ZMod p))
+    (w : Polynomial (ZMod p)) (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)] [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
     [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)] :
-    Measure (EvaluationSpace Q) :=
+    [DiscreteMeasurableSpace (EvaluationSpace Q)] : Measure (EvaluationSpace Q) :=
   Measure.map (fun r : PolynomialsDegreeLt p h => randomizedWitnessEvaluationFun H w Q r.val)
     (((Fintype.card (PolynomialsDegreeLt p h) : ENNReal)⁻¹) • Measure.count)
 
@@ -740,8 +622,7 @@ lemma vanishingPoly_eval₂_eq_zero_iff_mem_image
 
 /-- A reformulation of `vanishingPoly_eval₂_eq_zero_iff_mem_image` for nonvanishing. -/
 lemma vanishingPoly_eval₂_ne_zero_of_not_mem_image
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p)) {q : GaloisField p e}
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] (H : Finset (ZMod p)) {q : GaloisField p e}
     (hq : q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
     (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q ≠ 0 := by
   simpa [vanishingPoly_eval₂_eq_zero_iff_mem_image H q] using hq
@@ -750,48 +631,34 @@ lemma vanishingPoly_eval₂_ne_zero_of_not_mem_image
 is its full Galois closure. Base-field points are fixed by Frobenius, so any conjugate in
 the trace domain forces the original query point itself into the trace domain. -/
 lemma galoisClosure_disjoint_from_trace_image
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [he : Fact (e > 0)]
-    (H : Finset (ZMod p))
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [he : Fact (e > 0)] (H : Finset (ZMod p))
     (Q : Finset (GaloisField p e))
     (h_disjoint : ∀ q ∈ Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
     ∀ q ∈ galoisClosure Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e)) := by
-  classical
   intro q hq hqH
-  rw [galoisClosure, galoisOrbit] at hq
-  simp only [Finset.mem_biUnion, Finset.mem_image, Finset.mem_range] at hq
+  simp only [galoisClosure, galoisOrbit, Finset.mem_biUnion, Finset.mem_image,
+    Finset.mem_range] at hq
   rcases hq with ⟨x, hxQ, i, hi, hqi⟩
   rcases Finset.mem_image.mp hqH with ⟨a, haH, hqa⟩
   have hpow_ext : x ^ (p ^ e) = x := by
-    have : Fintype (GaloisField p e) := Fintype.ofFinite (GaloisField p e)
-    have h_card : Fintype.card (GaloisField p e) = p ^ e := by
-      rw [Nat.card_eq_fintype_card.symm]
-      exact GaloisField.card p e (ne_of_gt he.1)
-    rw [← h_card]
-    exact FiniteField.pow_card x
+    simpa [← GaloisField.card p e (ne_of_gt he.1), Nat.card_eq_fintype_card] using
+      FiniteField.pow_card x
   have hpow_base :
       (algebraMap (ZMod p) (GaloisField p e) a) ^ (p ^ (e - i)) =
         algebraMap (ZMod p) (GaloisField p e) a := by
-    rw [← map_pow]
-    exact congrArg (algebraMap (ZMod p) (GaloisField p e))
-      (ZMod.pow_card_pow (p := p) (n := e - i) a)
-  have hi_le : i ≤ e := le_of_lt hi
-  have hx_eq : x = algebraMap (ZMod p) (GaloisField p e) a := by
-    calc
-      x = x ^ (p ^ e) := by symm; exact hpow_ext
+    simp [← map_pow]
+  have hx_eq : x = algebraMap (ZMod p) (GaloisField p e) a := calc
+      x = x ^ (p ^ e) := hpow_ext.symm
       _ = (x ^ (p ^ i)) ^ (p ^ (e - i)) := by
-            rw [← pow_mul, show p ^ i * p ^ (e - i) = p ^ e by
-              rw [← pow_add, Nat.add_sub_of_le hi_le]]
+            rw [← pow_mul, ← pow_add, Nat.add_sub_of_le (le_of_lt hi)]
       _ = (algebraMap (ZMod p) (GaloisField p e) a) ^ (p ^ (e - i)) := by rw [hqi, hqa]
       _ = algebraMap (ZMod p) (GaloisField p e) a := hpow_base
   exact h_disjoint x hxQ (Finset.mem_image.mpr ⟨a, haH, hx_eq.symm⟩)
 
 /-- The pointwise affine change of variables induced by the randomized witness formula. -/
 def evaluationAffineEquiv
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (w : Polynomial (ZMod p))
-    (Q : Finset (GaloisField p e))
-    (h_nonzero : ∀ q : galoisClosure Q,
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] (H : Finset (ZMod p))
+    (w : Polynomial (ZMod p)) (Q : Finset (GaloisField p e)) (h_nonzero : ∀ q : galoisClosure Q,
       (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q ≠ 0) :
     EvaluationSpace Q ≃ EvaluationSpace Q where
   toFun := fun a q =>
@@ -800,14 +667,10 @@ def evaluationAffineEquiv
   invFun := fun b q =>
     ((vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q)⁻¹ *
       (b q - w.eval₂ (algebraMap (ZMod p) (GaloisField p e)) q)
-  left_inv := by
-    intro a
-    funext q
+  left_inv := fun a => funext fun q => by
     field_simp [h_nonzero q]
     ring
-  right_inv := by
-    intro b
-    funext q
+  right_inv := fun b => funext fun q => by
     field_simp [h_nonzero q]
     ring
 
@@ -818,15 +681,11 @@ def evaluationAffineEquiv
     base-field polynomial `w + v_H * r` back to degree `< h` without changing its
     values on `Q̄`. -/
 theorem evaluationAffine_preserves_EvaluationRange_of_degreeReduction
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (w : Polynomial (ZMod p))
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    (h_reduce : EvaluationRangeDegreeReduction Q h)
-    (h_nonzero : ∀ q : galoisClosure Q,
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] (H : Finset (ZMod p))
+    (w : Polynomial (ZMod p)) (Q : Finset (GaloisField p e)) (h : ℕ)
+    (h_reduce : EvaluationRangeDegreeReduction Q h) (h_nonzero : ∀ q : galoisClosure Q,
       (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q ≠ 0)
-    (y : EvaluationRange Q h) :
-    ∃ y' : EvaluationRange Q h,
+    (y : EvaluationRange Q h) : ∃ y' : EvaluationRange Q h,
       y'.1 =
         evaluationAffineEquiv H w Q h_nonzero (EvaluationRange.inclusion Q h y) := by
   rcases y with ⟨_, r, rfl⟩
@@ -836,8 +695,7 @@ theorem evaluationAffine_preserves_EvaluationRange_of_degreeReduction
   funext q
   calc
     (restrictedEvaluationMapToRange Q h s).1 q
-        = evaluationFun Q f q := by
-            exact congrFun hs q
+        = evaluationFun Q f q := congrFun hs q
     _ = evaluationAffineEquiv H w Q h_nonzero
           (EvaluationRange.inclusion Q h
             (restrictedEvaluationMapToRange Q h r)) q := by
@@ -853,41 +711,30 @@ theorem evaluationAffine_preserves_EvaluationRange_of_degreeReduction
 /-- The range self-map induced by randomized-witness affine transport, assuming
     degree reduction on the Galois-closed query set. -/
 noncomputable def evaluationAffineRangeMap
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (w : Polynomial (ZMod p))
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    (h_reduce : EvaluationRangeDegreeReduction Q h)
-    (h_nonzero : ∀ q : galoisClosure Q,
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] (H : Finset (ZMod p))
+    (w : Polynomial (ZMod p)) (Q : Finset (GaloisField p e)) (h : ℕ)
+    (h_reduce : EvaluationRangeDegreeReduction Q h) (h_nonzero : ∀ q : galoisClosure Q,
       (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q ≠ 0) :
     EvaluationRange Q h → EvaluationRange Q h :=
   fun y => Classical.choose
     (evaluationAffine_preserves_EvaluationRange_of_degreeReduction H w Q h h_reduce h_nonzero y)
 
 lemma evaluationAffineRangeMap_val
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (w : Polynomial (ZMod p))
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    (h_reduce : EvaluationRangeDegreeReduction Q h)
-    (h_nonzero : ∀ q : galoisClosure Q,
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] (H : Finset (ZMod p))
+    (w : Polynomial (ZMod p)) (Q : Finset (GaloisField p e)) (h : ℕ)
+    (h_reduce : EvaluationRangeDegreeReduction Q h) (h_nonzero : ∀ q : galoisClosure Q,
       (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q ≠ 0)
-    (y : EvaluationRange Q h) :
-    (evaluationAffineRangeMap H w Q h h_reduce h_nonzero y).1 =
+    (y : EvaluationRange Q h) : (evaluationAffineRangeMap H w Q h h_reduce h_nonzero y).1 =
       evaluationAffineEquiv H w Q h_nonzero (EvaluationRange.inclusion Q h y) :=
   Classical.choose_spec
     (evaluationAffine_preserves_EvaluationRange_of_degreeReduction H w Q h h_reduce h_nonzero y)
 
 lemma evaluationAffineRangeMap_injective
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (w : Polynomial (ZMod p))
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    (h_reduce : EvaluationRangeDegreeReduction Q h)
-    (h_nonzero : ∀ q : galoisClosure Q,
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] (H : Finset (ZMod p))
+    (w : Polynomial (ZMod p)) (Q : Finset (GaloisField p e)) (h : ℕ)
+    (h_reduce : EvaluationRangeDegreeReduction Q h) (h_nonzero : ∀ q : galoisClosure Q,
       (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q ≠ 0) :
-    Function.Injective (evaluationAffineRangeMap H w Q h h_reduce h_nonzero) := by
-  intro x y hxy
+    Function.Injective (evaluationAffineRangeMap H w Q h h_reduce h_nonzero) := fun x y hxy => by
   apply Subtype.ext
   apply (evaluationAffineEquiv H w Q h_nonzero).injective
   change
@@ -900,12 +747,9 @@ lemma evaluationAffineRangeMap_injective
 /-- The affine transport is a bijection of the corrected range once degree
     reduction is available. -/
 noncomputable def evaluationAffineRangeEquiv
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (w : Polynomial (ZMod p))
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    (h_reduce : EvaluationRangeDegreeReduction Q h)
-    (h_nonzero : ∀ q : galoisClosure Q,
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] (H : Finset (ZMod p))
+    (w : Polynomial (ZMod p)) (Q : Finset (GaloisField p e)) (h : ℕ)
+    (h_reduce : EvaluationRangeDegreeReduction Q h) (h_nonzero : ∀ q : galoisClosure Q,
       (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q ≠ 0) :
     EvaluationRange Q h ≃ EvaluationRange Q h :=
   Equiv.ofBijective (evaluationAffineRangeMap H w Q h h_reduce h_nonzero)
@@ -923,12 +767,7 @@ lemma map_count_eq_of_equiv
   rw [Measure.map_apply_of_aemeasurable (Measurable.of_discrete.aemeasurable) hs,
     Measure.count_apply (DiscreteMeasurableSpace.forall_measurableSet _),
     Measure.count_apply hs]
-  congr 1
-  have hpre : f ⁻¹' s = f.symm '' s := by
-    ext x
-    simp [Set.mem_preimage]
-  rw [hpre]
-  exact f.symm.injective.encard_image s
+  simpa [(Equiv.image_symm_eq_preimage f s).symm] using f.symm.injective.encard_image s
 
 /-- Uniform probability on the corrected evaluation range is invariant under the
     affine randomized-witness transport, once degree reduction shows that the
@@ -947,27 +786,18 @@ lemma map_uniformEvaluationRangeProbabilityMeasure_affine_eq
         (uniformEvaluationRangeProbabilityMeasure Q h) =
       uniformEvaluationRangeProbabilityMeasure Q h := by
   rw [uniformEvaluationRangeProbabilityMeasure,
-    Measure.map_smul _ (Measurable.of_discrete.aemeasurable)]
-  rw [show
-      Measure.map (evaluationAffineRangeMap H w Q h h_reduce h_nonzero) Measure.count =
-        Measure.count by
-      have hcount := map_count_eq_of_equiv
-        (evaluationAffineRangeEquiv H w Q h h_reduce h_nonzero)
-      change Measure.map (evaluationAffineRangeMap H w Q h h_reduce h_nonzero) Measure.count =
-        Measure.count at hcount
-      exact hcount]
+    Measure.map_smul _ (Measurable.of_discrete.aemeasurable),
+    show Measure.map (evaluationAffineRangeMap H w Q h h_reduce h_nonzero) Measure.count =
+      Measure.count from map_count_eq_of_equiv
+        (evaluationAffineRangeEquiv H w Q h h_reduce h_nonzero)]
 
 /-- Counting measure on the corrected evaluation range is invariant under the
     affine randomized-witness transport. -/
 lemma map_count_EvaluationRange_affine_eq
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (w : Polynomial (ZMod p))
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (EvaluationRange Q h)]
-    [DiscreteMeasurableSpace (EvaluationRange Q h)]
-    (h_reduce : EvaluationRangeDegreeReduction Q h)
-    (h_nonzero : ∀ q : galoisClosure Q,
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] (H : Finset (ZMod p))
+    (w : Polynomial (ZMod p)) (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (EvaluationRange Q h)] [DiscreteMeasurableSpace (EvaluationRange Q h)]
+    (h_reduce : EvaluationRangeDegreeReduction Q h) (h_nonzero : ∀ q : galoisClosure Q,
       (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q ≠ 0) :
     Measure.map (evaluationAffineRangeMap H w Q h h_reduce h_nonzero)
         (Measure.count : Measure (EvaluationRange Q h)) =
@@ -994,77 +824,51 @@ lemma card_eq_card_mul_of_constant_fibers
       simp
 
 lemma card_preimage_eq_card_mul_of_constant_fibers
-    {α β : Type*} [Fintype α] [Fintype β]
-    (f : α → β) (k : ℕ)
+    {α β : Type*} [Fintype α] [Fintype β] (f : α → β) (k : ℕ)
     (hf : ∀ y, Fintype.card { x // f x = y } = k)
-    (s : Set β) :
-    Fintype.card { x // f x ∈ s } = Fintype.card s * k := by
+    (s : Set β) : Fintype.card { x // f x ∈ s } = Fintype.card s * k := by
   let g : { x // f x ∈ s } → s := fun x => ⟨f x, x.property⟩
   calc
     Fintype.card { x // f x ∈ s } =
-        Fintype.card (Σ y : s, { x : { x // f x ∈ s } // g x = y }) := by
-          simpa using (Fintype.card_congr (Equiv.sigmaFiberEquiv g).symm)
-    _ = ∑ y : s, Fintype.card { x : { x // f x ∈ s } // g x = y } := by
-          rw [Fintype.card_sigma]
+        Fintype.card (Σ y : s, { x : { x // f x ∈ s } // g x = y }) :=
+          (Fintype.card_congr (Equiv.sigmaFiberEquiv g).symm)
+    _ = ∑ y : s, Fintype.card { x : { x // f x ∈ s } // g x = y } := Fintype.card_sigma
     _ = ∑ _ : s, k := by
-          apply Finset.sum_congr rfl
-          intro y _
-          let e : { x : { x // f x ∈ s } // g x = y } ≃ { x : α // f x = y.1 } :=
-            { toFun := fun x => ⟨x.1.1, congrArg Subtype.val x.2⟩
-              invFun := fun x => ⟨⟨x.1, by
-                  rw [x.2]
-                  exact y.2⟩, by
-                  apply Subtype.ext
-                  exact x.2⟩
-              left_inv := by
-                intro x
-                apply Subtype.ext
-                rfl
-              right_inv := by
-                intro x
-                apply Subtype.ext
-                rfl }
+          refine Finset.sum_congr rfl fun y _ => ?_
+          have e : { x : { x // f x ∈ s } // g x = y } ≃ { x : α // f x = y.1 } :=
+            (Equiv.subtypeEquivRight fun x => by simp [g, Subtype.ext_iff]).trans
+              (Equiv.subtypeSubtypeEquivSubtype fun {x} hx => hx ▸ y.2)
           simpa [hf y.1] using (Fintype.card_congr e)
-    _ = Fintype.card s * k := by
-          simp
+    _ = Fintype.card s * k :=
+          (Finset.sum_const k).trans (nsmul_eq_mul _ _)
 
 lemma map_count_eq_smul_count_of_constant_fibers
-    {α β : Type*}
-    [Fintype α] [Fintype β]
-    [MeasurableSpace α] [DiscreteMeasurableSpace α]
-    [MeasurableSpace β] [DiscreteMeasurableSpace β]
-    (f : α → β) (k : ℕ)
+    {α β : Type*} [Fintype α] [Fintype β] [MeasurableSpace α] [DiscreteMeasurableSpace α]
+    [MeasurableSpace β] [DiscreteMeasurableSpace β] (f : α → β) (k : ℕ)
     (hf : ∀ y, Fintype.card { x // f x = y } = k) :
     Measure.map f Measure.count = (k : ℝ≥0∞) • Measure.count := by
   ext s hs
-  have hpre : MeasurableSet (f ⁻¹' s) := Measurable.of_discrete hs
-  have hcard :=
-    card_preimage_eq_card_mul_of_constant_fibers (f := f) (k := k) (hf := hf) (s := s)
   have hcardNat : Nat.card (f ⁻¹' s) = Nat.card s * k := by
-    simpa [Fintype.card_subtype, Nat.card_eq_fintype_card] using hcard
+    simpa [Fintype.card_subtype, Nat.card_eq_fintype_card] using
+      card_preimage_eq_card_mul_of_constant_fibers (f := f) (k := k) (hf := hf) (s := s)
   rw [Measure.map_apply_of_aemeasurable (Measurable.of_discrete.aemeasurable) hs,
     smul_apply,
-    Measure.count_apply_finite' (s_fin := Set.toFinite (f ⁻¹' s)) hpre,
+    Measure.count_apply_finite' (s_fin := Set.toFinite (f ⁻¹' s)) (Measurable.of_discrete hs),
     Measure.count_apply_finite' (s_fin := Set.toFinite s) hs]
-  rw [← Set.ncard_eq_toFinset_card (f ⁻¹' s), ← Set.ncard_eq_toFinset_card s]
-  rw [← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq]
   simpa [smul_eq_mul, Nat.cast_mul, mul_comm, mul_left_comm, mul_assoc] using
     congrArg (fun n : ℕ => (n : ℝ≥0∞)) hcardNat
 
 /-- Count-measure uniformity on the corrected evaluation range, with the expected
     kernel-size scalar. -/
 theorem evaluationRangeCountingMeasure_eq_smul_count
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)] [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
     [MeasurableSpace (EvaluationRange Q h)]
-    [DiscreteMeasurableSpace (EvaluationRange Q h)] :
-    evaluationRangeCountingMeasure Q h =
+    [DiscreteMeasurableSpace (EvaluationRange Q h)] : evaluationRangeCountingMeasure Q h =
       ((Fintype.card { r : PolynomialsDegreeLt p h //
         restrictedEvaluationMapToRange Q h r = zeroEvaluationRange Q h } : ℕ) : ℝ≥0∞) •
-        Measure.count := by
-  exact map_count_eq_smul_count_of_constant_fibers
+        Measure.count :=
+  map_count_eq_smul_count_of_constant_fibers
     (f := restrictedEvaluationMapToRange Q h)
     (k := Fintype.card { r : PolynomialsDegreeLt p h //
       restrictedEvaluationMapToRange Q h r = zeroEvaluationRange Q h })
@@ -1082,23 +886,15 @@ lemma map_normalizedCount_eq_normalizedCount_of_constant_fibers
       (((Fintype.card β : ENNReal)⁻¹) • Measure.count) := by
   rw [Measure.map_smul _ (Measurable.of_discrete.aemeasurable),
     map_count_eq_smul_count_of_constant_fibers (f := f) (k := k) (hf := hf), smul_smul]
-  have hcard : Fintype.card α = Fintype.card β * k :=
-    card_eq_card_mul_of_constant_fibers (f := f) (k := k) hf
-  have hk0 : (k : ℝ≥0∞) ≠ 0 := by
-    exact_mod_cast hk
-  have hk_top : (k : ℝ≥0∞) ≠ ⊤ := by simp
-  have hβ_nat : 0 < Fintype.card β := Fintype.card_pos_iff.mpr inferInstance
-  have hβ0 : (Fintype.card β : ℝ≥0∞) ≠ 0 := by
-    exact_mod_cast (Nat.ne_of_gt hβ_nat)
-  have hβ_top : (Fintype.card β : ℝ≥0∞) ≠ ⊤ := by simp
+  have hk0 : (k : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.mpr hk
+  have hβ0 : (Fintype.card β : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
   have hscale :
       ((Fintype.card α : ENNReal)⁻¹) * k = (Fintype.card β : ENNReal)⁻¹ := by
-    rw [hcard, Nat.cast_mul]
-    rw [ENNReal.mul_inv (Or.inl hβ0) (Or.inr hk0)]
-    rw [mul_assoc]
+    rw [card_eq_card_mul_of_constant_fibers (f := f) (k := k) hf, Nat.cast_mul,
+      ENNReal.mul_inv (Or.inl hβ0) (Or.inr hk0), mul_assoc]
     simpa [mul_assoc, mul_comm, mul_left_comm] using
       (ENNReal.inv_mul_cancel_right
-        (a := (Fintype.card β : ENNReal)⁻¹) (b := (k : ENNReal)) hk0 hk_top)
+        (a := (Fintype.card β : ENNReal)⁻¹) (b := (k : ENNReal)) hk0 (ENNReal.natCast_ne_top _))
   simp [hscale]
 
 /-- Probability-level uniformity on the corrected evaluation range, assuming the
@@ -1109,19 +905,15 @@ lemma map_normalizedCount_eq_normalizedCount_of_constant_fibers
     then this theorem turns the normalized pushforward into the uniform
     probability measure on the actual image. -/
 theorem evaluationRangeProbabilityMeasure_eq_uniform_of_constant_fibers
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
-    [MeasurableSpace (EvaluationRange Q h)]
-    [DiscreteMeasurableSpace (EvaluationRange Q h)]
-    (k : ℕ) (hk : k ≠ 0)
-    (h_fibers : ∀ y : EvaluationRange Q h,
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)] [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationRange Q h)] [DiscreteMeasurableSpace (EvaluationRange Q h)]
+    (k : ℕ) (hk : k ≠ 0) (h_fibers : ∀ y : EvaluationRange Q h,
       Fintype.card { r : PolynomialsDegreeLt p h //
         restrictedEvaluationMapToRange Q h r = y } = k) :
     evaluationRangeProbabilityMeasure Q h =
-      uniformEvaluationRangeProbabilityMeasure Q h := by
-  exact map_normalizedCount_eq_normalizedCount_of_constant_fibers
+      uniformEvaluationRangeProbabilityMeasure Q h :=
+  map_normalizedCount_eq_normalizedCount_of_constant_fibers
     (f := restrictedEvaluationMapToRange Q h) (k := k) hk h_fibers
 
 /-- Unconditional probability-level uniformity on the corrected evaluation range.
@@ -1130,30 +922,23 @@ theorem evaluationRangeProbabilityMeasure_eq_uniform_of_constant_fibers
     to the range-valued evaluation map: all fibers are translates of the zero
     fiber. -/
 theorem evaluationRangeProbabilityMeasure_eq_uniform
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)] [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
     [MeasurableSpace (EvaluationRange Q h)]
-    [DiscreteMeasurableSpace (EvaluationRange Q h)] :
-    evaluationRangeProbabilityMeasure Q h =
+    [DiscreteMeasurableSpace (EvaluationRange Q h)] : evaluationRangeProbabilityMeasure Q h =
       uniformEvaluationRangeProbabilityMeasure Q h := by
-  let k := Fintype.card { r : PolynomialsDegreeLt p h //
-      restrictedEvaluationMapToRange Q h r = zeroEvaluationRange Q h }
-  apply evaluationRangeProbabilityMeasure_eq_uniform_of_constant_fibers Q h k
-  · exact restrictedEvaluationMapToRange_zero_fiber_card_ne_zero Q h
-  · exact restrictedEvaluationMapToRange_constant_fibers Q h
+  exact evaluationRangeProbabilityMeasure_eq_uniform_of_constant_fibers Q h
+    (Fintype.card { r : PolynomialsDegreeLt p h //
+      restrictedEvaluationMapToRange Q h r = zeroEvaluationRange Q h })
+    (restrictedEvaluationMapToRange_zero_fiber_card_ne_zero Q h)
+    (restrictedEvaluationMapToRange_constant_fibers Q h)
 
 /-- Randomized witness evaluation is plain evaluation followed by the affine bijection. -/
 lemma randomizedWitnessEvaluationCountingMeasure_eq_map_evaluationCountingMeasure
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (w : Polynomial (ZMod p))
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
-    [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)]
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] (H : Finset (ZMod p))
+    (w : Polynomial (ZMod p)) (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)] [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)] [DiscreteMeasurableSpace (EvaluationSpace Q)]
     (h_nonzero : ∀ q : galoisClosure Q,
       (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q ≠ 0) :
     randomizedWitnessEvaluationCountingMeasure H w Q h =
@@ -1164,53 +949,39 @@ lemma randomizedWitnessEvaluationCountingMeasure_eq_map_evaluationCountingMeasur
 
 /-- Count-measure analogue of `randomizedWitnessEvaluationProbabilityMeasure_eq_map_range`. -/
 lemma randomizedWitnessEvaluationCountingMeasure_eq_map_range
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (w : Polynomial (ZMod p))
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
-    [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)]
-    [MeasurableSpace (EvaluationRange Q h)]
-    [DiscreteMeasurableSpace (EvaluationRange Q h)]
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] (H : Finset (ZMod p))
+    (w : Polynomial (ZMod p)) (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)] [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)] [DiscreteMeasurableSpace (EvaluationSpace Q)]
+    [MeasurableSpace (EvaluationRange Q h)] [DiscreteMeasurableSpace (EvaluationRange Q h)]
     (h_nonzero : ∀ q : galoisClosure Q,
       (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q ≠ 0) :
     randomizedWitnessEvaluationCountingMeasure H w Q h =
       Measure.map
         (fun y : EvaluationRange Q h =>
           evaluationAffineEquiv H w Q h_nonzero (EvaluationRange.inclusion Q h y))
-        (evaluationRangeCountingMeasure Q h) := by
-  calc
+        (evaluationRangeCountingMeasure Q h) := calc
     randomizedWitnessEvaluationCountingMeasure H w Q h
         = Measure.map (evaluationAffineEquiv H w Q h_nonzero)
-            (evaluationCountingMeasure Q h) := by
-              exact randomizedWitnessEvaluationCountingMeasure_eq_map_evaluationCountingMeasure H w Q h h_nonzero
+            (evaluationCountingMeasure Q h) := randomizedWitnessEvaluationCountingMeasure_eq_map_evaluationCountingMeasure H w Q h h_nonzero
     _ = Measure.map (evaluationAffineEquiv H w Q h_nonzero)
           (Measure.map (EvaluationRange.inclusion Q h) (evaluationRangeCountingMeasure Q h)) := by
             rw [evaluationCountingMeasure_eq_map_evaluationRangeCountingMeasure Q h]
     _ = Measure.map
         (fun y : EvaluationRange Q h =>
           evaluationAffineEquiv H w Q h_nonzero (EvaluationRange.inclusion Q h y))
-        (evaluationRangeCountingMeasure Q h) := by
-          rw [Measure.map_map Measurable.of_discrete Measurable.of_discrete]
-          rfl
+        (evaluationRangeCountingMeasure Q h) :=
+          Measure.map_map Measurable.of_discrete Measurable.of_discrete
 
 /-- Count-measure randomized witness law using the corrected range model. The
     scalar is the zero-fiber size of the finite evaluation map. -/
 theorem randomizedWitnessEvaluationCountingMeasure_eq_smul_uniformRangeAmbient
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (w : Polynomial (ZMod p))
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
-    [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)]
-    [MeasurableSpace (EvaluationRange Q h)]
-    [DiscreteMeasurableSpace (EvaluationRange Q h)]
-    (h_reduce : EvaluationRangeDegreeReduction Q h)
-    (h_nonzero : ∀ q : galoisClosure Q,
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] (H : Finset (ZMod p))
+    (w : Polynomial (ZMod p)) (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)] [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)] [DiscreteMeasurableSpace (EvaluationSpace Q)]
+    [MeasurableSpace (EvaluationRange Q h)] [DiscreteMeasurableSpace (EvaluationRange Q h)]
+    (h_reduce : EvaluationRangeDegreeReduction Q h) (h_nonzero : ∀ q : galoisClosure Q,
       (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q ≠ 0) :
     randomizedWitnessEvaluationCountingMeasure H w Q h =
       ((Fintype.card { r : PolynomialsDegreeLt p h //
@@ -1225,8 +996,7 @@ theorem randomizedWitnessEvaluationCountingMeasure_eq_smul_uniformRangeAmbient
         = Measure.map
             (fun y : EvaluationRange Q h =>
               evaluationAffineEquiv H w Q h_nonzero (EvaluationRange.inclusion Q h y))
-            (evaluationRangeCountingMeasure Q h) := by
-              exact randomizedWitnessEvaluationCountingMeasure_eq_map_range H w Q h h_nonzero
+            (evaluationRangeCountingMeasure Q h) := randomizedWitnessEvaluationCountingMeasure_eq_map_range H w Q h h_nonzero
     _ = Measure.map
             (fun y : EvaluationRange Q h =>
               evaluationAffineEquiv H w Q h_nonzero (EvaluationRange.inclusion Q h y))
@@ -1235,86 +1005,70 @@ theorem randomizedWitnessEvaluationCountingMeasure_eq_smul_uniformRangeAmbient
     _ = k • Measure.map
             (fun y : EvaluationRange Q h =>
               evaluationAffineEquiv H w Q h_nonzero (EvaluationRange.inclusion Q h y))
-            (Measure.count : Measure (EvaluationRange Q h)) := by
-              rw [Measure.map_smul _ (Measurable.of_discrete.aemeasurable)]
+            (Measure.count : Measure (EvaluationRange Q h)) :=
+              Measure.map_smul _ (Measurable.of_discrete.aemeasurable)
     _ = k • Measure.map (EvaluationRange.inclusion Q h)
             (Measure.map (evaluationAffineRangeMap H w Q h h_reduce h_nonzero)
               (Measure.count : Measure (EvaluationRange Q h))) := by
               rw [Measure.map_map Measurable.of_discrete Measurable.of_discrete]
               congr 2
-              funext y
-              exact (evaluationAffineRangeMap_val H w Q h h_reduce h_nonzero y).symm
+              exact funext fun y => (evaluationAffineRangeMap_val H w Q h h_reduce h_nonzero y).symm
     _ = k • Measure.map (EvaluationRange.inclusion Q h)
-            (Measure.count : Measure (EvaluationRange Q h)) := by
-              rw [map_count_EvaluationRange_affine_eq H w Q h h_reduce h_nonzero]
+            (Measure.count : Measure (EvaluationRange Q h)) :=
+          congrArg (fun μ => k • Measure.map (EvaluationRange.inclusion Q h) μ)
+            (map_count_EvaluationRange_affine_eq H w Q h h_reduce h_nonzero)
 
 /-- Count-measure witness independence using the corrected range model and the
     degree-reduction target. -/
 theorem witness_independence_of_degreeReduction
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (w1 w2 : Polynomial (ZMod p))
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
-    [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)]
-    [MeasurableSpace (EvaluationRange Q h)]
-    [DiscreteMeasurableSpace (EvaluationRange Q h)]
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] (H : Finset (ZMod p))
+    (w1 w2 : Polynomial (ZMod p)) (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)] [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)] [DiscreteMeasurableSpace (EvaluationSpace Q)]
+    [MeasurableSpace (EvaluationRange Q h)] [DiscreteMeasurableSpace (EvaluationRange Q h)]
     (h_reduce : EvaluationRangeDegreeReduction Q h)
     (h_disjoint : ∀ q ∈ Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
     randomizedWitnessEvaluationCountingMeasure H w1 Q h =
       randomizedWitnessEvaluationCountingMeasure H w2 Q h := by
   have h_nonzero : ∀ q : galoisClosure Q,
-      (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q ≠ 0 := by
-    intro q
-    exact vanishingPoly_eval₂_ne_zero_of_not_mem_image H
+      (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q ≠ 0 := fun q =>
+    vanishingPoly_eval₂_ne_zero_of_not_mem_image H
       (galoisClosure_disjoint_from_trace_image H Q h_disjoint q q.property)
   calc
     randomizedWitnessEvaluationCountingMeasure H w1 Q h
         = ((Fintype.card { r : PolynomialsDegreeLt p h //
             restrictedEvaluationMapToRange Q h r = zeroEvaluationRange Q h } : ℕ) : ℝ≥0∞) •
             Measure.map (EvaluationRange.inclusion Q h)
-              (Measure.count : Measure (EvaluationRange Q h)) := by
-              exact randomizedWitnessEvaluationCountingMeasure_eq_smul_uniformRangeAmbient
+              (Measure.count : Measure (EvaluationRange Q h)) :=
+              randomizedWitnessEvaluationCountingMeasure_eq_smul_uniformRangeAmbient
                 H w1 Q h h_reduce h_nonzero
-    _ = randomizedWitnessEvaluationCountingMeasure H w2 Q h := by
-              symm
-              exact randomizedWitnessEvaluationCountingMeasure_eq_smul_uniformRangeAmbient
-                H w2 Q h h_reduce h_nonzero
+    _ = randomizedWitnessEvaluationCountingMeasure H w2 Q h :=
+              (randomizedWitnessEvaluationCountingMeasure_eq_smul_uniformRangeAmbient
+                H w2 Q h h_reduce h_nonzero).symm
 
 /-- Count-measure witness independence from the paper-shaped degree budget
     `e * |Q| ≤ h`. This is the concrete replacement for passing an abstract
     `EvaluationRangeDegreeReduction` hypothesis. -/
 theorem witness_independence_of_card_mul_le
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (w1 w2 : Polynomial (ZMod p))
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
-    [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)]
-    [MeasurableSpace (EvaluationRange Q h)]
-    [DiscreteMeasurableSpace (EvaluationRange Q h)]
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] (H : Finset (ZMod p))
+    (w1 w2 : Polynomial (ZMod p)) (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)] [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)] [DiscreteMeasurableSpace (EvaluationSpace Q)]
+    [MeasurableSpace (EvaluationRange Q h)] [DiscreteMeasurableSpace (EvaluationRange Q h)]
     (h_card : e * Q.card ≤ h)
     (h_disjoint : ∀ q ∈ Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
     randomizedWitnessEvaluationCountingMeasure H w1 Q h =
-      randomizedWitnessEvaluationCountingMeasure H w2 Q h := by
-  exact witness_independence_of_degreeReduction H w1 w2 Q h
+      randomizedWitnessEvaluationCountingMeasure H w2 Q h :=
+  witness_independence_of_degreeReduction H w1 w2 Q h
     (evaluationRangeDegreeReduction_of_card_mul_le Q h h_card) h_disjoint
 
 /-- Probability analogue: randomized witness evaluation is plain evaluation
     followed by the affine bijection. -/
 lemma randomizedWitnessEvaluationProbabilityMeasure_eq_map_evaluationProbabilityMeasure
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (w : Polynomial (ZMod p))
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
-    [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)]
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] (H : Finset (ZMod p))
+    (w : Polynomial (ZMod p)) (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)] [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)] [DiscreteMeasurableSpace (EvaluationSpace Q)]
     (h_nonzero : ∀ q : galoisClosure Q,
       (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q ≠ 0) :
     randomizedWitnessEvaluationProbabilityMeasure H w Q h =
@@ -1327,67 +1081,52 @@ lemma randomizedWitnessEvaluationProbabilityMeasure_eq_map_evaluationProbability
     range-valued randomizer law through the affine map into the ambient
     evaluation space. -/
 lemma randomizedWitnessEvaluationProbabilityMeasure_eq_map_range
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (w : Polynomial (ZMod p))
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
-    [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)]
-    [MeasurableSpace (EvaluationRange Q h)]
-    [DiscreteMeasurableSpace (EvaluationRange Q h)]
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] (H : Finset (ZMod p))
+    (w : Polynomial (ZMod p)) (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)] [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)] [DiscreteMeasurableSpace (EvaluationSpace Q)]
+    [MeasurableSpace (EvaluationRange Q h)] [DiscreteMeasurableSpace (EvaluationRange Q h)]
     (h_nonzero : ∀ q : galoisClosure Q,
       (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q ≠ 0) :
     randomizedWitnessEvaluationProbabilityMeasure H w Q h =
       Measure.map
         (fun y : EvaluationRange Q h =>
           evaluationAffineEquiv H w Q h_nonzero (EvaluationRange.inclusion Q h y))
-        (evaluationRangeProbabilityMeasure Q h) := by
-  calc
+        (evaluationRangeProbabilityMeasure Q h) := calc
     randomizedWitnessEvaluationProbabilityMeasure H w Q h
         = Measure.map (evaluationAffineEquiv H w Q h_nonzero)
-            (evaluationProbabilityMeasure Q h) := by
-              exact randomizedWitnessEvaluationProbabilityMeasure_eq_map_evaluationProbabilityMeasure
-                H w Q h h_nonzero
+            (evaluationProbabilityMeasure Q h) :=
+          randomizedWitnessEvaluationProbabilityMeasure_eq_map_evaluationProbabilityMeasure
+            H w Q h h_nonzero
     _ = Measure.map (evaluationAffineEquiv H w Q h_nonzero)
           (Measure.map (EvaluationRange.inclusion Q h) (evaluationRangeProbabilityMeasure Q h)) := by
             rw [evaluationProbabilityMeasure_eq_map_evaluationRangeProbabilityMeasure Q h]
     _ = Measure.map
         (fun y : EvaluationRange Q h =>
           evaluationAffineEquiv H w Q h_nonzero (EvaluationRange.inclusion Q h y))
-        (evaluationRangeProbabilityMeasure Q h) := by
-          rw [Measure.map_map Measurable.of_discrete Measurable.of_discrete]
-          rfl
+        (evaluationRangeProbabilityMeasure Q h) :=
+          Measure.map_map Measurable.of_discrete Measurable.of_discrete
 
 /-- With degree reduction on `Q̄`, the normalized randomized witness law is the
     ambient pushforward of the uniform probability measure on the corrected
     evaluation range. This is the range-model replacement for the old ambient
     full-space uniformity bridge. -/
 theorem randomizedWitnessEvaluationProbabilityMeasure_eq_uniformRangeAmbient
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (w : Polynomial (ZMod p))
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
-    [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)]
-    [MeasurableSpace (EvaluationRange Q h)]
-    [DiscreteMeasurableSpace (EvaluationRange Q h)]
-    (h_reduce : EvaluationRangeDegreeReduction Q h)
-    (h_nonzero : ∀ q : galoisClosure Q,
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] (H : Finset (ZMod p))
+    (w : Polynomial (ZMod p)) (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)] [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)] [DiscreteMeasurableSpace (EvaluationSpace Q)]
+    [MeasurableSpace (EvaluationRange Q h)] [DiscreteMeasurableSpace (EvaluationRange Q h)]
+    (h_reduce : EvaluationRangeDegreeReduction Q h) (h_nonzero : ∀ q : galoisClosure Q,
       (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q ≠ 0) :
     randomizedWitnessEvaluationProbabilityMeasure H w Q h =
       Measure.map (EvaluationRange.inclusion Q h)
-        (uniformEvaluationRangeProbabilityMeasure Q h) := by
-  calc
+        (uniformEvaluationRangeProbabilityMeasure Q h) := calc
     randomizedWitnessEvaluationProbabilityMeasure H w Q h
         = Measure.map
             (fun y : EvaluationRange Q h =>
               evaluationAffineEquiv H w Q h_nonzero (EvaluationRange.inclusion Q h y))
-            (evaluationRangeProbabilityMeasure Q h) := by
-              exact randomizedWitnessEvaluationProbabilityMeasure_eq_map_range H w Q h h_nonzero
+            (evaluationRangeProbabilityMeasure Q h) := randomizedWitnessEvaluationProbabilityMeasure_eq_map_range H w Q h h_nonzero
     _ = Measure.map
             (fun y : EvaluationRange Q h =>
               evaluationAffineEquiv H w Q h_nonzero (EvaluationRange.inclusion Q h y))
@@ -1398,12 +1137,11 @@ theorem randomizedWitnessEvaluationProbabilityMeasure_eq_uniformRangeAmbient
               (uniformEvaluationRangeProbabilityMeasure Q h)) := by
               rw [Measure.map_map Measurable.of_discrete Measurable.of_discrete]
               congr 1
-              funext y
-              exact (evaluationAffineRangeMap_val H w Q h h_reduce h_nonzero y).symm
+              exact funext fun y => (evaluationAffineRangeMap_val H w Q h h_reduce h_nonzero y).symm
     _ = Measure.map (EvaluationRange.inclusion Q h)
-            (uniformEvaluationRangeProbabilityMeasure Q h) := by
-              rw [map_uniformEvaluationRangeProbabilityMeasure_affine_eq H w Q h
-                h_reduce h_nonzero]
+            (uniformEvaluationRangeProbabilityMeasure Q h) :=
+          congrArg (fun μ => Measure.map (EvaluationRange.inclusion Q h) μ)
+            (map_uniformEvaluationRangeProbabilityMeasure_affine_eq H w Q h h_reduce h_nonzero)
 
 /-- Probability-level witness independence on the ambient evaluation space, using
     the corrected range model and degree-reduction target instead of the old
@@ -1457,12 +1195,9 @@ They encapsulate the key properties: uniformity and independence.
     evaluations generally occupy only the
     Frobenius-compatible range `EvaluationRange Q h`. -/
 structure EvaluationsUniform
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (w : Polynomial (ZMod p))
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] (H : Finset (ZMod p))
+    (w : Polynomial (ZMod p)) (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)] [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
     [MeasurableSpace (EvaluationSpace Q)]
     [DiscreteMeasurableSpace (EvaluationSpace Q)] : Prop where
   /-- The paper-shaped degree budget ensuring degree reduction on the Galois closure. -/
@@ -1477,46 +1212,21 @@ structure EvaluationsUniform
 /-- Range-uniformity of randomized witness evaluations from the concrete
     paper-shaped degree budget `e * |Q| ≤ h`. -/
 theorem evaluationsUniform_of_card_mul_le
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (w : Polynomial (ZMod p))
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
-    [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)]
+    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)] (H : Finset (ZMod p))
+    (w : Polynomial (ZMod p)) (Q : Finset (GaloisField p e)) (h : ℕ)
+    [MeasurableSpace (PolynomialsDegreeLt p h)] [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
+    [MeasurableSpace (EvaluationSpace Q)] [DiscreteMeasurableSpace (EvaluationSpace Q)]
     (h_card : e * Q.card ≤ h)
     (h_disjoint : ∀ q ∈ Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))) :
     EvaluationsUniform H w Q h := by
   have h_nonzero : ∀ q : galoisClosure Q,
-      (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q ≠ 0 := by
-    intro q
-    exact vanishingPoly_eval₂_ne_zero_of_not_mem_image H
+      (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q ≠ 0 := fun q =>
+    vanishingPoly_eval₂_ne_zero_of_not_mem_image H
       (galoisClosure_disjoint_from_trace_image H Q h_disjoint q q.property)
   exact
     { h_degree_budget := h_card
       h_uniform := randomizedWitnessEvaluationProbabilityMeasure_eq_uniformRangeAmbient
         H w Q h (evaluationRangeDegreeReduction_of_card_mul_le Q h h_card) h_nonzero }
-
-/-- The statement that evaluations are independent of the witness.
-    This means any two witnesses produce the same distribution. -/
-structure EvaluationsIndependent
-    {p : ℕ} [Fact p.Prime] {e : ℕ} [Fact (e > 0)]
-    (H : Finset (ZMod p))
-    (Q : Finset (GaloisField p e)) (h : ℕ)
-    [MeasurableSpace (PolynomialsDegreeLt p h)]
-    [DiscreteMeasurableSpace (PolynomialsDegreeLt p h)]
-    [MeasurableSpace (EvaluationSpace Q)]
-    [DiscreteMeasurableSpace (EvaluationSpace Q)] : Prop where
-  /-- The cardinality condition -/
-  h_card_le : (galoisClosure Q).card ≤ h
-  /-- The disjointness condition ensuring v_H(q) ≠ 0 -/
-  h_disjoint : ∀ q ∈ Q, q ∉ H.image (algebraMap (ZMod p) (GaloisField p e))
-  /-- Witness independence: equal distributions for any two witnesses -/
-  h_independent :
-    ∀ (w1 w2 : Polynomial (ZMod p)),
-      randomizedWitnessEvaluationCountingMeasure H w1 Q h =
-      randomizedWitnessEvaluationCountingMeasure H w2 Q h
 
 end StatementPredicates
 

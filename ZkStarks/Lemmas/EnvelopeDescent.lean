@@ -53,43 +53,27 @@ range. In particular, every Frobenius-fixed element lies in the range of
 `algebraMap (ZMod p)`. -/
 lemma mem_range_algebraMap_zmod_of_pow_eq_self
     (c : GaloisField p e)
-    (hc : c ^ p = c) :
-    c ∈ Set.range (algebraMap (ZMod p) (GaloisField p e)) := by
-  classical
+    (hc : c ^ p = c) : c ∈ Set.range (algebraMap (ZMod p) (GaloisField p e)) := by
   let q : (GaloisField p e)[X] := Polynomial.X ^ p - Polynomial.X
   have hq_ne : q ≠ 0 := Polynomial.X_pow_sub_X_ne_zero (Fact.out : p.Prime).one_lt
-  -- Every prime-field element is a root of `X^p − X`.
-  have hbase_root : ∀ a : ZMod p,
-      q.eval (algebraMap (ZMod p) (GaloisField p e) a) = 0 := by
-    intro a
-    rw [Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X,
-      ← map_pow, ZMod.pow_card, sub_self]
-  -- The range, as a finset of size `p`, is contained in the roots.
-  let S : Finset (GaloisField p e) :=
-    Finset.univ.image (algebraMap (ZMod p) (GaloisField p e))
-  have hS_card : S.card = p := by
-    rw [Finset.card_image_of_injective _ (RingHom.injective _),
-      Finset.card_univ, ZMod.card p]
-  have hS_subset : S ⊆ q.roots.toFinset := by
-    intro c hc'
-    rcases Finset.mem_image.mp hc' with ⟨a, _ha, rfl⟩
-    rw [Multiset.mem_toFinset, Polynomial.mem_roots hq_ne, Polynomial.IsRoot.def]
-    exact hbase_root a
-  -- Root counting: at most `p` roots.
-  have hroots_card : q.roots.toFinset.card ≤ p := by
-    calc q.roots.toFinset.card
-        ≤ q.roots.card := Multiset.toFinset_card_le _
-      _ ≤ q.natDegree := Polynomial.card_roots' _
-      _ ≤ p := (Polynomial.natDegree_X_pow_sub_X (Fact.out : p.Prime).one_lt).le
-  -- The Frobenius-fixed point `c` is a root, hence in the range.
+  -- The prime-field range has size `p` and lies inside the roots of `X^p - X`,
+  -- which has at most `p` roots. A Frobenius-fixed `c` is one of those roots.
+  have hSeq : (Finset.univ.image (algebraMap (ZMod p) (GaloisField p e))) = q.roots.toFinset := by
+    refine Finset.eq_of_subset_of_card_le (fun x hx => ?_) ?_
+    · rcases Finset.mem_image.mp hx with ⟨a, _ha, rfl⟩
+      rw [Multiset.mem_toFinset, Polynomial.mem_roots hq_ne, Polynomial.IsRoot.def,
+        Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X, ← map_pow, ZMod.pow_card,
+        sub_self]
+    · rw [Finset.card_image_of_injective _ (RingHom.injective _), Finset.card_univ,
+        ZMod.card p]
+      calc q.roots.toFinset.card
+          ≤ q.roots.card := Multiset.toFinset_card_le _
+        _ ≤ q.natDegree := Polynomial.card_roots' _
+        _ ≤ p := (Polynomial.natDegree_X_pow_sub_X (Fact.out : p.Prime).one_lt).le
   have hc_root : c ∈ q.roots.toFinset := by
-    rw [Multiset.mem_toFinset, Polynomial.mem_roots hq_ne, Polynomial.IsRoot.def]
-    rw [Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X, hc, sub_self]
-  have hSeq : S = q.roots.toFinset :=
-    Finset.eq_of_subset_of_card_le hS_subset (by rw [hS_card]; exact hroots_card)
-  have : c ∈ S := hSeq ▸ hc_root
-  rcases Finset.mem_image.mp this with ⟨a, _ha, hca⟩
-  exact ⟨a, hca⟩
+    rw [Multiset.mem_toFinset, Polynomial.mem_roots hq_ne, Polynomial.IsRoot.def,
+      Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X, hc, sub_self]
+  exact (Finset.mem_image.mp (hSeq.symm ▸ hc_root)).elim fun a ⟨_ha, hca⟩ => ⟨a, hca⟩
 
 end PrimeFieldDescent
 
@@ -106,7 +90,6 @@ lemma pow_injective_galoisField :
 lemma galoisOrbit_image_pow_eq
     (Q : Finset (GaloisField p e)) :
     (galoisOrbit (p := p) Q).image (· ^ p) = galoisOrbit (p := p) Q := by
-  classical
   apply Finset.eq_of_subset_of_card_le
   · -- Frobenius maps the orbit into itself.
     intro y hy
@@ -125,9 +108,7 @@ lemma galoisOrbit_image_pow_eq
       have hz : (z ^ p ^ i) ^ p = z := by
         rw [← pow_mul, ← pow_succ, hie1,
           frobenius_periodic (p := p) (e := e) z]
-      exact Finset.mem_image.mpr ⟨0, Finset.mem_range.mpr he.out, by
-        rw [pow_zero, pow_one]
-        exact hz.symm⟩
+      exact Finset.mem_image.mpr ⟨0, Finset.mem_range.mpr he.out, by simpa using hz.symm⟩
   · -- Frobenius is injective, so the image has the same cardinality.
     rw [Finset.card_image_of_injective _
       (pow_injective_galoisField (p := p) (e := e))]
@@ -137,8 +118,7 @@ lemma airQ1_image_pow_eq
     (g : ZMod p)
     (Q_F : Finset (AIRProtocolField p e)) :
     (airQ1 (p := p) (e := e) g Q_F).image (· ^ p) = airQ1 (p := p) (e := e) g Q_F := by
-  unfold airQ1
-  exact galoisOrbit_image_pow_eq (p := p) (e := e) _
+  simpa [airQ1] using galoisOrbit_image_pow_eq (p := p) (e := e) _
 
 end QOneFrobeniusStability
 
@@ -164,10 +144,8 @@ lemma frobenius_embedBasePoint
 
 /-- The `Q₁` envelope factor is permuted by Frobenius. -/
 lemma airQ1_envelopeFactor_map_frobenius
-    (g : ZMod p)
-    (d_air : ℕ)
-    (Q_F : Finset (AIRProtocolField p e)) :
-    ∏ w ∈ airQ1 (p := p) (e := e) g Q_F,
+    (g : ZMod p) (d_air : ℕ)
+    (Q_F : Finset (AIRProtocolField p e)) : ∏ w ∈ airQ1 (p := p) (e := e) g Q_F,
         (Polynomial.X ^ d_air -
           Polynomial.C (frobeniusRingHom (p := p) (e := e) (w ^ d_air))) =
       ∏ w ∈ airQ1 (p := p) (e := e) g Q_F,
@@ -175,11 +153,11 @@ lemma airQ1_envelopeFactor_map_frobenius
   have hstep : ∀ w : GaloisField p e,
       (Polynomial.X ^ d_air -
           Polynomial.C (frobeniusRingHom (p := p) (e := e) (w ^ d_air))) =
-        (Polynomial.X ^ d_air - Polynomial.C ((w ^ p) ^ d_air)) := by
-    intro w
-    rw [frobeniusRingHom_apply, pow_right_comm]
-  rw [Finset.prod_congr rfl fun w _hw => hstep w]
-  rw [← Finset.prod_image
+        (Polynomial.X ^ d_air - Polynomial.C ((w ^ p) ^ d_air)) := fun w =>
+    congrArg (fun y => Polynomial.X ^ d_air - Polynomial.C y)
+      (pow_right_comm w d_air p)
+  rw [Finset.prod_congr rfl fun w _hw => hstep w,
+    ← Finset.prod_image
       (f := fun w => Polynomial.X ^ d_air - Polynomial.C (w ^ d_air))
       ((pow_injective_galoisField (p := p) (e := e)).injOn),
     airQ1_image_pow_eq (p := p) (e := e) g Q_F]
@@ -187,48 +165,41 @@ lemma airQ1_envelopeFactor_map_frobenius
 omit he in
 /-- The `Q₂` envelope factor is pointwise Frobenius-fixed. -/
 lemma airQ2_envelopeFactor_map_frobenius
-    (g : ZMod p)
-    (d_air : ℕ)
-    (Q_D : Finset (ZMod p)) :
-    ∏ x ∈ airQ2 g d_air Q_D,
+    (g : ZMod p) (d_air : ℕ)
+    (Q_D : Finset (ZMod p)) : ∏ x ∈ airQ2 g d_air Q_D,
         (Polynomial.X ^ d_air -
           Polynomial.C (frobeniusRingHom (p := p) (e := e)
             (embedBasePoint (K := GaloisField p e) x))) =
       ∏ x ∈ airQ2 g d_air Q_D,
-        (Polynomial.X ^ d_air - Polynomial.C (embedBasePoint (K := GaloisField p e) x)) := by
-  apply Finset.prod_congr rfl
-  intro x _hx
-  rw [frobeniusRingHom_apply, frobenius_embedBasePoint (p := p) (e := e) x]
+        (Polynomial.X ^ d_air - Polynomial.C (embedBasePoint (K := GaloisField p e) x)) :=
+  Finset.prod_congr rfl fun x _hx =>
+    congrArg (fun y => Polynomial.X ^ d_air - Polynomial.C y)
+      (frobenius_embedBasePoint (p := p) (e := e) x)
 
 omit he in
 /-- The `Q₃` envelope factor is pointwise Frobenius-fixed. -/
 lemma airQ3_envelopeFactor_map_frobenius
-    (Q_D : Finset (ZMod p)) :
-    ∏ x ∈ airQ3 Q_D,
+    (Q_D : Finset (ZMod p)) : ∏ x ∈ airQ3 Q_D,
         (Polynomial.X -
           Polynomial.C (frobeniusRingHom (p := p) (e := e)
             (embedBasePoint (K := GaloisField p e) x))) =
       ∏ x ∈ airQ3 Q_D,
-        (Polynomial.X - Polynomial.C (embedBasePoint (K := GaloisField p e) x)) := by
-  apply Finset.prod_congr rfl
-  intro x _hx
-  rw [frobeniusRingHom_apply, frobenius_embedBasePoint (p := p) (e := e) x]
+        (Polynomial.X - Polynomial.C (embedBasePoint (K := GaloisField p e) x)) :=
+  Finset.prod_congr rfl fun x _hx =>
+    congrArg (fun y => Polynomial.X - Polynomial.C y)
+      (frobenius_embedBasePoint (p := p) (e := e) x)
 
 /-- The protocol envelope polynomial is invariant under the Frobenius ring
 endomorphism: the `Q₁` product is permuted and the `Q₂`, `Q₃` products are
 pointwise fixed. -/
 lemma protocolEnvelopePolynomial_map_frobenius
-    (g : ZMod p)
-    (d_air : ℕ)
-    (Q_F : Finset (AIRProtocolField p e))
-    (Q_D : Finset (ZMod p)) :
-    (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).map
+    (g : ZMod p) (d_air : ℕ) (Q_F : Finset (AIRProtocolField p e))
+    (Q_D : Finset (ZMod p)) : (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).map
         (frobeniusRingHom (p := p) (e := e)) =
       protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D := by
-  classical
-  unfold protocolEnvelopePolynomial airEnvelopePolynomial
-  simp only [Polynomial.map_mul, Polynomial.map_prod, Polynomial.map_sub,
-    Polynomial.map_pow, Polynomial.map_X, Polynomial.map_C]
+  simp only [protocolEnvelopePolynomial, airEnvelopePolynomial, Polynomial.map_mul,
+    Polynomial.map_prod, Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_X,
+    Polynomial.map_C]
   rw [airQ1_envelopeFactor_map_frobenius (p := p) (e := e) g d_air Q_F,
     airQ2_envelopeFactor_map_frobenius (p := p) (e := e) g d_air Q_D,
     airQ3_envelopeFactor_map_frobenius (p := p) (e := e) Q_D]
@@ -241,32 +212,20 @@ section BaseFieldEnvelope
 Frobenius-fixed by the polynomial-level invariance, hence in the prime-field
 range. -/
 lemma protocolEnvelopePolynomial_lifts
-    (g : ZMod p)
-    (d_air : ℕ)
-    (Q_F : Finset (AIRProtocolField p e))
-    (Q_D : Finset (ZMod p)) :
-    protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D ∈
+    (g : ZMod p) (d_air : ℕ) (Q_F : Finset (AIRProtocolField p e))
+    (Q_D : Finset (ZMod p)) : protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D ∈
       Polynomial.lifts (algebraMap (ZMod p) (GaloisField p e)) := by
   rw [Polynomial.lifts_iff_coeff_lifts]
   intro n
   apply mem_range_algebraMap_zmod_of_pow_eq_self (p := p) (e := e)
   have hmap := protocolEnvelopePolynomial_map_frobenius (p := p) (e := e)
     g d_air Q_F Q_D
-  have hcoeff :
-      ((protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).map
-          (frobeniusRingHom (p := p) (e := e))).coeff n =
-        (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).coeff n :=
+  simpa [Polynomial.coeff_map, frobeniusRingHom_apply] using
     congrArg (fun f => f.coeff n) hmap
-  rw [Polynomial.coeff_map, frobeniusRingHom_apply] at hcoeff
-  exact hcoeff
 
 noncomputable def baseFieldEnvelopePolynomialAux
-    (g : ZMod p)
-    (d_air : ℕ)
-    (h_d_pos : 0 < d_air)
-    (Q_F : Finset (AIRProtocolField p e))
-    (Q_D : Finset (ZMod p)) :
-    { q : Polynomial (ZMod p) //
+    (g : ZMod p) (d_air : ℕ) (h_d_pos : 0 < d_air) (Q_F : Finset (AIRProtocolField p e))
+    (Q_D : Finset (ZMod p)) : { q : Polynomial (ZMod p) //
       q.map (algebraMap (ZMod p) (GaloisField p e)) =
         protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D ∧
       q.natDegree =
@@ -286,21 +245,14 @@ envelope. Its coefficients are prime-field lifts of the Frobenius-invariant
 envelope coefficients, so base-changing it back recovers the paper's envelope
 polynomial. -/
 noncomputable def baseFieldEnvelopePolynomial
-    (g : ZMod p)
-    (d_air : ℕ)
-    (h_d_pos : 0 < d_air)
-    (Q_F : Finset (AIRProtocolField p e))
-    (Q_D : Finset (ZMod p)) :
-    Polynomial (ZMod p) :=
+    (g : ZMod p) (d_air : ℕ) (h_d_pos : 0 < d_air) (Q_F : Finset (AIRProtocolField p e))
+    (Q_D : Finset (ZMod p)) : Polynomial (ZMod p) :=
   (baseFieldEnvelopePolynomialAux (p := p) (e := e) g d_air h_d_pos Q_F Q_D).1
 
 /-- Base-changing the descended envelope recovers the paper's envelope
 polynomial. -/
 lemma baseFieldEnvelopePolynomial_map
-    (g : ZMod p)
-    (d_air : ℕ)
-    (h_d_pos : 0 < d_air)
-    (Q_F : Finset (AIRProtocolField p e))
+    (g : ZMod p) (d_air : ℕ) (h_d_pos : 0 < d_air) (Q_F : Finset (AIRProtocolField p e))
     (Q_D : Finset (ZMod p)) :
     (baseFieldEnvelopePolynomial (p := p) (e := e) g d_air h_d_pos Q_F Q_D).map
         (algebraMap (ZMod p) (GaloisField p e)) =
@@ -309,10 +261,7 @@ lemma baseFieldEnvelopePolynomial_map
 
 /-- The descended envelope has the same natural degree as the envelope. -/
 lemma baseFieldEnvelopePolynomial_natDegree
-    (g : ZMod p)
-    (d_air : ℕ)
-    (h_d_pos : 0 < d_air)
-    (Q_F : Finset (AIRProtocolField p e))
+    (g : ZMod p) (d_air : ℕ) (h_d_pos : 0 < d_air) (Q_F : Finset (AIRProtocolField p e))
     (Q_D : Finset (ZMod p)) :
     (baseFieldEnvelopePolynomial (p := p) (e := e) g d_air h_d_pos Q_F Q_D).natDegree =
       (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).natDegree :=
@@ -320,10 +269,7 @@ lemma baseFieldEnvelopePolynomial_natDegree
 
 /-- The descended envelope is monic. -/
 lemma baseFieldEnvelopePolynomial_monic
-    (g : ZMod p)
-    (d_air : ℕ)
-    (h_d_pos : 0 < d_air)
-    (Q_F : Finset (AIRProtocolField p e))
+    (g : ZMod p) (d_air : ℕ) (h_d_pos : 0 < d_air) (Q_F : Finset (AIRProtocolField p e))
     (Q_D : Finset (ZMod p)) :
     (baseFieldEnvelopePolynomial (p := p) (e := e) g d_air h_d_pos Q_F Q_D).Monic :=
   (baseFieldEnvelopePolynomialAux (p := p) (e := e) g d_air h_d_pos Q_F Q_D).2.2.2
@@ -331,24 +277,17 @@ lemma baseFieldEnvelopePolynomial_monic
 /-- The paper's exact degree bound for the base-field envelope:
 `deg ≤ 2·d·(e·|Q_F| + |Q_D|) + |Q_D| ≤ 2·d·(e·n_F + n_D) + n_D`. -/
 lemma baseFieldEnvelopePolynomial_natDegree_le
-    (g : ZMod p)
-    {d_air : ℕ}
-    (h_d_pos : 0 < d_air)
-    (Q_F : Finset (AIRProtocolField p e))
-    (Q_D : Finset (ZMod p))
-    {n_F n_D : ℕ}
-    (h_nF : Q_F.card ≤ n_F)
+    (g : ZMod p) {d_air : ℕ} (h_d_pos : 0 < d_air) (Q_F : Finset (AIRProtocolField p e))
+    (Q_D : Finset (ZMod p)) {n_F n_D : ℕ} (h_nF : Q_F.card ≤ n_F)
     (h_nD : Q_D.card ≤ n_D) :
     (baseFieldEnvelopePolynomial (p := p) (e := e) g d_air h_d_pos Q_F Q_D).natDegree ≤
       2 * d_air * (e * n_F + n_D) + n_D := by
   rw [baseFieldEnvelopePolynomial_natDegree (p := p) (e := e) g d_air h_d_pos Q_F Q_D]
-  have h_inner : e * Q_F.card + Q_D.card ≤ e * n_F + n_D :=
-    add_le_add (Nat.mul_le_mul_left e h_nF) h_nD
   calc (protocolEnvelopePolynomial (p := p) (e := e) g d_air Q_F Q_D).natDegree
       ≤ 2 * d_air * (e * Q_F.card + Q_D.card) + Q_D.card :=
         protocolEnvelopePolynomial_natDegree_bound (p := p) (e := e) g h_d_pos Q_F Q_D
     _ ≤ 2 * d_air * (e * n_F + n_D) + n_D :=
-        add_le_add (Nat.mul_le_mul_left _ h_inner) h_nD
+        add_le_add (Nat.mul_le_mul_left _ (add_le_add (Nat.mul_le_mul_left e h_nF) h_nD)) h_nD
 
 end BaseFieldEnvelope
 

@@ -63,9 +63,8 @@ lemma polynomials_values
     (Fin.append (fun j => (w j).map (algebraMap (ZMod p) (GaloisField p e))) qw.components i).eval z.val =
       values g (layerTwoQueryTranscriptMap air H g w challenges qw QF QD) i z := by
   revert z
-  refine Fin.addCases (fun j => ?_) (fun j => ?_) i
-  · intro z
-    simp only [Fin.append_left, values, Fin.addCases_left]
+  refine Fin.addCases (fun j z => ?_) (fun j z => ?_) i
+  · simp only [Fin.append_left, values, Fin.addCases_left]
     let a := nodeAt (witnessPoint (QF := QF) (QD := QD) g) ⟨z.val, by
       simpa only [querySets, Fin.addCases_left] using z.property⟩
     have ha : witnessPoint g a = z.val := nodeAt_point _ _
@@ -74,8 +73,7 @@ lemma polynomials_values
     rcases a with ⟨x, b⟩ | x
     · cases b <;> rfl
     · rfl
-  · intro z
-    simp only [Fin.append_right, values, Fin.addCases_right]
+  · simp only [Fin.append_right, values, Fin.addCases_right]
     let a := nodeAt (quotientPoint (QF := QF) (QD := QD) air.reducedDegree) ⟨z.val, by
       simpa only [querySets, Fin.addCases_right] using z.property⟩
     have ha : quotientPoint air.reducedDegree a = z.val := nodeAt_point _ _
@@ -95,18 +93,16 @@ lemma point_mem {nF : ℕ} (g : ZMod p) (points : Fin nF → QF)
 
 lemma fri_mem (g : ZMod p) (i : Fin (M + d)) (x : QD) :
     algebraMap (ZMod p) (GaloisField p e) x.val ∈ querySets g d QF QD i := by
-  refine Fin.addCases (fun _ => ?_) (fun _ => ?_) i
-  · simp only [querySets, Fin.addCases_left]
-    exact Finset.mem_image.mpr ⟨Sum.inr x, Finset.mem_univ _, rfl⟩
-  · simp only [querySets, Fin.addCases_right]
+  refine Fin.addCases (fun _ => ?_) (fun _ => ?_) i <;>
+    simp only [querySets, Fin.addCases_left, Fin.addCases_right] <;>
     exact Finset.mem_image.mpr ⟨Sum.inr x, Finset.mem_univ _, rfl⟩
 
 lemma querySets_card (g : ZMod p) (i : Fin (M + d)) :
     (querySets g d QF QD i).card ≤ 2 * QF.card + QD.card := by
   refine Fin.addCases (fun _ => ?_) (fun _ => ?_) i
-  · simp only [querySets, Fin.addCases_left, nodeSet]
-    exact Finset.card_image_le.trans (by simp [mul_comm])
-  · simp only [querySets, Fin.addCases_right, nodeSet]
-    exact Finset.card_image_le.trans (by simp; omega)
+  · simpa only [querySets, Fin.addCases_left, nodeSet] using
+      Finset.card_image_le.trans (by simp [mul_comm])
+  · simpa only [querySets, Fin.addCases_right, nodeSet] using
+      Finset.card_image_le.trans (by simp; omega)
 
 end ZkStarks.FFTBatch

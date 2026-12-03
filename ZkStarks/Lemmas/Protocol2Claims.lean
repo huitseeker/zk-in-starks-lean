@@ -11,15 +11,6 @@ open Polynomial MeasureTheory
 
 namespace ZkStarks
 
-instance maskBatchTranscriptCountable
-    {p e : ℕ} [Fact p.Prime] [Fact (e > 0)] (Q_D : Finset (ZMod p)) :
-    Countable (MaskBatchTranscript p e Q_D) := by
-  have hinj : Function.Injective
-      (fun t : MaskBatchTranscript p e Q_D => (t.mask_evals, t.batch_poly)) := by
-    rintro ⟨a, b⟩ ⟨a', b'⟩ h
-    obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
-    rfl
-  exact hinj.countable
 
 section Quotients
 
@@ -47,15 +38,11 @@ lemma protocol2FamilyQuotient_eval_eq
 lemma protocol2FamilyQuotient_degree (f : Polynomial F) (z : F)
     (hf : f.degree < B) : (protocol2FamilyQuotient f z).degree < (B - 1 : ℕ) := by
   by_cases hz : protocol2FamilyQuotient f z = 0
-  · rw [hz, Polynomial.degree_zero]
-    exact WithBot.bot_lt_coe _
-  have hf0 : f ≠ 0 := by
-    intro h
-    exact hz (by simp [protocol2FamilyQuotient, h])
-  have hge : (Polynomial.X - Polynomial.C z).degree ≤ f.degree :=
-    le_of_not_gt (fun h => hz ((Polynomial.divByMonic_eq_zero_iff
-      (Polynomial.monic_X_sub_C z)).mpr h))
-  have hadd := Polynomial.degree_add_divByMonic (Polynomial.monic_X_sub_C z) hge
+  · simp [hz]
+  have hf0 : f ≠ 0 := fun h => hz (by simp [protocol2FamilyQuotient, h])
+  have hadd := Polynomial.degree_add_divByMonic (Polynomial.monic_X_sub_C z)
+    (le_of_not_gt (fun h => hz ((Polynomial.divByMonic_eq_zero_iff
+      (Polynomial.monic_X_sub_C z)).mpr h)))
   change _ + (protocol2FamilyQuotient f z).degree = _ at hadd
   rw [Polynomial.degree_X_sub_C, Polynomial.degree_eq_natDegree hf0,
     Polynomial.degree_eq_natDegree hz] at hadd
@@ -79,27 +66,22 @@ def protocol2ClaimBatch (lambda : F) (family : I → Fin m) (points : I → F)
     protocol2FamilyQuotient (polynomials (family j)) (points j)
 
 lemma protocol2ClaimBatch_mem_degreeLT
-    (lambda : F) (family : I → Fin m) (points : I → F)
-    (polynomials : Fin m → Polynomial F)
+    (lambda : F) (family : I → Fin m) (points : I → F) (polynomials : Fin m → Polynomial F)
     (hdegree : ∀ i, (polynomials i).degree < B) :
-    protocol2ClaimBatch lambda family points polynomials ∈ Polynomial.degreeLT F (B - 1) := by
-  apply Submodule.sum_mem
-  intro j _
-  apply Submodule.smul_mem
-  exact Polynomial.mem_degreeLT.mpr (protocol2FamilyQuotient_degree _ _ (hdegree (family j)))
+    protocol2ClaimBatch lambda family points polynomials ∈ Polynomial.degreeLT F (B - 1) :=
+  Submodule.sum_mem _ fun j _ =>
+    Submodule.smul_mem _ _ (Polynomial.mem_degreeLT.mpr (protocol2FamilyQuotient_degree _ _ (hdegree (family j))))
 
 lemma protocol2ClaimBatch_eval_eq
     (lambda : F) (family : I → Fin m) (points : I → F)
-    (polynomials polynomials' : Fin m → Polynomial F) (x : F)
-    (hsafe : ∀ j, x ≠ points j)
+    (polynomials polynomials' : Fin m → Polynomial F) (x : F) (hsafe : ∀ j, x ≠ points j)
     (hdeep : ∀ j, (polynomials (family j)).eval (points j) =
       (polynomials' (family j)).eval (points j))
     (hfri : ∀ i, (polynomials i).eval x = (polynomials' i).eval x) :
     (protocol2ClaimBatch lambda family points polynomials).eval x =
       (protocol2ClaimBatch lambda family points polynomials').eval x := by
   simp only [protocol2ClaimBatch, Polynomial.eval_finsetSum, Polynomial.eval_smul]
-  apply Finset.sum_congr rfl
-  intro j _
+  refine Finset.sum_congr rfl fun j _ => ?_
   congr 1
   exact protocol2FamilyQuotient_eval_eq _ _ _ _ (hsafe j) (hdeep j) (hfri (family j))
 
@@ -149,14 +131,12 @@ theorem protocol2ClaimMaskLaw_eq
         (protocol2ClaimBatch lambda family points polynomials) =
       paperMaskBatchTranscriptProbabilityMeasure (H := H) (hdeg := hdeg) Q_D
         (protocol2ClaimBatch lambda family points polynomials') := by
-  let delta : ExtensionMaskPolynomialSource p e (H.card + hdeg - 1) :=
-    ⟨protocol2ClaimBatch lambda family points polynomials -
+  apply paperMaskBatchTranscriptProbabilityMeasure_eq_of_bounded_vanishing_difference
+    Q_D _ _ (⟨protocol2ClaimBatch lambda family points polynomials -
       protocol2ClaimBatch lambda family points polynomials',
       (Polynomial.degreeLT (GaloisField p e) (H.card + hdeg - 1)).sub_mem
-        (protocol2ClaimBatch_mem_degreeLT lambda family points polynomials hdegree)
-        (protocol2ClaimBatch_mem_degreeLT lambda family points polynomials' hdegree')⟩
-  apply paperMaskBatchTranscriptProbabilityMeasure_eq_of_bounded_vanishing_difference
-    Q_D _ _ delta rfl
+      (protocol2ClaimBatch_mem_degreeLT lambda family points polynomials hdegree)
+      (protocol2ClaimBatch_mem_degreeLT lambda family points polynomials' hdegree')⟩) rfl
   intro x
   change Polynomial.eval _ (protocol2ClaimBatch lambda family points polynomials -
     protocol2ClaimBatch lambda family points polynomials') = 0

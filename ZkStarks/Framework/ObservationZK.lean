@@ -22,16 +22,12 @@ def PerfectHVZKAt
 theorem PerfectHVZKAt.map
     {honest : Witness → PMF View} {simulator : PMF View}
     (h : PerfectHVZKAt honest simulator) (observe : View → NextView) :
-    PerfectHVZKAt (fun witness => (honest witness).map observe) (simulator.map observe) := by
-  intro witness
-  exact congrArg (PMF.map observe) (h witness)
+    PerfectHVZKAt (fun witness => (honest witness).map observe) (simulator.map observe) := fun witness => congrArg (PMF.map observe) (h witness)
 
 /-- A normalized randomized continuation receives only the simulated view. -/
 theorem PerfectHVZKAt.bind
     {honest : Witness → PMF View} {simulator : PMF View}
     (h : PerfectHVZKAt honest simulator) (continuation : View → PMF NextView) :
-    PerfectHVZKAt (fun witness => (honest witness).bind continuation) (simulator.bind continuation) := by
-  intro witness
-  exact congrArg (fun law => law.bind continuation) (h witness)
+    PerfectHVZKAt (fun witness => (honest witness).bind continuation) (simulator.bind continuation) := fun witness => congrArg (fun law => law.bind continuation) (h witness)
 
 end ZkStarks

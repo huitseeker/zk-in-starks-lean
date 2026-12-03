@@ -35,8 +35,7 @@ lemma canonicalAIRWitnessQueries_degreeReduction
     (h_budget : 2 * (e * n_F + n_D) ≤ h) :
     EvaluationRangeDegreeReduction (canonicalAIRWitnessQueries g qs) h := by
   let D := qs.Q_D ∪ qs.Q_D.image (g * ·)
-  have hD : D.card ≤ 2 * n_D := by
-    calc
+  have hD : D.card ≤ 2 * n_D := calc
       D.card ≤ qs.Q_D.card + (qs.Q_D.image (g * ·)).card := Finset.card_union_le _ _
       _ ≤ qs.Q_D.card + qs.Q_D.card := Nat.add_le_add_left Finset.card_image_le _
       _ ≤ 2 * n_D := by have := qs.h_Q_D_card; omega
@@ -117,25 +116,26 @@ lemma canonicalAIRWitnessQueries_disjoint
 
 lemma canonicalAIRQuery_mem
     (g : ZMod p) (qs : QuerySet' p e H h n_F n_D)
-    (z : toyWitnessQuerySet qs) : z.val ∈ canonicalAIRWitnessQueries g qs := by
-  rcases Finset.mem_union.mp z.property with hz | hz
-  · exact Finset.mem_union_left _ (Finset.mem_union_left _ hz)
-  · obtain ⟨x, hx, heq⟩ := Finset.mem_image.mp hz
-    apply Finset.mem_union_right
-    exact Finset.mem_image.mpr ⟨x, Finset.mem_union_left _ hx, heq⟩
+    (z : toyWitnessQuerySet qs) : z.val ∈ canonicalAIRWitnessQueries g qs :=
+  (Finset.mem_union.mp z.property).elim
+    (fun hz => Finset.mem_union_left _ (Finset.mem_union_left _ hz))
+    (fun hz => (Finset.mem_image.mp hz).elim fun x ⟨hx, heq⟩ =>
+      Finset.mem_union_right _
+        (Finset.mem_image.mpr ⟨x, Finset.mem_union_left _ hx, heq⟩))
 
 lemma canonicalAIRShiftedQuery_mem
     (g : ZMod p) (qs : QuerySet' p e H h n_F n_D)
     (z : toyWitnessQuerySet qs) :
-    algebraMap (ZMod p) (GaloisField p e) g * z.val ∈ canonicalAIRWitnessQueries g qs := by
-  rcases Finset.mem_union.mp z.property with hz | hz
-  · exact Finset.mem_union_left _
-      (Finset.mem_union_right _ (Finset.mem_image.mpr ⟨z.val, hz, rfl⟩))
-  · obtain ⟨x, hx, heq⟩ := Finset.mem_image.mp hz
-    apply Finset.mem_union_right
-    refine Finset.mem_image.mpr ⟨g * x, Finset.mem_union_right _
-      (Finset.mem_image.mpr ⟨x, hx, rfl⟩), ?_⟩
-    simp only [lagrangeBaseQueryPoint, map_mul, heq]
+    algebraMap (ZMod p) (GaloisField p e) g * z.val ∈ canonicalAIRWitnessQueries g qs :=
+  (Finset.mem_union.mp z.property).elim
+    (fun hz => Finset.mem_union_left _
+      (Finset.mem_union_right _ (Finset.mem_image.mpr ⟨z.val, hz, rfl⟩)))
+    (fun hz => by
+      obtain ⟨x, hx, heq⟩ := Finset.mem_image.mp hz
+      apply Finset.mem_union_right
+      refine Finset.mem_image.mpr ⟨g * x, Finset.mem_union_right _
+        (Finset.mem_image.mpr ⟨x, hx, rfl⟩), ?_⟩
+      simp only [lagrangeBaseQueryPoint, map_mul, heq])
 
 def canonicalAIRQueryPoint
     (g : ZMod p) (qs : QuerySet' p e H h n_F n_D)
@@ -177,22 +177,18 @@ lemma canonicalAIRRandomizedWitness_on_trace
 
 omit [Fact (e > 0)] in
 lemma canonicalAIRRandomizedWitness_satisfies
-    (air : AIRConstraintSystem p (GaloisField p e) M C)
-    (g : ZMod p) (hH : H.image (g * ·) = H)
-    (w : Fin M → Polynomial (ZMod p))
-    (hw : airTraceSatisfiesOnH air g w H)
+    (air : AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hH : H.image (g * ·) = H)
+    (w : Fin M → Polynomial (ZMod p)) (hw : airTraceSatisfiesOnH air g w H)
     (r : Fin M → PolynomialsDegreeLt p h) :
     airTraceSatisfiesOnH air g (canonicalAIRRandomizedWitness H w r) H := by
   rintro i ⟨z, hz⟩
   obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hz
-  have hgx : g * x ∈ H := by
-    rw [← hH]
-    exact Finset.mem_image.mpr ⟨x, hx, rfl⟩
   have hshift : shiftedWitnessEvalAt (K := GaloisField p e) g
       (canonicalAIRRandomizedWitness H w r) (embedBasePoint x) =
         shiftedWitnessEvalAt (K := GaloisField p e) g w (embedBasePoint x) := by
     simpa only [shiftedWitnessEvalAt, embedBasePoint, ← map_mul] using
-      canonicalAIRRandomizedWitness_on_trace w r (g * x) hgx
+      canonicalAIRRandomizedWitness_on_trace w r (g * x)
+        (hH ▸ Finset.mem_image.mpr ⟨x, hx, rfl⟩)
   have hcur : witnessEvalAt (K := GaloisField p e) (canonicalAIRRandomizedWitness H w r)
       (embedBasePoint x) = witnessEvalAt (K := GaloisField p e) w (embedBasePoint x) :=
     canonicalAIRRandomizedWitness_on_trace w r x hx
@@ -210,17 +206,14 @@ lemma canonicalAIR_observation_law
     (w : Fin M → Polynomial (ZMod p)) (Q : Finset (GaloisField p e)) :
     Measure.map (jointRandomizedWitnessEvaluationFun H w Q)
         (canonicalAIRWitnessMaskMeasure p h M) =
-      jointRandomizedWitnessEvaluationProbabilityMeasure H w Q h := by
-  rw [canonicalAIRWitnessMaskMeasure,
-    Measure.map_smul _ (Measurable.of_discrete.aemeasurable)]
-  rfl
+      jointRandomizedWitnessEvaluationProbabilityMeasure H w Q h :=
+  Measure.map_smul _ (Measurable.of_discrete.aemeasurable)
 
 /-- The AIR determines the overall quotient values from the enlarged witness
 observations. No individual coefficient block needs to be reconstructed. -/
 def canonicalAIRTotal
     (air : AIRConstraintSystem p (GaloisField p e) M C)
-    (g : ZMod p) (qs : QuerySet' p e H h n_F n_D)
-    (challenges : AIRChallenges (GaloisField p e))
+    (g : ZMod p) (qs : QuerySet' p e H h n_F n_D) (challenges : AIRChallenges (GaloisField p e))
     (v : JointEvaluationSpace p e (canonicalAIRWitnessQueries g qs) M)
     (z : toyWitnessQuerySet qs) : GaloisField p e :=
   overallConstraintFromWitnessValues air challenges z.val
@@ -244,8 +237,7 @@ structure CanonicalAIRDecomposition
 
 lemma canonicalAIRDecomposition_total
     (air : AIRConstraintSystem p (GaloisField p e) M C)
-    (g : ZMod p) (qs : QuerySet' p e H h n_F n_D)
-    (challenges : AIRChallenges (GaloisField p e))
+    (g : ZMod p) (qs : QuerySet' p e H h n_F n_D) (challenges : AIRChallenges (GaloisField p e))
     (constraintPoly : Fin C → AIRConstraintPoly (GaloisField p e) M)
     (h_tied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
     (w : Fin M → Polynomial (ZMod p)) (k : ℕ)
@@ -256,9 +248,8 @@ lemma canonicalAIRDecomposition_total
       canonicalAIRTotal air g qs challenges
         (jointRandomizedWitnessEvaluationFun H w (canonicalAIRWitnessQueries g qs) r) := by
   funext z
-  have hz : (vanishingPoly (embeddedTraceDomain (K := GaloisField p e) H)).eval z.val ≠ 0 := by
-    intro heq
-    exact toyWitnessQuerySet_disjoint qs z.val z.property
+  have hz : (vanishingPoly (embeddedTraceDomain (K := GaloisField p e) H)).eval z.val ≠ 0 := fun heq =>
+    toyWitnessQuerySet_disjoint qs z.val z.property
       (vanishingPoly.eval_eq_zero_iff_mem.mp heq)
   have heq := congrArg (fun f : Polynomial (GaloisField p e) => f.eval z.val)
     (data.quotient_identity r)
@@ -266,17 +257,13 @@ lemma canonicalAIRDecomposition_total
     h_tied (canonicalAIRRandomizedWitness H w r)] at heq
   have hcur : witnessEvalAt (K := GaloisField p e) (canonicalAIRRandomizedWitness H w r) z.val =
       fun i => jointRandomizedWitnessEvaluationFun H w (canonicalAIRWitnessQueries g qs) r i
-        (canonicalAIRQueryPoint g qs z) := by
-    funext i
-    exact canonicalAIRRandomizedWitness_eval w r _ (canonicalAIRQueryPoint g qs z) i
+        (canonicalAIRQueryPoint g qs z) := funext fun i => canonicalAIRRandomizedWitness_eval w r _ (canonicalAIRQueryPoint g qs z) i
   have hshift : shiftedWitnessEvalAt (K := GaloisField p e) g
       (canonicalAIRRandomizedWitness H w r) z.val =
       fun i => jointRandomizedWitnessEvaluationFun H w (canonicalAIRWitnessQueries g qs) r i
-        (canonicalAIRShiftedQueryPoint g qs z) := by
-    funext i
-    exact canonicalAIRRandomizedWitness_eval w r _ (canonicalAIRShiftedQueryPoint g qs z) i
-  simp only [canonicalValueSum, Finset.sum_apply, Pi.mul_apply, Pi.pow_apply]
-  rw [canonicalAIRTotal, eq_div_iff hz]
+        (canonicalAIRShiftedQueryPoint g qs z) := funext fun i => canonicalAIRRandomizedWitness_eval w r _ (canonicalAIRShiftedQueryPoint g qs z) i
+  simp only [canonicalValueSum, Finset.sum_apply, Pi.mul_apply, Pi.pow_apply,
+    canonicalAIRTotal, eq_div_iff hz]
   rw [overallConstraintAt_eq_fromWitnessValues, hcur, hshift] at heq
   convert heq using 1
   simp [canonicalDecompositionPolynomial, Polynomial.eval_finsetSum, pow_mul, mul_comm]
@@ -303,13 +290,12 @@ lemma canonicalAIRBlocks_decomposition (k n : ℕ) (q : Polynomial (GaloisField 
   induction n generalizing q with
   | zero => simp [canonicalAIRBlocks, canonicalDecompositionPolynomial]
   | succ n ih =>
-      rw [canonicalAIRBlocks, canonicalDecompositionPolynomial_cons, ih]
-      exact Polynomial.modByMonic_add_div q (Polynomial.X ^ k)
+      simpa [canonicalAIRBlocks, canonicalDecompositionPolynomial_cons, ih] using
+        Polynomial.modByMonic_add_div q (Polynomial.X ^ k)
 
 omit [Fact (e > 0)] in
 lemma canonicalAIRBlocks_degree_lt (k n : ℕ) (q : Polynomial (GaloisField p e))
-    (hq : q.degree < (k * (n + 1) : ℕ)) :
-    ∀ i, (canonicalAIRBlocks k n q i).degree < k := by
+    (hq : q.degree < (k * (n + 1) : ℕ)) : ∀ i, (canonicalAIRBlocks k n q i).degree < k := by
   induction n generalizing q with
   | zero => simpa [canonicalAIRBlocks] using hq
   | succ n ih =>
@@ -320,8 +306,7 @@ lemma canonicalAIRBlocks_degree_lt (k n : ℕ) (q : Polynomial (GaloisField p e)
         have hge : (Polynomial.X ^ k : Polynomial (GaloisField p e)).degree ≤ q.degree :=
           le_of_not_gt (fun hlt => hz ((Polynomial.divByMonic_eq_zero_iff
             (Polynomial.monic_X_pow k)).mpr hlt))
-        have heq := Polynomial.degree_add_divByMonic (Polynomial.monic_X_pow k) hge
-        rw [← heq, Polynomial.degree_X_pow, Polynomial.degree_eq_natDegree hz] at hq
+        rw [← (Polynomial.degree_add_divByMonic (Polynomial.monic_X_pow k) hge), Polynomial.degree_X_pow, Polynomial.degree_eq_natDegree hz] at hq
         rw [Polynomial.degree_eq_natDegree hz]
         have hnat : k + (q /ₘ (Polynomial.X ^ k)).natDegree < k * (n + 1 + 1) := by
           exact_mod_cast hq
@@ -336,8 +321,7 @@ lemma canonicalAIRBlocks_degree_lt (k n : ℕ) (q : Polynomial (GaloisField p e)
 /-- Construct the polynomial quotient and its consecutive blocks directly
 from AIR satisfaction of the unblinded witness. -/
 def CanonicalAIRDecomposition.ofSatisfaction
-    (air : AIRConstraintSystem p (GaloisField p e) M C)
-    (g : ZMod p) (hH : H.image (g * ·) = H)
+    (air : AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hH : H.image (g * ·) = H)
     (challenges : AIRChallenges (GaloisField p e))
     (constraintPoly : Fin C → AIRConstraintPoly (GaloisField p e) M)
     (h_tied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
@@ -349,10 +333,10 @@ def CanonicalAIRDecomposition.ofSatisfaction
       (canonicalAIRRandomizedWitness H w r)
       (canonicalAIRRandomizedWitness_satisfies air g hH w hw r)).quotient
   quotient_identity r := by
-    rw [canonicalAIRBlocks_decomposition]
-    exact (AIRDerivedQuotient.ofSatisfaction air H g challenges constraintPoly h_tied
-      (canonicalAIRRandomizedWitness H w r)
-      (canonicalAIRRandomizedWitness_satisfies air g hH w hw r)).h_quotient_identity
+    simpa [canonicalAIRBlocks_decomposition] using
+      (AIRDerivedQuotient.ofSatisfaction air H g challenges constraintPoly h_tied
+        (canonicalAIRRandomizedWitness H w r)
+        (canonicalAIRRandomizedWitness_satisfies air g hH w hw r)).h_quotient_identity
 
 /-- Adjacent masks applied to polynomial components before they are opened. -/
 def canonicalAIRMaskedPolynomials (k : ℕ)
@@ -409,8 +393,7 @@ lemma canonicalAIRWitnessMaskMeasure_isProbabilityMeasure :
 
 /-- Full enlarged opening law from witness masks and adjacent quotient masks. -/
 def canonicalAIRHonestOpenings
-    (g : ZMod p) (qs : QuerySet' p e H h n_F n_D)
-    (w : Fin M → Polynomial (ZMod p)) (k n hp : ℕ)
+    (g : ZMod p) (qs : QuerySet' p e H h n_F n_D) (w : Fin M → Polynomial (ZMod p)) (k n hp : ℕ)
     (components : (Fin M → PolynomialsDegreeLt p h) →
       Fin (n + 1) → Polynomial (GaloisField p e)) :=
   canonicalPolynomialJointLaw (hp := hp) (toyWitnessQuerySet qs) (fun z => z.val ^ k)
@@ -441,7 +424,6 @@ lemma canonicalAIRSimulatorOpenings_isProbabilityMeasure
         (canonicalAIRWitnessQueries g qs) h) := by
     rw [← canonicalAIR_observation_law]
     infer_instance
-  unfold canonicalAIRSimulatorOpenings
   apply isProbabilityMeasure_bind Measurable.of_discrete.aemeasurable
   filter_upwards [] with v
   unfold canonicalPolynomialMaskKernel canonicalPolynomialMaskMeasure
@@ -453,8 +435,7 @@ lemma canonicalAIRSimulatorOpenings_isProbabilityMeasure
 quotient identity. -/
 theorem canonicalAIR_openings_simulator_correct
     (air : AIRConstraintSystem p (GaloisField p e) M C)
-    (g : ZMod p) (hg : g ≠ 0) (hH : H.image (g * ·) = H)
-    (qs : QuerySet' p e H h n_F n_D)
+    (g : ZMod p) (hg : g ≠ 0) (hH : H.image (g * ·) = H) (qs : QuerySet' p e H h n_F n_D)
     (h_budget : 2 * (e * n_F + n_D) ≤ h) (hp_budget : n_F + n_D ≤ hp)
     (challenges : AIRChallenges (GaloisField p e))
     (constraintPoly : Fin C → AIRConstraintPoly (GaloisField p e) M)
@@ -463,8 +444,7 @@ theorem canonicalAIR_openings_simulator_correct
     (data : CanonicalAIRDecomposition air g challenges constraintPoly w H h k n) :
     canonicalAIRHonestOpenings g qs w k n hp data.components =
       canonicalAIRSimulatorOpenings air g qs challenges k n hp := by
-  have hQ : (toyWitnessQuerySet qs).card ≤ hp := by
-    calc
+  have hQ : (toyWitnessQuerySet qs).card ≤ hp := calc
       (toyWitnessQuerySet qs).card ≤ qs.Q_F.card + qs.Q_D.card :=
         (Finset.card_union_le _ _).trans (Nat.add_le_add_left Finset.card_image_le _)
       _ ≤ n_F + n_D := Nat.add_le_add qs.h_Q_F_card qs.h_Q_D_card
@@ -485,9 +465,8 @@ abbrev CanonicalAIREnlargedOpenings (g : ZMod p) (qs : QuerySet' p e H h n_F n_D
   JointEvaluationSpace p e (canonicalAIRWitnessQueries g qs) M ×
     (Fin (n + 1) → toyWitnessQuerySet qs → GaloisField p e)
 
-local instance (Q : Finset (GaloisField p e)) : Fintype (JointEvaluationSpace p e Q M) := by
-  unfold JointEvaluationSpace
-  infer_instance
+local instance (Q : Finset (GaloisField p e)) : Fintype (JointEvaluationSpace p e Q M) :=
+  inferInstanceAs (Fintype (Fin M → EvaluationSpace Q))
 
 def canonicalAIRDeepPoint (qs : QuerySet' p e H h n_F n_D)
     (z : qs.Q_F) : toyWitnessQuerySet qs :=
@@ -501,8 +480,7 @@ def canonicalAIRFRIPoint (qs : QuerySet' p e H h n_F n_D)
 /-- Discard auxiliary shifted FRI observations and Galois conjugates. All
 components at both kinds of query, and shifted DEEP witness values, remain. -/
 def canonicalAIRProjectOpenings
-    (g : ZMod p) (qs : QuerySet' p e H h n_F n_D) :
-    CanonicalAIREnlargedOpenings g qs M n →
+    (g : ZMod p) (qs : QuerySet' p e H h n_F n_D) : CanonicalAIREnlargedOpenings g qs M n →
       AIRLayerTwoQueryTranscript (GaloisField p e) M (n + 1) qs.Q_F qs.Q_D :=
   fun v =>
     { deep_values := fun z =>
@@ -522,8 +500,7 @@ local instance (Q_F : Finset (GaloisField p e)) (Q_D : Finset (ZMod p)) :
 
 /-- Actual polynomial evaluations in the paper's opening transcript. -/
 def canonicalAIRPolynomialTranscript
-    (g : ZMod p) (qs : QuerySet' p e H h n_F n_D)
-    (w : Fin M → Polynomial (ZMod p))
+    (g : ZMod p) (qs : QuerySet' p e H h n_F n_D) (w : Fin M → Polynomial (ZMod p))
     (q : Fin (n + 1) → Polynomial (GaloisField p e)) :
     AIRLayerTwoQueryTranscript (GaloisField p e) M (n + 1) qs.Q_F qs.Q_D :=
   { deep_values := fun z =>
@@ -538,8 +515,7 @@ lemma canonicalAIRProjectOpenings_eq_polynomialTranscript
     (g : ZMod p) (qs : QuerySet' p e H h n_F n_D)
     (w : Fin M → Polynomial (ZMod p)) (r : Fin M → PolynomialsDegreeLt p h)
     (k : ℕ) (components : Fin (n + 1) → Polynomial (GaloisField p e))
-    (t : Fin n → Polynomial.degreeLT (GaloisField p e) hp) :
-    canonicalAIRProjectOpenings g qs
+    (t : Fin n → Polynomial.degreeLT (GaloisField p e) hp) : canonicalAIRProjectOpenings g qs
       (jointRandomizedWitnessEvaluationFun H w (canonicalAIRWitnessQueries g qs) r,
         canonicalMaskValues (fun z : toyWitnessQuerySet qs => z.val ^ k)
           (fun i z => (components i).eval z.val) (canonicalPolynomialMaskValues (toyWitnessQuerySet qs) t)) =
@@ -566,8 +542,7 @@ lemma canonicalAIRProjectOpenings_eq_polynomialTranscript
 /-- Direct prover sampling: witness masks, quotient construction, adjacent
 polynomial masks, then every opening specified in Lemma 4. -/
 def canonicalAIRHonestTranscript
-    (g : ZMod p) (qs : QuerySet' p e H h n_F n_D)
-    (w : Fin M → Polynomial (ZMod p)) (k n hp : ℕ)
+    (g : ZMod p) (qs : QuerySet' p e H h n_F n_D) (w : Fin M → Polynomial (ZMod p)) (k n hp : ℕ)
     (components : (Fin M → PolynomialsDegreeLt p h) →
       Fin (n + 1) → Polynomial (GaloisField p e)) :=
   (canonicalAIRWitnessMaskMeasure p h M).bind fun r =>
@@ -583,8 +558,7 @@ def canonicalAIRSimulatorTranscript
     (canonicalAIRSimulatorOpenings air g qs challenges k n hp)
 
 lemma canonicalAIRHonestTranscript_eq_map
-    (g : ZMod p) (qs : QuerySet' p e H h n_F n_D)
-    (w : Fin M → Polynomial (ZMod p)) (k n hp : ℕ)
+    (g : ZMod p) (qs : QuerySet' p e H h n_F n_D) (w : Fin M → Polynomial (ZMod p)) (k n hp : ℕ)
     (components : (Fin M → PolynomialsDegreeLt p h) →
       Fin (n + 1) → Polynomial (GaloisField p e)) :
     canonicalAIRHonestTranscript g qs w k n hp components =
@@ -601,20 +575,17 @@ lemma canonicalAIRHonestTranscript_eq_map
     Measure.map_map Measurable.of_discrete Measurable.of_discrete,
     Measure.map_map Measurable.of_discrete Measurable.of_discrete]
   congr 1
-  funext t
-  exact (canonicalAIRProjectOpenings_eq_polynomialTranscript g qs w r k (components r) t).symm
+  exact funext fun t => (canonicalAIRProjectOpenings_eq_polynomialTranscript g qs w r k (components r) t).symm
 
 theorem canonicalAIR_transcript_simulator_correct
     (air : AIRConstraintSystem p (GaloisField p e) M C)
-    (g : ZMod p) (hg : g ≠ 0) (hH : H.image (g * ·) = H)
-    (qs : QuerySet' p e H h n_F n_D)
+    (g : ZMod p) (hg : g ≠ 0) (hH : H.image (g * ·) = H) (qs : QuerySet' p e H h n_F n_D)
     (h_budget : 2 * (e * n_F + n_D) ≤ h) (hp_budget : n_F + n_D ≤ hp)
     (challenges : AIRChallenges (GaloisField p e))
     (constraintPoly : Fin C → AIRConstraintPoly (GaloisField p e) M)
     (h_tied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
     (w : Fin M → Polynomial (ZMod p))
-    (hw : airTraceSatisfiesOnH air g w H) (k n : ℕ) :
-    canonicalAIRHonestTranscript g qs w k n hp
+    (hw : airTraceSatisfiesOnH air g w H) (k n : ℕ) : canonicalAIRHonestTranscript g qs w k n hp
         (CanonicalAIRDecomposition.ofSatisfaction air g hH challenges constraintPoly h_tied
           w hw h k n).components =
       canonicalAIRSimulatorTranscript air g qs challenges k n hp := by
@@ -625,8 +596,7 @@ theorem canonicalAIR_transcript_simulator_correct
 
 /-- Probability normalization of direct prover sampling. -/
 lemma canonicalAIRHonestTranscript_isProbabilityMeasure
-    (g : ZMod p) (qs : QuerySet' p e H h n_F n_D)
-    (w : Fin M → Polynomial (ZMod p)) (k n hp : ℕ)
+    (g : ZMod p) (qs : QuerySet' p e H h n_F n_D) (w : Fin M → Polynomial (ZMod p)) (k n hp : ℕ)
     (components : (Fin M → PolynomialsDegreeLt p h) →
       Fin (n + 1) → Polynomial (GaloisField p e)) :
     IsProbabilityMeasure (canonicalAIRHonestTranscript g qs w k n hp components) := by
@@ -634,16 +604,14 @@ lemma canonicalAIRHonestTranscript_isProbabilityMeasure
   let := canonicalUniformMasks_isProbabilityMeasure (n := n)
     (Polynomial.degreeLT (GaloisField p e) hp)
   constructor
-  rw [canonicalAIRHonestTranscript, Measure.bind_apply MeasurableSet.univ AEMeasurable.of_discrete]
-  simp [Measure.map_apply Measurable.of_discrete MeasurableSet.univ]
+  simp [canonicalAIRHonestTranscript, Measure.bind_apply MeasurableSet.univ AEMeasurable.of_discrete,
+    Measure.map_apply Measurable.of_discrete MeasurableSet.univ]
 
 /-- The honest opening PMF for one valid witness and one fixed quotient
 challenge. -/
 def canonicalAIRHonestOpeningPMF
-    (air : AIRConstraintSystem p (GaloisField p e) M C)
-    (g : ZMod p) (hH : H.image (g * ·) = H)
-    (qs : QuerySet' p e H h n_F n_D)
-    (challenges : AIRChallenges (GaloisField p e))
+    (air : AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hH : H.image (g * ·) = H)
+    (qs : QuerySet' p e H h n_F n_D) (challenges : AIRChallenges (GaloisField p e))
     (constraintPoly : Fin C → AIRConstraintPoly (GaloisField p e) M)
     (h_tied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
     (k n hp : ℕ) (w : CanonicalAIRValidWitness (H := H) air g) :
@@ -659,26 +627,21 @@ def canonicalAIRSimulatorOpeningPMF
     (challenges : AIRChallenges (GaloisField p e)) (k n hp : ℕ) :
     PMF (AIRLayerTwoQueryTranscript (GaloisField p e) M (n + 1) qs.Q_F qs.Q_D) := by
   let := canonicalAIRSimulatorOpenings_isProbabilityMeasure (n := n) (hp := hp) air g qs challenges k
-  have : IsProbabilityMeasure (canonicalAIRSimulatorTranscript air g qs challenges k n hp) := by
-    unfold canonicalAIRSimulatorTranscript
-    infer_instance
-  exact (canonicalAIRSimulatorTranscript air g qs challenges k n hp).toPMF
+  exact (Measure.map (canonicalAIRProjectOpenings g qs)
+    (canonicalAIRSimulatorOpenings air g qs challenges k n hp)).toPMF
 
 /-- For every valid witness, the joint opening view in Theorem 7 has the same
 measure as the simulator view. The simulator has no witness input. -/
 theorem theorem7_canonical_opening_hvzk
     (air : AIRConstraintSystem p (GaloisField p e) M C)
-    (g : ZMod p) (hg : g ≠ 0) (hH : H.image (g * ·) = H)
-    (qs : QuerySet' p e H h n_F n_D)
+    (g : ZMod p) (hg : g ≠ 0) (hH : H.image (g * ·) = H) (qs : QuerySet' p e H h n_F n_D)
     (h_budget : 2 * (e * n_F + n_D) ≤ h) (hp_budget : n_F + n_D ≤ hp)
     (challenges : AIRChallenges (GaloisField p e))
     (constraintPoly : Fin C → AIRConstraintPoly (GaloisField p e) M)
     (h_tied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
-    (k n : ℕ) :
-    PerfectHVZKAt
+    (k n : ℕ) : PerfectHVZKAt
       (canonicalAIRHonestOpeningPMF air g hH qs challenges constraintPoly h_tied k n hp)
-      (canonicalAIRSimulatorOpeningPMF air g qs challenges k n hp) := by
-  intro w
+      (canonicalAIRSimulatorOpeningPMF air g qs challenges k n hp) := fun w => by
   ext v
   change (canonicalAIRHonestTranscript g qs w.1 k n hp
       (CanonicalAIRDecomposition.ofSatisfaction air g hH challenges constraintPoly h_tied

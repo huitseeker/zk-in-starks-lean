@@ -34,8 +34,7 @@ variable [IsScalarTower (ZMod p) F K]
 analysis field, including the base-field trace shift. -/
 lemma airSubstitutedConstraintPoly_map
     (g : ZMod p) (P : AIRConstraintPoly F M) (sel : Polynomial F)
-    (w : Fin M → Polynomial F) :
-    (airSubstitutedConstraintPoly g P sel w).map (algebraMap F K) =
+    (w : Fin M → Polynomial F) : (airSubstitutedConstraintPoly g P sel w).map (algebraMap F K) =
       airSubstitutedConstraintPoly g (P.map (algebraMap F K))
         (sel.map (algebraMap F K)) (fun i => (w i).map (algebraMap F K)) := by
   let varsF : AIRConstraintVar M → Polynomial F := fun v => match v with
@@ -71,8 +70,7 @@ lemma airOverallConstraintPoly_map
         ⟨algebraMap F K challenges.lambda⟩ (fun i => (P i).map (algebraMap F K)) w := by
   simp only [airOverallConstraintPoly, Polynomial.map_sum, Polynomial.map_mul,
     Polynomial.map_C, Polynomial.map_pow, map_pow]
-  apply Finset.sum_congr rfl
-  intro i _
+  refine Finset.sum_congr rfl fun i _ => ?_
   rw [airSubstitutedConstraintPoly_map]
   congr 2
   · simp only [Polynomial.map_map, ← IsScalarTower.algebraMap_eq (ZMod p) F K]
@@ -82,13 +80,11 @@ lemma airOverallConstraintPoly_map
 lemma embeddedTraceDomain_vanishingPoly_map (H : Finset (ZMod p)) :
     (vanishingPoly (embeddedTraceDomain (K := F) H)).map (algebraMap F K) =
       vanishingPoly (embeddedTraceDomain (K := K) H) := by
-  classical
   simp only [vanishingPoly, embeddedTraceDomain, Polynomial.map_prod,
     Polynomial.map_sub, Polynomial.map_X, Polynomial.map_C]
   rw [Finset.prod_image (by intro a _ b _ h; exact (RingHom.injective (algebraMap (ZMod p) F)) h),
     Finset.prod_image (by intro a _ b _ h; exact (RingHom.injective (algebraMap (ZMod p) K)) h)]
-  apply Finset.prod_congr rfl
-  intro a _
+  refine Finset.prod_congr rfl fun a _ => ?_
   change Polynomial.X - Polynomial.C (algebraMap F K (algebraMap (ZMod p) F a)) =
     Polynomial.X - Polynomial.C (algebraMap (ZMod p) K a)
   rw [IsScalarTower.algebraMap_apply (ZMod p) F K a]

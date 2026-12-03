@@ -29,8 +29,7 @@ lemma batchFreedom_covers (d N h : ℕ) (hd : 0 < d) :
       Nat.mul_comm] using canonicalBlockSize_covers_quotient N h n
 
 def polynomials
-    (air : AIRConstraintSystem p (GaloisField p e) M C)
-    (g : ZMod p) (hH : H.image (g * ·) = H)
+    (air : AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hH : H.image (g * ·) = H)
     (challenges : AIRChallenges (GaloisField p e))
     (P : Fin C → AIRConstraintPoly (GaloisField p e) M)
     (htied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (P i))
@@ -44,8 +43,7 @@ omit [Fact (e > 0)] in
 /-- The actual quotient degree and residue splitting give the paper's ceiling
 bound for the full FFT component family. -/
 theorem polynomials_degree
-    (air : AIRConstraintSystem p (GaloisField p e) M C)
-    (g : ZMod p) (hH : H.image (g * ·) = H)
+    (air : AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hH : H.image (g * ·) = H)
     (challenges : AIRChallenges (GaloisField p e))
     (P : Fin C → AIRConstraintPoly (GaloisField p e) M)
     (htied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (P i))
@@ -64,18 +62,11 @@ theorem polynomials_degree
     let wr := canonicalAIRRandomizedWitness H w s
     let dq := AIRDerivedQuotient.ofSatisfaction air H g challenges P htied wr
       (canonicalAIRRandomizedWitness_satisfies air g hH w hw s)
-    have hwr : ∀ j, (wr j).natDegree < H.card + h := by
-      intro j
-      by_cases hz : wr j = 0
-      · rw [hz, Polynomial.natDegree_zero]
-        omega
-      · apply (Polynomial.natDegree_lt_iff_degree_lt hz).mpr
-        have hdeg := protocol1OraclePolynomials_degree (e := e) w hwdegree s j
-        rwa [protocol1OraclePolynomials, Polynomial.degree_map] at hdeg
-    have hqnat := dq.quotient_degree_lt_paper_budget air H g challenges P wr h hrules hsel hwr hpos
+    have hwr : ∀ j, (wr j).natDegree < H.card + h :=
+      canonicalAIRRandomizedWitness_natDegree_lt w s hwdegree hpos
     have hq : dq.quotient.degree <
         (air.reducedDegree * (H.card + batchFreedom air.reducedDegree h) : ℕ) :=
-      Polynomial.degree_le_natDegree.trans_lt (by exact_mod_cast hqnat.trans_le hcover.2)
+      Polynomial.degree_le_natDegree.trans_lt (by exact_mod_cast (dq.quotient_degree_lt_paper_budget air H g challenges P wr h hrules hsel hwr hpos).trans_le hcover.2)
     exact residueComponents_degree _ _ hd dq.quotient hq j
 
 section VerifierCoins
@@ -104,8 +95,7 @@ def openingPMF (hbudget : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h)
     (paperCorrection air g P fs (qs a c) hbudget)).toPMF
 
 lemma openingPMF_toMeasure (hbudget : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h)
-    (a : GaloisField p e) (c : Coins) :
-    (openingPMF air g QF QD P fs qs hbudget a c).toMeasure =
+    (a : GaloisField p e) (c : Coins) : (openingPMF air g QF QD P fs qs hbudget a c).toMeasure =
       simulatorOpenings air g P (paperData air g P fs (qs a c)) ⟨a⟩
         (paperCorrection air g P fs (qs a c) hbudget) := by
   let := simulatorOpenings_isProbabilityMeasure air g P (paperData air g P fs (qs a c)) ⟨a⟩
@@ -129,15 +119,13 @@ def honestLaw (hH : H.image (g * ·) = H)
 def simulatorLaw
     (hbudget : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h)
     (points : ∀ a c, Fin n_F ≃ QF a c) (lambda : GaloisField p e → Coins → GaloisField p e)
-    (early : PMF (GaloisField p e)) (coins : GaloisField p e → PMF Coins) :
-    PMF (View air QF QD) :=
+    (early : PMF (GaloisField p e)) (coins : GaloisField p e → PMF Coins) : PMF (View air QF QD) :=
   IdealOraclePMF.simulatorLaw (H := H) (hdeg := batchFreedom air.reducedDegree h)
     (fun a c => FFTBatch.querySets g air.reducedDegree (QF a c) (QD a c)) QD lambda
     (fun _ _ => AIRBatch.family)
     (fun a c => AIRBatch.point (algebraMap (ZMod p) (GaloisField p e) g) air.reducedDegree
       (fun j => (points a c j).val)) early coins
-    (openingPMF air g QF QD P fs qs hbudget)
-    (fun _ _ => FFTBatch.values g)
+    (openingPMF air g QF QD P fs qs hbudget) (fun _ _ => FFTBatch.values g)
 
 theorem honestLaw_eq_simulatorLaw (hH : H.image (g * ·) = H)
     (htied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (P i))
@@ -157,16 +145,14 @@ theorem honestLaw_eq_simulatorLaw (hH : H.image (g * ·) = H)
   have hQ (a : GaloisField p e) (c : Coins) (i : Fin (M + air.reducedDegree)) :
       (FFTBatch.querySets g air.reducedDegree (QF a c) (QD a c) i).card ≤
         H.card + batchFreedom air.reducedDegree h := by
-    have he : 1 ≤ e := Nat.succ_le_of_lt (Fact.out : 0 < e)
     have hd : 0 < air.reducedDegree := fs.h_degree_pos
     have hnF := (qs a c).h_nF
     have hnD := (qs a c).h_nD
     have hcount : 2 * (QF a c).card + (QD a c).card ≤ h := by
-      nlinarith [Nat.mul_le_mul_right n_F he,
+      nlinarith [Nat.mul_le_mul_right n_F (Nat.succ_le_of_lt (Fact.out : 0 < e)),
         Nat.mul_le_mul_right (e * n_F + n_D) (show 1 ≤ air.reducedDegree by omega)]
     exact (FFTBatch.querySets_card g i).trans
       (hcount.trans ((Nat.le_add_left h H.card).trans (batchFreedom_covers _ _ _ hd).1))
-  unfold honestLaw simulatorLaw
   apply IdealOraclePMF.honestLaw_eq_simulatorLaw _ _ _ _ _ hQ
     (fun a c => FFTBatch.point_mem g (points a c))
     (fun _ _ i x hx => FFTBatch.fri_mem g i ⟨x, hx⟩) hdeep _ _ _ _ _ _ _
@@ -175,8 +161,8 @@ theorem honestLaw_eq_simulatorLaw (hH : H.image (g * ·) = H)
       (canonicalAIRRandomizedWitness H w s) ⟨a⟩
       (quotientWitness air g hH ⟨a⟩ P htied w hw fs.h_degree_pos s))
   intro a c
-  apply PMF.toMeasure_inj.mp
-  rw [← PMF.toMeasure_map _ _ Measurable.of_discrete, witnessMaskPMF_toMeasure, openingPMF_toMeasure]
+  rw [← PMF.toMeasure_inj, ← PMF.toMeasure_map _ _ Measurable.of_discrete, witnessMaskPMF_toMeasure,
+    openingPMF_toMeasure]
   exact observe_law air g P (paperData air g P fs (qs a c)) hH ⟨a⟩ htied w hw fs.h_degree_pos _
 
 end VerifierCoins
