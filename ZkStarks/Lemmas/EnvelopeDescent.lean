@@ -3,6 +3,7 @@ public import ZkStarks.Lemmas.AIRSemantics
 public import Mathlib.Algebra.Polynomial.Lifts
 public import Mathlib.Algebra.CharP.Frobenius
 public import Mathlib.FieldTheory.Finite.Basic
+import Mathlib.FieldTheory.Finite.Extension
 public section
 @[expose] section
 
@@ -28,8 +29,8 @@ enlarged query set, with the paper's exact degree bound
 The descent proceeds in three steps:
 
 1. Elements of `GaloisField p e` fixed by Frobenius `x ↦ x^p` lie in the
-   prime-field range (`mem_range_algebraMap_zmod_of_pow_eq_self`), by a
-   cardinality argument on the roots of `X^p − X`.
+   prime-field range (`mem_range_algebraMap_zmod_of_pow_eq_self`), since
+   `X^p − X` splits over the prime field.
 2. The envelope polynomial is Frobenius-invariant as a whole: the `Q₁` factor
    is permuted by Frobenius (`airQ1_image_pow_eq`), and the `Q₂`, `Q₃` factors
    are pointwise fixed.
@@ -54,26 +55,13 @@ range. In particular, every Frobenius-fixed element lies in the range of
 lemma mem_range_algebraMap_zmod_of_pow_eq_self
     (c : GaloisField p e)
     (hc : c ^ p = c) : c ∈ Set.range (algebraMap (ZMod p) (GaloisField p e)) := by
-  let q : (GaloisField p e)[X] := Polynomial.X ^ p - Polynomial.X
-  have hq_ne : q ≠ 0 := Polynomial.X_pow_sub_X_ne_zero (Fact.out : p.Prime).one_lt
-  -- The prime-field range has size `p` and lies inside the roots of `X^p - X`,
-  -- which has at most `p` roots. A Frobenius-fixed `c` is one of those roots.
-  have hSeq : (Finset.univ.image (algebraMap (ZMod p) (GaloisField p e))) = q.roots.toFinset := by
-    refine Finset.eq_of_subset_of_card_le (fun x hx => ?_) ?_
-    · rcases Finset.mem_image.mp hx with ⟨a, _ha, rfl⟩
-      rw [Multiset.mem_toFinset, Polynomial.mem_roots hq_ne, Polynomial.IsRoot.def,
-        Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X, ← map_pow, ZMod.pow_card,
-        sub_self]
-    · rw [Finset.card_image_of_injective _ (RingHom.injective _), Finset.card_univ,
-        ZMod.card p]
-      calc q.roots.toFinset.card
-          ≤ q.roots.card := Multiset.toFinset_card_le _
-        _ ≤ q.natDegree := Polynomial.card_roots' _
-        _ ≤ p := (Polynomial.natDegree_X_pow_sub_X (Fact.out : p.Prime).one_lt).le
-  have hc_root : c ∈ q.roots.toFinset := by
-    rw [Multiset.mem_toFinset, Polynomial.mem_roots hq_ne, Polynomial.IsRoot.def,
-      Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X, hc, sub_self]
-  exact (Finset.mem_image.mp (hSeq.symm ▸ hc_root)).elim fun a ⟨_ha, hca⟩ => ⟨a, hca⟩
+  have hsplits : (X ^ p - X : (ZMod p)[X]).Splits := by
+    have h := IsSplittingField.splits (L := ZMod p)
+      (X ^ Fintype.card (ZMod p) - X : (ZMod p)[X])
+    simpa only [ZMod.card, Algebra.algebraMap_self, Polynomial.map_id] using h
+  rw [← RingHom.coe_range]
+  exact hsplits.mem_range_of_isRoot
+    (Polynomial.X_pow_sub_X_ne_zero (Fact.out : p.Prime).one_lt) (by simp [hc])
 
 end PrimeFieldDescent
 
