@@ -87,6 +87,15 @@ permits an arbitrary normalized randomized FRI continuation of that full batch.
 Concrete FRI folding and soundness, hash security, Fiat-Shamir analysis,
 VM-specific AIRs, and deployment parameters remain outside the scope.
 
+For a separate formalization of concrete FRI and DEEP-ALI, see
+CSLib-frontier's [FRI development][cslib-fri] and [DEEP-ALI module][cslib-deep-ali].
+These cover folding, completeness, and soundness under their stated hypotheses.
+They use separate protocol interfaces. This repository does not prove a
+correspondence or compose its HVZK theorems with those results.
+
+[cslib-fri]: https://github.com/cslib-community/cslib-frontier/tree/ba4d50f6c314b5b164cb63b47586627954b3dfa1/CslibFrontier/Crypto/Protocols/FRI
+[cslib-deep-ali]: https://github.com/cslib-community/cslib-frontier/blob/ba4d50f6c314b5b164cb63b47586627954b3dfa1/CslibFrontier/Crypto/Protocols/FRI/DeepALI.lean
+
 ## Coverage
 
 The curated ledger has 56 entries, with 45 checked and 10 documented.

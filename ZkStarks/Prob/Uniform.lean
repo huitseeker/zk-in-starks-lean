@@ -601,24 +601,10 @@ lemma vanishingPoly_eval₂_eq_zero_iff_mem_image
     (H : Finset (ZMod p)) (q : GaloisField p e) :
     (vanishingPoly H).eval₂ (algebraMap (ZMod p) (GaloisField p e)) q = 0 ↔
       q ∈ H.image (algebraMap (ZMod p) (GaloisField p e)) := by
-  classical
-  induction H using Finset.induction_on with
-  | empty =>
-      simp [vanishingPoly]
-  | insert a H ha ih =>
-      rw [vanishingPoly, Finset.prod_insert ha, eval₂_mul, eval₂_sub, eval₂_X, eval₂_C]
-      rw [mul_eq_zero, Finset.image_insert]
-      constructor
-      · intro h
-        rcases h with hq | hq
-        · exact Finset.mem_insert.mpr (Or.inl (sub_eq_zero.mp hq))
-        · have hq' : q ∈ H.image (algebraMap (ZMod p) (GaloisField p e)) := by
-            simpa [vanishingPoly] using (ih.mp hq)
-          exact Finset.mem_insert.mpr (Or.inr hq')
-      · intro h
-        rcases Finset.mem_insert.mp h with hq | hq
-        · exact Or.inl (sub_eq_zero.mpr hq)
-        · exact Or.inr (by simpa [vanishingPoly] using (ih.mpr hq))
+  simp only [vanishingPoly, Polynomial.eval₂_finsetProd, Polynomial.eval₂_sub,
+    Polynomial.eval₂_X, Polynomial.eval₂_C, Finset.prod_eq_zero_iff, sub_eq_zero,
+    Finset.mem_image]
+  simp only [eq_comm]
 
 /-- A reformulation of `vanishingPoly_eval₂_eq_zero_iff_mem_image` for nonvanishing. -/
 lemma vanishingPoly_eval₂_ne_zero_of_not_mem_image
@@ -813,15 +799,8 @@ lemma card_eq_card_mul_of_constant_fibers
     (f : α → β) (k : ℕ)
     (hf : ∀ y, Fintype.card { x // f x = y } = k) :
     Fintype.card α = Fintype.card β * k := by
-  calc
-    Fintype.card α = Fintype.card (Σ y : β, { x // f x = y }) := by
-      simpa using (Fintype.card_congr (Equiv.sigmaFiberEquiv f).symm)
-    _ = ∑ y : β, Fintype.card { x // f x = y } := by
-      rw [Fintype.card_sigma]
-    _ = ∑ _ : β, k := by
-      simp [hf]
-    _ = Fintype.card β * k := by
-      simp
+  simpa [Fintype.card_sigma, hf]
+    using Fintype.card_congr (Equiv.sigmaFiberEquiv f).symm
 
 lemma card_preimage_eq_card_mul_of_constant_fibers
     {α β : Type*} [Fintype α] [Fintype β] (f : α → β) (k : ℕ)
