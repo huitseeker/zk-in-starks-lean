@@ -164,6 +164,13 @@ continuations. It does not prove concrete hash security, FRI soundness, or
 simulator running time. The separate two-component FRI split and its
 individual degree bounds are documented without a proof.
 
+For concrete FRI and DEEP-ALI, CSLib-frontier provides a separate
+[FRI development](https://github.com/cslib-community/cslib-frontier/tree/ba4d50f6c314b5b164cb63b47586627954b3dfa1/CslibFrontier/Crypto/Protocols/FRI)
+and [DEEP-ALI module](https://github.com/cslib-community/cslib-frontier/blob/ba4d50f6c314b5b164cb63b47586627954b3dfa1/CslibFrontier/Crypto/Protocols/FRI/DeepALI.lean).
+They prove folding, completeness, and soundness results under their stated
+hypotheses. Their protocol interfaces differ from ours; no correspondence or
+composition with the HVZK theorems is proved here.
+
 The ledger tracks 56 items, with 45 checked entries and 10 documented entries.
 The remaining entry, `align:eq-air-qbar-randomizer-kernel`, is the bounded-kernel
 gap. Formal coverage is 45/46, counting checked rows among checked or gap rows.

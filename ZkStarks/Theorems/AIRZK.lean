@@ -16,7 +16,11 @@ The honest source computes the FFT quotient from a valid randomized witness.
 Qbar reconstruction supplies its opening law. Lemma 2 then compares its full
 batch, including shifted witness and powered component claims, with the
 simulator's constructed surrogates. Concrete commitment security and FRI
-soundness are outside this statement. -/
+soundness are outside this statement.
+
+For concrete FRI and DEEP-ALI completeness and soundness results, see
+[CSLib-frontier](https://github.com/cslib-community/cslib-frontier/blob/ba4d50f6c314b5b164cb63b47586627954b3dfa1/CslibFrontier/Crypto/Protocols/FRI/DeepALI.lean).
+Its protocol interfaces are separate; no composition with this theorem is proved. -/
 -- span: paper=thm:zk:air
 theorem theorem6_protocol3_hvzk
     {K Coins Next : Type*} [Field K] [DecidableEq K]
