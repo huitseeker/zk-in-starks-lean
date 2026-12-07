@@ -813,15 +813,8 @@ lemma card_eq_card_mul_of_constant_fibers
     (f : α → β) (k : ℕ)
     (hf : ∀ y, Fintype.card { x // f x = y } = k) :
     Fintype.card α = Fintype.card β * k := by
-  calc
-    Fintype.card α = Fintype.card (Σ y : β, { x // f x = y }) := by
-      simpa using (Fintype.card_congr (Equiv.sigmaFiberEquiv f).symm)
-    _ = ∑ y : β, Fintype.card { x // f x = y } := by
-      rw [Fintype.card_sigma]
-    _ = ∑ _ : β, k := by
-      simp [hf]
-    _ = Fintype.card β * k := by
-      simp
+  simpa [Fintype.card_sigma, hf]
+    using Fintype.card_congr (Equiv.sigmaFiberEquiv f).symm
 
 lemma card_preimage_eq_card_mul_of_constant_fibers
     {α β : Type*} [Fintype α] [Fintype β] (f : α → β) (k : ℕ)
