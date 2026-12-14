@@ -86,4 +86,18 @@ theorem law {J : Type*} (positions : J → GaloisField p e)
   rw [IdealOraclePMF.batchLaw_eq_surrogates (H := H) (hdeg := h) Q hQ T beta
     family points hpoints hT safe polys values hp hv]
 
+/-- Outside the fit bound the coefficient of degree N is unreachable.
+The monomial at this degree is still a legal batch. -/
+theorem obstruction (large : 2 * N < k - 1) :
+    (X ^ N : F[X]).degree < (k - 1 : ℕ) ∧
+    ∀ L U : F[X], L.degree < N → L + X ^ (k - 1 - N) * U ≠ X ^ N := by
+  constructor
+  · rw [degree_X_pow]
+    exact_mod_cast (show N < k - 1 by omega)
+  intro L U hl he
+  have h := congrArg (fun B : F[X] => B.coeff N) he
+  have shift : ¬ k - 1 - N ≤ N := by omega
+  simp only [coeff_add, coeff_eq_zero_of_degree_lt hl, coeff_X_pow_mul',
+    ite_eq_right shift, zero_add, coeff_X_pow_self, zero_ne_one] at h
+
 end ZkStarks.BatchSplit
