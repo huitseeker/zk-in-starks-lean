@@ -1,6 +1,7 @@
 module
 public import ZkStarks.Lemmas.ResidueOpenings
 public import ZkStarks.Framework.AIRBatchClaims
+public import ZkStarks.Framework.IdealOraclePMF
 public section
 @[expose] section
 
@@ -32,6 +33,41 @@ structure Queries (H D : Finset (ZMod p)) (d : ℕ) (Q : Finset F)
   fri : T ⊆ D
   h_nF : Q.card ≤ nF
   h_nD : T.card ≤ nD
+
+/-- The finite DEEP sampling domain of Protocol 3. -/
+def admissible (H D : Finset (ZMod p)) (d : ℕ) : Finset F :=
+  Finset.univ.filter fun z => z ∉ D.image ι ∧ z ^ d ∉ D.image ι ∧
+    ∀ a ∈ H, z ^ d ≠ ι (a ^ d)
+
+omit [Fact (e > 0)] in
+lemma zero_admissible (hd : 0 < d) (hH : 0 ∉ H) (hD : 0 ∉ D) :
+    (0 : F) ∈ admissible H D d := by
+  have hz : (0 : F) ∉ D.image ι := by
+    intro h
+    obtain ⟨x, hx, he⟩ := Finset.mem_image.mp h
+    exact hD (((ι).injective (he.trans (map_zero ι).symm)) ▸ hx)
+  refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, hz, ?_⟩
+  rw [zero_pow hd.ne']
+  refine ⟨hz, fun a ha he => hH ?_⟩
+  have hzero := (ι).injective ((map_zero ι).trans he)
+  exact (eq_zero_of_pow_eq_zero hzero.symm) ▸ ha
+
+omit [Fact (e > 0)] in
+/-- A draw with replacement feeds its support to the opening law and
+its ordered indices to the batch. No injectivity of the power map is needed. -/
+lemma queries_of_draws (z : Fin nF → ↥(admissible (e := e) H D d)) (x : Fin nD → D) :
+    Queries H D d (IdealOraclePMF.support (fun j => (z j).val))
+      (IdealOraclePMF.support (fun j => (x j).val)) nF nD where
+  deep := by
+    intro y hy
+    obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hy
+    exact (Finset.mem_filter.mp (z j).property).2
+  fri := by
+    intro y hy
+    obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hy
+    exact (x j).property
+  h_nF := IdealOraclePMF.support_card _
+  h_nD := IdealOraclePMF.support_card _
 
 variable {Q : Finset (GaloisField p e)} {T : Finset (ZMod p)}
 variable (dom : Domain H D g d) (qs : Queries H D d Q T nF nD)
