@@ -2,6 +2,23 @@
   --verso-content-max-width: 90rem;
 }
 
+/* Reserve space for Verso's fixed search box, including beside the mobile menu. */
+.header-title {
+  padding-right: calc(var(--search-bar-width) + 1.5rem);
+}
+
+.header-title h1 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: clamp(1rem, 3.5cqi, 2rem);
+}
+
+@media screen and (max-width: 700px) {
+  :root {
+    --search-bar-width: min(12rem, 32vw);
+  }
+}
+
 .claim-meta {
   margin: 0 0 1.25rem;
   max-width: 90rem;

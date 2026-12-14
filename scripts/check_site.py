@@ -135,6 +135,8 @@ def main() -> None:
     stylesheet = site / "-verso-data" / "zk-starks-comparison.css"
     if not stylesheet.is_file():
         failures.append("custom comparison stylesheet is missing")
+    elif stylesheet.read_bytes() != (ROOT / "ZkStarksCompare" / "comparison.css").read_bytes():
+        failures.append("stale embedded stylesheet, rebuild ZkStarksCompare.Main from source")
 
     for source, page in pages.items():
         if r"\_" in "".join(page.code_text):
