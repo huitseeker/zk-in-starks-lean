@@ -182,6 +182,32 @@ lemma lagrangeAIRSimulatorOpenings_isProbabilityMeasure
       (lagrangeAIRTotal G air g qs challenges v z) i)
   infer_instance
 
+/-- Work directly with the two interpolation budgets, even for the
+geometry whose final selector is the vanishing polynomial of all cosets. -/
+theorem lagrangeAIR_openings_of_reduction
+    (G : LagrangeCosetGeometry (GaloisField p e) n)
+    (air : AIRConstraintSystem p (GaloisField p e) M C)
+    (g : ZMod p) (hg : g ≠ 0) (hH : H.image (g * ·) = H) (qs : QuerySet' p e H h n_F n_D)
+    (reduction : EvaluationRangeDegreeReduction (canonicalAIRWitnessQueries g qs) h)
+    (hQ : (toyWitnessQuerySet qs).card ≤ hp)
+    (challenges : AIRChallenges (GaloisField p e))
+    (constraintPoly : Fin C → AIRConstraintPoly (GaloisField p e) M)
+    (h_tied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
+    (w : Fin M → Polynomial (ZMod p)) (hw : airTraceSatisfiesOnH air g w H) :
+    lagrangeAIRHonestOpenings G g qs w hp
+        (lagrangeAIRComponents G air g hH challenges constraintPoly h_tied w hw) =
+      lagrangeAIRSimulatorOpenings G air g qs challenges hp := by
+  rw [lagrangeAIRHonestOpenings,
+    lagrangePolynomialJointLaw_factor _ hQ _ _
+      (fun z => G.only_zero z.val)
+      G.constants_ne_zero _ _ _ (lagrangeAIRTotal G air g qs challenges)
+      (lagrangeAIRComponents_total G air g hH qs challenges constraintPoly h_tied w hw),
+    canonicalAIR_observation_law,
+    jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_degreeReduction
+      H w (fun _ => 0) _ h
+      reduction (canonicalAIRWitnessQueries_disjoint g hg hH qs)]
+  rfl
+
 /-- Honest component openings have the simulator law under both paper masking
 budgets. No individual unmasked component is assumed to factor through the
 witness observations. -/
@@ -203,16 +229,8 @@ theorem lagrangeAIR_openings_simulator_correct
         (Finset.card_union_le _ _).trans (Nat.add_le_add_left Finset.card_image_le _)
       _ ≤ n_F + n_D := Nat.add_le_add qs.h_Q_F_card qs.h_Q_D_card
       _ ≤ hp := hp_budget
-  rw [lagrangeAIRHonestOpenings,
-    lagrangePolynomialJointLaw_factor _ hQ _ _
-      (fun z => G.only_zero z.val)
-      G.constants_ne_zero _ _ _ (lagrangeAIRTotal G air g qs challenges)
-      (lagrangeAIRComponents_total G air g hH qs challenges constraintPoly h_tied w hw),
-    canonicalAIR_observation_law,
-    jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_degreeReduction
-      H w (fun _ => 0) _ h
-      (canonicalAIRWitnessQueries_degreeReduction g qs h_budget)
-      (canonicalAIRWitnessQueries_disjoint g hg hH qs)]
-  rfl
+  exact lagrangeAIR_openings_of_reduction G air g hg hH qs
+    (canonicalAIRWitnessQueries_degreeReduction g qs h_budget) hQ challenges
+    constraintPoly h_tied w hw
 
 end ZkStarks
