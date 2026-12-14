@@ -298,14 +298,15 @@ theorem lagrangePolynomialMaskMeasure_isProbabilityMeasure
 translation between two different unmasked component families. -/
 theorem lagrangePolynomialMaskLaw_eq_of_sum_eq
     (Q : Finset F) (hQ : Q.card ≤ hp) (v : Fin (n + 1) → Q → F) (c : Fin (n + 1) → F)
-    (q q' : Fin (n + 1) → Q → F) (hv : ∀ i z, v i z ≠ 0) (hc : c (Fin.last n) ≠ 0)
-    (h : ∀ z, lagrangeValueSum (fun i => v i z) c (fun i => q' i z) =
-      lagrangeValueSum (fun i => v i z) c (fun i => q i z)) :
+    (q q' : Fin (n + 1) → Q → F)
+    (hv : ∀ z i j, v i z = 0 → v j z = 0 → i = j) (hc : ∀ i, c i ≠ 0)
+    (h : ∀ z, lagrangeObservation (fun i => v i z) c (fun i => q' i z) =
+      lagrangeObservation (fun i => v i z) c (fun i => q i z)) :
     lagrangePolynomialMaskMeasure (hp := hp) Q v c q =
       lagrangePolynomialMaskMeasure (hp := hp) Q v c q' := by
   choose delta hdelta using fun z =>
-    lagrangeMaskValues_exists_of_sum_eq (fun i => v i z) c
-      (fun i => q i z) (fun i => q' i z) (fun i => hv i z) hc (h z)
+    lagrangeMaskValues_transitive (fun i => v i z) c
+      (fun i => q i z) (fun i => q' i z) (hv z) hc (h z)
   choose correction hcorrection using fun i =>
     canonical_bounded_interpolation Q hQ (fun z => delta z i)
   let translate := Equiv.addRight correction
@@ -334,17 +335,17 @@ def lagrangePolynomialMaskKernel
     (Q : Finset F) (v : Fin (n + 1) → Q → F) (c : Fin (n + 1) → F)
     (total : Q → F) : Measure (Fin (n + 1) → Q → F) :=
   lagrangePolynomialMaskMeasure (hp := hp) Q v c
-    (fun i z => lagrangeDecode (fun j => v j z) c (total z) i)
+    (fun i z => lagrangeReference (fun j => v j z) c (total z) i)
 
 theorem lagrangePolynomialMaskMeasure_eq_kernel
     (Q : Finset F) (hQ : Q.card ≤ hp) (v : Fin (n + 1) → Q → F) (c : Fin (n + 1) → F)
     (q : Fin (n + 1) → Q → F)
-    (hv : ∀ i z, v i z ≠ 0) (hc : c (Fin.last n) ≠ 0) :
+    (hv : ∀ z i j, v i z = 0 → v j z = 0 → i = j) (hc : ∀ i, c i ≠ 0) :
     lagrangePolynomialMaskMeasure (hp := hp) Q v c q =
       lagrangePolynomialMaskKernel (hp := hp) Q v c
-        (fun z => lagrangeValueSum (fun i => v i z) c (fun i => q i z)) :=
+        (fun z => lagrangeObservation (fun i => v i z) c (fun i => q i z)) :=
   lagrangePolynomialMaskLaw_eq_of_sum_eq Q hQ v c _ _ hv hc
-    (fun z => lagrangeValueSum_decode _ _ _ (hv (Fin.last n) z) hc)
+    (fun _ => lagrangeReference_observation _ _ _ hc)
 
 variable {S V : Type*}
 variable [MeasurableSpace S] [DiscreteMeasurableSpace S]
@@ -364,9 +365,10 @@ depends only on observed witness values. This does not require the individual
 unmasked components to be determined by those observations. -/
 theorem lagrangePolynomialJointLaw_factor
     (Q : Finset F) (hQ : Q.card ≤ hp) (v : Fin (n + 1) → Q → F) (c : Fin (n + 1) → F)
-    (hv : ∀ i z, v i z ≠ 0) (hc : c (Fin.last n) ≠ 0) (mu : Measure S) (observe : S → V)
+    (hv : ∀ z i j, v i z = 0 → v j z = 0 → i = j) (hc : ∀ i, c i ≠ 0)
+    (mu : Measure S) (observe : S → V)
     (components : S → Fin (n + 1) → Q → F) (total : V → Q → F)
-    (h_total : ∀ s z, lagrangeValueSum (fun i => v i z) c
+    (h_total : ∀ s z, lagrangeObservation (fun i => v i z) c
       (fun i => components s i z) = total (observe s) z) :
     lagrangePolynomialJointLaw (hp := hp) Q v c mu observe components =
       (Measure.map observe mu).bind (fun w => Measure.map (fun q => (w, q))
