@@ -11,6 +11,35 @@ namespace ZkStarks.IdealOraclePMF
 variable {p e : ℕ} [Fact p.Prime] [Fact (e > 0)]
 variable {H : Finset (ZMod p)} {hdeg m : ℕ} {I : Type*} [Fintype I]
 
+section Draws
+
+variable {A : Type*} [DecidableEq A] {n : ℕ}
+
+/-- Use the tuple itself as verifier coins. Interpolation sees its image.
+Repeated draws retain separate indices for the powers in the batch. -/
+def support (z : Fin n → A) := Finset.univ.image z
+
+def ordered (z : Fin n → A) (j : Fin n) : support z :=
+  ⟨z j, Finset.mem_image_of_mem z (Finset.mem_univ j)⟩
+
+lemma support_card (z : Fin n → A) : (support z).card ≤ n :=
+  Finset.card_image_le.trans (by simp)
+
+lemma ordered_surjective (z : Fin n → A) : Function.Surjective (ordered z) := by
+  intro x
+  obtain ⟨j, _, hj⟩ := Finset.mem_image.mp x.property
+  exact ⟨j, Subtype.ext hj⟩
+
+/-- Independent uniform draws with replacement from a nonempty finite domain. -/
+def draws (S : Finset A) [Nonempty S] (n : ℕ) : PMF (Fin n → S) := FiniteLaw.uniform
+
+omit [DecidableEq A] in
+lemma draws_mass (S : Finset A) [Nonempty S] (z : Fin n → S) :
+    draws S n z = ((S.card : ENNReal)⁻¹) ^ n := by
+  simp [draws, FiniteLaw.uniform, ENNReal.inv_pow]
+
+end Draws
+
 def batchLaw (QD : Finset (ZMod p)) (batch : Polynomial (GaloisField p e)) :
     PMF (MaskBatchTranscript p e QD) :=
   FiniteLaw.uniform.map (paperMaskBatchTranscriptMap (H := H) (hdeg := hdeg) QD batch)

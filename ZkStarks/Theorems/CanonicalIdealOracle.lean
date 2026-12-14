@@ -204,7 +204,7 @@ def honestLaw
     (air : AIRConstraintSystem p (GaloisField p e) M C) (hH : H.image (g * ·) = H)
     (constraintPoly : Fin C → AIRConstraintPoly (GaloisField p e) M)
     (h_tied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
-    (points : ∀ a c, Fin n_F ≃ (queries a c).Q_F)
+    (points : ∀ a c, Fin n_F → (queries a c).Q_F)
     (lambda : GaloisField p e → Coins → GaloisField p e)
     (early : PMF (GaloisField p e)) (coins : GaloisField p e → PMF Coins)
     (w : Fin M → Polynomial (ZMod p)) (hw : airTraceSatisfiesOnH air g w H) (hp : ℕ) :
@@ -220,7 +220,7 @@ def honestLaw
 
 def simulatorLaw
     (air : AIRConstraintSystem p (GaloisField p e) M C)
-    (points : ∀ a c, Fin n_F ≃ (queries a c).Q_F)
+    (points : ∀ a c, Fin n_F → (queries a c).Q_F)
     (lambda : GaloisField p e → Coins → GaloisField p e)
     (early : PMF (GaloisField p e)) (coins : GaloisField p e → PMF Coins) (hp : ℕ) :
     PMF (View (M := M) (n := n) g queries) :=
@@ -239,7 +239,7 @@ theorem honestLaw_eq_simulatorLaw
     (h_tied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
     (h_rules : ∀ i, (constraintPoly i).totalDegree ≤ n + 2)
     (h_sel : ∀ i, (air.selector i).natDegree ≤ H.card - 1) (hpos : 1 ≤ h)
-    (points : ∀ a c, Fin n_F ≃ (queries a c).Q_F)
+    (points : ∀ a c, Fin n_F → (queries a c).Q_F)
     (lambda : GaloisField p e → Coins → GaloisField p e)
     (early : PMF (GaloisField p e)) (coins : GaloisField p e → PMF Coins)
     (hbudget : 2 * (e * n_F + n_D) ≤ h) (hpbudget : n_F + n_D ≤ hp)
@@ -298,7 +298,7 @@ theorem theorem7_canonical_hvzk
     (h_reduced : air.reducedDegree = n + 1)
     (h_rules : ∀ i, (constraintPoly i).totalDegree ≤ air.reducedDegree + 1)
     (h_sel : ∀ i, (air.selector i).natDegree ≤ H.card - 1) (hpos : 1 ≤ h)
-    (points : ∀ a c, Fin n_F ≃ (queries a c).Q_F)
+    (points : ∀ a c, Fin n_F → (queries a c).Q_F)
     (lambda : GaloisField p e → Coins → GaloisField p e)
     (early : PMF (GaloisField p e)) (coins : GaloisField p e → PMF Coins)
     (hbudget : 2 * (e * n_F + n_D) ≤ h) (hpbudget : n_F + n_D ≤ hp)
