@@ -20,6 +20,7 @@ public import ZkStarks.Lemmas.Permutation
 public import ZkStarks.Theorems.RunningProduct
 public import ZkStarks.Theorems.AIRZK
 public import ZkStarks.Theorems.Auxiliary
+public import ZkStarks.Theorems.CoordinateBatch
 public import ZkStarks.Theorems.CanonicalAIRIntegration
 public import ZkStarks.Theorems.ToyIdealOracle
 public import ZkStarks.Theorems.CanonicalIdealOracle
