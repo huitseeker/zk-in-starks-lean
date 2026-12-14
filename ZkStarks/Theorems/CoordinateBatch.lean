@@ -102,6 +102,7 @@ lemma oracle_values (Q : Finset F) (l : Option (F →ₗ[ZMod p] ZMod p))
 Repeated slots in polys allow every coordinate of one masked component to
 use the same source. The transcript retains the enlarged observations so
 a continuation can restrict them to just the requested coordinates. -/
+-- span: paper=cor:lagrange:coordinates
 theorem fullLaw {Early Coins S I : Type*} [Fintype I] {V : Early → Coins → Type*}
     (Q : Early → Coins → Fin m → Finset F) (T : Early → Coins → Finset (ZMod p))
     (beta : Early → Coins → F) (family : Early → Coins → I → Fin m)

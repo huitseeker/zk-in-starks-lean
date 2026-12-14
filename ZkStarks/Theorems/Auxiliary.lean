@@ -63,6 +63,7 @@ theorem twoRounds_eq {A V : Type*} (coins : PMF A)
 /-- Instantiate the fixed challenge with the residue version of Protocol 3.
 The auxiliary trace depends on the original witness and the public challenge.
 Both dimensions and the masking budget are fixed before sampling. -/
+-- span: paper=cor:auxiliary-columns
 theorem fixed_challenge {e C n_F n_D : ℕ} [Fact (e > 0)] {H D : Finset (ZMod p)}
     {A Coins V : Type*} (alpha : A)
     (w : Fin M → Polynomial (ZMod p))

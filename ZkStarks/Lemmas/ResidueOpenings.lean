@@ -15,6 +15,7 @@ variable {F : Type*} [Field F] {d : ℕ}
 
 /-- Equation (6) holds in the polynomial ring, including at zero and when
 the characteristic divides the number of components. -/
+-- span: paper=e:air:quotientfftdecomposition
 theorem residueComponents_remainder (hd : 0 < d) (q : F[X]) (y : F) :
     q %ₘ (X ^ d - C y) =
       ∑ i : Fin d, monomial i.val ((residueComponents d q i).eval y) := by

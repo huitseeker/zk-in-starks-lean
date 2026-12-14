@@ -119,7 +119,6 @@ lemma qbar_mask_image_eq_full {H : Finset (ZMod p)} {Qbar : Finset K} {h : ℕ}
     simpa [qbarEvaluation, Polynomial.eval₂_mul] using hr z
 /-- The three actual evaluation images in the paper agree. This is equality
 of ranges, without assuming surjectivity onto the whole function space. -/
--- span: paper=eq:air:qbar-evaluation-image
 lemma qbar_evaluation_images {H : Finset (ZMod p)} {Qbar : Finset K} {h : ℕ}
     (hcorr : QbarWitnessCorrectionInterpolable (p := p) H Qbar h) :
     Set.range (fun r : Polynomial.degreeLT (ZMod p) h => qbarEvaluation Qbar (vanishingPoly H * r.val)) =
@@ -636,7 +635,6 @@ theorem airPaperLayerTwoJointMeasure_eq_randomizer_map
 
 /-- The paper pushforward step: witness-independence on `Qbar` implies
 witness-independence of the full queried Layer 2 transcript. -/
--- span: paper=lem:air:evaluation
 theorem airPaperLayerTwoJointMeasure_witness_independent
     (challenges : AIRChallenges K)
     (data : AIRLayerTwoCosetReconstructionData (K := K) air H g Q_F Q_D)

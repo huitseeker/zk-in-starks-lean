@@ -148,6 +148,7 @@ variable (qs : Queries H D air.reducedDegree Q T nF nD)
 /-- Lemma 3, as a normalized joint law on the actual openings. The simulator
 uses only public data and uniform residues, with no satisfaction assumption
 on its representatives. -/
+-- span: paper=lem:air:evaluation
 theorem openings (htied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (P i))
     (w : Fin M → (ZMod p)[X]) (hw : airTraceSatisfiesOnH air g w H)
     (budget : 2 * air.reducedDegree * (e * nF + nD) + nD ≤ h) :
