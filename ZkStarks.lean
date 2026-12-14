@@ -7,6 +7,7 @@ public import ZkStarks.Framework.IdealOraclePMF
 public import ZkStarks.Lemmas.Evaluation
 public import ZkStarks.Lemmas.Decoupling
 public import ZkStarks.Lemmas.Protocol2Claims
+public import ZkStarks.Lemmas.BatchSplit
 public import ZkStarks.Lemmas.AIRSemantics
 public import ZkStarks.Lemmas.AIRSatisfaction
 public import ZkStarks.Lemmas.AIRFieldMap
