@@ -15,20 +15,20 @@ This file formalizes the constraint comparison in Appendix A of the paper. The
 paper first states the grand-product identity, then explains why the original
 running-product constraints can fail at critical points. The proofs below show
 local acceptance of the muted equation at two boundary cases and equivalence
-with the original equation at regular points. They do not prove global
-completeness or statistical zero knowledge for a permutation protocol.
+with the original equation at regular points. The cyclic construction and
+the separate visible-abort calculation are in `Theorems.RunningProduct`.
 -/
 
 section GrandProduct
 
 variable {ι F : Type*} [Field F]
 
-/-- The ratio in Equation (18), evaluated over a finite domain. -/
+/-- The ratio in Equation (19), evaluated over a finite domain. -/
 -- span: paper=e:grand:product
 def grandProductRatio (H : Finset ι) (alpha : F) (w₁ w₂ : ι → F) : F :=
   ∏ x ∈ H, (alpha - w₁ x) / (alpha - w₂ x)
 
-/-- Equal numerator and denominator products give Equation (18) whenever the
+/-- Equal numerator and denominator products give Equation (19) whenever the
 denominator product is nonzero. -/
 theorem grandProductRatio_eq_one_of_products_eq
     (H : Finset ι) (alpha : F) (w₁ w₂ : ι → F)
@@ -44,12 +44,12 @@ section RunningProductConstraints
 
 variable {F : Type*} [Field F]
 
-/-- Equation (19), with `L₁` placed first using commutativity. -/
+/-- Equation (20), with `L₁` placed first using commutativity. -/
 -- span: paper=e:running:product:initial:constraint
 def runningProductInitialConstraint (L₁ Z : F) : Prop :=
   L₁ * (Z - 1) = 0
 
-/-- Equation (20), the original incremental running-product constraint. -/
+/-- Equation (21), the original incremental running-product constraint. -/
 -- span: paper=e:running:product:incremental:constraint
 def runningProductIncrementalConstraint
     (alpha w₁ w₂ Z Znext : F) : Prop :=
@@ -89,8 +89,8 @@ theorem runningProductConstraints_accept_double_critical_point
   simp [runningProductIncrementalConstraint,
     mutedRunningProductIncrementalConstraint]
 
-/-- A backward critical point at the initial domain point makes Equations (19)
-and (20) inconsistent when the other witness value differs from the challenge. -/
+/-- A backward critical point at the initial domain point makes Equations (20)
+and (21) inconsistent when the other witness value differs from the challenge. -/
 theorem originalRunningProduct_unsatisfiable_at_first_backward_critical_point
     (alpha w₁ : F) (h₁ : w₁ ≠ alpha) : ¬ ∃ Z Znext,
       runningProductInitialConstraint (1 : F) Z ∧

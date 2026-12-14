@@ -17,6 +17,7 @@ public import ZkStarks.Lemmas.Canonical
 public import ZkStarks.Lemmas.LagrangeMasking
 public import ZkStarks.Lemmas.LagrangeDecomposition
 public import ZkStarks.Lemmas.Permutation
+public import ZkStarks.Theorems.RunningProduct
 public import ZkStarks.Theorems.AIRZK
 public import ZkStarks.Theorems.CanonicalAIRIntegration
 public import ZkStarks.Theorems.ToyIdealOracle
