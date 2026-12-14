@@ -105,4 +105,57 @@ theorem mask_budget (Q : Finset F) (hs : (Prob.galoisClosure Q).card ≤ hp)
     ∃ t : Polynomial.degreeLT F hp, ∀ z : galoisClosure Q, t.val.eval z.val = values z :=
   canonical_bounded_interpolation _ hs values
 
+omit [Fact (e > 0)] in
+/-- Count both coordinate variants on the same supports. Z contains the
+conjugates of the DEEP points and T the embedded base positions. -/
+lemma row_counts (Z T : Finset F) (b : F) (hz : Z.card ≤ e * nF) (ht : T.card ≤ nD) :
+    let shift := fun S : Finset F => S.image (b * ·)
+    let plain := Z ∪ T
+    let both := plain ∪ shift Z
+    plain.card ≤ e * nF + nD ∧ (plain ∪ shift plain).card ≤ 2 * (e * nF + nD) ∧
+    both.card ≤ 2 * e * nF + nD ∧
+      (both ∪ shift both).card ≤ 3 * e * nF + 2 * nD := by
+  intro shift plain both
+  have hs (S : Finset F) : (shift S).card ≤ S.card := Finset.card_image_le
+  have h₁ : plain.card ≤ e * nF + nD := (Finset.card_union_le _ _).trans (add_le_add hz ht)
+  have h₂ : both.card ≤ 2 * e * nF + nD := by
+    rw [mul_assoc]
+    exact (Finset.card_union_le _ _).trans (by have := hs Z; omega)
+  refine ⟨h₁, (Finset.card_union_le _ _).trans (by have := hs plain; omega), h₂, ?_⟩
+  have sub : both ∪ shift both ⊆ both ∪ (shift T ∪ shift (shift Z)) := by
+    intro x hx
+    rcases Finset.mem_union.mp hx with hx | hx
+    · exact Finset.mem_union_left _ hx
+    obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hx
+    rcases Finset.mem_union.mp hy with hy | hy
+    · rcases Finset.mem_union.mp hy with hy | hy
+      · exact Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_image_of_mem _ hy))
+      · exact Finset.mem_union_right _ (Finset.mem_union_left _ (Finset.mem_image_of_mem _ hy))
+    · exact Finset.mem_union_right _ (Finset.mem_union_right _ (Finset.mem_image_of_mem _ hy))
+  apply (Finset.card_le_card sub).trans
+  rw [mul_assoc] at h₂ ⊢
+  have := Finset.card_union_le (shift T) (shift (shift Z))
+  exact (Finset.card_union_le _ _).trans (by
+    have := hs T
+    have := hs (shift Z)
+    have := hs Z
+    omega)
+
+omit [Fact (e > 0)] in
+/-- A base-field envelope retains every conjugate factor, without adding
+any new factors or increasing the degree allowance. -/
+lemma conjugate_factor {A : (ZMod p)[X]} {d : ℕ} {y : F}
+    (hy : X ^ d - C y ∣ A.map ι) (i : ℕ) :
+    X ^ d - C (y ^ p ^ i) ∣ A.map ι := by
+  induction i with
+  | zero => simpa using hy
+  | succ i ih =>
+    have hf : (frobeniusRingHom (p := p) (e := e)).comp ι = ι := by
+      ext a
+      simp [RingHom.comp_apply, ← map_pow, ZMod.pow_card]
+    have hh := Polynomial.map_dvd (frobeniusRingHom (p := p) (e := e)) ih
+    rw [Polynomial.map_map, hf, Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_X,
+      Polynomial.map_C, frobeniusRingHom_apply, ← pow_mul, ← pow_succ] at hh
+    exact hh
+
 end ZkStarks.Coordinates
