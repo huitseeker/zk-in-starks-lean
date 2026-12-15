@@ -978,21 +978,30 @@
       ],
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `cor:lagrange:coordinates`",
-      "scope_note": "The opening laws use enlarged conjugate queries. Projection commutes with reduction by a base polynomial. The full law assumes a matching read map, joint opening law, family degrees and separation. Specialization to the exact paper lists remains separate."
+      "scope_note": "The simulator interpolates on the conjugate closure. Reduction by a base polynomial commutes with coordinate projection. The protocol instances below supply the read maps and prove the opening laws, degree bounds and separation required by the batch theorem."
     },
     {
       "id": "paper:coordinate-instance",
       "kind": "lemma",
-      "title": "Coordinate protocol instantiation",
+      "title": "Coordinate protocols for canonical and Lagrange components",
       "paper_ids": [],
-      "lean_decls": [],
-      "coverage_status": "gap",
+      "lean_decls": [
+        "ZkStarks.Coordinates.canonical_hvzk",
+        "ZkStarks.Coordinates.lagrange_hvzk",
+        "ZkStarks.Coordinates.extra_hvzk",
+        "ZkStarks.Coordinates.extraFreedom_eq",
+        "ZkStarks.Coordinates.Draw.Bounds",
+        "ZkStarks.Coordinates.basis",
+        "ZkStarks.Coordinates.slot",
+        "ZkStarks.Coordinates.coordinate",
+        "ZkStarks.Coordinates.Draw.restrict_observe",
+        "ZkStarks.Coordinates.protocol"
+      ],
+      "coverage_status": "checked",
       "paper_locator": "V2 lines 1064 to 1065",
-      "scope_note": "The component laws and generic batching result above still need a single instantiation enumerating all basis coordinates, identifying the restricted views and discharging the read and degree premises for each variant.",
+      "scope_note": "Each masked component supplies one oracle per basis coordinate. Both query patterns allow repeated draws. The verifier sees only the requested values and the masked batch. The three theorems prove equality after any common randomized continuation. Equation (18) uses the smaller bound for the extra quotient.",
       "paper_anchor": "cor:lagrange:coordinates",
-      "paper_offset": 1,
-      "coverage_reason": "The component laws and generic batching result above still need a single instantiation enumerating all basis coordinates, identifying the restricted views and discharging the read and degree premises for each variant.",
-      "tracking_reference": "README.md#coverage"
+      "paper_offset": 1
     },
     {
       "id": "align:coordinate-budgets",
@@ -1016,6 +1025,8 @@
       "title": "FFT coordinates on conjugate arguments",
       "paper_ids": [],
       "lean_decls": [
+        "ZkStarks.Coordinates.fft_hvzk",
+        "ZkStarks.Coordinates.fft_closure",
         "ZkStarks.Coordinates.fft",
         "ZkStarks.Coordinates.conjugate_factor",
         "ZkStarks.Residue.recover_eq",
@@ -1023,7 +1034,7 @@
       ],
       "coverage_status": "checked",
       "paper_locator": "V2 lines 1070 to 1071",
-      "scope_note": "Conjugating the two envelope factors supplies every value needed by coordinate interpolation. The joint law covers all base-linear coordinate readings of the honest components together with trace readings, under the original FFT budget. It stops before coordinate batching.",
+      "scope_note": "A single uniform residue source supplies the trace and component values on conjugate points. The batch uses the powered DEEP points and the original FRI positions. The full protocol keeps the original FFT witness budget.",
       "paper_anchor": "cor:lagrange:coordinates",
       "paper_offset": 3
     },

@@ -27,16 +27,16 @@ This chapter follows the paper's section and statement order. Each item
 shows its coverage status, source locator, scope, paper text, and exact
 Lean declarations. The signatures and printed definitions below are checked by Lean.
 
-The ledger contains `69` items. Of these, `54` are checked,
-`10` are documented, `2` are gaps, and
-`3` are excluded. Formal coverage is `54/56`.
+The ledger contains `69` items. Of these, `55` are checked,
+`10` are documented, `1` is a gap, and
+`3` are excluded. Formal coverage is `55/56`.
 This fraction counts checked rows among rows marked checked or gap. It does
 not count documented rows or measure how much of each mathematical claim is proved.
 
 Span's native environment inventory reports `24` paper objects,
 `22` fully formalized matches, and `91.7%` coverage.
-Its `34` alignment entries include `22` coherent,
-`0` paper-only, `10` Lean-only, and `2` incoherent spans.
+Its `35` alignment entries include `22` coherent,
+`0` paper-only, `11` Lean-only, and `2` incoherent spans.
 The curated ledger also tracks supporting equations, section containers, and
 unlabeled claims. Local regeneration writes native Span diagnostics to
 `build/span/compare.txt` and `build/span/stats.json` for separate inspection.
@@ -4905,7 +4905,7 @@ Coverage status is `checked`.
 
 The paper location is LaTeX label `cor:lagrange:coordinates`.
 
-The opening laws use enlarged conjugate queries. Projection commutes with reduction by a base polynomial. The full law assumes a matching read map, joint opening law, family degrees and separation. Specialization to the exact paper lists remains separate.
+The simulator interpolates on the conjugate closure. Reduction by a base polynomial commutes with coordinate projection. The protocol instances below supply the read maps and prove the opening laws, degree bounds and separation required by the batch theorem.
 
 :::
 
@@ -5079,14 +5079,14 @@ ZkStarks.Prob.galoisClosure {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 
 :::
 ::::
 
-## Coordinate protocol instantiation
+## Coordinate protocols for canonical and Lagrange components
 
 :::claimMeta
-Coverage status is `gap`.
+Coverage status is `checked`.
 
 The paper location is V2 lines 1064 to 1065.
 
-The component laws and generic batching result above still need a single instantiation enumerating all basis coordinates, identifying the restricted views and discharging the read and degree premises for each variant.
+Each masked component supplies one oracle per basis coordinate. Both query patterns allow repeated draws. The verifier sees only the requested values and the masked batch. The three theorems prove equality after any common randomized continuation. Equation (18) uses the smaller bound for the extra quotient.
 
 :::
 
@@ -5099,11 +5099,273 @@ At each $`z\in\bar Q` the simulator chooses a component with nonzero coefficient
 :::
 
 :::leanColumn
-Lean coverage
+Lean declarations
 
-The excerpt is documented here without a corresponding Lean proof.
+```lean -show (name := lean_output_50_1)
+#check ZkStarks.Coordinates.canonical_hvzk
+```
 
-The tracking reference is README.md#coverage.
+```leanOutput lean_output_50_1
+ZkStarks.Coordinates.canonical_hvzk.{u_1, u_2} {p e M n nF C h hp : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
+  {H D : Finset (ZMod p)} {Coins : Type u_1} {Next : Type u_2} (g : ZMod p) (hg : g ≠ 0)
+  (hH : Finset.image (fun x => g * x) H = H) (disj : Disjoint H D) (domain : Finset.image (fun x => g * x) D = D)
+  (both : Bool) (q : GaloisField p e → Coins → ZkStarks.Coordinates.Draw p e nF)
+  (bounds : ∀ (a : GaloisField p e) (c : Coins), (q a c).Bounds H D g both h hp)
+  (beta : GaloisField p e → Coins → GaloisField p e) (early : PMF (GaloisField p e))
+  (coins : GaloisField p e → PMF Coins) (w : Fin M → Polynomial (ZMod p))
+  (run : ZkStarks.Coordinates.View g 1 both q M (n + 1) → PMF Next)
+  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C)
+  (P : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (P i))
+  (rules : ∀ (i : Fin C), MvPolynomial.totalDegree (P i) ≤ air.reducedDegree + 1)
+  (sel : ∀ (i : Fin C), (air.selector i).natDegree ≤ H.card - 1) (pos : 1 ≤ h)
+  (hw : ZkStarks.airTraceSatisfiesOnH air g w H) (deg : ∀ (i : Fin M), (w i).degree < ↑H.card)
+  (reduced : air.reducedDegree = n + 1) :
+  (ZkStarks.Coordinates.honest g 1 both q beta early coins H (ZkStarks.CanonicalIdeal.batchFreedom h hp n)
+          (ZkStarks.CanonicalIdeal.sourcePMF p e h hp M n) fun a =>
+          ZkStarks.CanonicalIdeal.polynomials air g hH { lambda := a } P tied w hw).bind
+      run =
+    (ZkStarks.Coordinates.simulator g 1 both q beta early coins H (ZkStarks.CanonicalIdeal.batchFreedom h hp n)
+          fun a c =>
+          PMF.map (⋯.narrow hg hH disj)
+            (ZkStarks.CanonicalIdeal.openingPMF air g (⋯.enlarged hg hH disj) { lambda := a }
+              (ZkStarks.canonicalBlockSize H.card h n) n hp)).bind
+      run
+```
+
+```lean -show (name := lean_output_50_2)
+#check ZkStarks.Coordinates.lagrange_hvzk
+```
+
+```leanOutput lean_output_50_2
+ZkStarks.Coordinates.lagrange_hvzk.{u_1, u_2} {p e M n nF C h hp : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
+  {H D : Finset (ZMod p)} {Coins : Type u_1} {Next : Type u_2} (g : ZMod p) (hg : g ≠ 0)
+  (hH : Finset.image (fun x => g * x) H = H) (disj : Disjoint H D) (domain : Finset.image (fun x => g * x) D = D)
+  (both : Bool) (q : GaloisField p e → Coins → ZkStarks.Coordinates.Draw p e nF)
+  (bounds : ∀ (a : GaloisField p e) (c : Coins), (q a c).Bounds H D g both h hp)
+  (beta : GaloisField p e → Coins → GaloisField p e) (early : PMF (GaloisField p e))
+  (coins : GaloisField p e → PMF Coins) (w : Fin M → Polynomial (ZMod p))
+  (run : ZkStarks.Coordinates.View g 1 both q M (n + 1) → PMF Next)
+  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C)
+  (P : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (P i))
+  (rules : ∀ (i : Fin C), MvPolynomial.totalDegree (P i) ≤ air.reducedDegree + 1)
+  (sel : ∀ (i : Fin C), (air.selector i).natDegree ≤ H.card - 1) (pos : 1 ≤ h)
+  (hw : ZkStarks.airTraceSatisfiesOnH air g w H) (deg : ∀ (i : Fin M), (w i).degree < ↑H.card)
+  (G : ZkStarks.LagrangeCosetGeometry (GaloisField p e) n) (card : ∀ (i : Fin (n + 1)), (G.cosets i).card = H.card)
+  (reduced : air.reducedDegree = n + 1) :
+  (ZkStarks.Coordinates.honest g 1 both q beta early coins H (max ((n + 2) * h) hp)
+          (ZkStarks.LagrangeIdeal.sourcePMF p e h hp M n) fun a =>
+          ZkStarks.LagrangeIdeal.polynomials G air g hH { lambda := a } P tied w hw).bind
+      run =
+    (ZkStarks.Coordinates.simulator g 1 both q beta early coins H (max ((n + 2) * h) hp) fun a c =>
+          PMF.map (⋯.narrow hg hH disj)
+            (ZkStarks.LagrangeIdeal.openingPMF G air g (⋯.enlarged hg hH disj) { lambda := a } hp)).bind
+      run
+```
+
+```lean -show (name := lean_output_50_3)
+#check ZkStarks.Coordinates.extra_hvzk
+```
+
+```leanOutput lean_output_50_3
+ZkStarks.Coordinates.extra_hvzk.{u_1, u_2} {p e M n nF C h hp : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
+  {H D : Finset (ZMod p)} {Coins : Type u_1} {Next : Type u_2} (g : ZMod p) (hg : g ≠ 0)
+  (hH : Finset.image (fun x => g * x) H = H) (disj : Disjoint H D) (domain : Finset.image (fun x => g * x) D = D)
+  (both : Bool) (q : GaloisField p e → Coins → ZkStarks.Coordinates.Draw p e nF)
+  (bounds : ∀ (a : GaloisField p e) (c : Coins), (q a c).Bounds H D g both h hp)
+  (beta : GaloisField p e → Coins → GaloisField p e) (early : PMF (GaloisField p e))
+  (coins : GaloisField p e → PMF Coins) (w : Fin M → Polynomial (ZMod p))
+  (run : ZkStarks.Coordinates.View g 1 both q M (n + 1) → PMF Next)
+  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C)
+  (P : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (P i))
+  (rules : ∀ (i : Fin C), MvPolynomial.totalDegree (P i) ≤ air.reducedDegree + 1)
+  (sel : ∀ (i : Fin C), (air.selector i).natDegree ≤ H.card - 1) (pos : 1 ≤ h)
+  (hw : ZkStarks.airTraceSatisfiesOnH air g w H) (deg : ∀ (i : Fin M), (w i).degree < ↑H.card)
+  (G : ZkStarks.LagrangeCosetGeometry (GaloisField p e) n) (extra : G.Extra H.card) (reduced : air.reducedDegree = n) :
+  (ZkStarks.Coordinates.honest g 1 both q beta early coins H (ZkStarks.Coordinates.extraFreedom H.card h hp n)
+          (ZkStarks.LagrangeIdeal.sourcePMF p e h hp M n) fun a =>
+          ZkStarks.LagrangeIdeal.polynomials G air g hH { lambda := a } P tied w hw).bind
+      run =
+    (ZkStarks.Coordinates.simulator g 1 both q beta early coins H (ZkStarks.Coordinates.extraFreedom H.card h hp n)
+          fun a c =>
+          PMF.map (⋯.narrow hg hH disj)
+            (ZkStarks.LagrangeIdeal.openingPMF G air g (⋯.enlarged hg hH disj) { lambda := a } hp)).bind
+      run
+```
+
+```lean -show (name := lean_output_50_4)
+#check ZkStarks.Coordinates.extraFreedom_eq
+```
+
+```leanOutput lean_output_50_4
+ZkStarks.Coordinates.extraFreedom_eq (N h hp d : ℕ) :
+  N + ZkStarks.Coordinates.extraFreedom N h hp d = max (max (N + h) (N + hp)) ((d + 1) * h)
+```
+
+```lean -show (name := lean_output_50_5)
+#print ZkStarks.Coordinates.Draw.Bounds
+```
+
+```leanOutput lean_output_50_5
+structure ZkStarks.Coordinates.Draw.Bounds {p e nF : ℕ} [Fact (Nat.Prime p)] (q : ZkStarks.Coordinates.Draw p e nF)
+  (H D : Finset (ZMod p)) (g : ZMod p) (both : Bool) (h hp : ℕ) : Prop
+number of parameters: 11
+fields:
+  ZkStarks.Coordinates.Draw.Bounds.deep : ∀ z ∈ ZkStarks.IdealOraclePMF.support q.z,
+      z ∉ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) H ∧
+        z ∉ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) D
+  ZkStarks.Coordinates.Draw.Bounds.fri : q.T ⊆ D
+  ZkStarks.Coordinates.Draw.Bounds.masks : (ZkStarks.galoisClosure (q.nodes g 1 both)).card ≤ hp
+  ZkStarks.Coordinates.Draw.Bounds.witness : (q.rows g both).card ≤ h
+constructor:
+  ZkStarks.Coordinates.Draw.Bounds.mk {p e nF : ℕ} [Fact (Nat.Prime p)] {q : ZkStarks.Coordinates.Draw p e nF}
+    {H D : Finset (ZMod p)} {g : ZMod p} {both : Bool} {h hp : ℕ}
+    (deep :
+      ∀ z ∈ ZkStarks.IdealOraclePMF.support q.z,
+        z ∉ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) H ∧
+          z ∉ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) D)
+    (fri : q.T ⊆ D) (masks : (ZkStarks.galoisClosure (q.nodes g 1 both)).card ≤ hp)
+    (witness : (q.rows g both).card ≤ h) : q.Bounds H D g both h hp
+```
+
+```lean -show (name := lean_output_50_6)
+#check ZkStarks.Coordinates.basis
+```
+
+```leanOutput lean_output_50_6
+ZkStarks.Coordinates.basis (p e : ℕ) [Fact (Nat.Prime p)] [Fact (e > 0)] :
+  Module.Basis (Fin e) (ZMod p) (GaloisField p e)
+```
+
+```lean -show (name := lean_output_50_7)
+#check ZkStarks.Coordinates.slot
+```
+
+```leanOutput lean_output_50_7
+ZkStarks.Coordinates.slot {e M d : ℕ} : Fin (M + e * d) → Fin (M + d)
+```
+
+```lean -show (name := lean_output_50_8)
+#check ZkStarks.Coordinates.coordinate
+```
+
+```leanOutput lean_output_50_8
+ZkStarks.Coordinates.coordinate {p e M d : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] :
+  Fin (M + e * d) → Option (GaloisField p e →ₗ[ZMod p] ZMod p)
+```
+
+```lean -show (name := lean_output_50_9)
+#check ZkStarks.Coordinates.Draw.restrict_observe
+```
+
+```leanOutput lean_output_50_9
+ZkStarks.Coordinates.Draw.restrict_observe {p e M d nF : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
+  (q : ZkStarks.Coordinates.Draw p e nF) (g : ZMod p) (power : ℕ) (both : Bool)
+  (f : Fin (M + d) → Polynomial (GaloisField p e)) (i : Fin (M + e * d)) (z : ↥(q.sets g power both i)) :
+  q.restrict g power both (q.observe g power both f) i z =
+    Polynomial.eval (↑z)
+      (ZkStarks.Coordinates.oracle (ZkStarks.Coordinates.coordinate i) (f (ZkStarks.Coordinates.slot i)))
+```
+
+```lean -show (name := lean_output_50_10)
+#check ZkStarks.Coordinates.protocol
+```
+
+```leanOutput lean_output_50_10
+ZkStarks.Coordinates.protocol.{u_1, u_2} {p e M d nF k : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H D : Finset (ZMod p)}
+  {Coins : Type u_1} {S : Type u_2} (g : ZMod p) (power : ℕ) (both : Bool)
+  (q : GaloisField p e → Coins → ZkStarks.Coordinates.Draw p e nF) (beta : GaloisField p e → Coins → GaloisField p e)
+  (early : PMF (GaloisField p e)) (coins : GaloisField p e → PMF Coins) (hg : g ≠ 0)
+  (domain : Finset.image (fun x => g * x) D = D)
+  (deep :
+    ∀ (a : GaloisField p e) (c : Coins),
+      ∀ z ∈ ZkStarks.IdealOraclePMF.support (q a c).z,
+        z ∉ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) D ∧
+          z ^ power ∉ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) D)
+  (fri : ∀ (a : GaloisField p e) (c : Coins), (q a c).T ⊆ D)
+  (size :
+    ∀ (a : GaloisField p e) (c : Coins),
+      ((q a c).traceNodes g).card ≤ H.card + k ∧ ((q a c).nodes g power both).card ≤ H.card + k)
+  (source : PMF S) (f : GaloisField p e → S → Fin (M + d) → Polynomial (GaloisField p e))
+  (sim : (a : GaloisField p e) → (c : Coins) → PMF ((q a c).Raw g power both M d))
+  (degree : ∀ (a : GaloisField p e) (s : S) (i : Fin (M + d)), (f a s i).degree < ↑H.card + ↑k)
+  (openings :
+    ∀ (a : GaloisField p e) (c : Coins), PMF.map (fun s => (q a c).observe g power both (f a s)) source = sim a c) :
+  ZkStarks.Coordinates.honest g power both q beta early coins H k source f =
+    ZkStarks.Coordinates.simulator g power both q beta early coins H k sim
+```
+
+Lean context
+
+```lean -show (name := lean_context_50_1)
+#print ZkStarks.AIRConstraintSystem
+```
+
+```leanOutput lean_context_50_1
+structure ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
+  (M C : ℕ) : Type u_1
+number of parameters: 7
+fields:
+  ZkStarks.AIRConstraintSystem.selector : Fin C → Polynomial (ZMod p)
+  ZkStarks.AIRConstraintSystem.constraint : Fin C → ZkStarks.AIRConstraintEvaluator K M
+  ZkStarks.AIRConstraintSystem.reducedDegree : ℕ
+constructor:
+  ZkStarks.AIRConstraintSystem.mk.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [Algebra (ZMod p) K]
+    {M C : ℕ} (selector : Fin C → Polynomial (ZMod p)) (constraint : Fin C → ZkStarks.AIRConstraintEvaluator K M)
+    (reducedDegree : ℕ) : ZkStarks.AIRConstraintSystem p K M C
+```
+
+```lean -show (name := lean_context_50_2)
+#print ZkStarks.Coordinates.Draw
+```
+
+```leanOutput lean_context_50_2
+structure ZkStarks.Coordinates.Draw (p e nF : ℕ) [Fact (Nat.Prime p)] : Type
+number of parameters: 4
+fields:
+  ZkStarks.Coordinates.Draw.z : Fin nF → GaloisField p e
+  ZkStarks.Coordinates.Draw.T : Finset (ZMod p)
+constructor:
+  ZkStarks.Coordinates.Draw.mk {p e nF : ℕ} [Fact (Nat.Prime p)] (z : Fin nF → GaloisField p e) (T : Finset (ZMod p)) :
+    ZkStarks.Coordinates.Draw p e nF
+```
+
+```lean -show (name := lean_context_50_3)
+#print ZkStarks.Coordinates.View
+```
+
+```leanOutput lean_context_50_3
+@[reducible, expose] def ZkStarks.Coordinates.View.{u_1} : {p e nF : ℕ} →
+  [inst : Fact (Nat.Prime p)] →
+    [Fact (e > 0)] →
+      {Coins : Type u_1} →
+        ZMod p → ℕ → Bool → (GaloisField p e → Coins → ZkStarks.Coordinates.Draw p e nF) → ℕ → ℕ → Type (max 0 u_1) :=
+fun {p e nF} [Fact (Nat.Prime p)] [Fact (e > 0)] {Coins} g power both q M d =>
+  ZkStarks.IdealOraclePMF.View (fun a c => (q a c).T) fun a c =>
+    (i : Fin (M + e * d)) → ↥((q a c).sets g power both i) → GaloisField p e
+```
+
+```lean -show (name := lean_context_50_4)
+#print ZkStarks.AIRConstraintEvaluatorTied
+```
+
+```leanOutput lean_context_50_4
+structure ZkStarks.AIRConstraintEvaluatorTied.{u_1} {K : Type u_1} [Field K] {M : ℕ}
+  (e : ZkStarks.AIRConstraintEvaluator K M) (P : ZkStarks.AIRConstraintPoly K M) : Prop
+number of parameters: 5
+fields:
+  ZkStarks.AIRConstraintEvaluatorTied.eval_eq : ∀ (x sv : K) (w w' : ZkStarks.WitnessValueVector K M),
+      e.eval x sv w w' = ZkStarks.airConstraintPolyEval P x sv w w'
+constructor:
+  ZkStarks.AIRConstraintEvaluatorTied.mk.{u_1} {K : Type u_1} [Field K] {M : ℕ}
+    {e : ZkStarks.AIRConstraintEvaluator K M} {P : ZkStarks.AIRConstraintPoly K M}
+    (eval_eq :
+      ∀ (x sv : K) (w w' : ZkStarks.WitnessValueVector K M),
+        e.eval x sv w w' = ZkStarks.airConstraintPolyEval P x sv w w') :
+    ZkStarks.AIRConstraintEvaluatorTied e P
+```
 
 :::
 ::::
@@ -5185,7 +5447,7 @@ Coverage status is `checked`.
 
 The paper location is V2 lines 1070 to 1071.
 
-Conjugating the two envelope factors supplies every value needed by coordinate interpolation. The joint law covers all base-linear coordinate readings of the honest components together with trace readings, under the original FFT budget. It stops before coordinate batching.
+A single uniform residue source supplies the trace and component values on conjugate points. The batch uses the powered DEEP points and the original FRI positions. The full protocol keeps the original FFT witness budget.
 
 :::
 
@@ -5201,10 +5463,68 @@ For the FFT decomposition of Protocol 3, the witness bound (3) suffices for open
 Lean declarations
 
 ```lean -show (name := lean_output_52_1)
-#check ZkStarks.Coordinates.fft
+#check ZkStarks.Coordinates.fft_hvzk
 ```
 
 ```leanOutput lean_output_52_1
+ZkStarks.Coordinates.fft_hvzk.{u_1, u_2} {p e M nF nD C h : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
+  {H D : Finset (ZMod p)} {Coins : Type u_1} {Next : Type u_2}
+  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p)
+  (P : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (P i))
+  (rules : ∀ (i : Fin C), MvPolynomial.totalDegree (P i) ≤ air.reducedDegree + 1)
+  (sel : ∀ (i : Fin C), (air.selector i).natDegree ≤ H.card - 1) (pos : 1 ≤ h)
+  (dom : ZkStarks.Residue.Domain H D g air.reducedDegree)
+  (q : GaloisField p e → Coins → ZkStarks.Coordinates.Draw p e nF)
+  (qs :
+    ∀ (a : GaloisField p e) (c : Coins),
+      ZkStarks.Residue.Queries H D air.reducedDegree (ZkStarks.IdealOraclePMF.support (q a c).z) (q a c).T nF nD)
+  (budget : 2 * air.reducedDegree * (e * nF + nD) + nD ≤ h) (beta : GaloisField p e → Coins → GaloisField p e)
+  (early : PMF (GaloisField p e)) (coins : GaloisField p e → PMF Coins) (w : Fin M → Polynomial (ZMod p))
+  (hw : ZkStarks.airTraceSatisfiesOnH air g w H) (degree : ∀ (i : Fin M), (w i).degree < ↑H.card)
+  (run : ZkStarks.Coordinates.View g air.reducedDegree false q M air.reducedDegree → PMF Next) :
+  (ZkStarks.Coordinates.honest g air.reducedDegree false q beta early coins H
+          (ZkStarks.FFTIdeal.batchFreedom air.reducedDegree h) (ZkStarks.witnessMaskPMF p h M) fun a =>
+          ZkStarks.FFTIdeal.polynomials air g ⋯ { lambda := a } P tied w hw ⋯).bind
+      run =
+    (ZkStarks.Coordinates.simulator g air.reducedDegree false q beta early coins H
+          (ZkStarks.FFTIdeal.batchFreedom air.reducedDegree h) fun a c => (q a c).fftSimulator g air a P dom ⋯).bind
+      run
+```
+
+```lean -show (name := lean_output_52_2)
+#check ZkStarks.Coordinates.fft_closure
+```
+
+```leanOutput lean_output_52_2
+ZkStarks.Coordinates.fft_closure {p e M C h nF nD : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
+  {Q : Finset (GaloisField p e)} {T D : Finset (ZMod p)} {g : ZMod p}
+  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (a : ZkStarks.AIRChallenges (GaloisField p e))
+  (P : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (P i))
+  (dom : ZkStarks.Residue.Domain H D g air.reducedDegree)
+  (qs : ZkStarks.Residue.Queries H D air.reducedDegree Q T nF nD) (w : Fin M → Polynomial (ZMod p))
+  (hw : ZkStarks.airTraceSatisfiesOnH air g w H) (budget : 2 * air.reducedDegree * (e * nF + nD) + nD ≤ h) :
+  have Y := Finset.image (fun x => x ^ air.reducedDegree) Q ∪ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) T;
+  have R := ZkStarks.airQ1 g Q ∪ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) T;
+  have m := ⋯;
+  PMF.map
+      (fun s =>
+        (fun x => ZkStarks.witnessEvalAt (ZkStarks.canonicalAIRRandomizedWitness H w s) ↑x, fun i z =>
+          Polynomial.eval (↑z) ((ZkStarks.FFTIdeal.quotientWitness air g ⋯ a P tied w hw ⋯ s).components i)))
+      (ZkStarks.witnessMaskPMF p h M) =
+    PMF.map
+      (fun r =>
+        (fun x => ZkStarks.witnessEvalAt (ZkStarks.Residue.representative m r) ↑x, fun i y =>
+          ZkStarks.Residue.recover air g a P m ⋯ r (↑y) i))
+      ZkStarks.FiniteLaw.uniform
+```
+
+```lean -show (name := lean_output_52_3)
+#check ZkStarks.Coordinates.fft
+```
+
+```leanOutput lean_output_52_3
 ZkStarks.Coordinates.fft {p e M C h nF nD : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
   {Q : Finset (GaloisField p e)} {T D : Finset (ZMod p)} {g : ZMod p}
   (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (a : ZkStarks.AIRChallenges (GaloisField p e))
@@ -5230,22 +5550,22 @@ ZkStarks.Coordinates.fft {p e M C h nF nD : ℕ} [Fact (Nat.Prime p)] [Fact (e >
       ZkStarks.FiniteLaw.uniform
 ```
 
-```lean -show (name := lean_output_52_2)
+```lean -show (name := lean_output_52_4)
 #check ZkStarks.Coordinates.conjugate_factor
 ```
 
-```leanOutput lean_output_52_2
+```leanOutput lean_output_52_4
 ZkStarks.Coordinates.conjugate_factor {p e : ℕ} [Fact (Nat.Prime p)] {A : Polynomial (ZMod p)} {d : ℕ}
   {y : GaloisField p e}
   (hy : Polynomial.X ^ d - Polynomial.C y ∣ Polynomial.map (algebraMap (ZMod p) (GaloisField p e)) A) (i : ℕ) :
   Polynomial.X ^ d - Polynomial.C (y ^ p ^ i) ∣ Polynomial.map (algebraMap (ZMod p) (GaloisField p e)) A
 ```
 
-```lean -show (name := lean_output_52_3)
+```lean -show (name := lean_output_52_5)
 #check ZkStarks.Residue.recover_eq
 ```
 
-```leanOutput lean_output_52_3
+```leanOutput lean_output_52_5
 ZkStarks.Residue.recover_eq {p e M c : ℕ} [Fact (Nat.Prime p)] {H : Finset (ZMod p)} {A : Polynomial (ZMod p)}
   (hm : A.Monic) (hv : IsCoprime (ZkStarks.vanishingPoly H) A)
   (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M c) (g : ZMod p)
@@ -5262,11 +5582,11 @@ ZkStarks.Residue.recover_eq {p e M c : ℕ} [Fact (Nat.Prime p)] {H : Finset (ZM
     Polynomial.eval y (ZkStarks.residueComponents air.reducedDegree dq.quotient i)
 ```
 
-```lean -show (name := lean_output_52_4)
+```lean -show (name := lean_output_52_6)
 #check ZkStarks.Coordinates.from_closure
 ```
 
-```leanOutput lean_output_52_4
+```leanOutput lean_output_52_6
 ZkStarks.Coordinates.from_closure {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] (Q : Finset (GaloisField p e))
   (l : GaloisField p e →ₗ[ZMod p] ZMod p) (f r : Polynomial (GaloisField p e))
   (agree : ∀ z ∈ ZkStarks.galoisClosure Q, Polynomial.eval z f = Polynomial.eval z r) (z : ↥Q) :

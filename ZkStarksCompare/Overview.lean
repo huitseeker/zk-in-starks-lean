@@ -181,9 +181,15 @@ reduction on its union with the shifted closure. For shifted coordinate
 claims the latter can include a second shift. `Coordinates.row_counts` counts
 those rows. `LagrangeCosetGeometry.extra_identity` represents Equation (18)
 by an empty last interpolation set. Here the degree bound is
-$`\max(N+h,N+h_p,(d+1)h)`. `Coordinates.fullLaw` takes the opening law and
-the agreement of the read map as hypotheses. The ledger explains which
-parts of the concrete protocol remain to be instantiated.
+$`\max(N+h,N+h_p,(d+1)h)`.
+
+Each component supplies one oracle per basis coordinate. The simulator
+interpolates on the conjugate closure and returns only the requested values.
+`Coordinates.canonical_hvzk`, `Coordinates.lagrange_hvzk` and
+`Coordinates.extra_hvzk` prove equality of the verifier views for both query
+patterns, including the masked batch and a common randomized continuation.
+`Coordinates.fft_hvzk` uses the same witness budget as Protocol 3. It opens
+the component coordinates at $`z^d` for DEEP and at $`x` for FRI.
 
 # Appendix A and scope
 
@@ -209,8 +215,8 @@ They prove folding, completeness, and soundness results under their stated
 hypotheses. Their protocol interfaces differ from ours; no correspondence or
 composition with the HVZK theorems is proved here.
 
-The ledger tracks 69 items. It counts 54 checked rows and two gaps in the
-formal coverage fraction of 54/56. Ten documented and three excluded rows
+The ledger tracks 69 items. It counts 55 checked rows and one gap in the
+formal coverage fraction of 55/56. Ten documented and three excluded rows
 sit outside that fraction. A checked row covers the scope stated beside it.
 
 # Terminology and verification

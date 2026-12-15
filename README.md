@@ -37,7 +37,7 @@ The following declarations connect the protocol statements to the library.
 | Lemma 4 / Theorem 7 | `theorem7_canonical_opening_hvzk` in `ZkStarks.Theorems.CanonicalAIRIntegration` and `theorem7_canonical_hvzk` in `ZkStarks.Theorems.CanonicalIdealOracle` | Actual AIR quotient blocks and their masks supply the joint opening law and full batch. The staged ideal-oracle theorem applies Lemma 2 before an abstract FRI continuation. |
 | Lemma 5 / Theorem 8 | `lagrangeAIR_openings_simulator_correct` and `theorem8_lagrange_hvzk` in `ZkStarks.Theorems.LagrangeAIRIntegration` and `ZkStarks.Theorems.LagrangeIdealOracle` | Actual AIR quotient construction, cross-family Lagrange masking, and coupled full-batch simulation. Oracle families precede their relevant verifier choices. |
 | Corollary 1 | `Auxiliary.fixed_challenge` and `Auxiliary.twoRounds_eq` | Conditional simulation for satisfying augmented traces and composition over challenge support. |
-| Corollary 2 | `Coordinates.canonical`, `Coordinates.lagrange` and `Coordinates.fullLaw` | Enlarged opening laws and a conditional coordinate batch theorem. |
+| Corollary 2 and FFT coordinates | `Coordinates.canonical_hvzk`, `Coordinates.lagrange_hvzk`, `Coordinates.extra_hvzk` and `Coordinates.fft_hvzk` | The simulator matches the requested coordinate openings and the full batch for each decomposition. |
 | Appendix A | `mutedRunningProduct_complete` and `visibleAbort_distance` | Cyclic interpolation under equal products and the probability of a distinguishable abort under a common coupling. |
 
 ## Paper-level hypotheses
@@ -88,19 +88,17 @@ correspondence or compose its HVZK theorems with those results.
 
 ## Coverage
 
-The ledger covers 52 labels and 17 unlabelled claims. Of its 69 rows, 54
+The ledger covers 52 labels and 17 unlabelled claims. Of its 69 rows, 55
 are checked within their stated scope, ten are documented and three are
-excluded. The two gaps concern the following steps.
+excluded. The remaining gap concerns Corollary 1. It assumes base-field
+constraints of bounded degree and satisfying columns. Deriving those
+constraints from an extension-field AIR by basis expansion remains open.
 
-- Corollary 1 assumes degree-bounded base-field constraints and satisfying
-  columns. Deriving these constraints from an extension-field AIR by basis
-  expansion remains open.
-- Corollary 2 needs concrete coordinate lists and read maps for each
-  decomposition. Lean proves recovery from conjugate openings, including
-  the shifted row count, and the extra quotient identity and degree bound
-  in Equation (18). The batch theorem takes agreement with the enlarged
-  opening law as a hypothesis. For FFT, `Coordinates.fft` gives the joint
-  trace and coordinate opening law under the original masking budget.
+For Corollary 2 the verifier can request component coordinates at each
+DEEP point alone or at both the point and its shift. The simulator uses
+conjugates internally. It returns only the requested values and the batch
+along with the verifier coins. The FFT variant opens coordinates at powered
+DEEP points and keeps the witness budget from Protocol 3.
 
 The visible-abort calculation assumes the same completed view on success.
 It concerns a single execution with a uniform challenge. Simulator runtime,
@@ -150,6 +148,9 @@ ZkStarks/
     ├── CanonicalAIRIntegration.lean
     ├── CanonicalIdealOracle.lean
     ├── CoordinateBatch.lean
+    ├── CoordinateComponents.lean
+    ├── CoordinateFFT.lean
+    ├── CoordinateProtocol.lean
     ├── FFTAIRIntegration.lean
     ├── FFTIdealOracle.lean
     ├── LagrangeAIRIntegration.lean
