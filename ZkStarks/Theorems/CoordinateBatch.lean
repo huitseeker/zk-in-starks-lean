@@ -158,6 +158,49 @@ private lemma factors {d : ℕ} (hd : 0 < d)
   rw [mul_pow, ← pow_mul, Nat.mul_comm d, pow_mul, fixed] at ht
   exact ⟨conjugate_factor pair.1 j, ht⟩
 
+/-- The residue source supplies all component values before projection onto
+the public basis. This also retains the conjugate witness reads. -/
+theorem fft_closure (air : AIRConstraintSystem p F M C) (a : AIRChallenges F)
+    (P : Fin C → AIRConstraintPoly F M)
+    (tied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (P i))
+    (dom : Domain H D g air.reducedDegree)
+    (qs : Queries H D air.reducedDegree Q T nF nD)
+    (w : Fin M → (ZMod p)[X]) (hw : airTraceSatisfiesOnH air g w H)
+    (budget : 2 * air.reducedDegree * (e * nF + nD) + nD ≤ h) :
+    let Y := Q.image (· ^ air.reducedDegree) ∪ T.image ι
+    let R := airQ1 g Q ∪ T.image ι
+    let m := baseFieldEnvelopePolynomial_monic (p := p) (e := e) g air.reducedDegree dom.positive Q T
+    letI := finite m
+    (witnessMaskPMF p h M).map (fun s =>
+      ((fun x : R => witnessEvalAt (canonicalAIRRandomizedWitness H w s) x.val),
+       fun i (z : galoisClosure Y) =>
+         ((FFTIdeal.quotientWitness air g dom.trace a P tied w hw dom.positive s).components i).eval z.val)) =
+    FiniteLaw.uniform.map (fun r =>
+      ((fun x : R => witnessEvalAt (representative m r) x.val),
+       fun i (y : galoisClosure Y) => recover air g a P m (coprime dom qs) r y.val i)) := by
+  let m := baseFieldEnvelopePolynomial_monic (p := p) (e := e) g air.reducedDegree dom.positive Q T
+  let := finite m
+  have size := (baseFieldEnvelopePolynomial_natDegree_le (e := e) g dom.positive Q T
+    qs.h_nF qs.h_nD).trans budget
+  dsimp only
+  rw [← uniform m size _ (coprime dom qs) w, PMF.map_comp]
+  apply congrArg (PMF.map · (witnessMaskPMF p h M))
+  funext s
+  let u := canonicalAIRRandomizedWitness H w s
+  let dq := AIRDerivedQuotient.ofSatisfaction air H g a P tied u
+    (canonicalAIRRandomizedWitness_satisfies air g dom.trace w hw s)
+  apply Prod.ext
+  · funext x
+    refine (direct m u x.val ?_).symm
+    rcases Finset.mem_union.mp x.property with hx | hx
+    · exact dvd_trans (dvd_iff_isRoot.mpr (by simp [IsRoot])) (deep_factor dom.positive hx)
+    · obtain ⟨x, hx, he⟩ := Finset.mem_image.mp hx
+      rw [← he, baseFieldEnvelopePolynomial_map]
+      exact dvd_mul_of_dvd_right (Finset.dvd_prod_of_mem _ hx) _
+  · funext i y
+    obtain ⟨h₁, h₂⟩ := factors (g := g) (Q := Q) (T := T) dom.positive y
+    exact (recover_eq m (coprime dom qs) air g a P dom.positive u dq y.val h₁ h₂ i).symm
+
 /-- All linear coordinates of the FFT components, jointly with the direct
 trace reads. Conjugation adds no cost to the residue envelope. -/
 theorem fft (air : AIRConstraintSystem p F M C) (a : AIRChallenges F)
@@ -178,30 +221,16 @@ theorem fft (air : AIRConstraintSystem p F M C) (a : AIRChallenges F)
     FiniteLaw.uniform.map (fun r =>
       ((fun x : R => witnessEvalAt (representative m r) x.val),
        fun i l => values Y (some l) (fun y => recover air g a P m (coprime dom qs) r y.val i))) := by
-  let m := baseFieldEnvelopePolynomial_monic (p := p) (e := e) g air.reducedDegree dom.positive Q T
-  let := finite m
-  have size := (baseFieldEnvelopePolynomial_natDegree_le (e := e) g dom.positive Q T
-    qs.h_nF qs.h_nD).trans budget
-  dsimp only
-  rw [← uniform m size _ (coprime dom qs) w, PMF.map_comp]
-  apply congrArg (PMF.map · (witnessMaskPMF p h M))
+  let Y := Q.image (· ^ air.reducedDegree) ∪ T.image ι
+  have law := congrArg (PMF.map (fun v => (v.1, fun i l => values Y (some l) (v.2 i))))
+    (fft_closure air a P tied dom qs w hw budget)
+  rw [PMF.map_comp, PMF.map_comp] at law
+  refine Eq.trans ?_ law
+  apply congrArg (PMF.map · _)
   funext s
-  let u := canonicalAIRRandomizedWitness H w s
-  let dq := AIRDerivedQuotient.ofSatisfaction air H g a P tied u
-    (canonicalAIRRandomizedWitness_satisfies air g dom.trace w hw s)
-  apply Prod.ext
-  · funext x
-    refine (direct m u x.val ?_).symm
-    rcases Finset.mem_union.mp x.property with hx | hx
-    · exact dvd_trans (dvd_iff_isRoot.mpr (by simp [IsRoot])) (deep_factor dom.positive hx)
-    · obtain ⟨x, hx, he⟩ := Finset.mem_image.mp hx
-      rw [← he, baseFieldEnvelopePolynomial_map]
-      exact dvd_mul_of_dvd_right (Finset.dvd_prod_of_mem _ hx) _
-  · funext i l z
-    apply oracle_values
-    intro y
-    obtain ⟨h₁, h₂⟩ := factors (g := g) (Q := Q) (T := T) dom.positive y
-    exact (recover_eq m (coprime dom qs) air g a P dom.positive u dq y.val h₁ h₂ i).symm
+  refine Prod.ext rfl ?_
+  funext i l z
+  exact oracle_values Y (some l) _ _ (fun _ => rfl) z
 
 end FFT
 
