@@ -32,8 +32,8 @@ public section
 
 /-! # ZK in STARKs: Formalization
 
-This project formalizes the lemmas and theorems from "A note on adding zero-knowledge to STARK"
-by Ulrich Haböck and Al Kindi.
+The library follows V2 of "Adding Zero-Knowledge to Small-Field STARKs" (revision
+46ed3200). The Lemma 1 challenge retains the original ePrint 2024/1037 attribution.
 
 ## Paper Reference Mapping
 
@@ -42,8 +42,8 @@ by Ulrich Haböck and Al Kindi.
   Protocol 2 (FRI batch evaluation proof with zk [BSCR+19])
 - `ZkStarks.Theorems.ToyIdealOracle`: Protocol 1 (Toy IOP using FRI) and
   Theorem 4 (perfect honest-verifier zero-knowledge)
-- `ZkStarks.Lemmas.AIRSemantics`,
-  `ZkStarks.Prob.AIRPaper`, and `ZkStarks.Theorems.AIRZK`:
+- `ZkStarks.Prob.Residues`,
+  `ZkStarks.Theorems.ResidueAIR`, and `ZkStarks.Theorems.AIRZK`:
   Protocol 3 (IOP for AIR using DEEP-ALI), Lemma 3 (Quotient components),
   and Theorem 6 (perfect honest-verifier zero-knowledge)
 - `ZkStarks.Lemmas.CanonicalMasking` and
@@ -53,6 +53,10 @@ by Ulrich Haböck and Al Kindi.
 - `ZkStarks.Lemmas.LagrangeMasking`, `ZkStarks.Theorems.LagrangeAIRIntegration`,
   and `ZkStarks.Theorems.LagrangeIdealOracle`: Lemma 5 and Theorem 8 for
   the Lagrange decomposition
+- `ZkStarks.Lemmas.BatchSplit` covers the coefficient split and first-fold reads.
+- `ZkStarks.Theorems.Auxiliary` and `ZkStarks.Theorems.CoordinateBatch` cover
+  conditional simulation and the coordinate reduction in Corollaries 1 and 2.
+- `ZkStarks.Theorems.RunningProduct` covers cyclic completeness and abort distance.
 
 ## Terminology
 
@@ -74,9 +78,8 @@ normalized randomized continuation.
 - `ZkStarks.Framework.AIRBatchClaims` and `ZkStarks.Framework.FFTBatchClaims` -
   Batch claims for AIR witnesses and quotient components
 - `ZkStarks.Lemmas.AIRSemantics.AmbientField` - Ambient-field algebra and
-  primitive-root Fourier recovery
-- `ZkStarks.Lemmas.AIRSemantics.QueryEnvironment` - Splitting-field query
-  setup, safety conditions, and masking budgets
+  historical primitive-root Fourier recovery
+- `ZkStarks.Lemmas.ResidueQueries` - Protocol 3 separation and coprimality
 - `ZkStarks.Lemmas.ResidueDecomposition` - Polynomial decomposition by
   exponent residue classes
 - `ZkStarks.Theorems.FFTIdealOracle` - Full ideal-oracle laws for FFT

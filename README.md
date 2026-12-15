@@ -1,13 +1,11 @@
 # ZK in STARKs: Lean 4 Formalization
 
-This repository formalizes the perfect honest-verifier zero-knowledge arguments
-from Haböck and Kindi, [**"A note on adding zero-knowledge to
-STARK"**](https://eprint.iacr.org/2024/1037).
-
-The scope is deliberately narrow. The project tracks the paper's ZK
-distributional claims and the algebraic/probabilistic lemmas needed for those
-claims. It is not a production STARK implementation, a Fiat-Shamir proof, a
-soundness analysis, or a concrete parameter-selection project.
+The Lean library formalizes the proofs of perfect honest-verifier zero
+knowledge in V2 of *Adding Zero-Knowledge to Small-Field STARKs*
+(revision `46ed3200b361eea9f964b80d44febc9551da71ad`). The original source for the
+Lemma 1 challenge is Haböck and Kindi's [*A note on adding zero-knowledge to
+STARK*](https://eprint.iacr.org/2024/1037). [Palomar v1](https://palomar-registry.org/entry?id=PALOMAR-2026-12-04-000010)
+records the earlier Lean revision `a666083cc52d36728239731444465d870b023c97`.
 
 The proved formalization contains no explicit `sorry`s. `Challenge.lean` has two
 deliberate placeholders for [Lean's Comparator][comparator], and `Solution.lean`
@@ -20,64 +18,56 @@ formalizes the protocol results in Theorems 4, 6, 7, and 8.
 
 [comparator]: https://lean-lang.org/doc/reference/latest/ValidatingProofs/#gold-standard-comparator-and-external-checkers
 
-In the [paper and Lean crosswalk](https://www.garillot.net/zk-in-starks-lean/),
-readers can compare each paper item with its coverage status and checked Lean
-declarations. `span/main.lea` contains the data for that comparison. Every live
-LaTeX label and each important unlabelled claim has a status in the ledger.
+The [deployed comparison](https://www.garillot.net/zk-in-starks-lean/)
+follows the published branch. Build the branch locally for the V2
+comparison. Its ledger in `span/main.lea` pairs each live LaTeX label and
+significant unlabelled claim with a scope note and coverage status.
 
 ## Audit entry points
 
-The main paper-facing declarations are:
+The following declarations connect the protocol statements to the library.
 
 | Paper item | Primary Lean entry point | Notes |
 |---|---|---|
 | Lemma 1 (Extension field evaluation) | `ZkStarks.Lemmas.Evaluation` | Range-valued uniformity and joint witness independence on both query sets under the mixed query budget. |
 | Lemma 2 (Decoupling Lemma) / Protocol 2 (FRI batch evaluation proof with zk [BSCR+19]) | `ZkStarks.Lemmas.Protocol2Claims`, `ZkStarks.Framework.IdealOraclePMF` | Claim-specific quotient batching, bounded mask translation, simulator interpolation, and normalized randomized continuation. |
 | Protocol 1 (Toy IOP using FRI) / Theorem 4 | `theorem4_protocol1_toy_iop_hvzk` in `ZkStarks.Theorems.ToyIdealOracle` | Coupled witness and batch laws with oracles fixed before independent verifier coins. The simulator constructs surrogates and applies Lemma 2 before an abstract FRI continuation. |
-| Protocol 3 (IOP for AIR using DEEP-ALI) / Lemma 3 (Quotient components) | `ZkStarks.Lemmas.AIRSemantics`, `ZkStarks.Theorems.FFTAIRIntegration` | `Qbar` reconstruction equals honest openings of the quotient and residue components computed from an AIR-satisfying randomized witness. |
+| Protocol 3 / Lemma 3 | `Residue.openings` in `ZkStarks.Theorems.ResidueAIR` | Uniform trace residues determine direct openings and the actual derived quotient components by Equation (6). |
 | Protocol 3 (IOP for AIR using DEEP-ALI) / Theorem 6 | `theorem6_protocol3_hvzk` in `ZkStarks.Theorems.AIRZK` | Staged ideal-oracle view, full claim-specific batch, and normalized randomized FRI continuation. |
 | Lemma 4 / Theorem 7 | `theorem7_canonical_opening_hvzk` in `ZkStarks.Theorems.CanonicalAIRIntegration` and `theorem7_canonical_hvzk` in `ZkStarks.Theorems.CanonicalIdealOracle` | Actual AIR quotient blocks and their masks supply the joint opening law and full batch. The staged ideal-oracle theorem applies Lemma 2 before an abstract FRI continuation. |
 | Lemma 5 / Theorem 8 | `lagrangeAIR_openings_simulator_correct` and `theorem8_lagrange_hvzk` in `ZkStarks.Theorems.LagrangeAIRIntegration` and `ZkStarks.Theorems.LagrangeIdealOracle` | Actual AIR quotient construction, cross-family Lagrange masking, and coupled full-batch simulation. Oracle families precede their relevant verifier choices. |
+| Corollary 1 | `Auxiliary.fixed_challenge` and `Auxiliary.twoRounds_eq` | Conditional simulation for satisfying augmented traces and composition over challenge support. |
+| Corollary 2 | `Coordinates.canonical`, `Coordinates.lagrange` and `Coordinates.fullLaw` | Enlarged opening laws and a conditional coordinate batch theorem. |
+| Appendix A | `mutedRunningProduct_complete` and `visibleAbort_distance` | Cyclic interpolation under equal products and the probability of a distinguishable abort under a common coupling. |
 
 ## Paper-level hypotheses
 
-Some assumptions remain as quantified theorem inputs because the paper also
-states them abstractly.
+For Protocol 3, `Residue.Domain` records shift stability of H and D,
+closure of H under d-th powers and disjointness. The generator is nonzero
+and d is positive. `Residue.Queries` requires `z ∉ D`, `z^d ∉ D ∪ H^d` and
+FRI points in D. These facts imply batch separation and coprimality of the
+trace vanishing polynomial with the descended envelope. Its degree fits
+`2d(e n_F + n_D) + n_D ≤ h` even if factors repeat. Zero and coincident
+powers cause no ambiguity in a remainder, including when p divides d.
 
-- Protocol 3 uses `AIRPaperFieldSetup` for the paper's finite field `K`, the
-  splitting of `v_D(X^d)`, and the primitive root data.
-- Protocol 3 uses `AIRPaperQuerySetSetup` for paper-safe query-set cardinality
-  and domain assumptions.
-- The Lagrange path uses `LagrangeCosetGeometry` for public disjoint domains
-  and normalized product-form selectors. It computes the quotient components
-  by interpolation and division, including the enlarged final component.
+Theorems 4, 6, 7 and 8 take ordered claim maps into bounded query sets.
+The public coin law can include independent draws with replacement.
+`IdealOraclePMF.ordered` maps a tuple onto its support. The batch keeps
+each occurrence. The ideal laws allow larger supports and other public
+distributions subject to the stated budgets and separation.
 
-These packages mirror the paper. They do not instantiate a specific field,
-sampler, VM, or deployment.
+For `N = |H|` and `b = ceil((d+1)h/d)`, the common strict degree bounds k
+are `N+h` for Protocol 1, `N+b` for FFT, `N+b+hp` for canonical blocks
+and `N+max((d+1)h,hp)` for Lagrange. `BatchSplit.masked` needs
+`k-1 ≤ 2N` for both parts to have degree below N. `BatchSplit.law` retains
+the mask openings alongside the two first-fold reads.
 
-## Terminology bridge
-
-The Lean development uses some implementation terms that are not paper
-terminology. They are proof-engineering devices for stating the paper's
-distribution-equality arguments precisely.
-
-| Lean term | Paper meaning |
-|---|---|
-| `Layer 1` | Witness-evaluation part of the queried transcript, proved using Lemma 1 (Extension field evaluation). |
-| `Layer 2` | Witness-plus-quotient queried transcript for Protocol 3 (IOP for AIR using DEEP-ALI), including Lemma 3 (Quotient components). |
-| `Qbar` | The query set enlarged by Galois conjugates and roots needed to reconstruct the FFT quotient components. |
-| `pushforward` | The measure-theoretic form of the paper's statement that applying the same deterministic transcript map to equal input distributions gives equal transcript distributions. |
-| `projection` | A Lean lemma showing how a witness-plus-quotient transcript recovers its witness-query marginal. |
-| `PMF` | Mathlib's discrete probability law, with total mass one built into its type. Measure adapters connect it to the existing algebraic proofs and Comparator boundary. |
-| `PerfectHVZKAt` | The honest PMF for every valid witness equals one simulator PMF. The simulator has no witness input. No running-time bound is proved. |
-| `continuation` | A function from the full batch and permitted openings to a PMF for later verifier observations. Both experiments use the same function, allowing independent FRI randomness. |
-| `typed interface` / `paper setup` | A bundle of public hypotheses, such as splitting of `v_D(X^d)`, primitive root data, and query-set safety. Quotients and their components are computed from the honest witness. |
-
-Thus a Lean theorem named with `Layer 2` is not asserting a new paper theorem.
-It is a formal component of Protocol 3 (IOP for AIR using DEEP-ALI) used to
-prove Theorem 6. A Lean theorem named with `pushforward` is the formal version
-of transporting the paper's distribution equality through a deterministic
-transcript construction.
+Disjoint Lagrange cosets allow at most one vanishing factor at a point.
+The corresponding selector then fixes that component. The remaining
+mask translations preserve the joint law even on a coset. Section 6 of V2
+describes the older ePrint proofs, including distinct nonzero samples,
+root recovery, coset avoidance and scalar running-product facts. The
+historical splitting-field lemmas remain available separately.
 
 The protocol theorems prove perfect honest-verifier zero knowledge in an
 ideal-oracle model. The full honest polynomials supply both openings and
@@ -98,18 +88,24 @@ correspondence or compose its HVZK theorems with those results.
 
 ## Coverage
 
-The curated ledger has 56 entries, with 45 checked and 10 documented.
-The remaining entry is a gap, tracked as `align:eq-air-qbar-randomizer-kernel`.
-The gap is the exact bounded-kernel identity for `Qbar`; the protocol proof
-uses a descended envelope instead. Root-construction complexity is documented
-without a runtime proof. Appendix A proves scalar equations and local critical
-cases, without global completeness or statistical zero knowledge. The site
-reports native Span diagnostics separately because its environment inventory
-and the curated support rows have different denominators.
+The ledger covers 52 labels and 17 unlabelled claims. Of its 69 rows, 54
+are checked within their stated scope, ten are documented and three are
+excluded. The two gaps concern the following steps.
 
-The model permits a normalized continuation of the full masked batch. It does
-not separately construct the paper's two FRI components or prove their
-individual degree bounds.
+- Corollary 1 assumes degree-bounded base-field constraints and satisfying
+  columns. Deriving these constraints from an extension-field AIR by basis
+  expansion remains open.
+- Corollary 2 needs concrete coordinate lists and read maps for each
+  decomposition. Lean proves recovery from conjugate openings, including
+  the shifted row count, and the extra quotient identity and degree bound
+  in Equation (18). The batch theorem takes agreement with the enlarged
+  opening law as a hypothesis. The FFT coordinate path has factor and
+  projection lemmas only.
+
+The visible-abort calculation assumes the same completed view on success.
+It concerns a single execution with a uniform challenge. Simulator runtime,
+the logarithmic derivative variant and permutation soundness remain outside
+the checked claims. Native Span diagnostics use a separate inventory.
 
 ## Project layout
 
@@ -126,6 +122,7 @@ ZkStarks/
 ├── Prob/
 │   ├── AIRPaper.lean
 │   ├── Finite.lean
+│   ├── Residues.lean
 │   └── Uniform.lean
 ├── Lemmas/
 │   ├── AIRFieldMap.lean
@@ -134,24 +131,33 @@ ZkStarks/
 │   ├── AIRSemantics/
 │   │   ├── AmbientField.lean
 │   │   └── QueryEnvironment.lean
+│   ├── BatchSplit.lean
 │   ├── Canonical.lean
 │   ├── CanonicalMasking.lean
+│   ├── CoordinateOpenings.lean
 │   ├── Decoupling.lean
+│   ├── ExtraQuotient.lean
 │   ├── EnvelopeDescent.lean
 │   ├── Evaluation.lean
 │   ├── LagrangeMasking.lean
 │   ├── LagrangeDecomposition.lean
 │   ├── Permutation.lean
 │   ├── Protocol2Claims.lean
-│   └── ResidueDecomposition.lean
+│   ├── ResidueDecomposition.lean
+│   ├── ResidueOpenings.lean
+│   └── ResidueQueries.lean
 └── Theorems/
     ├── AIRZK.lean
+    ├── Auxiliary.lean
     ├── CanonicalAIRIntegration.lean
     ├── CanonicalIdealOracle.lean
+    ├── CoordinateBatch.lean
     ├── FFTAIRIntegration.lean
     ├── FFTIdealOracle.lean
     ├── LagrangeAIRIntegration.lean
     ├── LagrangeIdealOracle.lean
+    ├── ResidueAIR.lean
+    ├── RunningProduct.lean
     └── ToyIdealOracle.lean
 ZkStarksCompare/              # Verso crosswalk source
 span/main.lea                 # Paper coverage ledger
@@ -161,7 +167,7 @@ scripts/check.sh              # Strict project and site gate
 ## Build and verification
 
 You need Lean 4.36.0 and the matching Mathlib and Verso releases. To compile
-every module reachable from the root import, run:
+every module reachable from the root import, run the strict build.
 
 ```bash
 lake --wfail build ZkStarks
@@ -172,12 +178,10 @@ renders the multi-page Verso site, and checks its contents and layout.
 Node.js is needed to validate the site's bundled KaTeX. CI builds the
 checked-in comparison chapter without the paper source.
 
-Paper validation and chapter regeneration are optional local steps. Set
-`PAPER_TEX=/path/to/main.tex` to a local LaTeX source for IACR ePrint 2024/1037,
-or keep it at the default untracked path `paper/zk-in-starks/main.tex`.
-When the source exists, the check validates the ledger and verifies that the
-generated chapter is current. Local regeneration also needs Graphviz, a TeX
-installation with `latex` and `dvipng`, and the vendored Span tool:
+Follow the [Span instructions](span/README.md) to populate the ignored
+`paper/v2/` directory and set `PAPER_TEX`. Without the source the gate
+skips validation and regeneration. Local regeneration needs Graphviz, a TeX
+installation with `latex` and `dvipng`, and the vendored Span tool.
 
 ```bash
 python3 -m venv .venv
@@ -190,7 +194,7 @@ Span must be on `PATH`, or set `SPAN=/path/to/span` when running the scripts.
 The generator does not search a home-directory virtual environment.
 
 By default, the check removes the rendered site when it finishes. To keep a
-copy for local review, pass an absent or empty output directory:
+copy for local review, pass an absent or empty output directory.
 
 ```bash
 scripts/check.sh --site-output build/verso-comparison

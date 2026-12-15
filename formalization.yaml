@@ -6,8 +6,11 @@ project:
   description: >-
     Lean 4 formalization of the perfect honest-verifier zero-knowledge
     arguments from Haböck and Kindi, "A note on adding zero-knowledge to
-    STARK" (IACR ePrint 2024/1037). The development tracks the paper's
-    distributional claims: Lemma 1 (extension field evaluation) as
+    STARK" (IACR ePrint 2024/1037). Palomar v1 registers the Lemma 1
+    challenge at a666083cc52d36728239731444465d870b023c97.
+    The library follows V2 of "Adding Zero-Knowledge to Small-Field STARKs"
+    (revision 46ed3200b361eea9f964b80d44febc9551da71ad). It covers
+    Lemma 1 (extension field evaluation) as
     range-valued uniformity and witness independence of the randomized
     evaluation law, Lemma 2 (decoupling lemma) and Protocol 2 as coupled
     full-batch laws, Protocol 3 (IOP for AIR using DEEP-ALI) with
@@ -51,20 +54,15 @@ status:
     The formalization covers the paper's perfect honest-verifier
     zero-knowledge claims and the algebraic and probabilistic lemmas
     leading to them: Lemma 1, Lemma 2, Lemma 3, Lemma 4, Lemma 5, Protocol
-    1, Protocol 2 batching, Protocol 3, Theorem 4, Theorem 6, Theorem 7, and Theorem 8. The
-    paper's abstract field setups (the splitting of v_D(X^d), primitive
-    root data, and query-set safety) are
-    recorded as quantified theorem inputs rather than instantiated for a
-    concrete field. Not formalized: soundness bounds, Fiat-Shamir
-    transformations, concrete FRI folding and soundness, production hash
-    functions, VM-specific AIRs, and concrete deployment parameters.
-    Full polynomial oracles precede their relevant verifier coins. The
-    same honest sources supply openings and batching; the simulator
-    constructs surrogates, and Lemma 2 equates the full batch PMFs before
-    an arbitrary normalized randomized FRI continuation. The exact Qbar
-    bounded-kernel identity remains a ledger gap; the protocol proof uses
-    a descended envelope instead. Runtime complexity and global Appendix A
-    completeness and statistical zero knowledge are not proved.
+    1, Protocol 2 batching, Protocol 3 and Theorems 4, 6, 7 and 8.
+    Protocol 3 derives safety from the domain and query conditions.
+    The same honest polynomials supply openings and ordered batching.
+    Lemma 2 equates the full batch PMFs before any common randomized
+    continuation. A separate coefficient split gives the two degree
+    bounds when k minus one is at most twice the trace size. The model
+    excludes concrete FRI soundness, hash security, Fiat-Shamir security
+    and performance. Appendix A includes cyclic completeness under equal
+    products and the distance for an explicit visible-abort coupling.
     The sorry counts apply to the proved library and Solution.lean.
     Challenge.lean contains two intentional statement holes for Comparator.
   sorry_count: 0
@@ -98,8 +96,8 @@ status:
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       literature_dependencies: []
-    - declaration: "ZkStarks.airPaperLayerTwoJointMeasure_witness_independent"
-      file: "ZkStarks/Prob/AIRPaper.lean"
+    - declaration: "ZkStarks.Residue.openings"
+      file: "ZkStarks/Theorems/ResidueAIR.lean"
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       literature_dependencies: []
@@ -131,29 +129,29 @@ automation:
         Maintainer-directed sessions worked from a local LaTeX source for
         the paper and the coverage ledger in span/main.lea.
   notes: >-
-    All Lean content was produced with AI agent assistance under the
-    maintainer's direction and review; the maintainer audited statements
-    against the paper through the span ledger.
+    The Lean content was produced with AI agent assistance. The ledger
+    records the statement comparisons and the limits of the current proofs.
 
 fidelity:
   divergences: >-
     Lemma 1 follows the paper's range-valued uniformity statement under
     e * n_F + n_D ≤ h, including both query sets and joint witness
     independence. Protocol results use normalized PMFs and ideal oracles,
-    with actual AIR quotients computed from satisfying witnesses. The
-    Qbar bounded-kernel equation is unproved; an alternative envelope
-    argument supplies the needed correction and evaluation-image laws.
-    Appendix A results cover scalar equations and local critical cases.
+    with actual AIR quotients computed from satisfying witnesses.
+    Section 6 of V2 describes an earlier development. Theorem 6 now uses
+    uniform residues and Theorem 8 allows points on decomposition cosets.
+    Auxiliary simulation assumes the augmented AIR. Coordinate batching
+    is conditional on matching the opening law and read maps.
 
 review:
   status: "self-assessed"
   reviewers: []
   notes: >-
-    The maintainer audited each tracked paper item against the local
-    LaTeX source through the span coverage ledger and generated crosswalk.
-    The ledger has 56 entries, with 45 checked and 10 documented. The
-    remaining entry is the Qbar bounded-kernel gap. No independent
-    mathematical review has been performed.
+    The local ledger compares 52 labels and 17 unlabelled claims against
+    the pinned V2 manuscript. Its 54 checked rows have individual scope
+    notes. Two gaps concern constraint expansion and coordinate protocol
+    instantiation. Ten rows are documented and three are excluded.
+    Independent human review of this revision remains outstanding.
 
 alignment:
   namespace: "ZkStarksPaper"
@@ -209,22 +207,20 @@ alignment:
         A probability-valued continuation receives the full batch and
         permitted openings. Concrete FRI and hash security are outside this model.
     - source: "Protocol 3 (IOP for AIR using DEEP-ALI) / Lemma 3 (quotient components)"
-      lean: "ZkStarks.airPaperLayerTwoJointMeasure_witness_independent"
-      module: "ZkStarks.Prob.AIRPaper"
+      lean: "ZkStarks.Residue.openings"
+      module: "ZkStarks.Theorems.ResidueAIR"
       status: "proved"
       note: >-
-        Reconstructs the joint witness and quotient opening law from the
-        witness-independent Qbar source. The concrete source constructor
-        uses the descended base-field envelope and the paper masking budget.
-        Reconstruction is proved equal to openings of the actual quotient
-        and residue components computed from the randomized valid witness.
+        Recovers the actual quotient components by reduction modulo X^d-y.
+        A descended envelope covers direct and translated trace openings.
+        The masking bound gives joint uniformity even with repeated factors.
     - source: "Theorem 6 (perfect honest-verifier zero-knowledge, Protocol 3)"
       lean: "ZkStarks.theorem6_protocol3_hvzk"
       module: "ZkStarks.Theorems.AIRZK"
       status: "proved"
       note: >-
         Computes the AIR quotient and FFT residue components from the
-        randomized satisfying witness. Qbar reconstruction proves its
+        randomized satisfying witness. Uniform residues determine its
         opening law. Lemma 2 compares the coupled full batch with simulator
         surrogates, including shifted witness and powered component claims,
         before a normalized randomized continuation.

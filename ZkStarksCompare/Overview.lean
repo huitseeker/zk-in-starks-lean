@@ -8,9 +8,12 @@ open Verso.Genre.Manual.InlineLean
 
 #doc (Manual) "Overview" =>
 
-The comparison covers IACR ePrint 2024/1037 using the Lean sources rooted at
-`ZkStarks.lean` and the coverage ledger at `span/main.lea`. Regeneration uses
-a local LaTeX source selected by `PAPER_TEX`.
+The comparison follows V2 of *Adding Zero-Knowledge to Small-Field STARKs*
+(revision `46ed3200b361eea9f964b80d44febc9551da71ad`). The original
+[ePrint 2024/1037](https://eprint.iacr.org/2024/1037) remains the source of
+the [Palomar Lemma 1 challenge](https://palomar-registry.org/entry?id=PALOMAR-2026-12-04-000010).
+The library starts at `ZkStarks.lean`. The comparison uses `span/main.lea`
+and a local manuscript selected by `PAPER_TEX`.
 
 The reader-facing paper and formalization view is generated in
 `ZkStarksCompare/Literate.lean`. Its paper fragments, coverage status, source
@@ -47,11 +50,23 @@ randomness. The continuation receives the entire masked batch and permitted
 openings, so it can use fresh randomness for later FRI observations.
 
 In Theorem 4, `Coins` is the type of verifier choices, `coins` is their PMF,
-`points` enumerates every DEEP point exactly once, and `lambda` selects the
+`points` preserves every draw in order, including repeats, and `lambda` selects the
 batching challenge. `hsafe` prevents zero DEEP denominators. `continuation`
 returns a PMF on the final observation type `Next`.
 
-# AIR, FFT reconstruction, and Theorem 6
+The same distinction applies in Theorems 6, 7 and 8. A tuple of independent
+uniform draws can be part of the coins. `IdealOraclePMF.ordered` maps it onto
+its distinct support. Opening bounds count that support. The batch includes
+each occurrence with the weight given by the public claim order.
+
+For a common strict degree bound $`k`, `BatchSplit.masked` splits the batch
+when $`k-1 \le 2|H|`. `BatchSplit.law` keeps the mask readings together
+with both first-fold polynomials evaluated at any requested positions.
+Writing $`N=|H|` and $`b=\lceil(d+1)h/d\rceil`, the four values of
+$`k` are $`N+h`, $`N+b`, $`N+b+h_p` and
+$`N+\max((d+1)h,h_p)`, respectively.
+
+# AIR, residue reconstruction, and Theorem 6
 
 Protocol 3 adds an AIR challenge and quotient components. Begin with
 `AIRConstraintSystem`, `airTraceSatisfiesOnH`, and
@@ -60,19 +75,23 @@ Protocol 3 adds an AIR challenge and quotient components. Begin with
 satisfaction condition. Residue-class decomposition constructs the FFT
 components from that quotient.
 
-Lemma 3 reconstructs the component openings from witness values on an enlarged
-set `Qbar`. This set includes Galois conjugates and the roots needed by the
-FFT decomposition. Follow `baseFieldEnvelopePolynomial`, the Qbar correction
-law, and `airPaperLayerTwoJointMeasure_witness_independent`. Then
-`FFTIdeal.observe_law` identifies that reconstruction with actual honest
-quotient openings. The separate exact bounded-kernel equation remains a
-ledger gap; the envelope proof supplies the correction used by the protocol.
+Equation (6) identifies the coefficients of the remainder modulo
+$`X^d-y` with the components evaluated at $`y`. For DEEP queries use
+$`y=z^d`. For FRI queries use $`y=x`. `Residue.uniform` samples a joint
+law in the quotient by a descended envelope. The envelope can have repeated
+factors. `Residue.shift` supplies the second row from the factor at
+$`g^d y`. The trace vanishing polynomial is invertible modulo the envelope,
+so `Residue.recover_eq` recovers the honest component values by division.
+`Residue.openings` assembles the joint law, including the direct trace reads.
 
 In `theorem6_protocol3_hvzk`, `air` carries selectors and constraints, `P`
 contains their multivariate polynomials, `htied` connects the two presentations,
 and `hrules` and `hsel` state their degree bounds. `C` counts constraints,
-`g` shifts trace points, and `K` is the analysis field. Public field and query
-data are in `fs` and `qs`. The witness `w` must satisfy `hw` and `hwdegree`.
+`g` shifts trace points, and `dom` records the public domain properties.
+The query conditions `qs` exclude $`z\in D` and $`z^d\in D\cup H^d`.
+They give both denominator separation and coprimality. The proof allows
+zero, coincident powers and characteristic dividing d. The witness `w`
+must satisfy `hw` and `hwdegree`.
 The mask bound is `2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h`.
 
 The honest law fixes the witness oracles before the AIR challenge `early`,
@@ -132,8 +151,9 @@ Lemma 5 replaces coefficient blocks with components selected on disjoint
 cosets. `LagrangeCosetGeometry` records these public cosets and normalized
 selectors. `lagrangePolynomialMaskLaw_eq_of_sum_eq` uses Mathlib interpolation
 to compare different component families with the same weighted total.
-The query points must avoid every coset, so the vanishing-polynomial factors
-used to transfer masks are nonzero.
+At a coset hit only one vanishing factor can be zero. The weighted total
+fixes that component. `lagrangeMaskValues_transitive` uses the other
+components and the compensating mask to translate between equal totals.
 
 `lagrangeAIRComponents` computes the quotient and its components from the
 randomized satisfying witness using `AIRDerivedQuotient.ofSatisfaction`.
@@ -145,9 +165,25 @@ full polynomial family. `theorem8_lagrange_hvzk` adds the FRI continuation.
 
 In Theorem 8, `G` is the geometry, `hcard` gives each coset size, and
 `h_reduced` sets the number of components to `n + 1`. The bounds are
-`2 * (e * n_F + n_D) ≤ h` and `n_F + n_D ≤ hp`. `hsafe` excludes the cosets;
+`2 * (e * n_F + n_D) ≤ h` and `n_F + n_D ≤ hp`.
 `hdeep` excludes zero DEEP denominators for every witness and component claim.
 Both budgets enter the opening proof before batching.
+
+# Challenge-dependent columns and coordinates
+
+For Corollary 1, `Auxiliary.fixed_challenge` uses Theorem 6 on a satisfying
+augmented trace. `Auxiliary.twoRounds_eq` combines laws over the support
+of the public challenge. The number of columns and the degree budget are
+fixed beforehand. The proof assumes a suitable base-field constraint system.
+
+Corollary 2 distinguishes interpolation on the conjugate closure from witness
+reduction on its union with the shifted closure. For shifted coordinate
+claims the latter can include a second shift. `Coordinates.row_counts` counts
+those rows. `LagrangeCosetGeometry.extra_identity` represents Equation (18)
+by an empty last interpolation set. Here the degree bound is
+$`\max(N+h,N+h_p,(d+1)h)`. `Coordinates.fullLaw` takes the opening law and
+the agreement of the read map as hypotheses. The ledger explains which
+parts of the concrete protocol remain to be instantiated.
 
 # Appendix A and scope
 
@@ -155,14 +191,16 @@ Appendix A explains failures of running products at critical points.
 `originalRunningProduct_unsatisfiable_at_first_backward_critical_point` and
 its last-point counterpart prove local contradictions. The muted constraint
 agrees with the original equation at regular points and accepts the two
-critical boundary cases. These scalar facts do not construct a globally
-satisfying cyclic witness or prove statistical zero knowledge. The practical
-cost discussion and root-construction runtime remark are documented.
+critical boundary cases. `mutedRunningProduct_complete` interpolates a
+global cyclic witness from product equality on distinct nodes.
+`visibleAbort_distance` gives the exact probability of the bad set as
+the distance for a visible abort under a uniform challenge, assuming
+identical completed views on success.
 
-The protocol model uses ideal oracles and normalized randomized
-continuations. It does not prove concrete hash security, FRI soundness, or
-simulator running time. The separate two-component FRI split and its
-individual degree bounds are documented without a proof.
+Section 6 describes the earlier ePrint formalization. Its account of root
+recovery, distinct nonzero samples, coset avoidance and local boundary
+facts predates these proofs. The model still leaves simulator running
+time, concrete FRI soundness and Fiat-Shamir security outside its scope.
 
 For concrete FRI and DEEP-ALI, CSLib-frontier provides a separate
 [FRI development](https://github.com/cslib-community/cslib-frontier/tree/ba4d50f6c314b5b164cb63b47586627954b3dfa1/CslibFrontier/Crypto/Protocols/FRI)
@@ -171,10 +209,9 @@ They prove folding, completeness, and soundness results under their stated
 hypotheses. Their protocol interfaces differ from ours; no correspondence or
 composition with the HVZK theorems is proved here.
 
-The ledger tracks 56 items, with 45 checked entries and 10 documented entries.
-The remaining entry, `align:eq-air-qbar-randomizer-kernel`, is the bounded-kernel
-gap. Formal coverage is 45/46, counting checked rows among checked or gap rows.
-The fraction does not measure how much of each mathematical claim is proved.
+The ledger tracks 69 items. It counts 54 checked rows and two gaps in the
+formal coverage fraction of 54/56. Ten documented and three excluded rows
+sit outside that fraction. A checked row covers the scope stated beside it.
 
 # Terminology and verification
 
