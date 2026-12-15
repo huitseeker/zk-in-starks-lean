@@ -939,11 +939,12 @@
       ],
       "lean_decls": [
         "ZkStarks.Auxiliary.fixed_challenge",
-        "ZkStarks.Auxiliary.twoRounds_eq"
+        "ZkStarks.Auxiliary.twoRounds_eq",
+        "ZkStarks.Auxiliary.twoRounds_protocol3_hvzk"
       ],
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `cor:auxiliary-columns`",
-      "scope_note": "For each challenge with a valid augmented trace, Theorem 6 gives exact simulation. The two-round composition needs conditional equality throughout the challenge support. This rules out silently dropping an abort event."
+      "scope_note": "Theorem 6 gives exact simulation for a fixed challenge with a satisfying augmented trace. The general composition lemma requires equality on the support of the challenge distribution. The two-round Protocol 3 theorem assumes a satisfying trace and the degree bounds for every value of the challenge type."
     },
     {
       "id": "align:extra",

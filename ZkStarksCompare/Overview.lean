@@ -173,8 +173,10 @@ Both budgets enter the opening proof before batching.
 
 For Corollary 1, `Auxiliary.fixed_challenge` uses Theorem 6 on a satisfying
 augmented trace. `Auxiliary.twoRounds_eq` combines laws over the support
-of the public challenge. The number of columns and the degree budget are
-fixed beforehand. The proof assumes a suitable base-field constraint system.
+of the public challenge. `Auxiliary.twoRounds_protocol3_hvzk` applies both
+results to Protocol 3. It assumes a satisfying augmented trace for every
+value of the challenge type. The number of columns and the masking budget
+are fixed beforehand. The proof assumes a suitable base-field constraint system.
 
 Corollary 2 distinguishes interpolation on the conjugate closure from witness
 reduction on its union with the shifted closure. For shifted coordinate

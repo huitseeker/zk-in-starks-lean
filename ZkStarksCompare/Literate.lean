@@ -3134,7 +3134,7 @@ Coverage status is `checked`.
 
 The paper location is LaTeX label `cor:auxiliary-columns`.
 
-For each challenge with a valid augmented trace, Theorem 6 gives exact simulation. The two-round composition needs conditional equality throughout the challenge support. This rules out silently dropping an abort event.
+Theorem 6 gives exact simulation for a fixed challenge with a satisfying augmented trace. The general composition lemma requires equality on the support of the challenge distribution. The two-round Protocol 3 theorem assumes a satisfying trace and the degree bounds for every value of the challenge type.
 
 :::
 
@@ -3185,6 +3185,42 @@ ZkStarks.Auxiliary.twoRounds_eq.{u_1, u_2} {p h M N : ℕ} [Fact (Nat.Prime p)] 
   (coins : PMF A) (run : A → (Fin (M + N) → ZkStarks.Prob.PolynomialsDegreeLt p h) → PMF V) (sim : A → PMF V)
   (fixed : ∀ a ∈ coins.support, (ZkStarks.witnessMaskPMF p h (M + N)).bind (run a) = sim a) :
   ZkStarks.Auxiliary.twoRounds coins run = coins.bind fun a => PMF.map (fun x => (a, x)) (sim a)
+```
+
+```lean -show (name := lean_output_31_3)
+#check ZkStarks.Auxiliary.twoRounds_protocol3_hvzk
+```
+
+```leanOutput lean_output_31_3
+ZkStarks.Auxiliary.twoRounds_protocol3_hvzk.{u_1, u_2, u_3} {p h M N : ℕ} [Fact (Nat.Prime p)] {e C n_F n_D : ℕ}
+  [Fact (e > 0)] {H D : Finset (ZMod p)} {A : Type u_1} {Coins : Type u_2} {V : Type u_3} (chal : PMF A)
+  (w : Fin M → Polynomial (ZMod p)) (aux : A → (Fin M → Polynomial (ZMod p)) → Fin N → Polynomial (ZMod p))
+  (air : A → ZkStarks.AIRConstraintSystem p (GaloisField p e) (M + N) C) (g : ZMod p)
+  (QF : A → GaloisField p e → Coins → Finset (GaloisField p e)) (QD : A → GaloisField p e → Coins → Finset (ZMod p))
+  (P : A → Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) (M + N))
+  (tied : ∀ (alpha : A) (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied ((air alpha).constraint i) (P alpha i))
+  (rules : ∀ (alpha : A) (i : Fin C), MvPolynomial.totalDegree (P alpha i) ≤ (air alpha).reducedDegree + 1)
+  (sel : ∀ (alpha : A) (i : Fin C), ((air alpha).selector i).natDegree ≤ H.card - 1) (pos : 1 ≤ h)
+  (dom : ∀ (alpha : A), ZkStarks.Residue.Domain H D g (air alpha).reducedDegree)
+  (qs :
+    ∀ (alpha : A) (a : GaloisField p e) (c : Coins),
+      ZkStarks.Residue.Queries H D (air alpha).reducedDegree (QF alpha a c) (QD alpha a c) n_F n_D)
+  (budget : ∀ (alpha : A), 2 * (air alpha).reducedDegree * (e * n_F + n_D) + n_D ≤ h)
+  (points : (alpha : A) → (a : GaloisField p e) → (c : Coins) → Fin n_F → ↥(QF alpha a c))
+  (beta : A → GaloisField p e → Coins → GaloisField p e) (early : A → PMF (GaloisField p e))
+  (coins : A → GaloisField p e → PMF Coins)
+  (hw : ∀ (alpha : A), ZkStarks.airTraceSatisfiesOnH (air alpha) g (Fin.append w (aux alpha w)) H)
+  (degree : ∀ (alpha : A) (i : Fin (M + N)), (Fin.append w (aux alpha w) i).degree < ↑H.card)
+  (run : (alpha : A) → ZkStarks.FFTIdeal.View (air alpha) (QF alpha) (QD alpha) → PMF V) :
+  (ZkStarks.Auxiliary.twoRounds chal fun alpha s =>
+      (ZkStarks.FFTIdeal.honestFromMasks (air alpha) g (QF alpha) (QD alpha) (P alpha) ⋯ ⋯ (points alpha) (beta alpha)
+            (early alpha) (coins alpha) (Fin.append w (aux alpha w)) ⋯ s).bind
+        (run alpha)) =
+    chal.bind fun alpha =>
+      PMF.map (fun x => (alpha, x))
+        ((ZkStarks.FFTIdeal.simulatorLaw (air alpha) g (QF alpha) (QD alpha) (P alpha) ⋯ ⋯ (points alpha) (beta alpha)
+              (early alpha) (coins alpha)).bind
+          (run alpha))
 ```
 
 Lean context
