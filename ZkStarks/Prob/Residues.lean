@@ -1,6 +1,6 @@
 module
-public import ZkStarks.Prob.AIRPaper
 public import ZkStarks.Prob.Finite
+public import ZkStarks.Prob.Uniform
 public import Mathlib.RingTheory.AdjoinRoot
 public section
 @[expose] section
@@ -61,7 +61,12 @@ theorem uniform (hm : A.Monic) (hsize : A.natDegree ≤ h)
         (degree_le_natDegree.trans (by exact_mod_cast hsize))⟩
   let f := fun (r : Fin M → PolynomialsDegreeLt p h) i =>
     AdjoinRoot.mk A (w i + v * (r i).val)
-  have step : (· + y) ∘ f = f ∘ qbarRandomizerTranslation δ := by
+  let translate : (Fin M → PolynomialsDegreeLt p h) ≃ (Fin M → PolynomialsDegreeLt p h) :=
+    { toFun := fun r i => PolynomialsDegreeLt.add (r i) (δ i)
+      invFun := fun r i => PolynomialsDegreeLt.sub (r i) (δ i)
+      left_inv := fun r => funext fun i => Subtype.ext (by simp [PolynomialsDegreeLt.add, PolynomialsDegreeLt.sub])
+      right_inv := fun r => funext fun i => Subtype.ext (by simp [PolynomialsDegreeLt.add, PolynomialsDegreeLt.sub]) }
+  have step : (· + y) ∘ f = f ∘ translate := by
     funext r i
     change f r i + y i = AdjoinRoot.mk A (w i + v * ((r i).val + (δ i).val))
     have hd : AdjoinRoot.mk A (δ i).val = AdjoinRoot.mk A u * y i :=

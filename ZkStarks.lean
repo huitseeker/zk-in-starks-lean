@@ -10,9 +10,8 @@ public import ZkStarks.Lemmas.Protocol2Claims
 public import ZkStarks.Lemmas.BatchSplit
 public import ZkStarks.Lemmas.AIRSemantics
 public import ZkStarks.Lemmas.AIRSatisfaction
-public import ZkStarks.Lemmas.AIRFieldMap
 public import ZkStarks.Lemmas.EnvelopeDescent
-public import ZkStarks.Prob.AIRPaper
+public import ZkStarks.Prob.Residues
 public import ZkStarks.Lemmas.Canonical
 public import ZkStarks.Lemmas.LagrangeMasking
 public import ZkStarks.Lemmas.LagrangeDecomposition
@@ -77,8 +76,7 @@ normalized randomized continuation.
 - `ZkStarks.Prob.Finite` - Finite PMFs and measure adapters
 - `ZkStarks.Framework.AIRBatchClaims` and `ZkStarks.Framework.FFTBatchClaims` -
   Batch claims for AIR witnesses and quotient components
-- `ZkStarks.Lemmas.AIRSemantics.AmbientField` - Ambient-field algebra and
-  historical primitive-root Fourier recovery
+- `ZkStarks.Lemmas.AIRSemantics.AmbientField` - Ambient-field AIR definitions
 - `ZkStarks.Lemmas.ResidueQueries` - Protocol 3 separation and coprimality
 - `ZkStarks.Lemmas.ResidueDecomposition` - Polynomial decomposition by
   exponent residue classes

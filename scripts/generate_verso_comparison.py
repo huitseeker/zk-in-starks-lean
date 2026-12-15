@@ -43,8 +43,6 @@ CONTEXT_PRIORITY = {
             "ZkStarks.AIRConstraintSystem",
             "ZkStarks.AIRChallenges",
             "ZkStarks.AIRProtocolField",
-            "ZkStarks.AIRPaperFieldSetup",
-            "ZkStarks.AIRPaperQuerySetSetup",
             "ZkStarks.Residue.Domain",
             "ZkStarks.Residue.Queries",
             "ZkStarks.Residue.decode",

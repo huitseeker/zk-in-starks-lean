@@ -6,6 +6,6 @@ public section
 
 /-! # Protocol 3 semantics
 
-The ambient-field algebra is in `AIRSemantics.AmbientField`. The query domains
-and splitting-field environments are in `AIRSemantics.QueryEnvironment`.
+The ambient-field AIR definitions are in `AIRSemantics.AmbientField`. The query
+domains and envelope polynomial are in `AIRSemantics.QueryEnvironment`.
 -/

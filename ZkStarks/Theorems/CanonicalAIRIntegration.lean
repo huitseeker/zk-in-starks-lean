@@ -3,7 +3,6 @@ public import ZkStarks.Lemmas.CanonicalMasking
 public import ZkStarks.Lemmas.Canonical
 public import ZkStarks.Lemmas.AIRSatisfaction
 public import ZkStarks.Lemmas.Evaluation
-public import ZkStarks.Prob.AIRPaper
 public import ZkStarks.Framework.ObservationZK
 public section
 @[expose] section

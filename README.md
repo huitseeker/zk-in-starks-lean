@@ -120,12 +120,10 @@ ZkStarks/
 ├── Polynomials.lean
 ├── Prob.lean
 ├── Prob/
-│   ├── AIRPaper.lean
 │   ├── Finite.lean
 │   ├── Residues.lean
 │   └── Uniform.lean
 ├── Lemmas/
-│   ├── AIRFieldMap.lean
 │   ├── AIRSatisfaction.lean
 │   ├── AIRSemantics.lean
 │   ├── AIRSemantics/
