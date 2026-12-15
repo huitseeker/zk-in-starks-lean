@@ -80,6 +80,20 @@ variable {S Early Coins : Type*} {V : Early → Coins → Type*}
 abbrev View (QD : Early → Coins → Finset (ZMod p)) (V : Early → Coins → Type*) :=
   Σ a : Early, Σ c : Coins, V a c × MaskBatchTranscript p e (QD a c)
 
+/-- Run the honest protocol from a fixed witness source `s`. -/
+def honestFromSource
+    (QD : Early → Coins → Finset (ZMod p)) (lambda : Early → Coins → GaloisField p e)
+    (family : Early → Coins → I → Fin m) (points : Early → Coins → I → GaloisField p e)
+    (early : PMF Early) (coins : Early → PMF Coins)
+    (observe : ∀ a c, S → V a c) (polynomials : Early → S → Fin m → Polynomial (GaloisField p e))
+    (s : S) :
+    PMF (View (p := p) (e := e) QD V) :=
+  early.bind fun a =>
+    (FiniteLaw.uniform (A := ExtensionMaskPolynomialSource p e (H.card + hdeg - 1))).bind fun R =>
+      (coins a).map fun c => ⟨a, ⟨c, (observe a c s,
+        paperMaskBatchTranscriptMap (H := H) (hdeg := hdeg) (QD a c)
+          (protocol2ClaimBatch (lambda a c) (family a c) (points a c) (polynomials a s)) R)⟩⟩
+
 /-- Sample the actual witness source before the AIR challenge, then fix the
 quotient oracles and R before the later independent verifier choices. -/
 def honestLaw
@@ -88,11 +102,8 @@ def honestLaw
     (source : PMF S) (early : PMF Early) (coins : Early → PMF Coins)
     (observe : ∀ a c, S → V a c) (polynomials : Early → S → Fin m → Polynomial (GaloisField p e)) :
     PMF (View (p := p) (e := e) QD V) :=
-  source.bind fun s => early.bind fun a =>
-    (FiniteLaw.uniform (A := ExtensionMaskPolynomialSource p e (H.card + hdeg - 1))).bind fun R =>
-      (coins a).map fun c => ⟨a, ⟨c, (observe a c s,
-        paperMaskBatchTranscriptMap (H := H) (hdeg := hdeg) (QD a c)
-          (protocol2ClaimBatch (lambda a c) (family a c) (points a c) (polynomials a s)) R)⟩⟩
+  source.bind fun s => honestFromSource (H := H) (hdeg := hdeg) QD lambda family points early coins
+    observe polynomials s
 
 /-- Presample the independent verifier choices, sample the opening law, and
 construct the surrogate family before simulating the full masked batch. -/
@@ -127,7 +138,7 @@ theorem honestLaw_eq_simulatorLaw
     (hopenings : ∀ a c, source.map (observe a c) = openings a c) :
     honestLaw (H := H) (hdeg := hdeg) QD lambda family points source early coins observe polynomials =
       simulatorLaw (H := H) (hdeg := hdeg) Q QD lambda family points early coins openings values := by
-  simp only [honestLaw, simulatorLaw, PMF.map]
+  simp only [honestLaw, honestFromSource, simulatorLaw, PMF.map]
   rw [PMF.bind_comm]
   congr 1
   funext a

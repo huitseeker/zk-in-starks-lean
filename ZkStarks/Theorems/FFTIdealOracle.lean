@@ -89,19 +89,29 @@ def openingPMF
   letI := Residue.finite m
   exact FiniteLaw.uniform.map (Residue.decode air g ⟨a⟩ P m (Residue.coprime dom (qs a c)))
 
+def honestFromMasks
+    (htied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (P i))
+    (points : ∀ a c, Fin n_F → QF a c) (lambda : GaloisField p e → Coins → GaloisField p e)
+    (early : PMF (GaloisField p e)) (coins : GaloisField p e → PMF Coins)
+    (w : Fin M → Polynomial (ZMod p)) (hw : airTraceSatisfiesOnH air g w H)
+    (s : Source p h M) :
+    PMF (View air QF QD) :=
+  IdealOraclePMF.honestFromSource (H := H) (hdeg := batchFreedom air.reducedDegree h)
+    QD lambda (fun _ _ => AIRBatch.family)
+    (fun a c => AIRBatch.point (algebraMap (ZMod p) (GaloisField p e) g) air.reducedDegree
+      (fun j => (points a c j).val))
+    early coins
+    (fun a c => observe air g dom.trace ⟨a⟩ P htied w hw dom.positive (QF a c) (QD a c))
+    (fun a => polynomials air g dom.trace ⟨a⟩ P htied w hw dom.positive) s
+
 def honestLaw
     (htied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (P i))
     (points : ∀ a c, Fin n_F → QF a c) (lambda : GaloisField p e → Coins → GaloisField p e)
     (early : PMF (GaloisField p e)) (coins : GaloisField p e → PMF Coins)
     (w : Fin M → Polynomial (ZMod p)) (hw : airTraceSatisfiesOnH air g w H) :
     PMF (View air QF QD) :=
-  IdealOraclePMF.honestLaw (H := H) (hdeg := batchFreedom air.reducedDegree h)
-    QD lambda (fun _ _ => AIRBatch.family)
-    (fun a c => AIRBatch.point (algebraMap (ZMod p) (GaloisField p e) g) air.reducedDegree
-      (fun j => (points a c j).val))
-    (witnessMaskPMF p h M) early coins
-    (fun a c => observe air g dom.trace ⟨a⟩ P htied w hw dom.positive (QF a c) (QD a c))
-    (fun a => polynomials air g dom.trace ⟨a⟩ P htied w hw dom.positive)
+  (witnessMaskPMF p h M).bind
+    (honestFromMasks (h := h) air g QF QD P dom htied points lambda early coins w hw)
 
 def simulatorLaw
     (points : ∀ a c, Fin n_F → QF a c) (lambda : GaloisField p e → Coins → GaloisField p e)
