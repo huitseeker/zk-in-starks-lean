@@ -1,7 +1,7 @@
 {
   "schema": "span/1",
   "generated_by": "curated",
-  "paper": "paper/zk-in-starks/main.tex",
+  "paper": "paper/v2/main.tex",
   "lean": ".",
   "entries": [
     {
@@ -14,12 +14,15 @@
       "lean_decls": [
         "ZkStarks.Protocol1Ideal.honestLaw",
         "ZkStarks.Protocol1Ideal.simulatorLaw",
-        "ZkStarks.Protocol1Ideal.honestLaw_eq_simulatorLaw"
+        "ZkStarks.Protocol1Ideal.honestLaw_eq_simulatorLaw",
+        "ZkStarks.IdealOraclePMF.draws_mass",
+        "ZkStarks.IdealOraclePMF.support_card",
+        "ZkStarks.IdealOraclePMF.ordered_surjective"
       ],
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `prot:toy`",
       "confidence": 0.98,
-      "scope_note": "The normalized honest experiment samples full randomized witnesses before verifier coins and uses the same polynomials for openings and batching. The simulator constructs surrogates from the witness-independent opening law."
+      "scope_note": "The same sampled witness polynomials supply openings and the batch. An ordered tuple may visit a support point repeatedly. The uniform tuple law is one choice of the public coin law."
     },
     {
       "id": "align:eq-toy-randomized-witness",
@@ -54,7 +57,7 @@
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `prot:batchFRI`",
       "confidence": 0.98,
-      "scope_note": "Claim-specific DEEP quotients and an independent polynomial mask supply the full batch. Interpolating surrogates give the same normalized law by Lemma 2. The separate two-component split and individual FRI degree bounds are documented below."
+      "scope_note": "Each ordered claim contributes its own divided difference. An independent mask and interpolating surrogates give the same normalized batch law. The split and first-fold reads appear under Remark 1."
     },
     {
       "id": "align:lemma1-extension-field-evaluation",
@@ -153,7 +156,7 @@
       "note": "The range-valued probability law and its ambient pushforward state the simulator distribution described in the remark.",
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `rem:evaluation`",
-      "confidence": 0.90,
+      "confidence": 0.9,
       "scope_note": "The range-valued probability law and its ambient pushforward state the simulator distribution described in the remark."
     },
     {
@@ -198,14 +201,14 @@
         "rem:decoupling"
       ],
       "lean_decls": [
-        "ZkStarks.PerfectHVZKAt.bind",
-        "ZkStarks.IdealOraclePMF.honestLaw_eq_simulatorLaw"
+        "ZkStarks.BatchSplit.law",
+        "ZkStarks.IdealOraclePMF.batchLaw_eq_surrogates"
       ],
-      "note": "The full masked batch has the same PMF under the honest source and simulator. Any normalized randomized continuation acting on that batch and the permitted openings preserves this equality.",
+      "note": "Lemma 2 preserves the joint law of mask openings and both polynomials at any first-fold positions. Subsequent randomized observations use the same continuation on each side.",
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `rem:decoupling`",
-      "confidence": 0.90,
-      "scope_note": "The full masked batch has the same PMF under the honest source and simulator. Any normalized randomized continuation acting on that batch and the permitted openings preserves this equality."
+      "confidence": 0.9,
+      "scope_note": "Lemma 2 preserves the joint law of mask openings and both polynomials at any first-fold positions. Subsequent randomized observations use the same continuation on each side."
     },
     {
       "id": "align:theorem4-toy-hvzk",
@@ -231,19 +234,18 @@
         "prot:deep_ali"
       ],
       "lean_decls": [
-        "ZkStarks.AIRQuotientWitness",
-        "ZkStarks.FFTIdeal.paperEnvironment",
-        "ZkStarks.FFTIdeal.quotientWitness",
-        "ZkStarks.AIRConstraintVar",
+        "ZkStarks.Residue.Domain",
+        "ZkStarks.Residue.Queries",
         "ZkStarks.AIRConstraintPoly",
         "ZkStarks.AIRDerivedQuotient",
-        "ZkStarks.AIRDerivedQuotient.quotient_degree_lt_paper_budget"
+        "ZkStarks.AIRDerivedQuotient.quotient_degree_lt_paper_budget",
+        "ZkStarks.FFTIdeal.polynomials"
       ],
-      "note": "Constraint polynomials, AIR satisfaction, the paper's selector/constraint degree rules, and the derived quotient identity are formalized in ZkStarks.Lemmas.AIRSatisfaction.",
+      "note": "The domain records closure under shifts, trace powers and disjointness. The DEEP conditions exclude domain points and powered arguments in the domain or powered trace. The degree proof uses the tied constraints and selector bounds.",
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `prot:deep_ali`",
       "confidence": 0.98,
-      "scope_note": "Constraint polynomials, AIR satisfaction, the paper's selector/constraint degree rules, and the derived quotient identity are formalized in ZkStarks.Lemmas.AIRSatisfaction."
+      "scope_note": "The domain records closure under shifts, trace powers and disjointness. The DEEP conditions exclude domain points and powered arguments in the domain or powered trace. The degree proof uses the tied constraints and selector bounds."
     },
     {
       "id": "align:lemma3-air-quotient-components",
@@ -253,94 +255,31 @@
         "lem:air:evaluation"
       ],
       "lean_decls": [
-        "ZkStarks.airPaperLayerTwoJointMeasure_witness_independent",
-        "ZkStarks.FFTIdeal.observe_law",
-        "ZkStarks.FFTIdeal.paperCorrection",
-        "ZkStarks.airPaperLayerTwoReconstruction_recovers_honest_transcript",
-        "ZkStarks.AIRQuotientWitness.ofSatisfaction"
+        "ZkStarks.Residue.openings",
+        "ZkStarks.Residue.decode",
+        "ZkStarks.Residue.recover_eq"
       ],
-      "note": "The descended base-field envelope and the paper budget give witness-independent Qbar observations. The honest-prover pushforward theorem connects reconstruction to the quotient and residue components computed from the randomized valid witness.",
+      "note": "For a satisfying trace and fixed challenge, the actual direct, shifted and quotient component readings have the law of a single map of uniform residues. Coincident powers, zero and inseparable factors require no distinct roots.",
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `lem:air:evaluation`",
       "confidence": 0.98,
-      "scope_note": "The descended base-field envelope and the paper budget give witness-independent Qbar observations. The honest-prover pushforward theorem connects reconstruction to the quotient and residue components computed from the randomized valid witness."
-    },
-    {
-      "id": "align:eq-air-query-root-polynomial",
-      "kind": "definition",
-      "title": "AIR query-root polynomial",
-      "paper_ids": [
-        "eq:air:query-root-polynomial"
-      ],
-      "lean_decls": [
-        "ZkStarks.AIRLayerTwoCosetReconstructionData",
-        "ZkStarks.AIRLayerTwoCosetReconstructionData.ofEnvironments"
-      ],
-      "coverage_status": "checked",
-      "paper_locator": "LaTeX label `eq:air:query-root-polynomial`",
-      "confidence": 0.98,
-      "scope_note": "The reconstruction data constructs Qbar from the Galois, shifted, and root-expanded query sets and records the vanishing and avoidance facts needed for reconstruction."
-    },
-    {
-      "id": "align:eq-air-qbar-degree-bound",
-      "kind": "lemma",
-      "title": "AIR Qbar degree bound",
-      "paper_ids": [
-        "eq:air:qbar-degree-bound"
-      ],
-      "lean_decls": [
-        "ZkStarks.splittingFieldEnvironment_baseFieldEnvelope_natDegree_le",
-        "ZkStarks.baseFieldEnvelopePolynomial_natDegree_le"
-      ],
-      "coverage_status": "checked",
-      "paper_locator": "LaTeX label `eq:air:qbar-degree-bound`",
-      "confidence": 0.98,
-      "scope_note": "Bounds the degree of a descended base-field envelope that vanishes on Qbar by the paper's mixed-query expression. The envelope may contain repeated roots; equality with the squarefree polynomial is not asserted."
-    },
-    {
-      "id": "align:eq-air-qbar-randomizer-kernel",
-      "kind": "definition",
-      "title": "AIR Qbar randomizer kernel",
-      "paper_ids": [
-        "eq:air:qbar-randomizer-kernel"
-      ],
-      "lean_decls": [],
-      "coverage_status": "gap",
-      "tracking_reference": "README.md#coverage",
-      "coverage_reason": "The protocol proof uses a descended envelope and its inverse certificate. The exact bounded-kernel identity for the squarefree Qbar vanishing polynomial is not proved.",
-      "paper_locator": "LaTeX label `eq:air:qbar-randomizer-kernel`",
-      "confidence": 0.98,
-      "scope_note": "The protocol proof uses a descended envelope and its inverse certificate. The exact bounded-kernel identity for the squarefree Qbar vanishing polynomial is not proved."
-    },
-    {
-      "id": "align:eq-air-qbar-evaluation-image",
-      "kind": "definition",
-      "title": "AIR Qbar evaluation image",
-      "paper_ids": [
-        "eq:air:qbar-evaluation-image"
-      ],
-      "lean_decls": [
-        "ZkStarks.qbar_evaluation_images",
-        "ZkStarks.FFTIdeal.paperCorrection"
-      ],
-      "coverage_status": "checked",
-      "paper_locator": "LaTeX label `eq:air:qbar-evaluation-image`",
-      "confidence": 0.98,
-      "scope_note": "The masked, bounded-polynomial, and full-polynomial evaluation images are equal under the correction property derived from the paper's field, query, and masking assumptions."
+      "scope_note": "For a satisfying trace and fixed challenge, the actual direct, shifted and quotient component readings have the law of a single map of uniform residues. Coincident powers, zero and inseparable factors require no distinct roots."
     },
     {
       "id": "paper:remark-air-zk",
       "kind": "remark",
-      "title": "Remark after Lemma 3 (simulating query roots)",
+      "title": "Remark 5 (query exclusions and sampling)",
       "paper_ids": [
         "rem:air:zk"
       ],
-      "lean_decls": [],
-      "coverage_status": "documented",
-      "coverage_reason": "The algebraic reconstruction uses root and coset data. The paper's probabilistic polynomial-time construction and its cost analysis are not formalized.",
+      "lean_decls": [
+        "ZkStarks.Residue.separation",
+        "ZkStarks.Residue.coprime"
+      ],
+      "coverage_status": "checked",
       "paper_locator": "LaTeX label `rem:air:zk`",
-      "confidence": 0.90,
-      "scope_note": "The algebraic reconstruction uses root and coset data. The paper's probabilistic polynomial-time construction and its cost analysis are not formalized."
+      "confidence": 0.9,
+      "scope_note": "Closure of D under multiplication by g gives separation at shifted claims. The powered trace exclusion gives coprimality. Lean leaves subgroup membership cost and expected rejection time unanalyzed."
     },
     {
       "id": "align:theorem6-air-hvzk",
@@ -350,13 +289,16 @@
         "thm:zk:air"
       ],
       "lean_decls": [
-        "ZkStarks.theorem6_protocol3_hvzk"
+        "ZkStarks.theorem6_protocol3_hvzk",
+        "ZkStarks.FFTIdeal.honestLaw",
+        "ZkStarks.FFTIdeal.simulatorLaw",
+        "ZkStarks.FFTIdeal.polynomials_degree"
       ],
-      "note": "The honest source computes the randomized AIR quotient and FFT components before later queries. Qbar reconstruction proves the opening law. Lemma 2 compares the full batch, including witness claims at `z` and `g*z` and component claims at `z^d`, with simulator interpolants. A probability-valued continuation receives that batch. The model excludes concrete commitment security and FRI soundness.",
+      "note": "The honest law derives the quotient from the sampled witness before the later coins. Lemma 3 and the full batch equality yield equal normalized laws for any common continuation. The ordered claim map may repeat points. Fit of the two degree-bounded polynomials is a separate condition in Remark 1.",
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `thm:zk:air`",
       "confidence": 0.98,
-      "scope_note": "The honest source computes the randomized AIR quotient and FFT components before later queries. Qbar reconstruction proves the opening law. Lemma 2 compares the full batch, including witness claims at `z` and `g*z` and component claims at `z^d`, with simulator interpolants. A probability-valued continuation receives that batch. The model excludes concrete commitment security and FRI soundness."
+      "scope_note": "The honest law derives the quotient from the sampled witness before the later coins. Lemma 3 and the full batch equality yield equal normalized laws for any common continuation. The ordered claim map may repeat points. Fit of the two degree-bounded polynomials is a separate condition in Remark 1."
     },
     {
       "id": "align:lemma4-canonical-decomposition",
@@ -420,15 +362,16 @@
         "lem:lagrange:decomposition:evaluation"
       ],
       "lean_decls": [
+        "ZkStarks.LagrangeCosetGeometry.only_zero",
+        "ZkStarks.lagrangeMaskValues_transitive",
         "ZkStarks.lagrangePolynomialMaskLaw_eq_of_sum_eq",
-        "ZkStarks.lagrangeAIR_openings_simulator_correct",
-        "ZkStarks.LagrangeIdeal.observe_law"
+        "ZkStarks.lagrangeAIR_openings_simulator_correct"
       ],
-      "note": "The honest prover derives its quotient from the full randomized witness and constructs its Lagrange components. Cross-family masking hides individual component values conditional on their weighted total. The proof uses both masking budgets and avoidance of every decomposition coset.",
+      "note": "Disjoint cosets allow at most one vanishing factor at a query. The corresponding component then fixes the weighted total and the remaining masks act transitively. Interpolation over the query set gives the joint distribution.",
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `lem:lagrange:decomposition:evaluation`",
       "confidence": 0.98,
-      "scope_note": "The honest prover derives its quotient from the full randomized witness and constructs its Lagrange components. Cross-family masking hides individual component values conditional on their weighted total. The proof uses both masking budgets and avoidance of every decomposition coset."
+      "scope_note": "Disjoint cosets allow at most one vanishing factor at a query. The corresponding component then fixes the weighted total and the remaining masks act transitively. Interpolation over the query set gives the joint distribution."
     },
     {
       "id": "align:theorem8-lagrange-hvzk",
@@ -439,7 +382,8 @@
       ],
       "lean_decls": [
         "ZkStarks.theorem8_lagrange_hvzk",
-        "ZkStarks.LagrangeIdeal.fullHonestLaw_eq_simulatorLaw"
+        "ZkStarks.LagrangeIdeal.fullHonestLaw_eq_simulatorLaw",
+        "ZkStarks.LagrangeIdeal.polynomials_degree"
       ],
       "context_decls": [
         "ZkStarks.QuerySet'",
@@ -448,11 +392,11 @@
         "ZkStarks.LagrangeIdeal.fullHonestLaw",
         "ZkStarks.LagrangeIdeal.fullSimulatorLaw"
       ],
-      "note": "The honest experiment fixes witnesses before the AIR challenge and quotient oracles before later queries. Openings and batching use the same full polynomial source. The simulator constructs surrogates, and Lemma 2 equates the entire masked batch law. A probability-valued FRI continuation receives that batch and permitted openings. The source laws are normalized; concrete hash and FRI security are outside this model.",
+      "note": "Lemma 5 applies even on a decomposition coset. The full law retains trace disjointness and batch denominator separation. It uses the same sampled polynomials for both observations and the ordered batch, before any common randomized continuation.",
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `thm:zk:lagrange`",
       "confidence": 0.98,
-      "scope_note": "The honest experiment fixes witnesses before the AIR challenge and quotient oracles before later queries. Openings and batching use the same full polynomial source. The simulator constructs surrogates, and Lemma 2 equates the entire masked batch law. A probability-valued FRI continuation receives that batch and permitted openings. The source laws are normalized; concrete hash and FRI security are outside this model."
+      "scope_note": "Lemma 5 applies even on a decomposition coset. The full law retains trace disjointness and batch denominator separation. It uses the same sampled polynomials for both observations and the ordered batch, before any common randomized continuation."
     },
     {
       "id": "paper:section-bscr",
@@ -498,21 +442,24 @@
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `e:batching`, PDF Equation (2)",
       "confidence": 0.96,
-      "scope_note": "Defines the actual masked sum of DEEP quotients with ordered batching powers and proves its degree bound. The h_0/h_1 decomposition is outside this checked row."
+      "scope_note": "The masked sum uses a fixed public indexing of ordered claims. Each occurrence receives its own batching weight. The degree bound applies before the split."
     },
     {
       "id": "align:protocol2-decomposition-remark",
       "kind": "remark",
-      "title": "Protocol 2 arbitrary decomposition remark",
+      "title": "Remark 1 (coefficient split and degree bounds)",
       "paper_ids": [],
-      "lean_decls": [],
-      "coverage_status": "documented",
-      "paper_locator": "PDF Remark 1 after Protocol 2, page 7",
-      "coverage_reason": "Full-batch indistinguishability supports every normalized FRI continuation. The particular two-component split and its degree bounds are not separately formalized.",
+      "lean_decls": [
+        "ZkStarks.BatchSplit.split",
+        "ZkStarks.BatchSplit.masked",
+        "ZkStarks.BatchSplit.reads_eq"
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "Protocol 2, lines 363–366",
       "confidence": 0.92,
       "paper_anchor": "e:batching",
       "paper_offset": 1,
-      "scope_note": "Full-batch indistinguishability supports every normalized FRI continuation. The particular two-component split and its degree bounds are not separately formalized."
+      "scope_note": "For k minus one at most twice the trace size, both pieces have degree below the trace size. Their weighted sum recovers the batch at every position. The converse obstruction outside this range is unproved."
     },
     {
       "id": "paper:section-air",
@@ -536,13 +483,14 @@
         "e:air:randomness:degree"
       ],
       "lean_decls": [
-        "ZkStarks.FFTIdeal.paperCorrection",
+        "ZkStarks.baseFieldEnvelopePolynomial_natDegree_le",
+        "ZkStarks.FFTIdeal.batchFreedom",
         "ZkStarks.theorem6_protocol3_hvzk"
       ],
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `e:air:randomness:degree`, PDF Equation (3)",
       "confidence": 0.99,
-      "scope_note": "The paper's lower masking bound supplies the descended-envelope correction and the honest FFT ideal-oracle theorem. The trace-size upper bound is not needed by those results."
+      "scope_note": "The lower bound pays for both residue rows and the direct trace openings. The full-batch theorem uses that bound. The paper also bounds h above and imposes a separate split condition on k."
     },
     {
       "id": "align:eq-air-overall-constraint",
@@ -580,18 +528,18 @@
     {
       "id": "align:eq-air-fft-component-recovery",
       "kind": "lemma",
-      "title": "AIR quotient-component FFT recovery",
+      "title": "Equation (6) (recovery from a remainder)",
       "paper_ids": [
         "e:air:quotientfftdecomposition"
       ],
       "lean_decls": [
-        "ZkStarks.PrimitiveRootFFTCosetRecoveryInterface",
-        "ZkStarks.PrimitiveRootFFTCosetRecoveryInterface.recovers_components"
+        "ZkStarks.residueComponents_remainder",
+        "ZkStarks.residueComponents_eval"
       ],
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `e:air:quotientfftdecomposition`, PDF Equation (6)",
       "confidence": 0.97,
-      "scope_note": "Primitive-root Fourier orthogonality proves that inverse-DFT recovery on a nonzero multiplicative coset returns the quotient components at the powered base point."
+      "scope_note": "For positive d the coefficient of degree j in the remainder is the value of component j in Lean's zero-based indexing. This identity holds over any field, including at zero."
     },
     {
       "id": "paper:section-other-decompositions",
@@ -715,7 +663,7 @@
         "ZkStarks.eval_lagrangeMaskPolynomials"
       ],
       "coverage_status": "checked",
-      "paper_locator": "LaTeX label `e:zk:quotients:lagrange`, PDF Equation (13)",
+      "paper_locator": "LaTeX label `e:zk:quotients:lagrange`, PDF Equations (13) and (14)",
       "confidence": 0.98,
       "scope_note": "Defines the masked component polynomials and proves their evaluation formula, including the compensating final component."
     },
@@ -785,7 +733,7 @@
       "paper_ids": [],
       "lean_decls": [],
       "coverage_status": "documented",
-      "paper_locator": "PDF Section 5, page 17, first two paragraphs",
+      "paper_locator": "Section 5, lines 1092–1099",
       "coverage_reason": "This is an implementation-cost claim about FRI commitments and wide traces. The repository does not model commitment cost.",
       "confidence": 0.96,
       "paper_anchor": "s:practice",
@@ -799,7 +747,7 @@
       "paper_ids": [],
       "lean_decls": [],
       "coverage_status": "documented",
-      "paper_locator": "PDF Section 5, pages 17 to 18",
+      "paper_locator": "Section 5, lines 1129–1140",
       "coverage_reason": "The FFT and arithmetic ratios are asymptotic estimates, not proof claims used by the Lean zero-knowledge results.",
       "confidence": 0.96,
       "paper_anchor": "s:practice",
@@ -816,9 +764,9 @@
       "lean_decls": [],
       "coverage_status": "documented",
       "paper_locator": "LaTeX label `s:permutation`, PDF Appendix A",
-      "coverage_reason": "This section container includes formal constraint rows and separate documented statistical-ZK guidance.",
+      "coverage_reason": "Appendix A treats critical points, cyclic completeness and the statistical effect of a visible abort separately.",
       "confidence": 0.99,
-      "scope_note": "This section container includes formal constraint rows and separate documented statistical-ZK guidance."
+      "scope_note": "Appendix A treats critical points, cyclic completeness and the statistical effect of a visible abort separately."
     },
     {
       "id": "align:eq-grand-product",
@@ -832,9 +780,9 @@
         "ZkStarks.grandProductRatio_eq_one_of_products_eq"
       ],
       "coverage_status": "checked",
-      "paper_locator": "LaTeX label `e:grand:product`, PDF Equation (18)",
+      "paper_locator": "LaTeX label `e:grand:product`, PDF Equation (19)",
       "confidence": 0.99,
-      "scope_note": "Defines the finite-domain ratio in Equation (18) and proves it equals one from product equality and a nonzero denominator. Permutation equivalence and soundness are not proved."
+      "scope_note": "Equal products and a nonzero denominator give ratio one. This direction requires no permutation soundness argument."
     },
     {
       "id": "align:eq-running-product-initial",
@@ -847,9 +795,9 @@
         "ZkStarks.runningProductInitialConstraint"
       ],
       "coverage_status": "checked",
-      "paper_locator": "LaTeX label `e:running:product:initial:constraint`, PDF Equation (19)",
+      "paper_locator": "LaTeX label `e:running:product:initial:constraint`, PDF Equation (20)",
       "confidence": 0.99,
-      "scope_note": "Defines the scalar boundary equation. A global cyclic running-product witness is not constructed."
+      "scope_note": "The initial value is one. The cyclic construction below enforces this boundary even at critical challenges."
     },
     {
       "id": "align:eq-running-product-incremental",
@@ -862,9 +810,9 @@
         "ZkStarks.runningProductIncrementalConstraint"
       ],
       "coverage_status": "checked",
-      "paper_locator": "LaTeX label `e:running:product:incremental:constraint`, PDF Equation (20)",
+      "paper_locator": "LaTeX label `e:running:product:incremental:constraint`, PDF Equation (21)",
       "confidence": 0.99,
-      "scope_note": "Defines the scalar adjacent-point equation. Global satisfiability over the trace domain is not proved."
+      "scope_note": "This scalar transition applies to adjacent nodes, including the last step back to the initial node. The global construction below uses the muted transition."
     },
     {
       "id": "align:appendix-critical-point-failures",
@@ -876,10 +824,10 @@
         "ZkStarks.originalRunningProduct_unsatisfiable_at_last_forward_critical_point"
       ],
       "coverage_status": "checked",
-      "paper_locator": "PDF Appendix A, pages 20 to 21, critical-point discussion",
+      "paper_locator": "Appendix A, discussion before the weakened constraint",
       "confidence": 0.97,
       "paper_anchor": "e:running:product:incremental:constraint",
-      "paper_offset": 1,
+      "paper_offset": 2,
       "scope_note": "Proves local inconsistency when a backward critical point meets the first boundary, or a forward critical point meets the last boundary."
     },
     {
@@ -894,25 +842,279 @@
         "ZkStarks.mutedRunningProduct_accepts_last_forward_critical_point"
       ],
       "coverage_status": "checked",
-      "paper_locator": "PDF Appendix A, page 21, weakened complete constraint",
+      "paper_locator": "Appendix A, lines 1287–1293",
       "confidence": 0.98,
       "paper_anchor": "e:running:product:incremental:constraint",
-      "paper_offset": 2,
-      "scope_note": "Proves equivalence with the original equation at regular points and acceptance at the two critical boundary cases. Global completeness and statistical zero knowledge are not proved."
+      "paper_offset": 3,
+      "scope_note": "The modified transition agrees with the original at regular points and accepts the two critical boundary cases. The cyclic construction below treats all positions."
     },
     {
       "id": "paper:appendix-fractional-guidance",
       "kind": "remark",
-      "title": "Fractional-decomposition statistical-ZK guidance",
+      "title": "Fractional decomposition and leakage",
       "paper_ids": [],
       "lean_decls": [],
       "coverage_status": "documented",
-      "paper_locator": "PDF Appendix A, final paragraph on page 21",
-      "coverage_reason": "This is a recommendation about an engineering tradeoff and does not state a precise theorem.",
+      "paper_locator": "Appendix A, lines 1317–1321",
+      "coverage_reason": "The disclosure example and statistical recommendation for logarithmic derivatives are outside the running-product proof.",
       "confidence": 0.98,
       "paper_anchor": "e:running:product:incremental:constraint",
-      "paper_offset": 3,
-      "scope_note": "This is a recommendation about an engineering tradeoff and does not state a precise theorem."
+      "paper_offset": 6,
+      "scope_note": "The disclosure example and statistical recommendation for logarithmic derivatives are outside the running-product proof."
+    },
+    {
+      "id": "align:residue-envelope",
+      "kind": "lemma",
+      "title": "Lemma 3 (uniform trace residues)",
+      "paper_ids": [],
+      "lean_decls": [
+        "ZkStarks.baseFieldEnvelopePolynomial_map",
+        "ZkStarks.baseFieldEnvelopePolynomial_monic",
+        "ZkStarks.baseFieldEnvelopePolynomial_natDegree_le",
+        "ZkStarks.Residue.coprime",
+        "ZkStarks.Residue.uniform"
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "V2 lines 690 to 707",
+      "scope_note": "The descended monic envelope includes direct trace factors. It may repeat factors where the paper takes a union. Its degree still fits the budget. Coprimality and bounded translations give joint uniformity in the quotient ring.",
+      "paper_anchor": "lem:air:evaluation",
+      "paper_offset": 1
+    },
+    {
+      "id": "align:residue-recovery",
+      "kind": "lemma",
+      "title": "Lemma 3 (translated rows and division)",
+      "paper_ids": [],
+      "lean_decls": [
+        "ZkStarks.Residue.shift",
+        "ZkStarks.Residue.numerator",
+        "ZkStarks.Residue.recover",
+        "ZkStarks.Residue.recover_eq"
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "V2 lines 709 to 728",
+      "scope_note": "Congruence transports the second row through substitution by gX. A single inverse certificate for the trace vanishing polynomial works for each component modulus. The recovered coefficients equal honest quotient openings.",
+      "paper_anchor": "lem:air:evaluation",
+      "paper_offset": 2
+    },
+    {
+      "id": "align:auxiliary-round",
+      "kind": "lemma",
+      "title": "Independent masks in the auxiliary round",
+      "paper_ids": [],
+      "lean_decls": [
+        "ZkStarks.Auxiliary.append_masks",
+        "ZkStarks.Auxiliary.twoRounds"
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "V2 lines 758 to 765",
+      "scope_note": "Concatenating independent mask families gives the uniform joint source. A challenge between these draws may select the auxiliary trace before the AIR challenge.",
+      "paper_anchor": "thm:zk:air",
+      "paper_offset": 1
+    },
+    {
+      "id": "paper:auxiliary-expansion",
+      "kind": "lemma",
+      "title": "Expansion of extension constraints",
+      "paper_ids": [],
+      "lean_decls": [],
+      "coverage_status": "gap",
+      "paper_locator": "V2 lines 767 to 769",
+      "scope_note": "The fixed-challenge theorem takes satisfying base columns and bounded constraint polynomials as inputs. A compiler deriving these constraints by basis expansion and preserving their degree remains open.",
+      "paper_anchor": "thm:zk:air",
+      "paper_offset": 2,
+      "coverage_reason": "The fixed-challenge theorem takes satisfying base columns and bounded constraint polynomials as inputs. A compiler deriving these constraints by basis expansion and preserving their degree remains open.",
+      "tracking_reference": "README.md#coverage"
+    },
+    {
+      "id": "align:auxiliary",
+      "kind": "theorem",
+      "title": "Corollary 1 (challenge-dependent columns)",
+      "paper_ids": [
+        "cor:auxiliary-columns"
+      ],
+      "lean_decls": [
+        "ZkStarks.Auxiliary.fixed_challenge",
+        "ZkStarks.Auxiliary.twoRounds_eq"
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `cor:auxiliary-columns`",
+      "scope_note": "For each challenge with a valid augmented trace, Theorem 6 gives exact simulation. The two-round composition needs conditional equality throughout the challenge support. This rules out silently dropping an abort event."
+    },
+    {
+      "id": "align:extra",
+      "kind": "lemma",
+      "title": "Equation (18) (extra Lagrange quotient)",
+      "paper_ids": [
+        "e:zk:quotient:lagrange:coordinates"
+      ],
+      "lean_decls": [
+        "ZkStarks.LagrangeCosetGeometry.Extra",
+        "ZkStarks.LagrangeCosetGeometry.extra_identity",
+        "ZkStarks.LagrangeCosetGeometry.extra_last_degree",
+        "ZkStarks.LagrangeCosetGeometry.extra_masked_degree"
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `e:zk:quotient:lagrange:coordinates`",
+      "scope_note": "An empty final interpolation set gives the product selector and the extra quotient. The identity includes all compensating masks. The degree proof uses the smaller bound for the final polynomial."
+    },
+    {
+      "id": "align:coordinates",
+      "kind": "theorem",
+      "title": "Corollary 2 (coordinate openings and batching)",
+      "paper_ids": [
+        "cor:lagrange:coordinates"
+      ],
+      "lean_decls": [
+        "ZkStarks.Coordinates.canonical",
+        "ZkStarks.Coordinates.lagrange",
+        "ZkStarks.Coordinates.from_closure",
+        "ZkStarks.Coordinates.oracle_values",
+        "ZkStarks.Coordinates.fullLaw"
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "LaTeX label `cor:lagrange:coordinates`",
+      "scope_note": "The opening laws use enlarged conjugate queries. Projection commutes with reduction by a base polynomial. The full law assumes a matching read map, joint opening law, family degrees and separation. Specialization to the exact paper lists remains separate."
+    },
+    {
+      "id": "paper:coordinate-instance",
+      "kind": "lemma",
+      "title": "Coordinate protocol instantiation",
+      "paper_ids": [],
+      "lean_decls": [],
+      "coverage_status": "gap",
+      "paper_locator": "V2 lines 1064 to 1065",
+      "scope_note": "The component laws and generic batching result above still need a single instantiation enumerating all basis coordinates, identifying the restricted views and discharging the read and degree premises for each variant.",
+      "paper_anchor": "cor:lagrange:coordinates",
+      "paper_offset": 1,
+      "coverage_reason": "The component laws and generic batching result above still need a single instantiation enumerating all basis coordinates, identifying the restricted views and discharging the read and degree premises for each variant.",
+      "tracking_reference": "README.md#coverage"
+    },
+    {
+      "id": "align:coordinate-budgets",
+      "kind": "lemma",
+      "title": "Coordinate mask budgets",
+      "paper_ids": [],
+      "lean_decls": [
+        "ZkStarks.Coordinates.witness_budget",
+        "ZkStarks.Coordinates.mask_budget",
+        "ZkStarks.Coordinates.row_counts"
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "V2 lines 1067 to 1068",
+      "scope_note": "Interpolation uses the closure of component queries. Witness reduction uses its union with the shifted closure. The cardinality lemma counts both ordinary rows and the extra twice-shifted row for shifted claims.",
+      "paper_anchor": "cor:lagrange:coordinates",
+      "paper_offset": 2
+    },
+    {
+      "id": "align:coordinate-fft",
+      "kind": "lemma",
+      "title": "FFT coordinates on conjugate arguments",
+      "paper_ids": [],
+      "lean_decls": [
+        "ZkStarks.Coordinates.conjugate_factor",
+        "ZkStarks.Residue.recover_eq",
+        "ZkStarks.Coordinates.from_closure"
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "V2 lines 1070 to 1071",
+      "scope_note": "Base-field descent lifts each modulus to all conjugates. The recovery and projection lemmas supply the algebraic steps. A single FFT coordinate transcript theorem is still missing.",
+      "paper_anchor": "cor:lagrange:coordinates",
+      "paper_offset": 3
+    },
+    {
+      "id": "paper:falcon",
+      "kind": "remark",
+      "title": "Table 1 (benchmark scope)",
+      "paper_ids": [
+        "tab:falcon"
+      ],
+      "lean_decls": [],
+      "coverage_status": "excluded",
+      "paper_locator": "LaTeX label `tab:falcon`",
+      "scope_note": "The caption identifies the benchmark. Measured costs and security estimates lie outside the ideal-oracle model.",
+      "coverage_reason": "The caption identifies the benchmark. Measured costs and security estimates lie outside the ideal-oracle model."
+    },
+    {
+      "id": "paper:fiat-shamir",
+      "kind": "remark",
+      "title": "Fiat-Shamir compilation",
+      "paper_ids": [],
+      "lean_decls": [],
+      "coverage_status": "excluded",
+      "paper_locator": "V2 lines 1165 to 1168",
+      "scope_note": "Salted commitments, random-oracle simulation and concrete Merkle leaves require separate security arguments. Every revealed entry must be covered by the joint observation law.",
+      "paper_anchor": "tab:falcon",
+      "paper_offset": 1,
+      "coverage_reason": "Salted commitments, random-oracle simulation and concrete Merkle leaves require separate security arguments. Every revealed entry must be covered by the joint observation law."
+    },
+    {
+      "id": "paper:lean",
+      "kind": "section",
+      "title": "Section 6 (formalization snapshot)",
+      "paper_ids": [
+        "s:lean"
+      ],
+      "lean_decls": [],
+      "coverage_status": "documented",
+      "paper_locator": "LaTeX label `s:lean`",
+      "scope_note": "The manuscript describes the older ePrint development. Its splitting, distinct nonzero point and Lagrange avoidance assumptions no longer describe Theorems 6 and 8 here. This revision also proves the coefficient split and cyclic completeness.",
+      "coverage_reason": "The manuscript describes the older ePrint development. Its splitting, distinct nonzero point and Lagrange avoidance assumptions no longer describe Theorems 6 and 8 here. This revision also proves the coefficient split and cyclic completeness."
+    },
+    {
+      "id": "paper:open",
+      "kind": "section",
+      "title": "Section 7 (open problems)",
+      "paper_ids": [
+        "s:open"
+      ],
+      "lean_decls": [],
+      "coverage_status": "documented",
+      "paper_locator": "LaTeX label `s:open`",
+      "scope_note": "Research directions lie outside the finite distribution equalities tracked here.",
+      "coverage_reason": "Research directions lie outside the finite distribution equalities tracked here."
+    },
+    {
+      "id": "align:visible-abort",
+      "kind": "lemma",
+      "title": "Statistical distance for one visible abort",
+      "paper_ids": [],
+      "lean_decls": [
+        "ZkStarks.visibleAbort_distance"
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "V2 line 1250",
+      "scope_note": "Under a uniform challenge and a common completed view on success, replacing exactly the challenges in R by a distinguishable abort gives event distance equal to the mass of R. This calculation assumes the stated abort behavior.",
+      "paper_anchor": "e:running:product:incremental:constraint",
+      "paper_offset": 1
+    },
+    {
+      "id": "align:cyclic",
+      "kind": "lemma",
+      "title": "Global cyclic completeness",
+      "paper_ids": [],
+      "lean_decls": [
+        "ZkStarks.cycleMultipliers",
+        "ZkStarks.mutedRunningProduct_complete"
+      ],
+      "coverage_status": "checked",
+      "paper_locator": "V2 lines 1299 to 1301",
+      "scope_note": "Given distinct cyclic nodes and equal products, interpolation supplies a polynomial of degree below the cycle length. It starts at one and satisfies every muted transition, including wraparound.",
+      "paper_anchor": "e:running:product:incremental:constraint",
+      "paper_offset": 4
+    },
+    {
+      "id": "paper:permutation-soundness",
+      "kind": "remark",
+      "title": "Permutation soundness bound",
+      "paper_ids": [],
+      "lean_decls": [],
+      "coverage_status": "excluded",
+      "paper_locator": "V2 lines 1312 to 1315",
+      "scope_note": "Completeness for equal products does not establish the acceptance bound for unequal multisets. The latter is a soundness claim.",
+      "paper_anchor": "e:running:product:incremental:constraint",
+      "paper_offset": 5,
+      "coverage_reason": "Completeness for equal products does not establish the acceptance bound for unequal multisets. The latter is a soundness claim."
     }
   ],
   "graph": {

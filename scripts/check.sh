@@ -39,7 +39,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-export PAPER_TEX=${PAPER_TEX:-paper/zk-in-starks/main.tex}
+export PAPER_TEX=${PAPER_TEX:-paper/v2/main.tex}
 
 if [[ -f $PAPER_TEX ]]; then
   echo "[1/6] Validating the paper ledger and checked Lean declarations"

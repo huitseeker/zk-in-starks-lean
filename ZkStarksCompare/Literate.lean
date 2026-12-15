@@ -27,16 +27,16 @@ This chapter follows the paper's section and statement order. Each item
 shows its coverage status, source locator, scope, paper text, and exact
 Lean declarations. The signatures and printed definitions below are checked by Lean.
 
-The ledger contains `56` items. Of these, `45` are checked,
-`10` are documented, `1` is a gap, and
-`0` are excluded. Formal coverage is `45/46`.
+The ledger contains `69` items. Of these, `54` are checked,
+`10` are documented, `2` are gaps, and
+`3` are excluded. Formal coverage is `54/56`.
 This fraction counts checked rows among rows marked checked or gap. It does
 not count documented rows or measure how much of each mathematical claim is proved.
 
-Span's native environment inventory reports `26` paper objects,
-`21` fully formalized matches, and `80.8%` coverage.
-Its `28` alignment entries include `21` coherent,
-`2` paper-only, `2` Lean-only, and `3` incoherent spans.
+Span's native environment inventory reports `24` paper objects,
+`21` fully formalized matches, and `87.5%` coverage.
+Its `34` alignment entries include `21` coherent,
+`0` paper-only, `10` Lean-only, and `3` incoherent spans.
 The curated ledger also tracks supporting equations, section containers, and
 unlabeled claims. Local regeneration writes native Span diagnostics to
 `build/span/compare.txt` and `build/span/stats.json` for separate inspection.
@@ -77,7 +77,7 @@ Coverage status is `checked`.
 
 The paper location is LaTeX label `prot:toy`.
 
-The normalized honest experiment samples full randomized witnesses before verifier coins and uses the same polynomials for openings and batching. The simulator constructs surrogates from the witness-independent opening law.
+The same sampled witness polynomials supply openings and the batch. An ordered tuple may visit a support point repeatedly. The uniform tuple law is one choice of the public coin law.
 
 :::
 
@@ -91,17 +91,21 @@ $$`e\cdot n_F + n_D \leq h,`
 
 where $`n_F, n_D\geq 1` are the number of DEEP queries and FRI queries, respectively, as used below. The oracles are the values of the respective polynomials over $`D`.
 
-* Given polynomials $`w_1(X),\ldots, w_M(X)\in \mathbb F_p[X]^{\lt |H|}`, the prover samples $`r_i(X)\leftarrow \mathbb F_p[X]^{\lt  h}`, $`i=1,\ldots, M`, and sends the oracles for
+* Given polynomials
+
+$$`w_1(X),\ldots, w_M(X)\in \mathbb F_p[X]^{\lt |H|},`
+
+the prover samples $`r_i(X)\leftarrow \mathbb F_p[X]^{\lt  h}`, $`i=1,\ldots, M`, and sends the oracles for
 
 $$`\hat w_i(X) = w_i(X) + v_H(X) \cdot r_i(X),`
 
 $`i= 1, \ldots, M`, to the verifier.
 
-* The verifier samples $`n_F\geq 1` queries $`z_1, \ldots z_{n_F}\leftarrow F\setminus (D\cup H)` and sends them to prover, which responds with the values
+* The verifier samples $`n_F\geq 1` queries $`z_1, \ldots z_{n_F}\leftarrow F\setminus (D\cup H)` and sends them to the prover, which responds with the values
 
 $$`\vec v_{i,F} = \hat w_i(z)|_{z\in Q_F} \in F^{Q_F}`
 
-for every $`i=1, \ldots, M`, where $`Q_F = \{z_1,\ldots, z_{n_F}\}`. Then, both prover run Protocol 2 with $`n_D` query rounds on the DEEP quotients of $`\hat w_1(X), \ldots, \hat w_M(X)` with respect to the claims $`\vec v_{i,F}`.
+for every $`i=1, \ldots, M`, where $`Q_F = \{z_1,\ldots, z_{n_F}\}`. Then, the prover and verifier run Protocol 2 with $`n_D` query rounds on the DEEP quotients of $`\hat w_1(X), \ldots, \hat w_M(X)` with respect to the claims $`\vec v_{i,F}`.
 
 :::
 
@@ -115,7 +119,7 @@ Lean declarations
 ```leanOutput lean_output_2_1
 ZkStarks.Protocol1Ideal.honestLaw.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
   {h n_F n_D M : ℕ} {Coins : Type u_1} (queries : Coins → ZkStarks.QuerySet' p e H h n_F n_D)
-  (points : (c : Coins) → Fin n_F ≃ ↥(queries c).Q_F) (lambda : Coins → GaloisField p e) (coins : PMF Coins)
+  (points : (c : Coins) → Fin n_F → ↥(queries c).Q_F) (lambda : Coins → GaloisField p e) (coins : PMF Coins)
   (w : Fin M → Polynomial (ZMod p)) : PMF (ZkStarks.Protocol1Ideal.View queries)
 ```
 
@@ -126,7 +130,7 @@ ZkStarks.Protocol1Ideal.honestLaw.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (
 ```leanOutput lean_output_2_2
 ZkStarks.Protocol1Ideal.simulatorLaw.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
   {h n_F n_D M : ℕ} {Coins : Type u_1} (queries : Coins → ZkStarks.QuerySet' p e H h n_F n_D)
-  (points : (c : Coins) → Fin n_F ≃ ↥(queries c).Q_F) (lambda : Coins → GaloisField p e) (coins : PMF Coins) :
+  (points : (c : Coins) → Fin n_F → ↥(queries c).Q_F) (lambda : Coins → GaloisField p e) (coins : PMF Coins) :
   PMF (ZkStarks.Protocol1Ideal.View queries)
 ```
 
@@ -137,13 +141,40 @@ ZkStarks.Protocol1Ideal.simulatorLaw.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fac
 ```leanOutput lean_output_2_3
 ZkStarks.Protocol1Ideal.honestLaw_eq_simulatorLaw.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
   {H : Finset (ZMod p)} {h n_F n_D M : ℕ} {Coins : Type u_1} (queries : Coins → ZkStarks.QuerySet' p e H h n_F n_D)
-  (points : (c : Coins) → Fin n_F ≃ ↥(queries c).Q_F) (lambda : Coins → GaloisField p e) (coins : PMF Coins)
+  (points : (c : Coins) → Fin n_F → ↥(queries c).Q_F) (lambda : Coins → GaloisField p e) (coins : PMF Coins)
   (hbudget : e * n_F + n_D ≤ h)
   (hsafe :
-    ∀ (c : Coins) (x : ↥(queries c).Q_D) (j : Fin n_F), (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ ↑((points c) j))
+    ∀ (c : Coins) (x : ↥(queries c).Q_D) (j : Fin n_F), (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ ↑(points c j))
   (w : Fin M → Polynomial (ZMod p)) (hw : ∀ (i : Fin M), (w i).degree < ↑H.card) :
   ZkStarks.Protocol1Ideal.honestLaw queries points lambda coins w =
     ZkStarks.Protocol1Ideal.simulatorLaw queries points lambda coins
+```
+
+```lean -show (name := lean_output_2_4)
+#check ZkStarks.IdealOraclePMF.draws_mass
+```
+
+```leanOutput lean_output_2_4
+ZkStarks.IdealOraclePMF.draws_mass.{u_2} {A : Type u_2} {n : ℕ} (S : Finset A) [Nonempty ↥S] (z : Fin n → ↥S) :
+  (ZkStarks.IdealOraclePMF.draws S n) z = (↑S.card)⁻¹ ^ n
+```
+
+```lean -show (name := lean_output_2_5)
+#check ZkStarks.IdealOraclePMF.support_card
+```
+
+```leanOutput lean_output_2_5
+ZkStarks.IdealOraclePMF.support_card.{u_2} {A : Type u_2} [DecidableEq A] {n : ℕ} (z : Fin n → A) :
+  (ZkStarks.IdealOraclePMF.support z).card ≤ n
+```
+
+```lean -show (name := lean_output_2_6)
+#check ZkStarks.IdealOraclePMF.ordered_surjective
+```
+
+```leanOutput lean_output_2_6
+ZkStarks.IdealOraclePMF.ordered_surjective.{u_2} {A : Type u_2} [DecidableEq A] {n : ℕ} (z : Fin n → A) :
+  Function.Surjective (ZkStarks.IdealOraclePMF.ordered z)
 ```
 
 Lean context
@@ -183,6 +214,22 @@ constructor:
           {M : ℕ} → {Coins : Type u_1} → (Coins → ZkStarks.QuerySet' p e H h n_F n_D) → Type (max u_1 0) :=
 fun {p e} [Fact (Nat.Prime p)] [Fact (e > 0)] {H} {h n_F n_D M} {Coins} queries =>
   (c : Coins) × ZkStarks.Protocol1Ideal.Observation queries c × ZkStarks.MaskBatchTranscript p e (queries c).Q_D
+```
+
+```lean -show (name := lean_context_2_3)
+#check ZkStarks.IdealOraclePMF.draws
+```
+
+```leanOutput lean_context_2_3
+ZkStarks.IdealOraclePMF.draws.{u_2} {A : Type u_2} (S : Finset A) [Nonempty ↥S] (n : ℕ) : PMF (Fin n → ↥S)
+```
+
+```lean -show (name := lean_context_2_4)
+#check ZkStarks.IdealOraclePMF.support
+```
+
+```leanOutput lean_context_2_4
+ZkStarks.IdealOraclePMF.support.{u_2} {A : Type u_2} [DecidableEq A] {n : ℕ} (z : Fin n → A) : Finset A
 ```
 
 :::
@@ -233,10 +280,10 @@ ZkStarks.lemma1_extension_field_evaluation {p : ℕ} [Fact (Nat.Prime p)] {e : �
 ```leanOutput lean_output_3_2
 ZkStarks.Protocol1Ideal.honestLaw_eq_simulatorLaw.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
   {H : Finset (ZMod p)} {h n_F n_D M : ℕ} {Coins : Type u_1} (queries : Coins → ZkStarks.QuerySet' p e H h n_F n_D)
-  (points : (c : Coins) → Fin n_F ≃ ↥(queries c).Q_F) (lambda : Coins → GaloisField p e) (coins : PMF Coins)
+  (points : (c : Coins) → Fin n_F → ↥(queries c).Q_F) (lambda : Coins → GaloisField p e) (coins : PMF Coins)
   (hbudget : e * n_F + n_D ≤ h)
   (hsafe :
-    ∀ (c : Coins) (x : ↥(queries c).Q_D) (j : Fin n_F), (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ ↑((points c) j))
+    ∀ (c : Coins) (x : ↥(queries c).Q_D) (j : Fin n_F), (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ ↑(points c j))
   (w : Fin M → Polynomial (ZMod p)) (hw : ∀ (i : Fin M), (w i).degree < ↑H.card) :
   ZkStarks.Protocol1Ideal.honestLaw queries points lambda coins w =
     ZkStarks.Protocol1Ideal.simulatorLaw queries points lambda coins
@@ -361,7 +408,7 @@ Coverage status is `checked`.
 
 The paper location is LaTeX label `prot:batchFRI`.
 
-Claim-specific DEEP quotients and an independent polynomial mask supply the full batch. Interpolating surrogates give the same normalized law by Lemma 2. The separate two-component split and individual FRI degree bounds are documented below.
+Each ordered claim contributes its own divided difference. An independent mask and interpolating surrogates give the same normalized batch law. The split and first-fold reads appear under Remark 1.
 
 :::
 
@@ -369,15 +416,19 @@ Claim-specific DEEP quotients and an independent polynomial mask supply the full
 :::paperColumn
 Paper statement
 
-Given oracles $`\hat w_1(X), \ldots, \hat w_M(X) \in \mathbb F_p[X]^{\lt |H| + h}` and evaluation claims $`\vec v_{i,F} = \hat w_i(z)|_{z\in Q_F}` over a set $`Q_F = \{z_1,\ldots, z_{|Q_F|}\} \subset F\setminus (D\cup H)` of size $`|Q_F|\leq n_F`.
+Given oracles for $`\hat w_i(X) \in \mathbb F_p[X]^{\lt |H| + h}`, $`i=1,\ldots,M`, and evaluation claims
+
+$$`\vec v_{i,F} = \hat w_i(z)|_{z\in Q_F}, \qquad Q_F = \{z_1,\ldots, z_{|Q_F|}\},`
+
+where $`Q_F \subset F\setminus (D\cup H)` and $`|Q_F|\leq n_F`. We write $`v_i(z_j)` for the entry of $`\vec v_{i,F}` indexed by $`z_j`.
 
 * The prover samples a mask polynomial $`R(X)\leftarrow F[X]^{\lt |H| + h - 1}` and sends its oracle to the verifier, which responds with a batching randomness $`\lambda \leftarrow F`.
 
-* The prover provides $`h_0(X), h_1(X)\in F[X]^{\lt |H|}` subject to
+* The prover provides the coefficient split $`h_0(X), h_1(X)\in F[X]^{\lt |H|}` of the masked batch, defined below, subject to
 
 $$`\begin{aligned} h(X) &= h_0(X) + X^{h-1}\cdot h_1(X) \\ &= R(X) + \sum_{i=1}^M \lambda^{|Q_F|\cdot (i-1)} \cdot \sum_{j = 1}^{|Q_F|} \lambda^{j} \cdot \frac{\hat w_i(X) - v_i(z_j)}{X - z_j}, \end{aligned}`
 
-and both prover and verifier run FRI on $`h_0(X), h_1(X)` for $`\mathsf{RS}[F, D, |H|]` with $`n_D` query rounds.
+and both prover and verifier run FRI on $`h_0(X), h_1(X)` for $`\mathsf{RS}[F, D, |H|]` with $`n_D` query rounds. In each query round the verifier reads $`R` and the $`\hat w_i` only at the sampled position $`x\in D`, where it checks (2). It reads $`h_0` and $`h_1` at $`x` and at every other position folded with $`x` in the first FRI step.
 
 :::
 
@@ -502,7 +553,7 @@ Coverage status is `checked`.
 
 The paper location is LaTeX label `e:batching`, PDF Equation (2).
 
-Defines the actual masked sum of DEEP quotients with ordered batching powers and proves its degree bound. The h\_0/h\_1 decomposition is outside this checked row.
+The masked sum uses a fixed public indexing of ordered claims. Each occurrence receives its own batching weight. The degree bound applies before the split.
 
 :::
 
@@ -540,14 +591,14 @@ ZkStarks.protocol2ClaimBatch_mem_degreeLT.{u_1, u_2} {F : Type u_1} {I : Type u_
 :::
 ::::
 
-## Protocol 2 arbitrary decomposition remark
+## Remark 1 (coefficient split and degree bounds)
 
 :::claimMeta
-Coverage status is `documented`.
+Coverage status is `checked`.
 
-The paper location is PDF Remark 1 after Protocol 2, page 7.
+The paper location is Protocol 2, lines 363–366.
 
-Full-batch indistinguishability supports every normalized FRI continuation. The particular two-component split and its degree bounds are not separately formalized.
+For k minus one at most twice the trace size, both pieces have degree below the trace size. Their weighted sum recovers the batch at every position. The converse obstruction outside this range is unproved.
 
 :::
 
@@ -555,14 +606,91 @@ Full-batch indistinguishability supports every normalized FRI continuation. The 
 :::paperColumn
 Paper statement
 
-The decomposition into $`h_0(X)` and $`h_1(X)` is not unique, due to the overlap of monomial powers in $`F[X]^{\lt |H|}` and $`X^{h-1}\cdot F[X]^{\lt |H|}`. In practice, the prover chooses $`h_0(X)` corresponding to $`1, X,\ldots, X^{|H|-1}` in $`h(X)`, and $`h_1(X)` corresponding to the remaining powers $`X^{|H|},\ldots, X^{|H|+h-1}`, but any other way is admissible.
+The coefficient split takes $`h_0(X)=h(X)\bmod X^{|H|}` and $`h_1(X)=(h(X)-h_0(X))/X^{h-1}`. Writing $`t=h-1`, the masked batch has degree less than $`|H|+t`. If $`t\le |H|`, the terms of degree at least $`|H|` are divisible by $`X^t`, and after division their degrees are less than $`|H|`. If $`t\gt |H|`, neither summand in (2) can supply the coefficient of $`X^{|H|}`. Thus the split represents every batch polynomial exactly when $`t\le |H|`.
 
 :::
 
 :::leanColumn
-Lean coverage
+Lean declarations
 
-The excerpt is documented here without a corresponding Lean proof.
+```lean -show (name := lean_output_7_1)
+#check ZkStarks.BatchSplit.split
+```
+
+```leanOutput lean_output_7_1
+ZkStarks.BatchSplit.split.{u_1} {F : Type u_1} [Field F] {N k : ℕ} (fit : k - 1 ≤ 2 * N) (B : Polynomial F)
+  (hb : B.degree < ↑(k - 1)) :
+  ZkStarks.BatchSplit.low N B + Polynomial.X ^ (k - 1 - N) * ZkStarks.BatchSplit.high N k B = B ∧
+    (ZkStarks.BatchSplit.low N B).degree < ↑N ∧ (ZkStarks.BatchSplit.high N k B).degree < ↑N
+```
+
+```lean -show (name := lean_output_7_2)
+#check ZkStarks.BatchSplit.masked
+```
+
+```leanOutput lean_output_7_2
+ZkStarks.BatchSplit.masked.{u_2} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H T : Finset (ZMod p)} {h m : ℕ}
+  {I : Type u_2} [Fintype I] (fit : H.card + h - 1 ≤ 2 * H.card) (beta : GaloisField p e) (family : I → Fin m)
+  (points : I → GaloisField p e) (polys : Fin m → Polynomial (GaloisField p e))
+  (hp : ∀ (i : Fin m), (polys i).degree < ↑H.card + ↑h)
+  (R : ZkStarks.ExtensionMaskPolynomialSource p e (H.card + h - 1)) :
+  have B :=
+    (ZkStarks.paperMaskBatchTranscriptMap T (ZkStarks.protocol2ClaimBatch beta family points polys) R).batch_poly;
+  ZkStarks.BatchSplit.low H.card B +
+        Polynomial.X ^ (H.card + h - 1 - H.card) * ZkStarks.BatchSplit.high H.card (H.card + h) B =
+      B ∧
+    (ZkStarks.BatchSplit.low H.card B).degree < ↑H.card ∧
+      (ZkStarks.BatchSplit.high H.card (H.card + h) B).degree < ↑H.card
+```
+
+```lean -show (name := lean_output_7_3)
+#check ZkStarks.BatchSplit.reads_eq
+```
+
+```leanOutput lean_output_7_3
+ZkStarks.BatchSplit.reads_eq.{u_1, u_2} {F : Type u_1} [Field F] {N k : ℕ} {J : Type u_2} (fit : k - 1 ≤ 2 * N)
+  (positions : J → F) (B : Polynomial F) (hb : B.degree < ↑(k - 1)) (j : J) :
+  (ZkStarks.BatchSplit.reads N k positions B j).1 +
+      positions j ^ (k - 1 - N) * (ZkStarks.BatchSplit.reads N k positions B j).2 =
+    Polynomial.eval (positions j) B
+```
+
+Lean context
+
+```lean -show (name := lean_context_7_1)
+#print ZkStarks.ExtensionMaskPolynomialSource
+```
+
+```leanOutput lean_context_7_1
+@[reducible, expose] def ZkStarks.ExtensionMaskPolynomialSource : (p : ℕ) →
+  [Fact (Nat.Prime p)] → (e : ℕ) → [Fact (e > 0)] → ℕ → Type :=
+fun p [Fact (Nat.Prime p)] e [Fact (e > 0)] N => ↥(Polynomial.degreeLT (GaloisField p e) N)
+```
+
+```lean -show (name := lean_context_7_2)
+#check ZkStarks.BatchSplit.low
+```
+
+```leanOutput lean_context_7_2
+ZkStarks.BatchSplit.low.{u_1} {F : Type u_1} [Field F] (N : ℕ) (B : Polynomial F) : Polynomial F
+```
+
+```lean -show (name := lean_context_7_3)
+#check ZkStarks.BatchSplit.high
+```
+
+```leanOutput lean_context_7_3
+ZkStarks.BatchSplit.high.{u_1} {F : Type u_1} [Field F] (N k : ℕ) (B : Polynomial F) : Polynomial F
+```
+
+```lean -show (name := lean_context_7_4)
+#check ZkStarks.BatchSplit.reads
+```
+
+```leanOutput lean_context_7_4
+ZkStarks.BatchSplit.reads.{u_1, u_2} {F : Type u_1} [Field F] {J : Type u_2} (N k : ℕ) (positions : J → F)
+  (B : Polynomial F) (j : J) : F × F
+```
 
 :::
 ::::
@@ -692,7 +820,7 @@ Defines the Galois closure of queried points and bounds its cardinality by exten
 :::paperColumn
 Paper statement
 
-$$`\bar Q = \bigcup_{\phi\in\mathsf{Gal}(F/\mathbb F_p)} \phi^k (Q_F) \cup Q_D.`
+$$`\bar Q = \bigcup_{\phi\in\mathsf{Gal}(F/\mathbb F_p)} \phi(Q_F) \cup Q_D.`
 
 :::
 
@@ -972,7 +1100,7 @@ The range-valued probability law and its ambient pushforward state the simulator
 :::paperColumn
 Paper statement
 
-The proof of the lemma shows that the distribution of the queried values is uniform over the range of the evaluation map $`E: \mathbb F_p[X] \longrightarrow F^{Q}` over the set $`Q= Q_F \cup Q_D`, and it can be efficiently simulated for example by sampling uniformly from $`\mathbb F_p[X]^{\lt |H| + h}` and applying $`E`. In the terminology of \[Aurora: Transparent Succinct Arguments for R1CS.\] the lemma states that Protocol 1 is perfect honest-verifier zero-knowledge against query bound $`n_D`, meaning that it is zero-knowledge even under further (at most) $`n_D` queries beyond the protocol execution.
+The proof of the lemma shows that the distribution of the queried values is uniform over the range of the evaluation map $`E: \mathbb F_p[X] \longrightarrow F^{Q}` over the set $`Q= Q_F \cup Q_D`, and it can be efficiently simulated for example by sampling uniformly from $`\mathbb F_p[X]^{\lt |H| + h}` and applying $`E`. In the terminology of \[Aurora: Transparent Succinct Arguments for R1CS.\] the lemma states that the main protocol (steps 1 and 2 of Protocol 1) is perfect honest-verifier zero-knowledge against query bound $`n_D`, meaning that it is zero-knowledge even under further (at most) $`n_D` queries to the randomized witness polynomials within FRI.
 
 :::
 
@@ -1068,7 +1196,7 @@ The algebraic theorem compares the joint mask-opening and full-batch laws. The P
 :::paperColumn
 Paper statement
 
-Fix $`Q_F` and $`Q_D` as in Lemma 1, and fix $`\lambda\in F` in Protocol 2. Given the values $`\hat w_i(z)|_{z\in Q_F\cup Q_D}`, $`i=1,\ldots, M`, the joint distribution of $`R(z)|_{z\in Q_D}` and the batch polynomial $`h(X)` is independent of $`\hat w_1(X), \ldots, \hat w_M(X)`.
+Fix $`Q_F` and $`Q_D` as in Lemma 1 with $`Q_F\cap Q_D=\varnothing`, and fix $`\lambda\in F` in Protocol 2. Given the values $`\hat w_i(z)|_{z\in Q_F\cup Q_D}`, $`i=1,\ldots, M`, the joint distribution of $`R(z)|_{z\in Q_D}` and the batch polynomial $`h(X)` is independent of $`\hat w_1(X)`, \ldots, $`\hat w_M(X)`.
 
 :::
 
@@ -1192,7 +1320,7 @@ Coverage status is `checked`.
 
 The paper location is LaTeX label `rem:decoupling`.
 
-The full masked batch has the same PMF under the honest source and simulator. Any normalized randomized continuation acting on that batch and the permitted openings preserves this equality.
+Lemma 2 preserves the joint law of mask openings and both polynomials at any first-fold positions. Subsequent randomized observations use the same continuation on each side.
 
 :::
 
@@ -1200,7 +1328,7 @@ The full masked batch has the same PMF under the honest source and simulator. An
 :::paperColumn
 Paper statement
 
-With $`h(X)` being independent of $`\hat w_1(X), \ldots, \hat w_M(X)`, so is the distribution of the component polynomials $`h_0(X)` and $`h_1(X)`, as well as the entire further transcript of FRI is also independent.
+The coefficient split is a function of $`h(X)` alone. The conditional independence in Lemma 2 therefore extends to $`(h_0,h_1)` and to the subsequent FRI transcript. The term $`n_D` in (1) counts one position per query round, since at positions outside $`Q_D` in the first folding step the verifier reads only $`h_0` and $`h_1`, which the simulator evaluates from the same sampled $`h(X)`. The same simulation applies if the prover omits the split and runs FRI on $`h(X)` itself, since for fixed verifier challenges this polynomial determines the further FRI transcript.
 
 :::
 
@@ -1208,80 +1336,63 @@ With $`h(X)` being independent of $`\hat w_1(X), \ldots, \hat w_M(X)`, so is the
 Lean declarations
 
 ```lean -show (name := lean_output_15_1)
-#check ZkStarks.PerfectHVZKAt.bind
+#check ZkStarks.BatchSplit.law
 ```
 
 ```leanOutput lean_output_15_1
-ZkStarks.PerfectHVZKAt.bind.{u_1, u_2, u_3} {Witness : Type u_1} {View : Type u_2} {NextView : Type u_3}
-  {honest : Witness → PMF View} {simulator : PMF View} (h : ZkStarks.PerfectHVZKAt honest simulator)
-  (continuation : View → PMF NextView) :
-  ZkStarks.PerfectHVZKAt (fun witness => (honest witness).bind continuation) (simulator.bind continuation)
+ZkStarks.BatchSplit.law.{u_2, u_3} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H T : Finset (ZMod p)} {h m : ℕ}
+  {I : Type u_2} [Fintype I] {J : Type u_3} (positions : J → GaloisField p e) (Q : Fin m → Finset (GaloisField p e))
+  (hQ : ∀ (i : Fin m), (Q i).card ≤ H.card + h) (beta : GaloisField p e) (family : I → Fin m)
+  (points : I → GaloisField p e) (hpoints : ∀ (j : I), points j ∈ Q (family j))
+  (hT : ∀ (i : Fin m), ∀ x ∈ T, (algebraMap (ZMod p) (GaloisField p e)) x ∈ Q i)
+  (safe : ∀ (x : ↥T) (j : I), (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ points j)
+  (polys : Fin m → Polynomial (GaloisField p e)) (values : (i : Fin m) → ↥(Q i) → GaloisField p e)
+  (hp : ∀ (i : Fin m), (polys i).degree < ↑H.card + ↑h)
+  (hv : ∀ (i : Fin m) (z : ↥(Q i)), Polynomial.eval (↑z) (polys i) = values i z) :
+  have view := fun b => (b.mask_evals, ZkStarks.BatchSplit.reads H.card (H.card + h) positions b.batch_poly);
+  PMF.map view (ZkStarks.IdealOraclePMF.batchLaw T (ZkStarks.protocol2ClaimBatch beta family points polys)) =
+    PMF.map view
+      (ZkStarks.IdealOraclePMF.batchLaw T
+        (ZkStarks.protocol2ClaimBatch beta family points (ZkStarks.protocol2ClaimSurrogates Q values)))
 ```
 
 ```lean -show (name := lean_output_15_2)
-#check ZkStarks.IdealOraclePMF.honestLaw_eq_simulatorLaw
+#check ZkStarks.IdealOraclePMF.batchLaw_eq_surrogates
 ```
 
 ```leanOutput lean_output_15_2
-ZkStarks.IdealOraclePMF.honestLaw_eq_simulatorLaw.{u_1, u_2, u_3, u_4, u_5} {p e : ℕ} [Fact (Nat.Prime p)]
-  [Fact (e > 0)] {H : Finset (ZMod p)} {hdeg m : ℕ} {I : Type u_1} [Fintype I] {S : Type u_2} {Early : Type u_3}
-  {Coins : Type u_4} {V : Early → Coins → Type u_5} (Q : Early → Coins → Fin m → Finset (GaloisField p e))
-  (QD : Early → Coins → Finset (ZMod p)) (lambda : Early → Coins → GaloisField p e) (family : Early → Coins → I → Fin m)
-  (points : Early → Coins → I → GaloisField p e)
-  (hQ : ∀ (a : Early) (c : Coins) (i : Fin m), (Q a c i).card ≤ H.card + hdeg)
-  (hpoints : ∀ (a : Early) (c : Coins) (j : I), points a c j ∈ Q a c (family a c j))
-  (hQD : ∀ (a : Early) (c : Coins) (i : Fin m), ∀ x ∈ QD a c, (algebraMap (ZMod p) (GaloisField p e)) x ∈ Q a c i)
-  (hsafe : ∀ (a : Early) (c : Coins) (x : ↥(QD a c)) (j : I), (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ points a c j)
-  (source : PMF S) (early : PMF Early) (coins : Early → PMF Coins) (observe : (a : Early) → (c : Coins) → S → V a c)
-  (polynomials : Early → S → Fin m → Polynomial (GaloisField p e)) (openings : (a : Early) → (c : Coins) → PMF (V a c))
-  (values : (a : Early) → (c : Coins) → V a c → (i : Fin m) → ↥(Q a c i) → GaloisField p e)
-  (hdegree : ∀ (a : Early) (s : S) (i : Fin m), (polynomials a s i).degree < ↑H.card + ↑hdeg)
-  (hvalues :
-    ∀ (a : Early) (c : Coins) (s : S) (i : Fin m) (z : ↥(Q a c i)),
-      Polynomial.eval (↑z) (polynomials a s i) = values a c (observe a c s) i z)
-  (hopenings : ∀ (a : Early) (c : Coins), PMF.map (observe a c) source = openings a c) :
-  ZkStarks.IdealOraclePMF.honestLaw QD lambda family points source early coins observe polynomials =
-    ZkStarks.IdealOraclePMF.simulatorLaw Q QD lambda family points early coins openings values
+ZkStarks.IdealOraclePMF.batchLaw_eq_surrogates.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
+  {hdeg m : ℕ} {I : Type u_1} [Fintype I] (Q : Fin m → Finset (GaloisField p e))
+  (hQ : ∀ (i : Fin m), (Q i).card ≤ H.card + hdeg) (QD : Finset (ZMod p)) (lambda : GaloisField p e)
+  (family : I → Fin m) (points : I → GaloisField p e) (hpoints : ∀ (j : I), points j ∈ Q (family j))
+  (hQD : ∀ (i : Fin m), ∀ x ∈ QD, (algebraMap (ZMod p) (GaloisField p e)) x ∈ Q i)
+  (hsafe : ∀ (x : ↥QD) (j : I), (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ points j)
+  (polynomials : Fin m → Polynomial (GaloisField p e)) (values : (i : Fin m) → ↥(Q i) → GaloisField p e)
+  (hdegree : ∀ (i : Fin m), (polynomials i).degree < ↑H.card + ↑hdeg)
+  (hvalues : ∀ (i : Fin m) (z : ↥(Q i)), Polynomial.eval (↑z) (polynomials i) = values i z) :
+  ZkStarks.IdealOraclePMF.batchLaw QD (ZkStarks.protocol2ClaimBatch lambda family points polynomials) =
+    ZkStarks.IdealOraclePMF.batchLaw QD
+      (ZkStarks.protocol2ClaimBatch lambda family points (ZkStarks.protocol2ClaimSurrogates Q values))
 ```
 
 Lean context
 
 ```lean -show (name := lean_context_15_1)
-#print ZkStarks.PerfectHVZKAt
+#check ZkStarks.BatchSplit.reads
 ```
 
 ```leanOutput lean_context_15_1
-@[expose] def ZkStarks.PerfectHVZKAt.{u_1, u_2} : {Witness : Type u_1} →
-  {View : Type u_2} → (Witness → PMF View) → PMF View → Prop :=
-fun {Witness} {View} honest simulator => ∀ (witness : Witness), honest witness = simulator
+ZkStarks.BatchSplit.reads.{u_1, u_2} {F : Type u_1} [Field F] {J : Type u_2} (N k : ℕ) (positions : J → F)
+  (B : Polynomial F) (j : J) : F × F
 ```
 
 ```lean -show (name := lean_context_15_2)
-#check ZkStarks.IdealOraclePMF.honestLaw
+#check ZkStarks.IdealOraclePMF.batchLaw
 ```
 
 ```leanOutput lean_context_15_2
-ZkStarks.IdealOraclePMF.honestLaw.{u_1, u_2, u_3, u_4, u_5} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
-  {H : Finset (ZMod p)} {hdeg m : ℕ} {I : Type u_1} [Fintype I] {S : Type u_2} {Early : Type u_3} {Coins : Type u_4}
-  {V : Early → Coins → Type u_5} (QD : Early → Coins → Finset (ZMod p)) (lambda : Early → Coins → GaloisField p e)
-  (family : Early → Coins → I → Fin m) (points : Early → Coins → I → GaloisField p e) (source : PMF S)
-  (early : PMF Early) (coins : Early → PMF Coins) (observe : (a : Early) → (c : Coins) → S → V a c)
-  (polynomials : Early → S → Fin m → Polynomial (GaloisField p e)) : PMF (ZkStarks.IdealOraclePMF.View QD V)
-```
-
-```lean -show (name := lean_context_15_3)
-#check ZkStarks.IdealOraclePMF.simulatorLaw
-```
-
-```leanOutput lean_context_15_3
-ZkStarks.IdealOraclePMF.simulatorLaw.{u_1, u_3, u_4, u_5} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
-  {H : Finset (ZMod p)} {hdeg m : ℕ} {I : Type u_1} [Fintype I] {Early : Type u_3} {Coins : Type u_4}
-  {V : Early → Coins → Type u_5} (Q : Early → Coins → Fin m → Finset (GaloisField p e))
-  (QD : Early → Coins → Finset (ZMod p)) (lambda : Early → Coins → GaloisField p e) (family : Early → Coins → I → Fin m)
-  (points : Early → Coins → I → GaloisField p e) (early : PMF Early) (coins : Early → PMF Coins)
-  (openings : (a : Early) → (c : Coins) → PMF (V a c))
-  (values : (a : Early) → (c : Coins) → V a c → (i : Fin m) → ↥(Q a c i) → GaloisField p e) :
-  PMF (ZkStarks.IdealOraclePMF.View QD V)
+ZkStarks.IdealOraclePMF.batchLaw {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)} {hdeg : ℕ}
+  (QD : Finset (ZMod p)) (batch : Polynomial (GaloisField p e)) : PMF (ZkStarks.MaskBatchTranscript p e QD)
 ```
 
 :::
@@ -1464,10 +1575,10 @@ Lean declaration
 ```leanOutput lean_output_17_1
 ZkStarks.theorem4_protocol1_toy_iop_hvzk.{u_1, u_2} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
   {h n_F n_D M : ℕ} {Coins : Type u_1} {Next : Type u_2} (queries : Coins → ZkStarks.QuerySet' p e H h n_F n_D)
-  (points : (c : Coins) → Fin n_F ≃ ↥(queries c).Q_F) (lambda : Coins → GaloisField p e) (coins : PMF Coins)
+  (points : (c : Coins) → Fin n_F → ↥(queries c).Q_F) (lambda : Coins → GaloisField p e) (coins : PMF Coins)
   (hbudget : e * n_F + n_D ≤ h)
   (hsafe :
-    ∀ (c : Coins) (x : ↥(queries c).Q_D) (j : Fin n_F), (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ ↑((points c) j))
+    ∀ (c : Coins) (x : ↥(queries c).Q_D) (j : Fin n_F), (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ ↑(points c j))
   (w : Fin M → Polynomial (ZMod p)) (hw : ∀ (i : Fin M), (w i).degree < ↑H.card)
   (continuation : ZkStarks.Protocol1Ideal.QueryView queries → PMF Next) :
   ((ZkStarks.Protocol1Ideal.honestLaw queries points lambda coins w).bind fun v =>
@@ -1566,7 +1677,7 @@ Coverage status is `checked`.
 
 The paper location is LaTeX label `e:air:randomness:degree`, PDF Equation (3).
 
-The paper's lower masking bound supplies the descended-envelope correction and the honest FFT ideal-oracle theorem. The trace-size upper bound is not needed by those results.
+The lower bound pays for both residue rows and the direct trace openings. The full-batch theorem uses that bound. The paper also bounds h above and imposes a separate split condition on k.
 
 :::
 
@@ -1582,52 +1693,45 @@ $$`2\cdot d\cdot\left(e \cdot n_F + n_D\right) + n_D \leq h \leq |H|,`
 Lean declarations
 
 ```lean -show (name := lean_output_19_1)
-#check ZkStarks.FFTIdeal.paperCorrection
+#check ZkStarks.baseFieldEnvelopePolynomial_natDegree_le
 ```
 
 ```leanOutput lean_output_19_1
-ZkStarks.FFTIdeal.paperCorrection.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)} {h M C : ℕ}
-  {K : Type u_1} [Field K] [DecidableEq K] [Algebra (ZMod p) K] [Algebra (GaloisField p e) K]
-  [IsScalarTower (ZMod p) (GaloisField p e) K] {D : Finset (ZMod p)} {QF : Finset (GaloisField p e)}
-  {QD : Finset (ZMod p)} {n_F n_D : ℕ} (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p)
-  (P : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
-  (fs : ZkStarks.AIRPaperFieldSetup K (ZkStarks.mappedAIR air P) D)
-  (qs : ZkStarks.AIRPaperQuerySetSetup K (ZkStarks.mappedAIR air P) H D g fs QF QD n_F n_D)
-  (hbudget : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h) :
-  ZkStarks.QbarWitnessCorrectionInterpolable H (ZkStarks.FFTIdeal.paperData air g P fs qs).Qbar h
+ZkStarks.baseFieldEnvelopePolynomial_natDegree_le {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] (g : ZMod p)
+  {d_air : ℕ} (h_d_pos : 0 < d_air) (Q_F : Finset (ZkStarks.AIRProtocolField p e)) (Q_D : Finset (ZMod p)) {n_F n_D : ℕ}
+  (h_nF : Q_F.card ≤ n_F) (h_nD : Q_D.card ≤ n_D) :
+  (ZkStarks.baseFieldEnvelopePolynomial g d_air h_d_pos Q_F Q_D).natDegree ≤ 2 * d_air * (e * n_F + n_D) + n_D
 ```
 
 ```lean -show (name := lean_output_19_2)
-#check ZkStarks.theorem6_protocol3_hvzk
+#check ZkStarks.FFTIdeal.batchFreedom
 ```
 
 ```leanOutput lean_output_19_2
-ZkStarks.theorem6_protocol3_hvzk.{u_1, u_2, u_3} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H D : Finset (ZMod p)}
-  {h M C n_F n_D : ℕ} {K : Type u_1} {Coins : Type u_2} {Next : Type u_3} [Field K] [DecidableEq K] [Algebra (ZMod p) K]
-  [Algebra (GaloisField p e) K] [IsScalarTower (ZMod p) (GaloisField p e) K]
-  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hH : Finset.image (fun x => g * x) H = H)
-  (QF : GaloisField p e → Coins → Finset (GaloisField p e)) (QD : GaloisField p e → Coins → Finset (ZMod p))
-  (P : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+ZkStarks.FFTIdeal.batchFreedom (d h : ℕ) : ℕ
+```
+
+```lean -show (name := lean_output_19_3)
+#check ZkStarks.theorem6_protocol3_hvzk
+```
+
+```leanOutput lean_output_19_3
+ZkStarks.theorem6_protocol3_hvzk.{u_1, u_2} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H D : Finset (ZMod p)}
+  {h M C n_F n_D : ℕ} {Coins : Type u_1} {Next : Type u_2} (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C)
+  (g : ZMod p) (QF : GaloisField p e → Coins → Finset (GaloisField p e))
+  (QD : GaloisField p e → Coins → Finset (ZMod p)) (P : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
   (htied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (P i))
   (hrules : ∀ (i : Fin C), MvPolynomial.totalDegree (P i) ≤ air.reducedDegree + 1)
   (hsel : ∀ (i : Fin C), (air.selector i).natDegree ≤ H.card - 1) (hpos : 1 ≤ h)
-  (fs : ZkStarks.AIRPaperFieldSetup K (ZkStarks.mappedAIR air P) D)
-  (qs :
-    ∀ (a : GaloisField p e) (c : Coins),
-      ZkStarks.AIRPaperQuerySetSetup K (ZkStarks.mappedAIR air P) H D g fs (QF a c) (QD a c) n_F n_D)
+  (dom : ZkStarks.Residue.Domain H D g air.reducedDegree)
+  (qs : ∀ (a : GaloisField p e) (c : Coins), ZkStarks.Residue.Queries H D air.reducedDegree (QF a c) (QD a c) n_F n_D)
   (hbudget : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h)
-  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F ≃ ↥(QF a c))
+  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F → ↥(QF a c))
   (lambda : GaloisField p e → Coins → GaloisField p e) (early : PMF (GaloisField p e))
-  (coins : GaloisField p e → PMF Coins)
-  (hdeep :
-    ∀ (a : GaloisField p e) (c : Coins) (x : ↥(QD a c)) (j : ZkStarks.AIRBatch.Claim M air.reducedDegree n_F),
-      (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠
-        ZkStarks.AIRBatch.point ((algebraMap (ZMod p) (GaloisField p e)) g) air.reducedDegree
-          (fun j => ↑((points a c) j)) j)
-  (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H)
+  (coins : GaloisField p e → PMF Coins) (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H)
   (hwdegree : ∀ (i : Fin M), (w i).degree < ↑H.card) (continuation : ZkStarks.FFTIdeal.View air QF QD → PMF Next) :
-  (ZkStarks.FFTIdeal.honestLaw air g QF QD P fs hH htied points lambda early coins w hw).bind continuation =
-    (ZkStarks.FFTIdeal.simulatorLaw air g QF QD P fs qs hbudget points lambda early coins).bind continuation
+  (ZkStarks.FFTIdeal.honestLaw air g QF QD P dom htied points lambda early coins w hw).bind continuation =
+    (ZkStarks.FFTIdeal.simulatorLaw air g QF QD P dom qs points lambda early coins).bind continuation
 ```
 
 Lean context
@@ -1651,79 +1755,41 @@ constructor:
 ```
 
 ```lean -show (name := lean_context_19_2)
-#print ZkStarks.AIRPaperFieldSetup
+#print ZkStarks.AIRProtocolField
 ```
 
 ```leanOutput lean_context_19_2
-structure ZkStarks.AIRPaperFieldSetup.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {M C : ℕ}
-  (Ksplit : Type u_1) [Field Ksplit] [Algebra (ZMod p) Ksplit] [Algebra (ZkStarks.AIRProtocolField p e) Ksplit]
-  [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit] (air : ZkStarks.AIRConstraintSystem p Ksplit M C)
-  (D : Finset (ZMod p)) : Type u_1
-number of parameters: 13
-fields:
-  ZkStarks.AIRPaperFieldSetup.h_vD_power_splits : (Polynomial.map (algebraMap (ZkStarks.AIRProtocolField p e) Ksplit)
-        (ZkStarks.protocolVDPowerPolynomial air.reducedDegree D)).Splits
-  ZkStarks.AIRPaperFieldSetup.h_degree_pos : 0 < air.reducedDegree
-  ZkStarks.AIRPaperFieldSetup.ζ : Ksplit
-  ZkStarks.AIRPaperFieldSetup.h_primitive : IsPrimitiveRoot self.ζ air.reducedDegree
-constructor:
-  ZkStarks.AIRPaperFieldSetup.mk.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {M C : ℕ}
-    {Ksplit : Type u_1} [Field Ksplit] [Algebra (ZMod p) Ksplit] [Algebra (ZkStarks.AIRProtocolField p e) Ksplit]
-    [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit] {air : ZkStarks.AIRConstraintSystem p Ksplit M C}
-    {D : Finset (ZMod p)}
-    (h_vD_power_splits :
-      (Polynomial.map (algebraMap (ZkStarks.AIRProtocolField p e) Ksplit)
-          (ZkStarks.protocolVDPowerPolynomial air.reducedDegree D)).Splits)
-    (h_degree_pos : 0 < air.reducedDegree) (ζ : Ksplit) (h_primitive : IsPrimitiveRoot ζ air.reducedDegree) :
-    ZkStarks.AIRPaperFieldSetup Ksplit air D
+@[reducible, expose] def ZkStarks.AIRProtocolField : (p : ℕ) → [Fact (Nat.Prime p)] → (e : ℕ) → [Fact (e > 0)] → Type :=
+fun p [Fact (Nat.Prime p)] e [Fact (e > 0)] => GaloisField p e
 ```
 
 ```lean -show (name := lean_context_19_3)
-#print ZkStarks.AIRPaperQuerySetSetup
+#check ZkStarks.baseFieldEnvelopePolynomial
 ```
 
 ```leanOutput lean_context_19_3
-structure ZkStarks.AIRPaperQuerySetSetup.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {M C : ℕ}
-  (Ksplit : Type u_1) [Field Ksplit] [DecidableEq Ksplit] [Algebra (ZMod p) Ksplit]
-  [Algebra (ZkStarks.AIRProtocolField p e) Ksplit] [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit]
-  (air : ZkStarks.AIRConstraintSystem p Ksplit M C) (H D : Finset (ZMod p)) (g : ZMod p)
-  (fieldSetup : ZkStarks.AIRPaperFieldSetup Ksplit air D) (Q_F : Finset (ZkStarks.AIRProtocolField p e))
-  (Q_D : Finset (ZMod p)) (n_F n_D : ℕ) : Prop
-number of parameters: 21
-fields:
-  ZkStarks.AIRPaperQuerySetSetup.h_nF : Q_F.card ≤ n_F
-  ZkStarks.AIRPaperQuerySetSetup.h_nD : Q_D.card ≤ n_D
-  ZkStarks.AIRPaperQuerySetSetup.h_degree_base_nonzero : ↑air.reducedDegree ≠ 0
-  ZkStarks.AIRPaperQuerySetSetup.h_QD_subset_D : Q_D ⊆ D
-  ZkStarks.AIRPaperQuerySetSetup.h_QF_subset_safe : Q_F ⊆
-      ZkStarks.airDeepFullQueryDomain Ksplit air.reducedDegree H D g fieldSetup.ζ
-  ZkStarks.AIRPaperQuerySetSetup.h_QD_subset_safe : Q_D ⊆
-      ZkStarks.airFRIFullQueryDomain Ksplit air.reducedDegree H D g fieldSetup.ζ
-        fieldSetup.toGlobalRootProvider.rootBase
-constructor:
-  ZkStarks.AIRPaperQuerySetSetup.mk.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {M C : ℕ}
-    {Ksplit : Type u_1} [Field Ksplit] [DecidableEq Ksplit] [Algebra (ZMod p) Ksplit]
-    [Algebra (ZkStarks.AIRProtocolField p e) Ksplit] [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit]
-    {air : ZkStarks.AIRConstraintSystem p Ksplit M C} {H D : Finset (ZMod p)} {g : ZMod p}
-    {fieldSetup : ZkStarks.AIRPaperFieldSetup Ksplit air D} {Q_F : Finset (ZkStarks.AIRProtocolField p e)}
-    {Q_D : Finset (ZMod p)} {n_F n_D : ℕ} (h_nF : Q_F.card ≤ n_F) (h_nD : Q_D.card ≤ n_D)
-    (h_degree_base_nonzero : ↑air.reducedDegree ≠ 0) (h_QD_subset_D : Q_D ⊆ D)
-    (h_QF_subset_safe : Q_F ⊆ ZkStarks.airDeepFullQueryDomain Ksplit air.reducedDegree H D g fieldSetup.ζ)
-    (h_QD_subset_safe :
-      Q_D ⊆
-        ZkStarks.airFRIFullQueryDomain Ksplit air.reducedDegree H D g fieldSetup.ζ
-          fieldSetup.toGlobalRootProvider.rootBase) :
-    ZkStarks.AIRPaperQuerySetSetup Ksplit air H D g fieldSetup Q_F Q_D n_F n_D
+ZkStarks.baseFieldEnvelopePolynomial {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] (g : ZMod p) (d_air : ℕ)
+  (h_d_pos : 0 < d_air) (Q_F : Finset (ZkStarks.AIRProtocolField p e)) (Q_D : Finset (ZMod p)) : Polynomial (ZMod p)
 ```
 
 ```lean -show (name := lean_context_19_4)
-#check ZkStarks.mappedAIR
+#print ZkStarks.AIRConstraintEvaluatorTied
 ```
 
 ```leanOutput lean_context_19_4
-ZkStarks.mappedAIR.{u_1, u_2} {p : ℕ} [Fact (Nat.Prime p)] {F : Type u_1} {K : Type u_2} [Field F] [Field K]
-  [Algebra (ZMod p) F] [Algebra (ZMod p) K] [Algebra F K] {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p F M C)
-  (P : Fin C → ZkStarks.AIRConstraintPoly F M) : ZkStarks.AIRConstraintSystem p K M C
+structure ZkStarks.AIRConstraintEvaluatorTied.{u_1} {K : Type u_1} [Field K] {M : ℕ}
+  (e : ZkStarks.AIRConstraintEvaluator K M) (P : ZkStarks.AIRConstraintPoly K M) : Prop
+number of parameters: 5
+fields:
+  ZkStarks.AIRConstraintEvaluatorTied.eval_eq : ∀ (x sv : K) (w w' : ZkStarks.WitnessValueVector K M),
+      e.eval x sv w w' = ZkStarks.airConstraintPolyEval P x sv w w'
+constructor:
+  ZkStarks.AIRConstraintEvaluatorTied.mk.{u_1} {K : Type u_1} [Field K] {M : ℕ}
+    {e : ZkStarks.AIRConstraintEvaluator K M} {P : ZkStarks.AIRConstraintPoly K M}
+    (eval_eq :
+      ∀ (x sv : K) (w w' : ZkStarks.WitnessValueVector K M),
+        e.eval x sv w w' = ZkStarks.airConstraintPolyEval P x sv w w') :
+    ZkStarks.AIRConstraintEvaluatorTied e P
 ```
 
 :::
@@ -1736,7 +1802,7 @@ Coverage status is `checked`.
 
 The paper location is LaTeX label `prot:deep_ali`.
 
-Constraint polynomials, AIR satisfaction, the paper's selector/constraint degree rules, and the derived quotient identity are formalized in ZkStarks.Lemmas.AIRSatisfaction.
+The domain records closure under shifts, trace powers and disjointness. The DEEP conditions exclude domain points and powered arguments in the domain or powered trace. The degree proof uses the tied constraints and selector bounds.
 
 :::
 
@@ -1746,21 +1812,25 @@ Paper statement
 
 Let $`\mathbb F_p`, $`H`, $`D`, and $`F` as above and let $`\hat w_1(X), \cdots \hat w_M(X) \in \mathbb F_p[X]^{\lt |H| + h}` be the randomized witness polynomials, satisfying the AIR constraints specified by $`s_i` and $`P_i`, $`i=1,\ldots, C` over $`H`. The verifier is given oracle access to $`[\hat w_i]`, i.e. the values $`\hat w_i(X)` over $`D`, for each $`i=1, \ldots, M`.
 
-* The verifier challenges the prover with a random value $`\lambda\leftarrow F`, for which the prover computes $`q(X)\in F[X]^{\lt  d\cdot |H| + \mathsf (d+1)\cdot h}` such that
+* The verifier challenges the prover with a random value $`\lambda\leftarrow F`, for which the prover computes $`q(X)\in F[X]^{\lt  d\cdot |H| + (d+1)\cdot h}` such that
 
 $$`\begin{aligned} \sum_{i=1}^{C} \lambda^{i-1}\cdot P_i\left({s_i}(X), {\hat w_1}(X), \cdots , {\hat w_M}(X) , {\hat w_1}(g \cdot X), \cdots , {\hat w_M}(g \cdot X)\right) \\ = Z_H(X)\cdot q(X). \end{aligned}`
 
-It splits it into the unique polynomials $`q_j(X)\in F[X]^{\lt  \hat k}`, $`j=1,\ldots, d`, with $`\hat k = |H| + \lceil \frac{d+1}{d}\cdot h \rceil`, subject to
+It splits it into the unique polynomials $`q_j(X)\in F[X]^{\lt \hat k}`, $`j=1,\ldots,d`, subject to
 
 $$`q(X) = \sum_{j=1}^{d} X^{(j-1)} \cdot q_{j}(X^d),`
 
 and provides the verifier oracle access to their values over $`D`.
 
-* The verifier sends the prover random DEEP queries $`z_\text{j} \leftarrow F \setminus \left( \bar D \cup H \right)`, $`j=1,\ldots, n_F`, where $`\bar D := \{y\in F : y^d \in D \}`, on which the prover responds with evaluation claims
+* The verifier samples $`z_1,\ldots,z_{n_F}` independently and uniformly from
+
+$$`\mathcal Z_d=\{z\in F : z\notin D,\ z^d\notin D\cup H^d\}, \qquad H^d=\{a^d:a\in H\}.`
+
+The prover responds with evaluation claims
 
 $$`(v_{i,j,1}, v_{i,j,2}) = \left(\hat w_i(z_j), \hat w_i(g \cdot z_j) \right),`
 
-$`i=1,\ldots, M` and $`v_i = q_i(z_j^d)`, $`i =1,\ldots, d`, for each $`j`. Both prover and verifier then run batch FRI on the DEEP quotients corresponding to the evaluation claims, i.e. Protocol 2, with $`h` replaced by $`\lceil (d+1)/d\cdot h \rceil`, and using $`n_D` query rounds. The verifier accepts if Protocol 2 passes and if the evaluation claims satisfy the overall identity (4) at each $`X= z_j`, $`j=1,\ldots, n_F`.
+$`i=1,\ldots, M`, and $`v'_{k,j} = q_k(z_j^d)`, $`k=1,\ldots, d`, for each $`j`. The parties apply the batching step of Protocol 2 to the listed polynomial--point pairs. In (2) they sum the corresponding divided differences in a fixed public order, using successive powers of the batching challenge and a mask $`R\leftarrow F[X]^{\lt \hat k-1}`. Since $`z_j,z_j^d\notin D` and $`gD=D`, the verifier can evaluate every divided difference at each FRI query $`x\in D`. The parties run $`n_D` FRI query rounds on the coefficient split with shift $`\hat k-1-|H|`. The verifier accepts if the batch evaluation proof passes and if the evaluation claims satisfy the overall identity (4) at each $`X= z_j`, $`j=1,\ldots, n_F`.
 
 :::
 
@@ -1768,91 +1838,67 @@ $`i=1,\ldots, M` and $`v_i = q_i(z_j^d)`, $`i =1,\ldots, d`, for each $`j`. Both
 Lean declarations
 
 ```lean -show (name := lean_output_20_1)
-#print ZkStarks.AIRQuotientWitness
+#print ZkStarks.Residue.Domain
 ```
 
 ```leanOutput lean_output_20_1
-structure ZkStarks.AIRQuotientWitness.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [DecidableEq K]
-  [Algebra (ZMod p) K] {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p K M C) (H : Finset (ZMod p)) (g : ZMod p)
-  (w : Fin M → Polynomial (ZMod p)) (challenges : ZkStarks.AIRChallenges K) : Type u_1
-number of parameters: 13
+structure ZkStarks.Residue.Domain {p : ℕ} [Fact (Nat.Prime p)] (H D : Finset (ZMod p)) (g : ZMod p) (d : ℕ) : Prop
+number of parameters: 6
 fields:
-  ZkStarks.AIRQuotientWitness.quotient : Polynomial K
-  ZkStarks.AIRQuotientWitness.components : Fin air.reducedDegree → Polynomial K
-  ZkStarks.AIRQuotientWitness.h_overall_constraint : ∀ (x : K),
-      ZkStarks.overallConstraintAt air g challenges w x =
-        Polynomial.eval x (ZkStarks.vanishingPoly (ZkStarks.embeddedTraceDomain H)) * Polynomial.eval x self.quotient
-  ZkStarks.AIRQuotientWitness.h_decomposition : self.quotient =
-      ∑ j, Polynomial.X ^ ↑j * (self.components j).comp (Polynomial.X ^ air.reducedDegree)
+  ZkStarks.Residue.Domain.positive : 0 < d
+  ZkStarks.Residue.Domain.nonzero : g ≠ 0
+  ZkStarks.Residue.Domain.trace : Finset.image (fun x => g * x) H = H
+  ZkStarks.Residue.Domain.domain : Finset.image (fun x => g * x) D = D
+  ZkStarks.Residue.Domain.powers : ∀ a ∈ H, a ^ d ∈ H
+  ZkStarks.Residue.Domain.disjoint : Disjoint H D
 constructor:
-  ZkStarks.AIRQuotientWitness.mk.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [DecidableEq K]
-    [Algebra (ZMod p) K] {M C : ℕ} {air : ZkStarks.AIRConstraintSystem p K M C} {H : Finset (ZMod p)} {g : ZMod p}
-    {w : Fin M → Polynomial (ZMod p)} {challenges : ZkStarks.AIRChallenges K} (quotient : Polynomial K)
-    (components : Fin air.reducedDegree → Polynomial K)
-    (h_overall_constraint :
-      ∀ (x : K),
-        ZkStarks.overallConstraintAt air g challenges w x =
-          Polynomial.eval x (ZkStarks.vanishingPoly (ZkStarks.embeddedTraceDomain H)) * Polynomial.eval x quotient)
-    (h_decomposition : quotient = ∑ j, Polynomial.X ^ ↑j * (components j).comp (Polynomial.X ^ air.reducedDegree)) :
-    ZkStarks.AIRQuotientWitness air H g w challenges
+  ZkStarks.Residue.Domain.mk {p : ℕ} [Fact (Nat.Prime p)] {H D : Finset (ZMod p)} {g : ZMod p} {d : ℕ}
+    (positive : 0 < d) (nonzero : g ≠ 0) (trace : Finset.image (fun x => g * x) H = H)
+    (domain : Finset.image (fun x => g * x) D = D) (powers : ∀ a ∈ H, a ^ d ∈ H) (disjoint : Disjoint H D) :
+    ZkStarks.Residue.Domain H D g d
 ```
 
 ```lean -show (name := lean_output_20_2)
-#check ZkStarks.FFTIdeal.paperEnvironment
+#print ZkStarks.Residue.Queries
 ```
 
 ```leanOutput lean_output_20_2
-ZkStarks.FFTIdeal.paperEnvironment.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)} {M C : ℕ}
-  {K : Type u_1} [Field K] [DecidableEq K] [Algebra (ZMod p) K] [Algebra (GaloisField p e) K]
-  [IsScalarTower (ZMod p) (GaloisField p e) K] {D : Finset (ZMod p)} {QF : Finset (GaloisField p e)}
-  {QD : Finset (ZMod p)} {n_F n_D : ℕ} (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p)
-  (P : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
-  (fs : ZkStarks.AIRPaperFieldSetup K (ZkStarks.mappedAIR air P) D)
-  (qs : ZkStarks.AIRPaperQuerySetSetup K (ZkStarks.mappedAIR air P) H D g fs QF QD n_F n_D) :
-  ZkStarks.AIRLayerTwoSplittingFieldEnvironment M C K (ZkStarks.mappedAIR air P) H g QF QD n_F n_D ⋯
+structure ZkStarks.Residue.Queries {p e : ℕ} [Fact (Nat.Prime p)] (H D : Finset (ZMod p)) (d : ℕ)
+  (Q : Finset (GaloisField p e)) (T : Finset (ZMod p)) (nF nD : ℕ) : Prop
+number of parameters: 10
+fields:
+  ZkStarks.Residue.Queries.deep : ∀ z ∈ Q,
+      z ∉ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) D ∧
+        z ^ d ∉ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) D ∧
+          ∀ a ∈ H, z ^ d ≠ (algebraMap (ZMod p) (GaloisField p e)) (a ^ d)
+  ZkStarks.Residue.Queries.fri : T ⊆ D
+  ZkStarks.Residue.Queries.h_nF : Q.card ≤ nF
+  ZkStarks.Residue.Queries.h_nD : T.card ≤ nD
+constructor:
+  ZkStarks.Residue.Queries.mk {p e : ℕ} [Fact (Nat.Prime p)] {H D : Finset (ZMod p)} {d : ℕ}
+    {Q : Finset (GaloisField p e)} {T : Finset (ZMod p)} {nF nD : ℕ}
+    (deep :
+      ∀ z ∈ Q,
+        z ∉ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) D ∧
+          z ^ d ∉ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) D ∧
+            ∀ a ∈ H, z ^ d ≠ (algebraMap (ZMod p) (GaloisField p e)) (a ^ d))
+    (fri : T ⊆ D) (h_nF : Q.card ≤ nF) (h_nD : T.card ≤ nD) : ZkStarks.Residue.Queries H D d Q T nF nD
 ```
 
 ```lean -show (name := lean_output_20_3)
-#check ZkStarks.FFTIdeal.quotientWitness
-```
-
-```leanOutput lean_output_20_3
-ZkStarks.FFTIdeal.quotientWitness {p e : ℕ} [Fact (Nat.Prime p)] {H : Finset (ZMod p)} {h M C : ℕ}
-  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hH : Finset.image (fun x => g * x) H = H)
-  (challenges : ZkStarks.AIRChallenges (GaloisField p e)) (P : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
-  (htied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (P i))
-  (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H) (hd : 0 < air.reducedDegree)
-  (s : ZkStarks.FFTIdeal.Source p h M) :
-  ZkStarks.AIRQuotientWitness air H g (ZkStarks.canonicalAIRRandomizedWitness H w s) challenges
-```
-
-```lean -show (name := lean_output_20_4)
-#print ZkStarks.AIRConstraintVar
-```
-
-```leanOutput lean_output_20_4
-inductive ZkStarks.AIRConstraintVar : ℕ → Type
-number of parameters: 1
-constructors:
-ZkStarks.AIRConstraintVar.selector : {M : ℕ} → ZkStarks.AIRConstraintVar M
-ZkStarks.AIRConstraintVar.currentWitness : {M : ℕ} → Fin M → ZkStarks.AIRConstraintVar M
-ZkStarks.AIRConstraintVar.nextWitness : {M : ℕ} → Fin M → ZkStarks.AIRConstraintVar M
-```
-
-```lean -show (name := lean_output_20_5)
 #print ZkStarks.AIRConstraintPoly
 ```
 
-```leanOutput lean_output_20_5
+```leanOutput lean_output_20_3
 @[reducible, expose] def ZkStarks.AIRConstraintPoly.{u_2} : (K : Type u_2) → [Field K] → ℕ → Type u_2 :=
 fun K [Field K] M => MvPolynomial (ZkStarks.AIRConstraintVar M) K
 ```
 
-```lean -show (name := lean_output_20_6)
+```lean -show (name := lean_output_20_4)
 #print ZkStarks.AIRDerivedQuotient
 ```
 
-```leanOutput lean_output_20_6
+```leanOutput lean_output_20_4
 structure ZkStarks.AIRDerivedQuotient.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [DecidableEq K]
   [Algebra (ZMod p) K] {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p K M C) (H : Finset (ZMod p)) (g : ZMod p)
   (challenges : ZkStarks.AIRChallenges K) (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly K M)
@@ -1874,11 +1920,11 @@ constructor:
     ZkStarks.AIRDerivedQuotient air H g challenges constraintPoly w
 ```
 
-```lean -show (name := lean_output_20_7)
+```lean -show (name := lean_output_20_5)
 #check ZkStarks.AIRDerivedQuotient.quotient_degree_lt_paper_budget
 ```
 
-```leanOutput lean_output_20_7
+```leanOutput lean_output_20_5
 ZkStarks.AIRDerivedQuotient.quotient_degree_lt_paper_budget.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K]
   [DecidableEq K] [Algebra (ZMod p) K] {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p K M C) (H : Finset (ZMod p))
   (g : ZMod p) (challenges : ZkStarks.AIRChallenges K) (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly K M)
@@ -1888,6 +1934,19 @@ ZkStarks.AIRDerivedQuotient.quotient_degree_lt_paper_budget.{u_1} {p : ℕ} [Fac
   (h_w : ∀ (j : Fin M), (w j).natDegree < H.card + hdeg) (h_hdeg : 1 ≤ hdeg)
   (dq : ZkStarks.AIRDerivedQuotient air H g challenges constraintPoly w) :
   dq.quotient.natDegree < d * H.card + (d + 1) * hdeg
+```
+
+```lean -show (name := lean_output_20_6)
+#check ZkStarks.FFTIdeal.polynomials
+```
+
+```leanOutput lean_output_20_6
+ZkStarks.FFTIdeal.polynomials {p e : ℕ} [Fact (Nat.Prime p)] {H : Finset (ZMod p)} {h M C : ℕ}
+  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hH : Finset.image (fun x => g * x) H = H)
+  (challenges : ZkStarks.AIRChallenges (GaloisField p e)) (P : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (htied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (P i))
+  (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H) (hd : 0 < air.reducedDegree)
+  (s : ZkStarks.FFTIdeal.Source p h M) : Fin (M + air.reducedDegree) → Polynomial (GaloisField p e)
 ```
 
 Lean context
@@ -1924,69 +1983,43 @@ constructor:
 ```
 
 ```lean -show (name := lean_context_20_3)
-#print ZkStarks.AIRPaperFieldSetup
+#print ZkStarks.AIRConstraintEvaluatorTied
 ```
 
 ```leanOutput lean_context_20_3
-structure ZkStarks.AIRPaperFieldSetup.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {M C : ℕ}
-  (Ksplit : Type u_1) [Field Ksplit] [Algebra (ZMod p) Ksplit] [Algebra (ZkStarks.AIRProtocolField p e) Ksplit]
-  [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit] (air : ZkStarks.AIRConstraintSystem p Ksplit M C)
-  (D : Finset (ZMod p)) : Type u_1
-number of parameters: 13
+structure ZkStarks.AIRConstraintEvaluatorTied.{u_1} {K : Type u_1} [Field K] {M : ℕ}
+  (e : ZkStarks.AIRConstraintEvaluator K M) (P : ZkStarks.AIRConstraintPoly K M) : Prop
+number of parameters: 5
 fields:
-  ZkStarks.AIRPaperFieldSetup.h_vD_power_splits : (Polynomial.map (algebraMap (ZkStarks.AIRProtocolField p e) Ksplit)
-        (ZkStarks.protocolVDPowerPolynomial air.reducedDegree D)).Splits
-  ZkStarks.AIRPaperFieldSetup.h_degree_pos : 0 < air.reducedDegree
-  ZkStarks.AIRPaperFieldSetup.ζ : Ksplit
-  ZkStarks.AIRPaperFieldSetup.h_primitive : IsPrimitiveRoot self.ζ air.reducedDegree
+  ZkStarks.AIRConstraintEvaluatorTied.eval_eq : ∀ (x sv : K) (w w' : ZkStarks.WitnessValueVector K M),
+      e.eval x sv w w' = ZkStarks.airConstraintPolyEval P x sv w w'
 constructor:
-  ZkStarks.AIRPaperFieldSetup.mk.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {M C : ℕ}
-    {Ksplit : Type u_1} [Field Ksplit] [Algebra (ZMod p) Ksplit] [Algebra (ZkStarks.AIRProtocolField p e) Ksplit]
-    [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit] {air : ZkStarks.AIRConstraintSystem p Ksplit M C}
-    {D : Finset (ZMod p)}
-    (h_vD_power_splits :
-      (Polynomial.map (algebraMap (ZkStarks.AIRProtocolField p e) Ksplit)
-          (ZkStarks.protocolVDPowerPolynomial air.reducedDegree D)).Splits)
-    (h_degree_pos : 0 < air.reducedDegree) (ζ : Ksplit) (h_primitive : IsPrimitiveRoot ζ air.reducedDegree) :
-    ZkStarks.AIRPaperFieldSetup Ksplit air D
+  ZkStarks.AIRConstraintEvaluatorTied.mk.{u_1} {K : Type u_1} [Field K] {M : ℕ}
+    {e : ZkStarks.AIRConstraintEvaluator K M} {P : ZkStarks.AIRConstraintPoly K M}
+    (eval_eq :
+      ∀ (x sv : K) (w w' : ZkStarks.WitnessValueVector K M),
+        e.eval x sv w w' = ZkStarks.airConstraintPolyEval P x sv w w') :
+    ZkStarks.AIRConstraintEvaluatorTied e P
 ```
 
 ```lean -show (name := lean_context_20_4)
-#print ZkStarks.AIRPaperQuerySetSetup
+#print ZkStarks.airTraceSatisfiesOnH
 ```
 
 ```leanOutput lean_context_20_4
-structure ZkStarks.AIRPaperQuerySetSetup.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {M C : ℕ}
-  (Ksplit : Type u_1) [Field Ksplit] [DecidableEq Ksplit] [Algebra (ZMod p) Ksplit]
-  [Algebra (ZkStarks.AIRProtocolField p e) Ksplit] [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit]
-  (air : ZkStarks.AIRConstraintSystem p Ksplit M C) (H D : Finset (ZMod p)) (g : ZMod p)
-  (fieldSetup : ZkStarks.AIRPaperFieldSetup Ksplit air D) (Q_F : Finset (ZkStarks.AIRProtocolField p e))
-  (Q_D : Finset (ZMod p)) (n_F n_D : ℕ) : Prop
-number of parameters: 21
-fields:
-  ZkStarks.AIRPaperQuerySetSetup.h_nF : Q_F.card ≤ n_F
-  ZkStarks.AIRPaperQuerySetSetup.h_nD : Q_D.card ≤ n_D
-  ZkStarks.AIRPaperQuerySetSetup.h_degree_base_nonzero : ↑air.reducedDegree ≠ 0
-  ZkStarks.AIRPaperQuerySetSetup.h_QD_subset_D : Q_D ⊆ D
-  ZkStarks.AIRPaperQuerySetSetup.h_QF_subset_safe : Q_F ⊆
-      ZkStarks.airDeepFullQueryDomain Ksplit air.reducedDegree H D g fieldSetup.ζ
-  ZkStarks.AIRPaperQuerySetSetup.h_QD_subset_safe : Q_D ⊆
-      ZkStarks.airFRIFullQueryDomain Ksplit air.reducedDegree H D g fieldSetup.ζ
-        fieldSetup.toGlobalRootProvider.rootBase
-constructor:
-  ZkStarks.AIRPaperQuerySetSetup.mk.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {M C : ℕ}
-    {Ksplit : Type u_1} [Field Ksplit] [DecidableEq Ksplit] [Algebra (ZMod p) Ksplit]
-    [Algebra (ZkStarks.AIRProtocolField p e) Ksplit] [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit]
-    {air : ZkStarks.AIRConstraintSystem p Ksplit M C} {H D : Finset (ZMod p)} {g : ZMod p}
-    {fieldSetup : ZkStarks.AIRPaperFieldSetup Ksplit air D} {Q_F : Finset (ZkStarks.AIRProtocolField p e)}
-    {Q_D : Finset (ZMod p)} {n_F n_D : ℕ} (h_nF : Q_F.card ≤ n_F) (h_nD : Q_D.card ≤ n_D)
-    (h_degree_base_nonzero : ↑air.reducedDegree ≠ 0) (h_QD_subset_D : Q_D ⊆ D)
-    (h_QF_subset_safe : Q_F ⊆ ZkStarks.airDeepFullQueryDomain Ksplit air.reducedDegree H D g fieldSetup.ζ)
-    (h_QD_subset_safe :
-      Q_D ⊆
-        ZkStarks.airFRIFullQueryDomain Ksplit air.reducedDegree H D g fieldSetup.ζ
-          fieldSetup.toGlobalRootProvider.rootBase) :
-    ZkStarks.AIRPaperQuerySetSetup Ksplit air H D g fieldSetup Q_F Q_D n_F n_D
+@[expose] def ZkStarks.airTraceSatisfiesOnH.{u_1} : {p : ℕ} →
+  [inst : Fact (Nat.Prime p)] →
+    {K : Type u_1} →
+      [inst_1 : Field K] →
+        [DecidableEq K] →
+          [inst_3 : Algebra (ZMod p) K] →
+            {M C : ℕ} →
+              ZkStarks.AIRConstraintSystem p K M C → ZMod p → (Fin M → Polynomial (ZMod p)) → Finset (ZMod p) → Prop :=
+fun {p} [Fact (Nat.Prime p)] {K} [Field K] [DecidableEq K] [Algebra (ZMod p) K] {M C} air g w H =>
+  ∀ (i : Fin C) (x : ↥(ZkStarks.embeddedTraceDomain H)),
+    (air.constraint i).eval (↑x) (ZkStarks.selectorEval air i ↑x) (ZkStarks.witnessEvalAt w ↑x)
+        (ZkStarks.shiftedWitnessEvalAt g w ↑x) =
+      0
 ```
 
 :::
@@ -2228,14 +2261,14 @@ constructor:
 :::
 ::::
 
-## AIR quotient-component FFT recovery
+## Equation (6) (recovery from a remainder)
 
 :::claimMeta
 Coverage status is `checked`.
 
 The paper location is LaTeX label `e:air:quotientfftdecomposition`, PDF Equation (6).
 
-Primitive-root Fourier orthogonality proves that inverse-DFT recovery on a nonzero multiplicative coset returns the quotient components at the powered base point.
+For positive d the coefficient of degree j in the remainder is the value of component j in Lean's zero-based indexing. This identity holds over any field, including at zero.
 
 :::
 
@@ -2243,7 +2276,7 @@ Primitive-root Fourier orthogonality proves that inverse-DFT recovery on a nonze
 :::paperColumn
 Paper statement
 
-$$`(q_1(z^d), \ldots, q_d(z^d)) = \textsf{FFT}(q(X)|_{z\cdot U}),`
+$$`q(X)\bmod (X^d-y)=\sum_{j=1}^d X^{j-1}q_j(y).`
 
 :::
 
@@ -2251,70 +2284,33 @@ $$`(q_1(z^d), \ldots, q_d(z^d)) = \textsf{FFT}(q(X)|_{z\cdot U}),`
 Lean declarations
 
 ```lean -show (name := lean_output_23_1)
-#print ZkStarks.PrimitiveRootFFTCosetRecoveryInterface
+#check ZkStarks.residueComponents_remainder
 ```
 
 ```leanOutput lean_output_23_1
-structure ZkStarks.PrimitiveRootFFTCosetRecoveryInterface.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K]
-  [Algebra (ZMod p) K] {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p K M C) (Q_F : Finset K) : Type u_1
-number of parameters: 9
-fields:
-  ZkStarks.PrimitiveRootFFTCosetRecoveryInterface.ζ : K
-  ZkStarks.PrimitiveRootFFTCosetRecoveryInterface.h_primitive : IsPrimitiveRoot self.ζ air.reducedDegree
-  ZkStarks.PrimitiveRootFFTCosetRecoveryInterface.h_degree_nonzero : ↑air.reducedDegree ≠ 0
-  ZkStarks.PrimitiveRootFFTCosetRecoveryInterface.h_query_nonzero : ∀ z ∈ Q_F, z ≠ 0
-constructor:
-  ZkStarks.PrimitiveRootFFTCosetRecoveryInterface.mk.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K]
-    [Algebra (ZMod p) K] {M C : ℕ} {air : ZkStarks.AIRConstraintSystem p K M C} {Q_F : Finset K} (ζ : K)
-    (h_primitive : IsPrimitiveRoot ζ air.reducedDegree) (h_degree_nonzero : ↑air.reducedDegree ≠ 0)
-    (h_query_nonzero : ∀ z ∈ Q_F, z ≠ 0) : ZkStarks.PrimitiveRootFFTCosetRecoveryInterface air Q_F
+ZkStarks.residueComponents_remainder.{u_1} {F : Type u_1} [Field F] {d : ℕ} (hd : 0 < d) (q : Polynomial F) (y : F) :
+  q %ₘ (Polynomial.X ^ d - Polynomial.C y) =
+    ∑ i, (Polynomial.monomial ↑i) (Polynomial.eval y (ZkStarks.residueComponents d q i))
 ```
 
 ```lean -show (name := lean_output_23_2)
-#check ZkStarks.PrimitiveRootFFTCosetRecoveryInterface.recovers_components
+#check ZkStarks.residueComponents_eval
 ```
 
 ```leanOutput lean_output_23_2
-ZkStarks.PrimitiveRootFFTCosetRecoveryInterface.recovers_components.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1}
-  [Field K] [DecidableEq K] [Algebra (ZMod p) K] {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p K M C)
-  (H : Finset (ZMod p)) (g : ZMod p) (w : Fin M → Polynomial (ZMod p)) (challenges : ZkStarks.AIRChallenges K)
-  (qw : ZkStarks.AIRQuotientWitness air H g w challenges) (Q_F : Finset K)
-  (fft : ZkStarks.PrimitiveRootFFTCosetRecoveryInterface air Q_F) {z : K} (hzQ : z ∈ Q_F) :
-  (fft.recoverComponents z fun u => Polynomial.eval (z * ↑u) qw.quotient) = fun j =>
-    Polynomial.eval (z ^ air.reducedDegree) (qw.components j)
+ZkStarks.residueComponents_eval.{u_1} {F : Type u_1} [Field F] {d : ℕ} (hd : 0 < d) (q : Polynomial F) (y : F)
+  (i : Fin d) :
+  (q %ₘ (Polynomial.X ^ d - Polynomial.C y)).coeff ↑i = Polynomial.eval y (ZkStarks.residueComponents d q i)
 ```
 
 Lean context
 
 ```lean -show (name := lean_context_23_1)
-#print ZkStarks.AIRConstraintSystem
+#check ZkStarks.residueComponents
 ```
 
 ```leanOutput lean_context_23_1
-structure ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
-  (M C : ℕ) : Type u_1
-number of parameters: 7
-fields:
-  ZkStarks.AIRConstraintSystem.selector : Fin C → Polynomial (ZMod p)
-  ZkStarks.AIRConstraintSystem.constraint : Fin C → ZkStarks.AIRConstraintEvaluator K M
-  ZkStarks.AIRConstraintSystem.reducedDegree : ℕ
-constructor:
-  ZkStarks.AIRConstraintSystem.mk.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [Algebra (ZMod p) K]
-    {M C : ℕ} (selector : Fin C → Polynomial (ZMod p)) (constraint : Fin C → ZkStarks.AIRConstraintEvaluator K M)
-    (reducedDegree : ℕ) : ZkStarks.AIRConstraintSystem p K M C
-```
-
-```lean -show (name := lean_context_23_2)
-#print ZkStarks.AIRChallenges
-```
-
-```leanOutput lean_context_23_2
-structure ZkStarks.AIRChallenges.{u_1} (K : Type u_1) : Type u_1
-number of parameters: 1
-fields:
-  ZkStarks.AIRChallenges.lambda : K
-constructor:
-  ZkStarks.AIRChallenges.mk.{u_1} {K : Type u_1} (lambda : K) : ZkStarks.AIRChallenges K
+ZkStarks.residueComponents.{u_1} {F : Type u_1} [Field F] (d : ℕ) (q : Polynomial F) (i : Fin d) : Polynomial F
 ```
 
 :::
@@ -2327,7 +2323,7 @@ Coverage status is `checked`.
 
 The paper location is LaTeX label `lem:air:evaluation`.
 
-The descended base-field envelope and the paper budget give witness-independent Qbar observations. The honest-prover pushforward theorem connects reconstruction to the quotient and residue components computed from the randomized valid witness.
+For a satisfying trace and fixed challenge, the actual direct, shifted and quotient component readings have the law of a single map of uniform residues. Coincident powers, zero and inseparable factors require no distinct roots.
 
 :::
 
@@ -2335,11 +2331,11 @@ The descended base-field envelope and the paper budget give witness-independent 
 :::paperColumn
 Paper statement
 
-Fix $`\lambda \in F` and query sets $`Q_F` and $`Q_D` of size $`|Q_F|\leq n_F` and $`|Q_D|\leq n_D` such that inequality (3) holds. Then the joint distribution of
+Fix $`\lambda \in F` and query sets $`Q_F\subseteq \mathcal Z_d` and $`Q_D\subseteq D` of size $`|Q_F|\leq n_F` and $`|Q_D|\leq n_D` such that inequality (3) holds. Then the joint distribution of
 
 $$`\begin{aligned} (\hat w_1(z), \hat w_1(g\cdot z),\ldots, \hat w_M(z),\hat w_M(g\cdot z), q_1(z^d), \ldots, q_d(z^d))&|_{z\in Q_F}, \\ (\hat w_1(z), \ldots, \hat w_M(z), q_1(z), \ldots, q_d(z))&|_{z\in Q_D}, \end{aligned}`
 
-is independent of the (non-randomized) witness polynomials $`(w_1(X), \ldots, w_M(X))`.
+is independent of the witness polynomials $`(w_1(X), \ldots, w_M(X))`.
 
 :::
 
@@ -2347,92 +2343,72 @@ is independent of the (non-randomized) witness polynomials $`(w_1(X), \ldots, w_
 Lean declarations
 
 ```lean -show (name := lean_output_24_1)
-#check ZkStarks.airPaperLayerTwoJointMeasure_witness_independent
+#check ZkStarks.Residue.openings
 ```
 
 ```leanOutput lean_output_24_1
-ZkStarks.airPaperLayerTwoJointMeasure_witness_independent.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K]
-  [DecidableEq K] [Algebra (ZMod p) K] {M C : ℕ} {air : ZkStarks.AIRConstraintSystem p K M C} {H : Finset (ZMod p)}
-  {g : ZMod p} {Q_F : Finset K} {Q_D : Finset (ZMod p)} (challenges : ZkStarks.AIRChallenges K)
-  (data : ZkStarks.AIRLayerTwoCosetReconstructionData air H g Q_F Q_D)
-  [MeasurableSpace (↥data.Qbar → ZkStarks.WitnessValueVector K M)]
-  (bar_interface : ZkStarks.AIRQbarWitnessMeasureInterface data) (w w' : Fin M → Polynomial (ZMod p)) :
-  ZkStarks.airPaperLayerTwoJointMeasure challenges data bar_interface w =
-    ZkStarks.airPaperLayerTwoJointMeasure challenges data bar_interface w'
+ZkStarks.Residue.openings {p e M c h nF nD : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H D : Finset (ZMod p)}
+  {Q : Finset (GaloisField p e)} {T : Finset (ZMod p)} (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M c)
+  (g : ZMod p) (a : ZkStarks.AIRChallenges (GaloisField p e))
+  (P : Fin c → ZkStarks.AIRConstraintPoly (GaloisField p e) M) (dom : ZkStarks.Residue.Domain H D g air.reducedDegree)
+  (qs : ZkStarks.Residue.Queries H D air.reducedDegree Q T nF nD)
+  (htied : ∀ (i : Fin c), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (P i))
+  (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H)
+  (budget : 2 * air.reducedDegree * (e * nF + nD) + nD ≤ h) :
+  have m := ⋯;
+  PMF.map (ZkStarks.FFTIdeal.observe air g ⋯ a P htied w hw ⋯ Q T) (ZkStarks.witnessMaskPMF p h M) =
+    PMF.map (ZkStarks.Residue.decode air g a P m ⋯) ZkStarks.FiniteLaw.uniform
 ```
 
 ```lean -show (name := lean_output_24_2)
-#check ZkStarks.FFTIdeal.observe_law
+#check ZkStarks.Residue.decode
 ```
 
 ```leanOutput lean_output_24_2
-ZkStarks.FFTIdeal.observe_law.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)} {h M C : ℕ}
-  {K : Type u_1} [Field K] [DecidableEq K] [Algebra (ZMod p) K] [Algebra (GaloisField p e) K]
-  [IsScalarTower (ZMod p) (GaloisField p e) K] {QF : Finset (GaloisField p e)} {QD : Finset (ZMod p)}
-  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p)
-  (P : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
-  (data :
-    ZkStarks.AIRLayerTwoCosetReconstructionData (ZkStarks.mappedAIR air P) H g (ZkStarks.liftedProtocolQueries K QF) QD)
-  (hH : Finset.image (fun x => g * x) H = H) (challenges : ZkStarks.AIRChallenges (GaloisField p e))
-  (htied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (P i))
-  (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H) (hd : 0 < air.reducedDegree)
-  (hcorr : ZkStarks.QbarWitnessCorrectionInterpolable H data.Qbar h) :
-  MeasureTheory.Measure.map (ZkStarks.FFTIdeal.observe air g hH challenges P htied w hw hd QF QD)
-      (ZkStarks.canonicalAIRWitnessMaskMeasure p h M) =
-    ZkStarks.FFTIdeal.simulatorOpenings air g P data challenges hcorr
+ZkStarks.Residue.decode {p e M c : ℕ} [Fact (Nat.Prime p)] {H : Finset (ZMod p)} {Q : Finset (GaloisField p e)}
+  {T : Finset (ZMod p)} {A : Polynomial (ZMod p)} (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M c)
+  (g : ZMod p) (a : ZkStarks.AIRChallenges (GaloisField p e))
+  (P : Fin c → ZkStarks.AIRConstraintPoly (GaloisField p e) M) (hm : A.Monic)
+  (hv : IsCoprime (ZkStarks.vanishingPoly H) A) (r : Fin M → AdjoinRoot A) :
+  ZkStarks.AIRLayerTwoQueryTranscript (GaloisField p e) M air.reducedDegree Q T
 ```
 
 ```lean -show (name := lean_output_24_3)
-#check ZkStarks.FFTIdeal.paperCorrection
+#check ZkStarks.Residue.recover_eq
 ```
 
 ```leanOutput lean_output_24_3
-ZkStarks.FFTIdeal.paperCorrection.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)} {h M C : ℕ}
-  {K : Type u_1} [Field K] [DecidableEq K] [Algebra (ZMod p) K] [Algebra (GaloisField p e) K]
-  [IsScalarTower (ZMod p) (GaloisField p e) K] {D : Finset (ZMod p)} {QF : Finset (GaloisField p e)}
-  {QD : Finset (ZMod p)} {n_F n_D : ℕ} (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p)
-  (P : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
-  (fs : ZkStarks.AIRPaperFieldSetup K (ZkStarks.mappedAIR air P) D)
-  (qs : ZkStarks.AIRPaperQuerySetSetup K (ZkStarks.mappedAIR air P) H D g fs QF QD n_F n_D)
-  (hbudget : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h) :
-  ZkStarks.QbarWitnessCorrectionInterpolable H (ZkStarks.FFTIdeal.paperData air g P fs qs).Qbar h
-```
-
-```lean -show (name := lean_output_24_4)
-#check ZkStarks.airPaperLayerTwoReconstruction_recovers_honest_transcript
-```
-
-```leanOutput lean_output_24_4
-ZkStarks.airPaperLayerTwoReconstruction_recovers_honest_transcript.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1}
-  [Field K] [DecidableEq K] [Algebra (ZMod p) K] {M C : ℕ} {air : ZkStarks.AIRConstraintSystem p K M C}
-  {H : Finset (ZMod p)} {g : ZMod p} {Q_F : Finset K} {Q_D : Finset (ZMod p)} (challenges : ZkStarks.AIRChallenges K)
-  (data : ZkStarks.AIRLayerTwoCosetReconstructionData air H g Q_F Q_D) (w : Fin M → Polynomial (ZMod p))
-  (qw : ZkStarks.AIRQuotientWitness air H g w challenges) :
-  (ZkStarks.reconstructLayerTwoTranscriptFromQbar air H g challenges Q_F Q_D data fun y =>
-      ZkStarks.witnessEvalAt w ↑y) =
-    ZkStarks.layerTwoQueryTranscriptMap air H g w challenges qw Q_F Q_D
-```
-
-```lean -show (name := lean_output_24_5)
-#check ZkStarks.AIRQuotientWitness.ofSatisfaction
-```
-
-```leanOutput lean_output_24_5
-ZkStarks.AIRQuotientWitness.ofSatisfaction.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [DecidableEq K]
-  [Algebra (ZMod p) K] {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p K M C) (H : Finset (ZMod p)) (g : ZMod p)
-  (challenges : ZkStarks.AIRChallenges K) (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly K M)
-  (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
-  (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H) (h_d_pos : 0 < air.reducedDegree) :
-  ZkStarks.AIRQuotientWitness air H g w challenges
+ZkStarks.Residue.recover_eq {p e M c : ℕ} [Fact (Nat.Prime p)] {H : Finset (ZMod p)} {A : Polynomial (ZMod p)}
+  (hm : A.Monic) (hv : IsCoprime (ZkStarks.vanishingPoly H) A)
+  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M c) (g : ZMod p)
+  (a : ZkStarks.AIRChallenges (GaloisField p e)) (P : Fin c → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (hd : 0 < air.reducedDegree) (w : Fin M → Polynomial (ZMod p)) (dq : ZkStarks.AIRDerivedQuotient air H g a P w)
+  (y : GaloisField p e)
+  (h₁ : Polynomial.X ^ air.reducedDegree - Polynomial.C y ∣ Polynomial.map (algebraMap (ZMod p) (GaloisField p e)) A)
+  (h₂ :
+    Polynomial.X ^ air.reducedDegree -
+        Polynomial.C ((algebraMap (ZMod p) (GaloisField p e)) g ^ air.reducedDegree * y) ∣
+      Polynomial.map (algebraMap (ZMod p) (GaloisField p e)) A)
+  (i : Fin air.reducedDegree) :
+  ZkStarks.Residue.recover air g a P hm hv (fun j => (AdjoinRoot.mk A) (w j)) y i =
+    Polynomial.eval y (ZkStarks.residueComponents air.reducedDegree dq.quotient i)
 ```
 
 Lean context
 
 ```lean -show (name := lean_context_24_1)
-#print ZkStarks.AIRConstraintSystem
+#check ZkStarks.vanishingPoly
 ```
 
 ```leanOutput lean_context_24_1
+ZkStarks.vanishingPoly.{u_1} {F : Type u_1} [Field F] (S : Finset F) : Polynomial F
+```
+
+```lean -show (name := lean_context_24_2)
+#print ZkStarks.AIRConstraintSystem
+```
+
+```leanOutput lean_context_24_2
 structure ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
   (M C : ℕ) : Type u_1
 number of parameters: 7
@@ -2446,11 +2422,11 @@ constructor:
     (reducedDegree : ℕ) : ZkStarks.AIRConstraintSystem p K M C
 ```
 
-```lean -show (name := lean_context_24_2)
+```lean -show (name := lean_context_24_3)
 #print ZkStarks.AIRChallenges
 ```
 
-```leanOutput lean_context_24_2
+```leanOutput lean_context_24_3
 structure ZkStarks.AIRChallenges.{u_1} (K : Type u_1) : Type u_1
 number of parameters: 1
 fields:
@@ -2459,766 +2435,11 @@ constructor:
   ZkStarks.AIRChallenges.mk.{u_1} {K : Type u_1} (lambda : K) : ZkStarks.AIRChallenges K
 ```
 
-```lean -show (name := lean_context_24_3)
-#print ZkStarks.AIRPaperFieldSetup
-```
-
-```leanOutput lean_context_24_3
-structure ZkStarks.AIRPaperFieldSetup.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {M C : ℕ}
-  (Ksplit : Type u_1) [Field Ksplit] [Algebra (ZMod p) Ksplit] [Algebra (ZkStarks.AIRProtocolField p e) Ksplit]
-  [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit] (air : ZkStarks.AIRConstraintSystem p Ksplit M C)
-  (D : Finset (ZMod p)) : Type u_1
-number of parameters: 13
-fields:
-  ZkStarks.AIRPaperFieldSetup.h_vD_power_splits : (Polynomial.map (algebraMap (ZkStarks.AIRProtocolField p e) Ksplit)
-        (ZkStarks.protocolVDPowerPolynomial air.reducedDegree D)).Splits
-  ZkStarks.AIRPaperFieldSetup.h_degree_pos : 0 < air.reducedDegree
-  ZkStarks.AIRPaperFieldSetup.ζ : Ksplit
-  ZkStarks.AIRPaperFieldSetup.h_primitive : IsPrimitiveRoot self.ζ air.reducedDegree
-constructor:
-  ZkStarks.AIRPaperFieldSetup.mk.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {M C : ℕ}
-    {Ksplit : Type u_1} [Field Ksplit] [Algebra (ZMod p) Ksplit] [Algebra (ZkStarks.AIRProtocolField p e) Ksplit]
-    [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit] {air : ZkStarks.AIRConstraintSystem p Ksplit M C}
-    {D : Finset (ZMod p)}
-    (h_vD_power_splits :
-      (Polynomial.map (algebraMap (ZkStarks.AIRProtocolField p e) Ksplit)
-          (ZkStarks.protocolVDPowerPolynomial air.reducedDegree D)).Splits)
-    (h_degree_pos : 0 < air.reducedDegree) (ζ : Ksplit) (h_primitive : IsPrimitiveRoot ζ air.reducedDegree) :
-    ZkStarks.AIRPaperFieldSetup Ksplit air D
-```
-
 ```lean -show (name := lean_context_24_4)
-#print ZkStarks.AIRPaperQuerySetSetup
-```
-
-```leanOutput lean_context_24_4
-structure ZkStarks.AIRPaperQuerySetSetup.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {M C : ℕ}
-  (Ksplit : Type u_1) [Field Ksplit] [DecidableEq Ksplit] [Algebra (ZMod p) Ksplit]
-  [Algebra (ZkStarks.AIRProtocolField p e) Ksplit] [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit]
-  (air : ZkStarks.AIRConstraintSystem p Ksplit M C) (H D : Finset (ZMod p)) (g : ZMod p)
-  (fieldSetup : ZkStarks.AIRPaperFieldSetup Ksplit air D) (Q_F : Finset (ZkStarks.AIRProtocolField p e))
-  (Q_D : Finset (ZMod p)) (n_F n_D : ℕ) : Prop
-number of parameters: 21
-fields:
-  ZkStarks.AIRPaperQuerySetSetup.h_nF : Q_F.card ≤ n_F
-  ZkStarks.AIRPaperQuerySetSetup.h_nD : Q_D.card ≤ n_D
-  ZkStarks.AIRPaperQuerySetSetup.h_degree_base_nonzero : ↑air.reducedDegree ≠ 0
-  ZkStarks.AIRPaperQuerySetSetup.h_QD_subset_D : Q_D ⊆ D
-  ZkStarks.AIRPaperQuerySetSetup.h_QF_subset_safe : Q_F ⊆
-      ZkStarks.airDeepFullQueryDomain Ksplit air.reducedDegree H D g fieldSetup.ζ
-  ZkStarks.AIRPaperQuerySetSetup.h_QD_subset_safe : Q_D ⊆
-      ZkStarks.airFRIFullQueryDomain Ksplit air.reducedDegree H D g fieldSetup.ζ
-        fieldSetup.toGlobalRootProvider.rootBase
-constructor:
-  ZkStarks.AIRPaperQuerySetSetup.mk.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {M C : ℕ}
-    {Ksplit : Type u_1} [Field Ksplit] [DecidableEq Ksplit] [Algebra (ZMod p) Ksplit]
-    [Algebra (ZkStarks.AIRProtocolField p e) Ksplit] [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit]
-    {air : ZkStarks.AIRConstraintSystem p Ksplit M C} {H D : Finset (ZMod p)} {g : ZMod p}
-    {fieldSetup : ZkStarks.AIRPaperFieldSetup Ksplit air D} {Q_F : Finset (ZkStarks.AIRProtocolField p e)}
-    {Q_D : Finset (ZMod p)} {n_F n_D : ℕ} (h_nF : Q_F.card ≤ n_F) (h_nD : Q_D.card ≤ n_D)
-    (h_degree_base_nonzero : ↑air.reducedDegree ≠ 0) (h_QD_subset_D : Q_D ⊆ D)
-    (h_QF_subset_safe : Q_F ⊆ ZkStarks.airDeepFullQueryDomain Ksplit air.reducedDegree H D g fieldSetup.ζ)
-    (h_QD_subset_safe :
-      Q_D ⊆
-        ZkStarks.airFRIFullQueryDomain Ksplit air.reducedDegree H D g fieldSetup.ζ
-          fieldSetup.toGlobalRootProvider.rootBase) :
-    ZkStarks.AIRPaperQuerySetSetup Ksplit air H D g fieldSetup Q_F Q_D n_F n_D
-```
-
-:::
-::::
-
-## AIR query-root polynomial
-
-:::claimMeta
-Coverage status is `checked`.
-
-The paper location is LaTeX label `eq:air:query-root-polynomial`.
-
-The reconstruction data constructs Qbar from the Galois, shifted, and root-expanded query sets and records the vanishing and avoidance facts needed for reconstruction.
-
-:::
-
-::::claimComparison
-:::paperColumn
-Paper statement
-
-$$`\begin{aligned} p(X) &= \prod_{w\in Q_1} (X^d - w^d) \cdot \prod_{x\in Q_2} (X^d - x) \cdot \prod_{x\in Q_3} (X - x), \end{aligned}`
-
-:::
-
-:::leanColumn
-Lean declarations
-
-```lean -show (name := lean_output_25_1)
-#print ZkStarks.AIRLayerTwoCosetReconstructionData
-```
-
-```leanOutput lean_output_25_1
-structure ZkStarks.AIRLayerTwoCosetReconstructionData.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K]
-  [DecidableEq K] [Algebra (ZMod p) K] {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p K M C) (H : Finset (ZMod p))
-  (g : ZMod p) (Q_F : Finset K) (Q_D : Finset (ZMod p)) : Type u_1
-number of parameters: 13
-fields:
-  ZkStarks.AIRLayerTwoCosetReconstructionData.Qbar : Finset K
-  ZkStarks.AIRLayerTwoCosetReconstructionData.fft : ZkStarks.PrimitiveRootFFTCosetRecoveryInterface air Q_F
-  ZkStarks.AIRLayerTwoCosetReconstructionData.h_deep_query_mem : ∀ z ∈ Q_F, z ∈ self.Qbar
-  ZkStarks.AIRLayerTwoCosetReconstructionData.h_deep_shifted_query_mem : ∀ z ∈ Q_F,
-      ZkStarks.embedBasePoint g * z ∈ self.Qbar
-  ZkStarks.AIRLayerTwoCosetReconstructionData.h_deep_coset_mem : ∀ z ∈ Q_F,
-      ∀ (u : ↥self.fft.support), z * ↑u ∈ self.Qbar
-  ZkStarks.AIRLayerTwoCosetReconstructionData.h_deep_shifted_coset_mem : ∀ z ∈ Q_F,
-      ∀ (u : ↥self.fft.support), ZkStarks.embedBasePoint g * (z * ↑u) ∈ self.Qbar
-  ZkStarks.AIRLayerTwoCosetReconstructionData.h_deep_vanishing_ne_zero : ∀ z ∈ Q_F,
-      ∀ (u : ↥self.fft.support), Polynomial.eval (z * ↑u) (ZkStarks.vanishingPoly (ZkStarks.embeddedTraceDomain H)) ≠ 0
-  ZkStarks.AIRLayerTwoCosetReconstructionData.friRootBase : ↥Q_D → K
-  ZkStarks.AIRLayerTwoCosetReconstructionData.h_fri_root_pow : ∀ (x : ↥Q_D),
-      self.friRootBase x ^ air.reducedDegree = ZkStarks.embedBasePoint ↑x
-  ZkStarks.AIRLayerTwoCosetReconstructionData.h_fri_root_nonzero : ∀ (x : ↥Q_D), self.friRootBase x ≠ 0
-  ZkStarks.AIRLayerTwoCosetReconstructionData.h_fri_query_mem : ∀ (x : ↥Q_D), ZkStarks.embedBasePoint ↑x ∈ self.Qbar
-  ZkStarks.AIRLayerTwoCosetReconstructionData.h_fri_coset_mem : ∀ (x : ↥Q_D) (u : ↥self.fft.support),
-      self.friRootBase x * ↑u ∈ self.Qbar
-  ZkStarks.AIRLayerTwoCosetReconstructionData.h_fri_shifted_coset_mem : ∀ (x : ↥Q_D) (u : ↥self.fft.support),
-      ZkStarks.embedBasePoint g * (self.friRootBase x * ↑u) ∈ self.Qbar
-  ZkStarks.AIRLayerTwoCosetReconstructionData.h_fri_vanishing_ne_zero : ∀ (x : ↥Q_D) (u : ↥self.fft.support),
-      Polynomial.eval (self.friRootBase x * ↑u) (ZkStarks.vanishingPoly (ZkStarks.embeddedTraceDomain H)) ≠ 0
-constructor:
-  ZkStarks.AIRLayerTwoCosetReconstructionData.mk.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K]
-    [DecidableEq K] [Algebra (ZMod p) K] {M C : ℕ} {air : ZkStarks.AIRConstraintSystem p K M C} {H : Finset (ZMod p)}
-    {g : ZMod p} {Q_F : Finset K} {Q_D : Finset (ZMod p)} (Qbar : Finset K)
-    (fft : ZkStarks.PrimitiveRootFFTCosetRecoveryInterface air Q_F) (h_deep_query_mem : ∀ z ∈ Q_F, z ∈ Qbar)
-    (h_deep_shifted_query_mem : ∀ z ∈ Q_F, ZkStarks.embedBasePoint g * z ∈ Qbar)
-    (h_deep_coset_mem : ∀ z ∈ Q_F, ∀ (u : ↥fft.support), z * ↑u ∈ Qbar)
-    (h_deep_shifted_coset_mem : ∀ z ∈ Q_F, ∀ (u : ↥fft.support), ZkStarks.embedBasePoint g * (z * ↑u) ∈ Qbar)
-    (h_deep_vanishing_ne_zero :
-      ∀ z ∈ Q_F,
-        ∀ (u : ↥fft.support), Polynomial.eval (z * ↑u) (ZkStarks.vanishingPoly (ZkStarks.embeddedTraceDomain H)) ≠ 0)
-    (friRootBase : ↥Q_D → K)
-    (h_fri_root_pow : ∀ (x : ↥Q_D), friRootBase x ^ air.reducedDegree = ZkStarks.embedBasePoint ↑x)
-    (h_fri_root_nonzero : ∀ (x : ↥Q_D), friRootBase x ≠ 0)
-    (h_fri_query_mem : ∀ (x : ↥Q_D), ZkStarks.embedBasePoint ↑x ∈ Qbar)
-    (h_fri_coset_mem : ∀ (x : ↥Q_D) (u : ↥fft.support), friRootBase x * ↑u ∈ Qbar)
-    (h_fri_shifted_coset_mem : ∀ (x : ↥Q_D) (u : ↥fft.support), ZkStarks.embedBasePoint g * (friRootBase x * ↑u) ∈ Qbar)
-    (h_fri_vanishing_ne_zero :
-      ∀ (x : ↥Q_D) (u : ↥fft.support),
-        Polynomial.eval (friRootBase x * ↑u) (ZkStarks.vanishingPoly (ZkStarks.embeddedTraceDomain H)) ≠ 0) :
-    ZkStarks.AIRLayerTwoCosetReconstructionData air H g Q_F Q_D
-```
-
-```lean -show (name := lean_output_25_2)
-#check ZkStarks.AIRLayerTwoCosetReconstructionData.ofEnvironments
-```
-
-```leanOutput lean_output_25_2
-ZkStarks.AIRLayerTwoCosetReconstructionData.ofEnvironments.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K]
-  [DecidableEq K] [Algebra (ZMod p) K] {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p K M C) (H : Finset (ZMod p))
-  (g : ZMod p) (Q_F : Finset K) (Q_D : Finset (ZMod p)) (fftEnv : ZkStarks.AIRPrimitiveRootFFTEnvironment air Q_F)
-  (friRoots : ZkStarks.AIRFRIRootBaseEnvironment air Q_D)
-  (qbarCompat : ZkStarks.AIRLayerTwoQbarCompatibility air H g Q_F Q_D fftEnv.toFFTInterface friRoots) :
-  ZkStarks.AIRLayerTwoCosetReconstructionData air H g Q_F Q_D
-```
-
-Lean context
-
-```lean -show (name := lean_context_25_1)
-#print ZkStarks.AIRConstraintSystem
-```
-
-```leanOutput lean_context_25_1
-structure ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
-  (M C : ℕ) : Type u_1
-number of parameters: 7
-fields:
-  ZkStarks.AIRConstraintSystem.selector : Fin C → Polynomial (ZMod p)
-  ZkStarks.AIRConstraintSystem.constraint : Fin C → ZkStarks.AIRConstraintEvaluator K M
-  ZkStarks.AIRConstraintSystem.reducedDegree : ℕ
-constructor:
-  ZkStarks.AIRConstraintSystem.mk.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [Algebra (ZMod p) K]
-    {M C : ℕ} (selector : Fin C → Polynomial (ZMod p)) (constraint : Fin C → ZkStarks.AIRConstraintEvaluator K M)
-    (reducedDegree : ℕ) : ZkStarks.AIRConstraintSystem p K M C
-```
-
-```lean -show (name := lean_context_25_2)
-#print ZkStarks.AIRPrimitiveRootFFTEnvironment
-```
-
-```leanOutput lean_context_25_2
-structure ZkStarks.AIRPrimitiveRootFFTEnvironment.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K]
-  [Algebra (ZMod p) K] {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p K M C) (Q_F : Finset K) : Type u_1
-number of parameters: 9
-fields:
-  ZkStarks.AIRPrimitiveRootFFTEnvironment.ζ : K
-  ZkStarks.AIRPrimitiveRootFFTEnvironment.h_primitive : IsPrimitiveRoot self.ζ air.reducedDegree
-  ZkStarks.AIRPrimitiveRootFFTEnvironment.h_degree_nonzero : ↑air.reducedDegree ≠ 0
-  ZkStarks.AIRPrimitiveRootFFTEnvironment.h_query_nonzero : ∀ z ∈ Q_F, z ≠ 0
-constructor:
-  ZkStarks.AIRPrimitiveRootFFTEnvironment.mk.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K]
-    [Algebra (ZMod p) K] {M C : ℕ} {air : ZkStarks.AIRConstraintSystem p K M C} {Q_F : Finset K} (ζ : K)
-    (h_primitive : IsPrimitiveRoot ζ air.reducedDegree) (h_degree_nonzero : ↑air.reducedDegree ≠ 0)
-    (h_query_nonzero : ∀ z ∈ Q_F, z ≠ 0) : ZkStarks.AIRPrimitiveRootFFTEnvironment air Q_F
-```
-
-```lean -show (name := lean_context_25_3)
-#print ZkStarks.AIRFRIRootBaseEnvironment
-```
-
-```leanOutput lean_context_25_3
-structure ZkStarks.AIRFRIRootBaseEnvironment.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K]
-  [Algebra (ZMod p) K] {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p K M C) (Q_D : Finset (ZMod p)) : Type u_1
-number of parameters: 9
-fields:
-  ZkStarks.AIRFRIRootBaseEnvironment.rootBase : ↥Q_D → K
-  ZkStarks.AIRFRIRootBaseEnvironment.h_root_pow : ∀ (x : ↥Q_D),
-      self.rootBase x ^ air.reducedDegree = ZkStarks.embedBasePoint ↑x
-  ZkStarks.AIRFRIRootBaseEnvironment.h_root_nonzero : ∀ (x : ↥Q_D), self.rootBase x ≠ 0
-constructor:
-  ZkStarks.AIRFRIRootBaseEnvironment.mk.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [Algebra (ZMod p) K]
-    {M C : ℕ} {air : ZkStarks.AIRConstraintSystem p K M C} {Q_D : Finset (ZMod p)} (rootBase : ↥Q_D → K)
-    (h_root_pow : ∀ (x : ↥Q_D), rootBase x ^ air.reducedDegree = ZkStarks.embedBasePoint ↑x)
-    (h_root_nonzero : ∀ (x : ↥Q_D), rootBase x ≠ 0) : ZkStarks.AIRFRIRootBaseEnvironment air Q_D
-```
-
-```lean -show (name := lean_context_25_4)
-#print ZkStarks.AIRLayerTwoQbarCompatibility
-```
-
-```leanOutput lean_context_25_4
-structure ZkStarks.AIRLayerTwoQbarCompatibility.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K]
-  [DecidableEq K] [Algebra (ZMod p) K] {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p K M C) (H : Finset (ZMod p))
-  (g : ZMod p) (Q_F : Finset K) (Q_D : Finset (ZMod p)) (fft : ZkStarks.PrimitiveRootFFTCosetRecoveryInterface air Q_F)
-  (friRoots : ZkStarks.AIRFRIRootBaseEnvironment air Q_D) : Type u_1
-number of parameters: 15
-fields:
-  ZkStarks.AIRLayerTwoQbarCompatibility.Qbar : Finset K
-  ZkStarks.AIRLayerTwoQbarCompatibility.h_deep_query_mem : ∀ z ∈ Q_F, z ∈ self.Qbar
-  ZkStarks.AIRLayerTwoQbarCompatibility.h_deep_shifted_query_mem : ∀ z ∈ Q_F, ZkStarks.embedBasePoint g * z ∈ self.Qbar
-  ZkStarks.AIRLayerTwoQbarCompatibility.h_deep_coset_mem : ∀ z ∈ Q_F, ∀ (u : ↥fft.support), z * ↑u ∈ self.Qbar
-  ZkStarks.AIRLayerTwoQbarCompatibility.h_deep_shifted_coset_mem : ∀ z ∈ Q_F,
-      ∀ (u : ↥fft.support), ZkStarks.embedBasePoint g * (z * ↑u) ∈ self.Qbar
-  ZkStarks.AIRLayerTwoQbarCompatibility.h_deep_vanishing_ne_zero : ∀ z ∈ Q_F,
-      ∀ (u : ↥fft.support), Polynomial.eval (z * ↑u) (ZkStarks.vanishingPoly (ZkStarks.embeddedTraceDomain H)) ≠ 0
-  ZkStarks.AIRLayerTwoQbarCompatibility.h_fri_query_mem : ∀ (x : ↥Q_D), ZkStarks.embedBasePoint ↑x ∈ self.Qbar
-  ZkStarks.AIRLayerTwoQbarCompatibility.h_fri_coset_mem : ∀ (x : ↥Q_D) (u : ↥fft.support),
-      friRoots.rootBase x * ↑u ∈ self.Qbar
-  ZkStarks.AIRLayerTwoQbarCompatibility.h_fri_shifted_coset_mem : ∀ (x : ↥Q_D) (u : ↥fft.support),
-      ZkStarks.embedBasePoint g * (friRoots.rootBase x * ↑u) ∈ self.Qbar
-  ZkStarks.AIRLayerTwoQbarCompatibility.h_fri_vanishing_ne_zero : ∀ (x : ↥Q_D) (u : ↥fft.support),
-      Polynomial.eval (friRoots.rootBase x * ↑u) (ZkStarks.vanishingPoly (ZkStarks.embeddedTraceDomain H)) ≠ 0
-constructor:
-  ZkStarks.AIRLayerTwoQbarCompatibility.mk.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [DecidableEq K]
-    [Algebra (ZMod p) K] {M C : ℕ} {air : ZkStarks.AIRConstraintSystem p K M C} {H : Finset (ZMod p)} {g : ZMod p}
-    {Q_F : Finset K} {Q_D : Finset (ZMod p)} {fft : ZkStarks.PrimitiveRootFFTCosetRecoveryInterface air Q_F}
-    {friRoots : ZkStarks.AIRFRIRootBaseEnvironment air Q_D} (Qbar : Finset K) (h_deep_query_mem : ∀ z ∈ Q_F, z ∈ Qbar)
-    (h_deep_shifted_query_mem : ∀ z ∈ Q_F, ZkStarks.embedBasePoint g * z ∈ Qbar)
-    (h_deep_coset_mem : ∀ z ∈ Q_F, ∀ (u : ↥fft.support), z * ↑u ∈ Qbar)
-    (h_deep_shifted_coset_mem : ∀ z ∈ Q_F, ∀ (u : ↥fft.support), ZkStarks.embedBasePoint g * (z * ↑u) ∈ Qbar)
-    (h_deep_vanishing_ne_zero :
-      ∀ z ∈ Q_F,
-        ∀ (u : ↥fft.support), Polynomial.eval (z * ↑u) (ZkStarks.vanishingPoly (ZkStarks.embeddedTraceDomain H)) ≠ 0)
-    (h_fri_query_mem : ∀ (x : ↥Q_D), ZkStarks.embedBasePoint ↑x ∈ Qbar)
-    (h_fri_coset_mem : ∀ (x : ↥Q_D) (u : ↥fft.support), friRoots.rootBase x * ↑u ∈ Qbar)
-    (h_fri_shifted_coset_mem :
-      ∀ (x : ↥Q_D) (u : ↥fft.support), ZkStarks.embedBasePoint g * (friRoots.rootBase x * ↑u) ∈ Qbar)
-    (h_fri_vanishing_ne_zero :
-      ∀ (x : ↥Q_D) (u : ↥fft.support),
-        Polynomial.eval (friRoots.rootBase x * ↑u) (ZkStarks.vanishingPoly (ZkStarks.embeddedTraceDomain H)) ≠ 0) :
-    ZkStarks.AIRLayerTwoQbarCompatibility air H g Q_F Q_D fft friRoots
-```
-
-:::
-::::
-
-## AIR Qbar degree bound
-
-:::claimMeta
-Coverage status is `checked`.
-
-The paper location is LaTeX label `eq:air:qbar-degree-bound`.
-
-Bounds the degree of a descended base-field envelope that vanishes on Qbar by the paper's mixed-query expression. The envelope may contain repeated roots; equality with the squarefree polynomial is not asserted.
-
-:::
-
-::::claimComparison
-:::paperColumn
-Paper statement
-
-$$`\deg v(X) = |\bar Q| \leq 2\cdot d\cdot (e\cdot n_F + n_D) + n_D \leq h.`
-
-:::
-
-:::leanColumn
-Lean declarations
-
-```lean -show (name := lean_output_26_1)
-#check ZkStarks.splittingFieldEnvironment_baseFieldEnvelope_natDegree_le
-```
-
-```leanOutput lean_output_26_1
-ZkStarks.splittingFieldEnvironment_baseFieldEnvelope_natDegree_le.{u_2} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ}
-  [Fact (e > 0)] {Ksplit : Type u_2} [Field Ksplit] [DecidableEq Ksplit] [Algebra (ZMod p) Ksplit]
-  [Algebra (ZkStarks.AIRProtocolField p e) Ksplit] [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit]
-  {M C : ℕ} {air : ZkStarks.AIRConstraintSystem p Ksplit M C} {H : Finset (ZMod p)} {g : ZMod p}
-  {Q_F_base : Finset (ZkStarks.AIRProtocolField p e)} {Q_D : Finset (ZMod p)} {n_F n_D h : ℕ}
-  {h_d_pos : 0 < air.reducedDegree}
-  (_env : ZkStarks.AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F_base Q_D n_F n_D h_d_pos)
-  (h_nF : Q_F_base.card ≤ n_F) (h_nD : Q_D.card ≤ n_D) (h_budget : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h) :
-  (ZkStarks.baseFieldEnvelopePolynomial g air.reducedDegree h_d_pos Q_F_base Q_D).degree ≤ ↑h
-```
-
-```lean -show (name := lean_output_26_2)
-#check ZkStarks.baseFieldEnvelopePolynomial_natDegree_le
-```
-
-```leanOutput lean_output_26_2
-ZkStarks.baseFieldEnvelopePolynomial_natDegree_le {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] (g : ZMod p)
-  {d_air : ℕ} (h_d_pos : 0 < d_air) (Q_F : Finset (ZkStarks.AIRProtocolField p e)) (Q_D : Finset (ZMod p)) {n_F n_D : ℕ}
-  (h_nF : Q_F.card ≤ n_F) (h_nD : Q_D.card ≤ n_D) :
-  (ZkStarks.baseFieldEnvelopePolynomial g d_air h_d_pos Q_F Q_D).natDegree ≤ 2 * d_air * (e * n_F + n_D) + n_D
-```
-
-Lean context
-
-```lean -show (name := lean_context_26_1)
-#print ZkStarks.AIRConstraintSystem
-```
-
-```leanOutput lean_context_26_1
-structure ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
-  (M C : ℕ) : Type u_1
-number of parameters: 7
-fields:
-  ZkStarks.AIRConstraintSystem.selector : Fin C → Polynomial (ZMod p)
-  ZkStarks.AIRConstraintSystem.constraint : Fin C → ZkStarks.AIRConstraintEvaluator K M
-  ZkStarks.AIRConstraintSystem.reducedDegree : ℕ
-constructor:
-  ZkStarks.AIRConstraintSystem.mk.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [Algebra (ZMod p) K]
-    {M C : ℕ} (selector : Fin C → Polynomial (ZMod p)) (constraint : Fin C → ZkStarks.AIRConstraintEvaluator K M)
-    (reducedDegree : ℕ) : ZkStarks.AIRConstraintSystem p K M C
-```
-
-```lean -show (name := lean_context_26_2)
-#print ZkStarks.AIRProtocolField
-```
-
-```leanOutput lean_context_26_2
-@[reducible, expose] def ZkStarks.AIRProtocolField : (p : ℕ) → [Fact (Nat.Prime p)] → (e : ℕ) → [Fact (e > 0)] → Type :=
-fun p [Fact (Nat.Prime p)] e [Fact (e > 0)] => GaloisField p e
-```
-
-```lean -show (name := lean_context_26_3)
-#print ZkStarks.AIRLayerTwoSplittingFieldEnvironment
-```
-
-```leanOutput lean_context_26_3
-structure ZkStarks.AIRLayerTwoSplittingFieldEnvironment.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)]
-  (M C : ℕ) (Ksplit : Type u_1) [Field Ksplit] [DecidableEq Ksplit] [Algebra (ZMod p) Ksplit]
-  [Algebra (ZkStarks.AIRProtocolField p e) Ksplit] [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit]
-  (air : ZkStarks.AIRConstraintSystem p Ksplit M C) (H : Finset (ZMod p)) (g : ZMod p)
-  (Q_F : Finset (ZkStarks.AIRProtocolField p e)) (Q_D : Finset (ZMod p)) (n_F n_D : ℕ)
-  (h_d_pos : 0 < air.reducedDegree) : Type u_1
-number of parameters: 20
-fields:
-  ZkStarks.AIRLayerTwoSplittingFieldEnvironment.splitting : ZkStarks.AIRSplittingFieldSetup Ksplit g air.reducedDegree
-      Q_F Q_D n_F n_D
-  ZkStarks.AIRLayerTwoSplittingFieldEnvironment.ζ : Ksplit
-  ZkStarks.AIRLayerTwoSplittingFieldEnvironment.h_primitive : IsPrimitiveRoot self.ζ air.reducedDegree
-  ZkStarks.AIRLayerTwoSplittingFieldEnvironment.h_degree_base_nonzero : ↑air.reducedDegree ≠ 0
-  ZkStarks.AIRLayerTwoSplittingFieldEnvironment.h_QF_zero_not_mem : 0 ∉ Q_F
-  ZkStarks.AIRLayerTwoSplittingFieldEnvironment.friRootBase : ↥Q_D → Ksplit
-  ZkStarks.AIRLayerTwoSplittingFieldEnvironment.h_friRootBase_pow : ∀ (x : ↥Q_D),
-      self.friRootBase x ^ air.reducedDegree = (algebraMap (ZMod p) Ksplit) ↑x
-  ZkStarks.AIRLayerTwoSplittingFieldEnvironment.h_QD_zero_not_mem : 0 ∉ Q_D
-  ZkStarks.AIRLayerTwoSplittingFieldEnvironment.h_deep_coset_not_mem_trace : ∀
-      z ∈ ZkStarks.liftedProtocolQueries Ksplit Q_F,
-      ∀ (i : Fin air.reducedDegree), z * self.ζ ^ ↑i ∉ ZkStarks.embeddedTraceDomain H
-  ZkStarks.AIRLayerTwoSplittingFieldEnvironment.h_fri_coset_not_mem_trace : ∀ (x : ↥Q_D) (i : Fin air.reducedDegree),
-      self.friRootBase x * self.ζ ^ ↑i ∉ ZkStarks.embeddedTraceDomain H
-constructor:
-  ZkStarks.AIRLayerTwoSplittingFieldEnvironment.mk.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)]
-    {M C : ℕ} {Ksplit : Type u_1} [Field Ksplit] [DecidableEq Ksplit] [Algebra (ZMod p) Ksplit]
-    [Algebra (ZkStarks.AIRProtocolField p e) Ksplit] [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit]
-    {air : ZkStarks.AIRConstraintSystem p Ksplit M C} {H : Finset (ZMod p)} {g : ZMod p}
-    {Q_F : Finset (ZkStarks.AIRProtocolField p e)} {Q_D : Finset (ZMod p)} {n_F n_D : ℕ}
-    {h_d_pos : 0 < air.reducedDegree}
-    (splitting : ZkStarks.AIRSplittingFieldSetup Ksplit g air.reducedDegree Q_F Q_D n_F n_D) (ζ : Ksplit)
-    (h_primitive : IsPrimitiveRoot ζ air.reducedDegree) (h_degree_base_nonzero : ↑air.reducedDegree ≠ 0)
-    (h_QF_zero_not_mem : 0 ∉ Q_F) (friRootBase : ↥Q_D → Ksplit)
-    (h_friRootBase_pow : ∀ (x : ↥Q_D), friRootBase x ^ air.reducedDegree = (algebraMap (ZMod p) Ksplit) ↑x)
-    (h_QD_zero_not_mem : 0 ∉ Q_D)
-    (h_deep_coset_not_mem_trace :
-      ∀ z ∈ ZkStarks.liftedProtocolQueries Ksplit Q_F,
-        ∀ (i : Fin air.reducedDegree), z * ζ ^ ↑i ∉ ZkStarks.embeddedTraceDomain H)
-    (h_fri_coset_not_mem_trace :
-      ∀ (x : ↥Q_D) (i : Fin air.reducedDegree), friRootBase x * ζ ^ ↑i ∉ ZkStarks.embeddedTraceDomain H) :
-    ZkStarks.AIRLayerTwoSplittingFieldEnvironment M C Ksplit air H g Q_F Q_D n_F n_D h_d_pos
-```
-
-```lean -show (name := lean_context_26_4)
-#check ZkStarks.baseFieldEnvelopePolynomial
-```
-
-```leanOutput lean_context_26_4
-ZkStarks.baseFieldEnvelopePolynomial {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] (g : ZMod p) (d_air : ℕ)
-  (h_d_pos : 0 < d_air) (Q_F : Finset (ZkStarks.AIRProtocolField p e)) (Q_D : Finset (ZMod p)) : Polynomial (ZMod p)
-```
-
-:::
-::::
-
-## AIR Qbar randomizer kernel
-
-:::claimMeta
-Coverage status is `gap`.
-
-The paper location is LaTeX label `eq:air:qbar-randomizer-kernel`.
-
-The protocol proof uses a descended envelope and its inverse certificate. The exact bounded-kernel identity for the squarefree Qbar vanishing polynomial is not proved.
-
-:::
-
-::::claimComparison
-:::paperColumn
-Paper statement
-
-$$`v_H(X) \cdot \mathbb F_p[X]^{\lt  h} \:\cap\: \ker E = v_H(X)\cdot v(X) \cdot \mathbb F_p[X]^{\lt  h - |\bar Q|},`
-
-:::
-
-:::leanColumn
-Lean coverage
-
-The excerpt is documented here without a corresponding Lean proof.
-
-The tracking reference is README.md#coverage.
-
-:::
-::::
-
-## AIR Qbar evaluation image
-
-:::claimMeta
-Coverage status is `checked`.
-
-The paper location is LaTeX label `eq:air:qbar-evaluation-image`.
-
-The masked, bounded-polynomial, and full-polynomial evaluation images are equal under the correction property derived from the paper's field, query, and masking assumptions.
-
-:::
-
-::::claimComparison
-:::paperColumn
-Paper statement
-
-$$`E\left(v_H(X) \cdot \mathbb F_p[X]^{\lt  h}\right) = E\left(\mathbb F_p[X]^{\lt  |H| + h}\right) = E\left(\mathbb F_p[X]\right).`
-
-:::
-
-:::leanColumn
-Lean declarations
-
-```lean -show (name := lean_output_28_1)
-#check ZkStarks.qbar_evaluation_images
-```
-
-```leanOutput lean_output_28_1
-ZkStarks.qbar_evaluation_images.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [Algebra (ZMod p) K]
-  {H : Finset (ZMod p)} {Qbar : Finset K} {h : ℕ} (hcorr : ZkStarks.QbarWitnessCorrectionInterpolable H Qbar h) :
-  ((Set.range fun r => ZkStarks.qbarEvaluation Qbar (ZkStarks.vanishingPoly H * ↑r)) =
-      Set.range fun f => ZkStarks.qbarEvaluation Qbar ↑f) ∧
-    (Set.range fun f => ZkStarks.qbarEvaluation Qbar ↑f) = Set.range (ZkStarks.qbarEvaluation Qbar)
-```
-
-```lean -show (name := lean_output_28_2)
-#check ZkStarks.FFTIdeal.paperCorrection
-```
-
-```leanOutput lean_output_28_2
-ZkStarks.FFTIdeal.paperCorrection.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)} {h M C : ℕ}
-  {K : Type u_1} [Field K] [DecidableEq K] [Algebra (ZMod p) K] [Algebra (GaloisField p e) K]
-  [IsScalarTower (ZMod p) (GaloisField p e) K] {D : Finset (ZMod p)} {QF : Finset (GaloisField p e)}
-  {QD : Finset (ZMod p)} {n_F n_D : ℕ} (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p)
-  (P : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
-  (fs : ZkStarks.AIRPaperFieldSetup K (ZkStarks.mappedAIR air P) D)
-  (qs : ZkStarks.AIRPaperQuerySetSetup K (ZkStarks.mappedAIR air P) H D g fs QF QD n_F n_D)
-  (hbudget : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h) :
-  ZkStarks.QbarWitnessCorrectionInterpolable H (ZkStarks.FFTIdeal.paperData air g P fs qs).Qbar h
-```
-
-Lean context
-
-```lean -show (name := lean_context_28_1)
-#check ZkStarks.vanishingPoly
-```
-
-```leanOutput lean_context_28_1
-ZkStarks.vanishingPoly.{u_1} {F : Type u_1} [Field F] (S : Finset F) : Polynomial F
-```
-
-```lean -show (name := lean_context_28_2)
-#print ZkStarks.AIRConstraintSystem
-```
-
-```leanOutput lean_context_28_2
-structure ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
-  (M C : ℕ) : Type u_1
-number of parameters: 7
-fields:
-  ZkStarks.AIRConstraintSystem.selector : Fin C → Polynomial (ZMod p)
-  ZkStarks.AIRConstraintSystem.constraint : Fin C → ZkStarks.AIRConstraintEvaluator K M
-  ZkStarks.AIRConstraintSystem.reducedDegree : ℕ
-constructor:
-  ZkStarks.AIRConstraintSystem.mk.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [Algebra (ZMod p) K]
-    {M C : ℕ} (selector : Fin C → Polynomial (ZMod p)) (constraint : Fin C → ZkStarks.AIRConstraintEvaluator K M)
-    (reducedDegree : ℕ) : ZkStarks.AIRConstraintSystem p K M C
-```
-
-```lean -show (name := lean_context_28_3)
-#print ZkStarks.AIRPaperFieldSetup
-```
-
-```leanOutput lean_context_28_3
-structure ZkStarks.AIRPaperFieldSetup.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {M C : ℕ}
-  (Ksplit : Type u_1) [Field Ksplit] [Algebra (ZMod p) Ksplit] [Algebra (ZkStarks.AIRProtocolField p e) Ksplit]
-  [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit] (air : ZkStarks.AIRConstraintSystem p Ksplit M C)
-  (D : Finset (ZMod p)) : Type u_1
-number of parameters: 13
-fields:
-  ZkStarks.AIRPaperFieldSetup.h_vD_power_splits : (Polynomial.map (algebraMap (ZkStarks.AIRProtocolField p e) Ksplit)
-        (ZkStarks.protocolVDPowerPolynomial air.reducedDegree D)).Splits
-  ZkStarks.AIRPaperFieldSetup.h_degree_pos : 0 < air.reducedDegree
-  ZkStarks.AIRPaperFieldSetup.ζ : Ksplit
-  ZkStarks.AIRPaperFieldSetup.h_primitive : IsPrimitiveRoot self.ζ air.reducedDegree
-constructor:
-  ZkStarks.AIRPaperFieldSetup.mk.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {M C : ℕ}
-    {Ksplit : Type u_1} [Field Ksplit] [Algebra (ZMod p) Ksplit] [Algebra (ZkStarks.AIRProtocolField p e) Ksplit]
-    [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit] {air : ZkStarks.AIRConstraintSystem p Ksplit M C}
-    {D : Finset (ZMod p)}
-    (h_vD_power_splits :
-      (Polynomial.map (algebraMap (ZkStarks.AIRProtocolField p e) Ksplit)
-          (ZkStarks.protocolVDPowerPolynomial air.reducedDegree D)).Splits)
-    (h_degree_pos : 0 < air.reducedDegree) (ζ : Ksplit) (h_primitive : IsPrimitiveRoot ζ air.reducedDegree) :
-    ZkStarks.AIRPaperFieldSetup Ksplit air D
-```
-
-```lean -show (name := lean_context_28_4)
-#print ZkStarks.AIRPaperQuerySetSetup
-```
-
-```leanOutput lean_context_28_4
-structure ZkStarks.AIRPaperQuerySetSetup.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {M C : ℕ}
-  (Ksplit : Type u_1) [Field Ksplit] [DecidableEq Ksplit] [Algebra (ZMod p) Ksplit]
-  [Algebra (ZkStarks.AIRProtocolField p e) Ksplit] [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit]
-  (air : ZkStarks.AIRConstraintSystem p Ksplit M C) (H D : Finset (ZMod p)) (g : ZMod p)
-  (fieldSetup : ZkStarks.AIRPaperFieldSetup Ksplit air D) (Q_F : Finset (ZkStarks.AIRProtocolField p e))
-  (Q_D : Finset (ZMod p)) (n_F n_D : ℕ) : Prop
-number of parameters: 21
-fields:
-  ZkStarks.AIRPaperQuerySetSetup.h_nF : Q_F.card ≤ n_F
-  ZkStarks.AIRPaperQuerySetSetup.h_nD : Q_D.card ≤ n_D
-  ZkStarks.AIRPaperQuerySetSetup.h_degree_base_nonzero : ↑air.reducedDegree ≠ 0
-  ZkStarks.AIRPaperQuerySetSetup.h_QD_subset_D : Q_D ⊆ D
-  ZkStarks.AIRPaperQuerySetSetup.h_QF_subset_safe : Q_F ⊆
-      ZkStarks.airDeepFullQueryDomain Ksplit air.reducedDegree H D g fieldSetup.ζ
-  ZkStarks.AIRPaperQuerySetSetup.h_QD_subset_safe : Q_D ⊆
-      ZkStarks.airFRIFullQueryDomain Ksplit air.reducedDegree H D g fieldSetup.ζ
-        fieldSetup.toGlobalRootProvider.rootBase
-constructor:
-  ZkStarks.AIRPaperQuerySetSetup.mk.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {M C : ℕ}
-    {Ksplit : Type u_1} [Field Ksplit] [DecidableEq Ksplit] [Algebra (ZMod p) Ksplit]
-    [Algebra (ZkStarks.AIRProtocolField p e) Ksplit] [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit]
-    {air : ZkStarks.AIRConstraintSystem p Ksplit M C} {H D : Finset (ZMod p)} {g : ZMod p}
-    {fieldSetup : ZkStarks.AIRPaperFieldSetup Ksplit air D} {Q_F : Finset (ZkStarks.AIRProtocolField p e)}
-    {Q_D : Finset (ZMod p)} {n_F n_D : ℕ} (h_nF : Q_F.card ≤ n_F) (h_nD : Q_D.card ≤ n_D)
-    (h_degree_base_nonzero : ↑air.reducedDegree ≠ 0) (h_QD_subset_D : Q_D ⊆ D)
-    (h_QF_subset_safe : Q_F ⊆ ZkStarks.airDeepFullQueryDomain Ksplit air.reducedDegree H D g fieldSetup.ζ)
-    (h_QD_subset_safe :
-      Q_D ⊆
-        ZkStarks.airFRIFullQueryDomain Ksplit air.reducedDegree H D g fieldSetup.ζ
-          fieldSetup.toGlobalRootProvider.rootBase) :
-    ZkStarks.AIRPaperQuerySetSetup Ksplit air H D g fieldSetup Q_F Q_D n_F n_D
-```
-
-:::
-::::
-
-## Remark after Lemma 3 (simulating query roots)
-
-:::claimMeta
-Coverage status is `documented`.
-
-The paper location is LaTeX label `rem:air:zk`.
-
-The algebraic reconstruction uses root and coset data. The paper's probabilistic polynomial-time construction and its cost analysis are not formalized.
-
-:::
-
-::::claimComparison
-:::paperColumn
-Paper statement
-
-The usage of splitting fields in the proof of Lemma 3 raises another interesting aspect, namely the running time for simulating the distribution of the queried values. This can be efficiently done by means of the evaluation map $`E` over $`\bar Q`, but for that one has to explicitly construct the set of roots $`\bar Q`. The splitting field $`K` of $`v_D(X^d)` can be generated in probabilistic polynomial time:
-
-* Construct a cyclotomic extension $`K'` of $`F`, which contains all $`(d\cdot |D|)`-th roots of unity. For this, determine the extension degree $`n = [K':F]` as the smallest $`n`, $`1\leq n\leq d`, so that $`d\cdot |D|` divides $`|F|^n - 1`, and sample a monic random polynomial of degree $`n`, and check it on irreducibility using Rabin's test. (By the Moreau necklace counting function, the probability of a random polynomial being irreducible is $`\gt  1 - 1/|F|^{1/2}`.)
-
-* Build an extension $`K` of $`K'` which contains a $`d`-root of any $`a\in D`. For this factorize $`X^d - a` into irreducibles, choose the one of lowest degree for defining $`K'`. To obtain all roots from $`\bar Q = Q_1\cup Q_2 \cup Q_D`, determine the subgroup $`U` of all $`(d\cdot |D|)`-th roots of unity in $`K`. (This is done in probabilistic polynomial time.) Compute the complete preimage of $`D` under the $`d`-th power map by multiplying the defining element of $`K/K'` with all elements of $`U`. The requested evaluation set $`Q_1` for each out-of-domain query is computed by means of $`U`. With the preimage of $`D`, the requested evaluation set $`Q_2` is easily derived, and we are finished. All of the above steps run in probabilistic polynomial time, with respect to the size of the AIR and the security parameter.
-
-:::
-
-:::leanColumn
-Lean coverage
-
-The excerpt is documented here without a corresponding Lean proof.
-
-:::
-::::
-
-## Theorem 6 (AIR DEEP-ALI HVZK)
-
-:::claimMeta
-Coverage status is `checked`.
-
-The paper location is LaTeX label `thm:zk:air`.
-
-The honest source computes the randomized AIR quotient and FFT components before later queries. Qbar reconstruction proves the opening law. Lemma 2 compares the full batch, including witness claims at `z` and `g*z` and component claims at `z^d`, with simulator interpolants. A probability-valued continuation receives that batch. The model excludes concrete commitment security and FRI soundness.
-
-:::
-
-::::claimComparison
-:::paperColumn
-Paper statement
-
-The IOP from Protocol 3 is perfect honest-verifier zero-knowledge.
-
-:::
-
-:::leanColumn
-Lean declaration
-
-```lean -show (name := lean_output_30_1)
-#check ZkStarks.theorem6_protocol3_hvzk
-```
-
-```leanOutput lean_output_30_1
-ZkStarks.theorem6_protocol3_hvzk.{u_1, u_2, u_3} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H D : Finset (ZMod p)}
-  {h M C n_F n_D : ℕ} {K : Type u_1} {Coins : Type u_2} {Next : Type u_3} [Field K] [DecidableEq K] [Algebra (ZMod p) K]
-  [Algebra (GaloisField p e) K] [IsScalarTower (ZMod p) (GaloisField p e) K]
-  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hH : Finset.image (fun x => g * x) H = H)
-  (QF : GaloisField p e → Coins → Finset (GaloisField p e)) (QD : GaloisField p e → Coins → Finset (ZMod p))
-  (P : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
-  (htied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (P i))
-  (hrules : ∀ (i : Fin C), MvPolynomial.totalDegree (P i) ≤ air.reducedDegree + 1)
-  (hsel : ∀ (i : Fin C), (air.selector i).natDegree ≤ H.card - 1) (hpos : 1 ≤ h)
-  (fs : ZkStarks.AIRPaperFieldSetup K (ZkStarks.mappedAIR air P) D)
-  (qs :
-    ∀ (a : GaloisField p e) (c : Coins),
-      ZkStarks.AIRPaperQuerySetSetup K (ZkStarks.mappedAIR air P) H D g fs (QF a c) (QD a c) n_F n_D)
-  (hbudget : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h)
-  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F ≃ ↥(QF a c))
-  (lambda : GaloisField p e → Coins → GaloisField p e) (early : PMF (GaloisField p e))
-  (coins : GaloisField p e → PMF Coins)
-  (hdeep :
-    ∀ (a : GaloisField p e) (c : Coins) (x : ↥(QD a c)) (j : ZkStarks.AIRBatch.Claim M air.reducedDegree n_F),
-      (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠
-        ZkStarks.AIRBatch.point ((algebraMap (ZMod p) (GaloisField p e)) g) air.reducedDegree
-          (fun j => ↑((points a c) j)) j)
-  (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H)
-  (hwdegree : ∀ (i : Fin M), (w i).degree < ↑H.card) (continuation : ZkStarks.FFTIdeal.View air QF QD → PMF Next) :
-  (ZkStarks.FFTIdeal.honestLaw air g QF QD P fs hH htied points lambda early coins w hw).bind continuation =
-    (ZkStarks.FFTIdeal.simulatorLaw air g QF QD P fs qs hbudget points lambda early coins).bind continuation
-```
-
-Lean context
-
-```lean -show (name := lean_context_30_1)
-#print ZkStarks.AIRConstraintSystem
-```
-
-```leanOutput lean_context_30_1
-structure ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
-  (M C : ℕ) : Type u_1
-number of parameters: 7
-fields:
-  ZkStarks.AIRConstraintSystem.selector : Fin C → Polynomial (ZMod p)
-  ZkStarks.AIRConstraintSystem.constraint : Fin C → ZkStarks.AIRConstraintEvaluator K M
-  ZkStarks.AIRConstraintSystem.reducedDegree : ℕ
-constructor:
-  ZkStarks.AIRConstraintSystem.mk.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [Algebra (ZMod p) K]
-    {M C : ℕ} (selector : Fin C → Polynomial (ZMod p)) (constraint : Fin C → ZkStarks.AIRConstraintEvaluator K M)
-    (reducedDegree : ℕ) : ZkStarks.AIRConstraintSystem p K M C
-```
-
-```lean -show (name := lean_context_30_2)
-#print ZkStarks.AIRPaperFieldSetup
-```
-
-```leanOutput lean_context_30_2
-structure ZkStarks.AIRPaperFieldSetup.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {M C : ℕ}
-  (Ksplit : Type u_1) [Field Ksplit] [Algebra (ZMod p) Ksplit] [Algebra (ZkStarks.AIRProtocolField p e) Ksplit]
-  [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit] (air : ZkStarks.AIRConstraintSystem p Ksplit M C)
-  (D : Finset (ZMod p)) : Type u_1
-number of parameters: 13
-fields:
-  ZkStarks.AIRPaperFieldSetup.h_vD_power_splits : (Polynomial.map (algebraMap (ZkStarks.AIRProtocolField p e) Ksplit)
-        (ZkStarks.protocolVDPowerPolynomial air.reducedDegree D)).Splits
-  ZkStarks.AIRPaperFieldSetup.h_degree_pos : 0 < air.reducedDegree
-  ZkStarks.AIRPaperFieldSetup.ζ : Ksplit
-  ZkStarks.AIRPaperFieldSetup.h_primitive : IsPrimitiveRoot self.ζ air.reducedDegree
-constructor:
-  ZkStarks.AIRPaperFieldSetup.mk.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {M C : ℕ}
-    {Ksplit : Type u_1} [Field Ksplit] [Algebra (ZMod p) Ksplit] [Algebra (ZkStarks.AIRProtocolField p e) Ksplit]
-    [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit] {air : ZkStarks.AIRConstraintSystem p Ksplit M C}
-    {D : Finset (ZMod p)}
-    (h_vD_power_splits :
-      (Polynomial.map (algebraMap (ZkStarks.AIRProtocolField p e) Ksplit)
-          (ZkStarks.protocolVDPowerPolynomial air.reducedDegree D)).Splits)
-    (h_degree_pos : 0 < air.reducedDegree) (ζ : Ksplit) (h_primitive : IsPrimitiveRoot ζ air.reducedDegree) :
-    ZkStarks.AIRPaperFieldSetup Ksplit air D
-```
-
-```lean -show (name := lean_context_30_3)
-#print ZkStarks.AIRPaperQuerySetSetup
-```
-
-```leanOutput lean_context_30_3
-structure ZkStarks.AIRPaperQuerySetSetup.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {M C : ℕ}
-  (Ksplit : Type u_1) [Field Ksplit] [DecidableEq Ksplit] [Algebra (ZMod p) Ksplit]
-  [Algebra (ZkStarks.AIRProtocolField p e) Ksplit] [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit]
-  (air : ZkStarks.AIRConstraintSystem p Ksplit M C) (H D : Finset (ZMod p)) (g : ZMod p)
-  (fieldSetup : ZkStarks.AIRPaperFieldSetup Ksplit air D) (Q_F : Finset (ZkStarks.AIRProtocolField p e))
-  (Q_D : Finset (ZMod p)) (n_F n_D : ℕ) : Prop
-number of parameters: 21
-fields:
-  ZkStarks.AIRPaperQuerySetSetup.h_nF : Q_F.card ≤ n_F
-  ZkStarks.AIRPaperQuerySetSetup.h_nD : Q_D.card ≤ n_D
-  ZkStarks.AIRPaperQuerySetSetup.h_degree_base_nonzero : ↑air.reducedDegree ≠ 0
-  ZkStarks.AIRPaperQuerySetSetup.h_QD_subset_D : Q_D ⊆ D
-  ZkStarks.AIRPaperQuerySetSetup.h_QF_subset_safe : Q_F ⊆
-      ZkStarks.airDeepFullQueryDomain Ksplit air.reducedDegree H D g fieldSetup.ζ
-  ZkStarks.AIRPaperQuerySetSetup.h_QD_subset_safe : Q_D ⊆
-      ZkStarks.airFRIFullQueryDomain Ksplit air.reducedDegree H D g fieldSetup.ζ
-        fieldSetup.toGlobalRootProvider.rootBase
-constructor:
-  ZkStarks.AIRPaperQuerySetSetup.mk.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] {M C : ℕ}
-    {Ksplit : Type u_1} [Field Ksplit] [DecidableEq Ksplit] [Algebra (ZMod p) Ksplit]
-    [Algebra (ZkStarks.AIRProtocolField p e) Ksplit] [IsScalarTower (ZMod p) (ZkStarks.AIRProtocolField p e) Ksplit]
-    {air : ZkStarks.AIRConstraintSystem p Ksplit M C} {H D : Finset (ZMod p)} {g : ZMod p}
-    {fieldSetup : ZkStarks.AIRPaperFieldSetup Ksplit air D} {Q_F : Finset (ZkStarks.AIRProtocolField p e)}
-    {Q_D : Finset (ZMod p)} {n_F n_D : ℕ} (h_nF : Q_F.card ≤ n_F) (h_nD : Q_D.card ≤ n_D)
-    (h_degree_base_nonzero : ↑air.reducedDegree ≠ 0) (h_QD_subset_D : Q_D ⊆ D)
-    (h_QF_subset_safe : Q_F ⊆ ZkStarks.airDeepFullQueryDomain Ksplit air.reducedDegree H D g fieldSetup.ζ)
-    (h_QD_subset_safe :
-      Q_D ⊆
-        ZkStarks.airFRIFullQueryDomain Ksplit air.reducedDegree H D g fieldSetup.ζ
-          fieldSetup.toGlobalRootProvider.rootBase) :
-    ZkStarks.AIRPaperQuerySetSetup Ksplit air H D g fieldSetup Q_F Q_D n_F n_D
-```
-
-```lean -show (name := lean_context_30_4)
 #print ZkStarks.AIRConstraintEvaluatorTied
 ```
 
-```leanOutput lean_context_30_4
+```leanOutput lean_context_24_4
 structure ZkStarks.AIRConstraintEvaluatorTied.{u_1} {K : Type u_1} [Field K] {M : ℕ}
   (e : ZkStarks.AIRConstraintEvaluator K M) (P : ZkStarks.AIRConstraintPoly K M) : Prop
 number of parameters: 5
@@ -3232,6 +2453,769 @@ constructor:
       ∀ (x sv : K) (w w' : ZkStarks.WitnessValueVector K M),
         e.eval x sv w w' = ZkStarks.airConstraintPolyEval P x sv w w') :
     ZkStarks.AIRConstraintEvaluatorTied e P
+```
+
+:::
+::::
+
+## Lemma 3 (uniform trace residues)
+
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is V2 lines 690 to 707.
+
+The descended monic envelope includes direct trace factors. It may repeat factors where the paper takes a union. Its degree still fits the budget. Coprimality and bounded translations give joint uniformity in the quotient ring.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+Put $`Y=Q_F^d\cup Q_D`, where $`Q_F^d=\{z^d:z\in Q_F\}`, and write $`\overline Y` for its Frobenius closure over $`\mathbb F_p`. As $`Q_D` lies in the base field, $`|\overline Y|\le e n_F+n_D`. To cover both rows of each constraint as well as the FRI trace queries, take the monic polynomial
+
+$$`A(X)=\prod_{y\in\overline Y\cup g^d\overline Y}(X^d-y) \prod_{x\in Q_D}(X-x).`
+
+Its factors are permuted by Frobenius, so $`A\in\mathbb F_p[X]`, and $`\deg A\le 2d(e n_F+n_D)+n_D\le h`. By the definition of $`\mathcal Z_d`, $`Q_F^d` is disjoint from $`H^d`. The same holds for $`Q_D`, since $`Q_D\subseteq D` and $`H^d\subseteq H`. Both Frobenius and multiplication by $`g^d` preserve $`H^d`. Thus no factor vanishes on $`H`, and the trace vanishing polynomial $`v_H=Z_H` is a unit modulo $`A`.
+
+Reduction of a uniform $`r_i\in\mathbb F_p[X]^{\lt h}` modulo $`A` is uniform on $`\mathbb F_p[X]/(A)`, since polynomial division gives equal-size fibers. Multiplication by the unit $`v_H` and translation by $`w_i` preserve that law. As the $`r_i` are independent, the masked trace residues are jointly uniform on $`(\mathbb F_p[X]/(A))^M`. This includes $`y=0`, for which the factor $`X^d` retains the first $`d` coefficients of each column.
+
+:::
+
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_25_1)
+#check ZkStarks.baseFieldEnvelopePolynomial_map
+```
+
+```leanOutput lean_output_25_1
+ZkStarks.baseFieldEnvelopePolynomial_map {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] (g : ZMod p)
+  (d_air : ℕ) (h_d_pos : 0 < d_air) (Q_F : Finset (ZkStarks.AIRProtocolField p e)) (Q_D : Finset (ZMod p)) :
+  Polynomial.map (algebraMap (ZMod p) (GaloisField p e))
+      (ZkStarks.baseFieldEnvelopePolynomial g d_air h_d_pos Q_F Q_D) =
+    ZkStarks.protocolEnvelopePolynomial g d_air Q_F Q_D
+```
+
+```lean -show (name := lean_output_25_2)
+#check ZkStarks.baseFieldEnvelopePolynomial_monic
+```
+
+```leanOutput lean_output_25_2
+ZkStarks.baseFieldEnvelopePolynomial_monic {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] (g : ZMod p)
+  (d_air : ℕ) (h_d_pos : 0 < d_air) (Q_F : Finset (ZkStarks.AIRProtocolField p e)) (Q_D : Finset (ZMod p)) :
+  (ZkStarks.baseFieldEnvelopePolynomial g d_air h_d_pos Q_F Q_D).Monic
+```
+
+```lean -show (name := lean_output_25_3)
+#check ZkStarks.baseFieldEnvelopePolynomial_natDegree_le
+```
+
+```leanOutput lean_output_25_3
+ZkStarks.baseFieldEnvelopePolynomial_natDegree_le {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] (g : ZMod p)
+  {d_air : ℕ} (h_d_pos : 0 < d_air) (Q_F : Finset (ZkStarks.AIRProtocolField p e)) (Q_D : Finset (ZMod p)) {n_F n_D : ℕ}
+  (h_nF : Q_F.card ≤ n_F) (h_nD : Q_D.card ≤ n_D) :
+  (ZkStarks.baseFieldEnvelopePolynomial g d_air h_d_pos Q_F Q_D).natDegree ≤ 2 * d_air * (e * n_F + n_D) + n_D
+```
+
+```lean -show (name := lean_output_25_4)
+#check ZkStarks.Residue.coprime
+```
+
+```leanOutput lean_output_25_4
+ZkStarks.Residue.coprime {p e d nF nD : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H D : Finset (ZMod p)} {g : ZMod p}
+  {Q : Finset (GaloisField p e)} {T : Finset (ZMod p)} (dom : ZkStarks.Residue.Domain H D g d)
+  (qs : ZkStarks.Residue.Queries H D d Q T nF nD) :
+  IsCoprime (ZkStarks.vanishingPoly H) (ZkStarks.baseFieldEnvelopePolynomial g d ⋯ Q T)
+```
+
+```lean -show (name := lean_output_25_5)
+#check ZkStarks.Residue.uniform
+```
+
+```leanOutput lean_output_25_5
+ZkStarks.Residue.uniform {p h M : ℕ} [Fact (Nat.Prime p)] {A : Polynomial (ZMod p)} (hm : A.Monic)
+  (hsize : A.natDegree ≤ h) (v : Polynomial (ZMod p)) (hv : IsCoprime v A) (w : Fin M → Polynomial (ZMod p)) :
+  PMF.map (fun r i => (AdjoinRoot.mk A) (w i + v * ↑(r i))) ZkStarks.FiniteLaw.uniform = ZkStarks.FiniteLaw.uniform
+```
+
+Lean context
+
+```lean -show (name := lean_context_25_1)
+#check ZkStarks.vanishingPoly
+```
+
+```leanOutput lean_context_25_1
+ZkStarks.vanishingPoly.{u_1} {F : Type u_1} [Field F] (S : Finset F) : Polynomial F
+```
+
+```lean -show (name := lean_context_25_2)
+#print ZkStarks.AIRProtocolField
+```
+
+```leanOutput lean_context_25_2
+@[reducible, expose] def ZkStarks.AIRProtocolField : (p : ℕ) → [Fact (Nat.Prime p)] → (e : ℕ) → [Fact (e > 0)] → Type :=
+fun p [Fact (Nat.Prime p)] e [Fact (e > 0)] => GaloisField p e
+```
+
+```lean -show (name := lean_context_25_3)
+#check ZkStarks.baseFieldEnvelopePolynomial
+```
+
+```leanOutput lean_context_25_3
+ZkStarks.baseFieldEnvelopePolynomial {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] (g : ZMod p) (d_air : ℕ)
+  (h_d_pos : 0 < d_air) (Q_F : Finset (ZkStarks.AIRProtocolField p e)) (Q_D : Finset (ZMod p)) : Polynomial (ZMod p)
+```
+
+```lean -show (name := lean_context_25_4)
+#check ZkStarks.protocolEnvelopePolynomial
+```
+
+```leanOutput lean_context_25_4
+ZkStarks.protocolEnvelopePolynomial {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] (g : ZMod p) (d_air : ℕ)
+  (Q_F : Finset (ZkStarks.AIRProtocolField p e)) (Q_D : Finset (ZMod p)) : Polynomial (ZkStarks.AIRProtocolField p e)
+```
+
+:::
+::::
+
+## Lemma 3 (translated rows and division)
+
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is V2 lines 709 to 728.
+
+Congruence transports the second row through substitution by gX. A single inverse certificate for the trace vanishing polynomial works for each component modulus. The recovered coefficients equal honest quotient openings.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+The residues determine the direct trace openings because $`X-z` divides $`X^d-z^d`, $`X-gz` divides $`X^d-(gz)^d`, and $`X-x` is included for $`x\in Q_D`.
+
+For $`y\in Y`, both $`X^d-y` and $`X^d-g^dy` divide $`A`. The trace residues modulo $`A` therefore determine both remainders
+
+$$`u_i(X)=\hat w_i(X)\bmod(X^d-y),\qquad t_i(X)=\hat w_i(X)\bmod(X^d-g^dy).`
+
+Since $`(gX)^d-g^dy=g^d(X^d-y)`, the two masked witness inputs to the AIR constraint satisfy
+
+$$`\bigl(\hat w_i(X),\hat w_i(gX)\bigr) \equiv \bigl(u_i(X),t_i(gX)\bigr)\pmod{X^d-y}.`
+
+These residues and the public selectors determine the numerator $`C_\lambda` in (4) modulo $`X^d-y`. Since $`y\notin H^d`, we can invert $`Z_H` modulo $`X^d-y` by the extended Euclidean algorithm. By (4) and (6),
+
+$$`\sum_{j=1}^d X^{j-1}q_j(y) \equiv Z_H^{-1}C_\lambda \pmod{X^d-y}.`
+
+Since the left-hand side has degree less than $`d`, the coefficient of $`X^{j-1}` in the remainder on the right gives $`q_j(y)`. Thus the direct and component openings are functions of the same uniform trace residues.
+
+:::
+
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_26_1)
+#check ZkStarks.Residue.shift
+```
+
+```leanOutput lean_output_26_1
+ZkStarks.Residue.shift.{u_1} {d : ℕ} {K : Type u_1} [Field K] {f f' : Polynomial K} {y b : K}
+  (ht : Polynomial.X ^ d - Polynomial.C (b ^ d * y) ∣ f - f') :
+  Polynomial.X ^ d - Polynomial.C y ∣ f.comp (Polynomial.C b * Polynomial.X) - f'.comp (Polynomial.C b * Polynomial.X)
+```
+
+```lean -show (name := lean_output_26_2)
+#check ZkStarks.Residue.numerator
+```
+
+```leanOutput lean_output_26_2
+ZkStarks.Residue.numerator {p e M c d : ℕ} [Fact (Nat.Prime p)] {g : ZMod p}
+  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M c) (a : ZkStarks.AIRChallenges (GaloisField p e))
+  (P : Fin c → ZkStarks.AIRConstraintPoly (GaloisField p e) M) (w w' : Fin M → Polynomial (ZMod p))
+  (y : GaloisField p e)
+  (hu :
+    ∀ (i : Fin M),
+      Polynomial.X ^ d - Polynomial.C y ∣
+        Polynomial.map (algebraMap (ZMod p) (GaloisField p e)) (w i) -
+          Polynomial.map (algebraMap (ZMod p) (GaloisField p e)) (w' i))
+  (ht :
+    ∀ (i : Fin M),
+      Polynomial.X ^ d - Polynomial.C ((algebraMap (ZMod p) (GaloisField p e)) g ^ d * y) ∣
+        Polynomial.map (algebraMap (ZMod p) (GaloisField p e)) (w i) -
+          Polynomial.map (algebraMap (ZMod p) (GaloisField p e)) (w' i)) :
+  Polynomial.X ^ d - Polynomial.C y ∣
+    ZkStarks.airOverallConstraintPoly air g a P w - ZkStarks.airOverallConstraintPoly air g a P w'
+```
+
+```lean -show (name := lean_output_26_3)
+#check ZkStarks.Residue.recover
+```
+
+```leanOutput lean_output_26_3
+ZkStarks.Residue.recover {p e M c : ℕ} [Fact (Nat.Prime p)] {H : Finset (ZMod p)} {A : Polynomial (ZMod p)}
+  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M c) (g : ZMod p)
+  (a : ZkStarks.AIRChallenges (GaloisField p e)) (P : Fin c → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (hm : A.Monic) (hv : IsCoprime (ZkStarks.vanishingPoly H) A) (r : Fin M → AdjoinRoot A) (y : GaloisField p e)
+  (i : Fin air.reducedDegree) : GaloisField p e
+```
+
+```lean -show (name := lean_output_26_4)
+#check ZkStarks.Residue.recover_eq
+```
+
+```leanOutput lean_output_26_4
+ZkStarks.Residue.recover_eq {p e M c : ℕ} [Fact (Nat.Prime p)] {H : Finset (ZMod p)} {A : Polynomial (ZMod p)}
+  (hm : A.Monic) (hv : IsCoprime (ZkStarks.vanishingPoly H) A)
+  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M c) (g : ZMod p)
+  (a : ZkStarks.AIRChallenges (GaloisField p e)) (P : Fin c → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (hd : 0 < air.reducedDegree) (w : Fin M → Polynomial (ZMod p)) (dq : ZkStarks.AIRDerivedQuotient air H g a P w)
+  (y : GaloisField p e)
+  (h₁ : Polynomial.X ^ air.reducedDegree - Polynomial.C y ∣ Polynomial.map (algebraMap (ZMod p) (GaloisField p e)) A)
+  (h₂ :
+    Polynomial.X ^ air.reducedDegree -
+        Polynomial.C ((algebraMap (ZMod p) (GaloisField p e)) g ^ air.reducedDegree * y) ∣
+      Polynomial.map (algebraMap (ZMod p) (GaloisField p e)) A)
+  (i : Fin air.reducedDegree) :
+  ZkStarks.Residue.recover air g a P hm hv (fun j => (AdjoinRoot.mk A) (w j)) y i =
+    Polynomial.eval y (ZkStarks.residueComponents air.reducedDegree dq.quotient i)
+```
+
+Lean context
+
+```lean -show (name := lean_context_26_1)
+#check ZkStarks.vanishingPoly
+```
+
+```leanOutput lean_context_26_1
+ZkStarks.vanishingPoly.{u_1} {F : Type u_1} [Field F] (S : Finset F) : Polynomial F
+```
+
+```lean -show (name := lean_context_26_2)
+#print ZkStarks.AIRConstraintSystem
+```
+
+```leanOutput lean_context_26_2
+structure ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
+  (M C : ℕ) : Type u_1
+number of parameters: 7
+fields:
+  ZkStarks.AIRConstraintSystem.selector : Fin C → Polynomial (ZMod p)
+  ZkStarks.AIRConstraintSystem.constraint : Fin C → ZkStarks.AIRConstraintEvaluator K M
+  ZkStarks.AIRConstraintSystem.reducedDegree : ℕ
+constructor:
+  ZkStarks.AIRConstraintSystem.mk.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [Algebra (ZMod p) K]
+    {M C : ℕ} (selector : Fin C → Polynomial (ZMod p)) (constraint : Fin C → ZkStarks.AIRConstraintEvaluator K M)
+    (reducedDegree : ℕ) : ZkStarks.AIRConstraintSystem p K M C
+```
+
+```lean -show (name := lean_context_26_3)
+#print ZkStarks.AIRChallenges
+```
+
+```leanOutput lean_context_26_3
+structure ZkStarks.AIRChallenges.{u_1} (K : Type u_1) : Type u_1
+number of parameters: 1
+fields:
+  ZkStarks.AIRChallenges.lambda : K
+constructor:
+  ZkStarks.AIRChallenges.mk.{u_1} {K : Type u_1} (lambda : K) : ZkStarks.AIRChallenges K
+```
+
+```lean -show (name := lean_context_26_4)
+#check ZkStarks.airOverallConstraintPoly
+```
+
+```leanOutput lean_context_26_4
+ZkStarks.airOverallConstraintPoly.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [Algebra (ZMod p) K]
+  {M C : ℕ} (air : ZkStarks.AIRConstraintSystem p K M C) (g : ZMod p) (challenges : ZkStarks.AIRChallenges K)
+  (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly K M) (w : Fin M → Polynomial (ZMod p)) : Polynomial K
+```
+
+:::
+::::
+
+## Remark 5 (query exclusions and sampling)
+
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `rem:air:zk`.
+
+Closure of D under multiplication by g gives separation at shifted claims. The powered trace exclusion gives coprimality. Lean leaves subgroup membership cost and expected rejection time unanalyzed.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+The exclusions $`z,z^d\notin D` suffice for the batch denominators, since $`gD=D`. A component argument $`y=z^d` may belong to $`H\setminus H^d`. Division by $`v_H` modulo $`X^d-y` requires only that no element of $`H` have $`d`-th power $`y`. If $`\zeta\in F\setminus H` satisfies $`\zeta^d=1`, then for any $`a\in H` the point $`z=\zeta a` lies outside $`H`, yet $`z^d=a^d\in H^d`. The subgroup $`H^d` has order $`|H|/\gcd(|H|,d)`, so its membership test is a single exponentiation. Since $`D,H\subseteq\mathbb F_p^\times`, zero belongs to $`\mathcal Z_d`. Uniform rejection sampling takes expected polynomial time. Indeed, at most $`J=|D|+d(|D|+|H^d|)` points are excluded, so the expected number of draws is below two when $`|F|\gt 2J` and at most $`|F|\le 2J` otherwise.
+
+:::
+
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_27_1)
+#check ZkStarks.Residue.separation
+```
+
+```leanOutput lean_output_27_1
+ZkStarks.Residue.separation {p e d nF nD : ℕ} [Fact (Nat.Prime p)] {H D : Finset (ZMod p)} {g : ZMod p}
+  {Q : Finset (GaloisField p e)} {T : Finset (ZMod p)} (dom : ZkStarks.Residue.Domain H D g d)
+  (qs : ZkStarks.Residue.Queries H D d Q T nF nD) {M : ℕ} (points : Fin nF → ↥Q) (x : ↥T)
+  (j : ZkStarks.AIRBatch.Claim M d nF) :
+  (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠
+    ZkStarks.AIRBatch.point ((algebraMap (ZMod p) (GaloisField p e)) g) d (fun i => ↑(points i)) j
+```
+
+```lean -show (name := lean_output_27_2)
+#check ZkStarks.Residue.coprime
+```
+
+```leanOutput lean_output_27_2
+ZkStarks.Residue.coprime {p e d nF nD : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H D : Finset (ZMod p)} {g : ZMod p}
+  {Q : Finset (GaloisField p e)} {T : Finset (ZMod p)} (dom : ZkStarks.Residue.Domain H D g d)
+  (qs : ZkStarks.Residue.Queries H D d Q T nF nD) :
+  IsCoprime (ZkStarks.vanishingPoly H) (ZkStarks.baseFieldEnvelopePolynomial g d ⋯ Q T)
+```
+
+Lean context
+
+```lean -show (name := lean_context_27_1)
+#check ZkStarks.vanishingPoly
+```
+
+```leanOutput lean_context_27_1
+ZkStarks.vanishingPoly.{u_1} {F : Type u_1} [Field F] (S : Finset F) : Polynomial F
+```
+
+```lean -show (name := lean_context_27_2)
+#print ZkStarks.AIRBatch.Claim
+```
+
+```leanOutput lean_context_27_2
+@[reducible, expose] def ZkStarks.AIRBatch.Claim : ℕ → ℕ → ℕ → Type :=
+fun M d nF => Fin M × Fin nF × Bool ⊕ Fin d × Fin nF
+```
+
+```lean -show (name := lean_context_27_3)
+#check ZkStarks.AIRBatch.point
+```
+
+```leanOutput lean_context_27_3
+ZkStarks.AIRBatch.point.{u_1} {F : Type u_1} [Field F] {M d nF : ℕ} (g : F) (quotientPower : ℕ) (points : Fin nF → F) :
+  ZkStarks.AIRBatch.Claim M d nF → F
+```
+
+```lean -show (name := lean_context_27_4)
+#check ZkStarks.baseFieldEnvelopePolynomial
+```
+
+```leanOutput lean_context_27_4
+ZkStarks.baseFieldEnvelopePolynomial {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [he : Fact (e > 0)] (g : ZMod p) (d_air : ℕ)
+  (h_d_pos : 0 < d_air) (Q_F : Finset (ZkStarks.AIRProtocolField p e)) (Q_D : Finset (ZMod p)) : Polynomial (ZMod p)
+```
+
+:::
+::::
+
+## Theorem 6 (AIR DEEP-ALI HVZK)
+
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `thm:zk:air`.
+
+The honest law derives the quotient from the sampled witness before the later coins. Lemma 3 and the full batch equality yield equal normalized laws for any common continuation. The ordered claim map may repeat points. Fit of the two degree-bounded polynomials is a separate condition in Remark 1.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+The IOP from Protocol 3 is perfect honest-verifier zero-knowledge.
+
+:::
+
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_28_1)
+#check ZkStarks.theorem6_protocol3_hvzk
+```
+
+```leanOutput lean_output_28_1
+ZkStarks.theorem6_protocol3_hvzk.{u_1, u_2} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H D : Finset (ZMod p)}
+  {h M C n_F n_D : ℕ} {Coins : Type u_1} {Next : Type u_2} (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C)
+  (g : ZMod p) (QF : GaloisField p e → Coins → Finset (GaloisField p e))
+  (QD : GaloisField p e → Coins → Finset (ZMod p)) (P : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (htied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (P i))
+  (hrules : ∀ (i : Fin C), MvPolynomial.totalDegree (P i) ≤ air.reducedDegree + 1)
+  (hsel : ∀ (i : Fin C), (air.selector i).natDegree ≤ H.card - 1) (hpos : 1 ≤ h)
+  (dom : ZkStarks.Residue.Domain H D g air.reducedDegree)
+  (qs : ∀ (a : GaloisField p e) (c : Coins), ZkStarks.Residue.Queries H D air.reducedDegree (QF a c) (QD a c) n_F n_D)
+  (hbudget : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h)
+  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F → ↥(QF a c))
+  (lambda : GaloisField p e → Coins → GaloisField p e) (early : PMF (GaloisField p e))
+  (coins : GaloisField p e → PMF Coins) (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H)
+  (hwdegree : ∀ (i : Fin M), (w i).degree < ↑H.card) (continuation : ZkStarks.FFTIdeal.View air QF QD → PMF Next) :
+  (ZkStarks.FFTIdeal.honestLaw air g QF QD P dom htied points lambda early coins w hw).bind continuation =
+    (ZkStarks.FFTIdeal.simulatorLaw air g QF QD P dom qs points lambda early coins).bind continuation
+```
+
+```lean -show (name := lean_output_28_2)
+#check ZkStarks.FFTIdeal.honestLaw
+```
+
+```leanOutput lean_output_28_2
+ZkStarks.FFTIdeal.honestLaw.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)} {h M C : ℕ}
+  {Coins : Type u_1} {D : Finset (ZMod p)} {n_F : ℕ} (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C)
+  (g : ZMod p) (QF : GaloisField p e → Coins → Finset (GaloisField p e))
+  (QD : GaloisField p e → Coins → Finset (ZMod p)) (P : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (dom : ZkStarks.Residue.Domain H D g air.reducedDegree)
+  (htied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (P i))
+  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F → ↥(QF a c))
+  (lambda : GaloisField p e → Coins → GaloisField p e) (early : PMF (GaloisField p e))
+  (coins : GaloisField p e → PMF Coins) (w : Fin M → Polynomial (ZMod p))
+  (hw : ZkStarks.airTraceSatisfiesOnH air g w H) : PMF (ZkStarks.FFTIdeal.View air QF QD)
+```
+
+```lean -show (name := lean_output_28_3)
+#check ZkStarks.FFTIdeal.simulatorLaw
+```
+
+```leanOutput lean_output_28_3
+ZkStarks.FFTIdeal.simulatorLaw.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)} {h M C : ℕ}
+  {Coins : Type u_1} {D : Finset (ZMod p)} {n_F n_D : ℕ} (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C)
+  (g : ZMod p) (QF : GaloisField p e → Coins → Finset (GaloisField p e))
+  (QD : GaloisField p e → Coins → Finset (ZMod p)) (P : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (dom : ZkStarks.Residue.Domain H D g air.reducedDegree)
+  (qs : ∀ (a : GaloisField p e) (c : Coins), ZkStarks.Residue.Queries H D air.reducedDegree (QF a c) (QD a c) n_F n_D)
+  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F → ↥(QF a c))
+  (lambda : GaloisField p e → Coins → GaloisField p e) (early : PMF (GaloisField p e))
+  (coins : GaloisField p e → PMF Coins) : PMF (ZkStarks.FFTIdeal.View air QF QD)
+```
+
+```lean -show (name := lean_output_28_4)
+#check ZkStarks.FFTIdeal.polynomials_degree
+```
+
+```leanOutput lean_output_28_4
+ZkStarks.FFTIdeal.polynomials_degree {p e : ℕ} [Fact (Nat.Prime p)] {H : Finset (ZMod p)} {h M C : ℕ}
+  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hH : Finset.image (fun x => g * x) H = H)
+  (challenges : ZkStarks.AIRChallenges (GaloisField p e)) (P : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (htied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (P i))
+  (hrules : ∀ (i : Fin C), MvPolynomial.totalDegree (P i) ≤ air.reducedDegree + 1)
+  (hsel : ∀ (i : Fin C), (air.selector i).natDegree ≤ H.card - 1) (hpos : 1 ≤ h) (w : Fin M → Polynomial (ZMod p))
+  (hw : ZkStarks.airTraceSatisfiesOnH air g w H) (hwdegree : ∀ (i : Fin M), (w i).degree < ↑H.card)
+  (hd : 0 < air.reducedDegree) (s : ZkStarks.FFTIdeal.Source p h M) (i : Fin (M + air.reducedDegree)) :
+  (ZkStarks.FFTIdeal.polynomials air g hH challenges P htied w hw hd s i).degree <
+    ↑(H.card + ZkStarks.FFTIdeal.batchFreedom air.reducedDegree h)
+```
+
+Lean context
+
+```lean -show (name := lean_context_28_1)
+#print ZkStarks.AIRConstraintSystem
+```
+
+```leanOutput lean_context_28_1
+structure ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
+  (M C : ℕ) : Type u_1
+number of parameters: 7
+fields:
+  ZkStarks.AIRConstraintSystem.selector : Fin C → Polynomial (ZMod p)
+  ZkStarks.AIRConstraintSystem.constraint : Fin C → ZkStarks.AIRConstraintEvaluator K M
+  ZkStarks.AIRConstraintSystem.reducedDegree : ℕ
+constructor:
+  ZkStarks.AIRConstraintSystem.mk.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [Algebra (ZMod p) K]
+    {M C : ℕ} (selector : Fin C → Polynomial (ZMod p)) (constraint : Fin C → ZkStarks.AIRConstraintEvaluator K M)
+    (reducedDegree : ℕ) : ZkStarks.AIRConstraintSystem p K M C
+```
+
+```lean -show (name := lean_context_28_2)
+#print ZkStarks.AIRChallenges
+```
+
+```leanOutput lean_context_28_2
+structure ZkStarks.AIRChallenges.{u_1} (K : Type u_1) : Type u_1
+number of parameters: 1
+fields:
+  ZkStarks.AIRChallenges.lambda : K
+constructor:
+  ZkStarks.AIRChallenges.mk.{u_1} {K : Type u_1} (lambda : K) : ZkStarks.AIRChallenges K
+```
+
+```lean -show (name := lean_context_28_3)
+#print ZkStarks.AIRConstraintEvaluatorTied
+```
+
+```leanOutput lean_context_28_3
+structure ZkStarks.AIRConstraintEvaluatorTied.{u_1} {K : Type u_1} [Field K] {M : ℕ}
+  (e : ZkStarks.AIRConstraintEvaluator K M) (P : ZkStarks.AIRConstraintPoly K M) : Prop
+number of parameters: 5
+fields:
+  ZkStarks.AIRConstraintEvaluatorTied.eval_eq : ∀ (x sv : K) (w w' : ZkStarks.WitnessValueVector K M),
+      e.eval x sv w w' = ZkStarks.airConstraintPolyEval P x sv w w'
+constructor:
+  ZkStarks.AIRConstraintEvaluatorTied.mk.{u_1} {K : Type u_1} [Field K] {M : ℕ}
+    {e : ZkStarks.AIRConstraintEvaluator K M} {P : ZkStarks.AIRConstraintPoly K M}
+    (eval_eq :
+      ∀ (x sv : K) (w w' : ZkStarks.WitnessValueVector K M),
+        e.eval x sv w w' = ZkStarks.airConstraintPolyEval P x sv w w') :
+    ZkStarks.AIRConstraintEvaluatorTied e P
+```
+
+```lean -show (name := lean_context_28_4)
+#print ZkStarks.airTraceSatisfiesOnH
+```
+
+```leanOutput lean_context_28_4
+@[expose] def ZkStarks.airTraceSatisfiesOnH.{u_1} : {p : ℕ} →
+  [inst : Fact (Nat.Prime p)] →
+    {K : Type u_1} →
+      [inst_1 : Field K] →
+        [DecidableEq K] →
+          [inst_3 : Algebra (ZMod p) K] →
+            {M C : ℕ} →
+              ZkStarks.AIRConstraintSystem p K M C → ZMod p → (Fin M → Polynomial (ZMod p)) → Finset (ZMod p) → Prop :=
+fun {p} [Fact (Nat.Prime p)] {K} [Field K] [DecidableEq K] [Algebra (ZMod p) K] {M C} air g w H =>
+  ∀ (i : Fin C) (x : ↥(ZkStarks.embeddedTraceDomain H)),
+    (air.constraint i).eval (↑x) (ZkStarks.selectorEval air i ↑x) (ZkStarks.witnessEvalAt w ↑x)
+        (ZkStarks.shiftedWitnessEvalAt g w ↑x) =
+      0
+```
+
+:::
+::::
+
+## Independent masks in the auxiliary round
+
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is V2 lines 758 to 765.
+
+Concatenating independent mask families gives the uniform joint source. A challenge between these draws may select the auxiliary trace before the AIR challenge.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+After receiving oracle access to the randomized witness polynomials $`\hat w_1(X),\ldots,\hat w_M(X)` and before making any query, the verifier samples $`\alpha` from a fixed public distribution independently of the witness and its randomizers. The prover computes the auxiliary columns over $`H` from $`\alpha` and the witness columns $`w_1,\ldots,w_M`. Each $`F`-valued column gives $`e` coordinate columns in a fixed basis $`b_1,\ldots,b_e` of $`F` over $`\mathbb F_p`. As before, the prover randomizes the low-degree extension $`a(X)` of each resulting base-field column outside the trace domain $`H`,
+
+$$`\hat a(X)=a(X)+v_H(X)\cdot r(X),\qquad r(X)\leftarrow\mathbb F_p[X]^{\lt h},`
+
+where the randomizers of the auxiliary columns are drawn independently of one another and of the randomizers of the witness columns. After receiving oracle access to these polynomials $`\hat a(X)`, the verifier samples $`\lambda` and the prover and verifier continue Protocol 3 with both sets of columns.
+
+:::
+
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_29_1)
+#check ZkStarks.Auxiliary.append_masks
+```
+
+```leanOutput lean_output_29_1
+ZkStarks.Auxiliary.append_masks {p h M N : ℕ} [Fact (Nat.Prime p)] :
+  ((ZkStarks.witnessMaskPMF p h M).bind fun r => PMF.map (Fin.append r) (ZkStarks.witnessMaskPMF p h N)) =
+    ZkStarks.witnessMaskPMF p h (M + N)
+```
+
+```lean -show (name := lean_output_29_2)
+#check ZkStarks.Auxiliary.twoRounds
+```
+
+```leanOutput lean_output_29_2
+ZkStarks.Auxiliary.twoRounds.{u_1, u_2} {p h M N : ℕ} [Fact (Nat.Prime p)] {A : Type u_1} {V : Type u_2} (coins : PMF A)
+  (run : A → (Fin (M + N) → ZkStarks.Prob.PolynomialsDegreeLt p h) → PMF V) : PMF (A × V)
+```
+
+Lean context
+
+```lean -show (name := lean_context_29_1)
+#print ZkStarks.Prob.PolynomialsDegreeLt
+```
+
+```leanOutput lean_context_29_1
+@[expose] def ZkStarks.Prob.PolynomialsDegreeLt : (p : ℕ) → [Fact (Nat.Prime p)] → ℕ → Type :=
+fun p [Fact (Nat.Prime p)] h => { poly // poly.degree < ↑h }
+```
+
+```lean -show (name := lean_context_29_2)
+#check ZkStarks.witnessMaskPMF
+```
+
+```leanOutput lean_context_29_2
+ZkStarks.witnessMaskPMF (p h M : ℕ) [Fact (Nat.Prime p)] : PMF (Fin M → ZkStarks.Prob.PolynomialsDegreeLt p h)
+```
+
+:::
+::::
+
+## Expansion of extension constraints
+
+:::claimMeta
+Coverage status is `gap`.
+
+The paper location is V2 lines 767 to 769.
+
+The fixed-challenge theorem takes satisfying base columns and bounded constraint polynomials as inputs. A compiler deriving these constraints by basis expansion and preserving their degree remains open.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+For fixed $`\alpha`, writing each $`F`-valued variable $`V` in an AIR constraint as $`V=\sum_{j=1}^e b_jV_j` and expanding the coefficients in the same basis gives coordinate constraints over $`\mathbb F_p`. The substitution is linear, so each coordinate constraint has at most the original total degree. On $`H` the coordinates take values in $`\mathbb F_p`, and hence the original constraint holds exactly when all its coordinate constraints hold. The number of columns and the parameters are fixed before the first round. In particular, $`d\ge1` is chosen so that $`d+1` bounds the total degree of every coordinate constraint for every $`\alpha`, and the degree of freedom $`h` satisfies (3) and $`\hat k-1\le 2|H|` with this $`d`.
+
+:::
+
+:::leanColumn
+Lean coverage
+
+The excerpt is documented here without a corresponding Lean proof.
+
+The tracking reference is README.md#coverage.
+
+:::
+::::
+
+## Corollary 1 (challenge-dependent columns)
+
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `cor:auxiliary-columns`.
+
+For each challenge with a valid augmented trace, Theorem 6 gives exact simulation. The two-round composition needs conditional equality throughout the challenge support. This rules out silently dropping an abort event.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+Given only the public input and $`\alpha`, a simulator samples a view distributed exactly as in an honest execution with challenge $`\alpha`, for every valid witness for which the prover computes satisfying auxiliary columns at that challenge. In particular, if the prover obtains satisfying columns for every valid witness and every challenge $`\alpha` the verifier may sample, the modified protocol is perfect honest-verifier zero-knowledge.
+
+:::
+
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_31_1)
+#check ZkStarks.Auxiliary.fixed_challenge
+```
+
+```leanOutput lean_output_31_1
+ZkStarks.Auxiliary.fixed_challenge.{u_1, u_2, u_3} {p h M N : ℕ} [Fact (Nat.Prime p)] {e C n_F n_D : ℕ} [Fact (e > 0)]
+  {H D : Finset (ZMod p)} {A : Type u_1} {Coins : Type u_2} {V : Type u_3} (alpha : A) (w : Fin M → Polynomial (ZMod p))
+  (aux : A → (Fin M → Polynomial (ZMod p)) → Fin N → Polynomial (ZMod p))
+  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) (M + N) C) (g : ZMod p)
+  (QF : GaloisField p e → Coins → Finset (GaloisField p e)) (QD : GaloisField p e → Coins → Finset (ZMod p))
+  (P : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) (M + N))
+  (tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (P i))
+  (rules : ∀ (i : Fin C), MvPolynomial.totalDegree (P i) ≤ air.reducedDegree + 1)
+  (sel : ∀ (i : Fin C), (air.selector i).natDegree ≤ H.card - 1) (pos : 1 ≤ h)
+  (dom : ZkStarks.Residue.Domain H D g air.reducedDegree)
+  (qs : ∀ (a : GaloisField p e) (c : Coins), ZkStarks.Residue.Queries H D air.reducedDegree (QF a c) (QD a c) n_F n_D)
+  (budget : 2 * air.reducedDegree * (e * n_F + n_D) + n_D ≤ h)
+  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F → ↥(QF a c))
+  (beta : GaloisField p e → Coins → GaloisField p e) (early : PMF (GaloisField p e))
+  (coins : GaloisField p e → PMF Coins) (hw : ZkStarks.airTraceSatisfiesOnH air g (Fin.append w (aux alpha w)) H)
+  (degree : ∀ (i : Fin (M + N)), (Fin.append w (aux alpha w) i).degree < ↑H.card)
+  (run : ZkStarks.FFTIdeal.View air QF QD → PMF V) :
+  (ZkStarks.FFTIdeal.honestLaw air g QF QD P dom tied points beta early coins (Fin.append w (aux alpha w)) hw).bind
+      run =
+    (ZkStarks.FFTIdeal.simulatorLaw air g QF QD P dom qs points beta early coins).bind run
+```
+
+```lean -show (name := lean_output_31_2)
+#check ZkStarks.Auxiliary.twoRounds_eq
+```
+
+```leanOutput lean_output_31_2
+ZkStarks.Auxiliary.twoRounds_eq.{u_1, u_2} {p h M N : ℕ} [Fact (Nat.Prime p)] {A : Type u_1} {V : Type u_2}
+  (coins : PMF A) (run : A → (Fin (M + N) → ZkStarks.Prob.PolynomialsDegreeLt p h) → PMF V) (sim : A → PMF V)
+  (fixed : ∀ a ∈ coins.support, (ZkStarks.witnessMaskPMF p h (M + N)).bind (run a) = sim a) :
+  ZkStarks.Auxiliary.twoRounds coins run = coins.bind fun a => PMF.map (fun x => (a, x)) (sim a)
+```
+
+Lean context
+
+```lean -show (name := lean_context_31_1)
+#print ZkStarks.Prob.PolynomialsDegreeLt
+```
+
+```leanOutput lean_context_31_1
+@[expose] def ZkStarks.Prob.PolynomialsDegreeLt : (p : ℕ) → [Fact (Nat.Prime p)] → ℕ → Type :=
+fun p [Fact (Nat.Prime p)] h => { poly // poly.degree < ↑h }
+```
+
+```lean -show (name := lean_context_31_2)
+#print ZkStarks.AIRConstraintSystem
+```
+
+```leanOutput lean_context_31_2
+structure ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
+  (M C : ℕ) : Type u_1
+number of parameters: 7
+fields:
+  ZkStarks.AIRConstraintSystem.selector : Fin C → Polynomial (ZMod p)
+  ZkStarks.AIRConstraintSystem.constraint : Fin C → ZkStarks.AIRConstraintEvaluator K M
+  ZkStarks.AIRConstraintSystem.reducedDegree : ℕ
+constructor:
+  ZkStarks.AIRConstraintSystem.mk.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [Algebra (ZMod p) K]
+    {M C : ℕ} (selector : Fin C → Polynomial (ZMod p)) (constraint : Fin C → ZkStarks.AIRConstraintEvaluator K M)
+    (reducedDegree : ℕ) : ZkStarks.AIRConstraintSystem p K M C
+```
+
+```lean -show (name := lean_context_31_3)
+#print ZkStarks.AIRConstraintEvaluatorTied
+```
+
+```leanOutput lean_context_31_3
+structure ZkStarks.AIRConstraintEvaluatorTied.{u_1} {K : Type u_1} [Field K] {M : ℕ}
+  (e : ZkStarks.AIRConstraintEvaluator K M) (P : ZkStarks.AIRConstraintPoly K M) : Prop
+number of parameters: 5
+fields:
+  ZkStarks.AIRConstraintEvaluatorTied.eval_eq : ∀ (x sv : K) (w w' : ZkStarks.WitnessValueVector K M),
+      e.eval x sv w w' = ZkStarks.airConstraintPolyEval P x sv w w'
+constructor:
+  ZkStarks.AIRConstraintEvaluatorTied.mk.{u_1} {K : Type u_1} [Field K] {M : ℕ}
+    {e : ZkStarks.AIRConstraintEvaluator K M} {P : ZkStarks.AIRConstraintPoly K M}
+    (eval_eq :
+      ∀ (x sv : K) (w w' : ZkStarks.WitnessValueVector K M),
+        e.eval x sv w w' = ZkStarks.airConstraintPolyEval P x sv w w') :
+    ZkStarks.AIRConstraintEvaluatorTied e P
+```
+
+```lean -show (name := lean_context_31_4)
+#print ZkStarks.airTraceSatisfiesOnH
+```
+
+```leanOutput lean_context_31_4
+@[expose] def ZkStarks.airTraceSatisfiesOnH.{u_1} : {p : ℕ} →
+  [inst : Fact (Nat.Prime p)] →
+    {K : Type u_1} →
+      [inst_1 : Field K] →
+        [DecidableEq K] →
+          [inst_3 : Algebra (ZMod p) K] →
+            {M C : ℕ} →
+              ZkStarks.AIRConstraintSystem p K M C → ZMod p → (Fin M → Polynomial (ZMod p)) → Finset (ZMod p) → Prop :=
+fun {p} [Fact (Nat.Prime p)] {K} [Field K] [DecidableEq K] [Algebra (ZMod p) K] {M C} air g w H =>
+  ∀ (i : Fin C) (x : ↥(ZkStarks.embeddedTraceDomain H)),
+    (air.constraint i).eval (↑x) (ZkStarks.selectorEval air i ↑x) (ZkStarks.witnessEvalAt w ↑x)
+        (ZkStarks.shiftedWitnessEvalAt g w ↑x) =
+      0
 ```
 
 :::
@@ -3288,48 +3272,48 @@ $$`q(X) = \sum_{i=1}^{d} X^{\hat k\cdot (i-1)} \cdot q_i(X),`
 :::leanColumn
 Lean declarations
 
-```lean -show (name := lean_output_32_1)
+```lean -show (name := lean_output_33_1)
 #check ZkStarks.canonicalDecompositionPolynomial
 ```
 
-```leanOutput lean_output_32_1
+```leanOutput lean_output_33_1
 ZkStarks.canonicalDecompositionPolynomial {p : ℕ} [Fact (Nat.Prime p)] {e d : ℕ} (blockSize : ℕ)
   (components : Fin d → Polynomial (GaloisField p e)) : Polynomial (GaloisField p e)
 ```
 
-```lean -show (name := lean_output_32_2)
+```lean -show (name := lean_output_33_2)
 #check ZkStarks.canonicalAIRBlocks_decomposition
 ```
 
-```leanOutput lean_output_32_2
+```leanOutput lean_output_33_2
 ZkStarks.canonicalAIRBlocks_decomposition {p e : ℕ} [Fact (Nat.Prime p)] (k n : ℕ) (q : Polynomial (GaloisField p e)) :
   ZkStarks.canonicalDecompositionPolynomial k (ZkStarks.canonicalAIRBlocks k n q) = q
 ```
 
-```lean -show (name := lean_output_32_3)
+```lean -show (name := lean_output_33_3)
 #check ZkStarks.canonicalAIRBlocks_degree_lt
 ```
 
-```leanOutput lean_output_32_3
+```leanOutput lean_output_33_3
 ZkStarks.canonicalAIRBlocks_degree_lt {p e : ℕ} [Fact (Nat.Prime p)] (k n : ℕ) (q : Polynomial (GaloisField p e))
   (hq : q.degree < ↑(k * (n + 1))) (i : Fin (n + 1)) : (ZkStarks.canonicalAIRBlocks k n q i).degree < ↑k
 ```
 
-```lean -show (name := lean_output_32_4)
+```lean -show (name := lean_output_33_4)
 #check ZkStarks.canonicalBlockSize
 ```
 
-```leanOutput lean_output_32_4
+```leanOutput lean_output_33_4
 ZkStarks.canonicalBlockSize (N h n : ℕ) : ℕ
 ```
 
 Lean context
 
-```lean -show (name := lean_context_32_1)
+```lean -show (name := lean_context_33_1)
 #check ZkStarks.canonicalAIRBlocks
 ```
 
-```leanOutput lean_context_32_1
+```leanOutput lean_context_33_1
 ZkStarks.canonicalAIRBlocks {p e : ℕ} [Fact (Nat.Prime p)] (k n : ℕ) :
   Polynomial (GaloisField p e) → Fin (n + 1) → Polynomial (GaloisField p e)
 ```
@@ -3359,21 +3343,21 @@ $$`q(X) = \sum_{i=1}^{d} X^{\hat k \cdot (i-1)} \cdot \hat q_i(X),`
 :::leanColumn
 Lean declarations
 
-```lean -show (name := lean_output_33_1)
+```lean -show (name := lean_output_34_1)
 #check ZkStarks.canonicalRandomizedComponents
 ```
 
-```leanOutput lean_output_33_1
+```leanOutput lean_output_34_1
 ZkStarks.canonicalRandomizedComponents {p : ℕ} [Fact (Nat.Prime p)] {e d : ℕ} (blockSize : ℕ)
   (randomizers : Fin (d - 1) → Polynomial (GaloisField p e)) (components : Fin d → Polynomial (GaloisField p e)) :
   Fin d → Polynomial (GaloisField p e)
 ```
 
-```lean -show (name := lean_output_33_2)
+```lean -show (name := lean_output_34_2)
 #check ZkStarks.canonicalDecompositionPolynomial_randomizedComponents
 ```
 
-```leanOutput lean_output_33_2
+```leanOutput lean_output_34_2
 ZkStarks.canonicalDecompositionPolynomial_randomizedComponents {p : ℕ} [Fact (Nat.Prime p)] {e d : ℕ} (blockSize : ℕ)
   (randomizers : Fin (d - 1) → Polynomial (GaloisField p e)) (components : Fin d → Polynomial (GaloisField p e)) :
   ZkStarks.canonicalDecompositionPolynomial blockSize
@@ -3410,31 +3394,31 @@ $$`\begin{aligned} \hat q_{d}(X) & = q_{d}(X) - t_{d - 1}(X). \end{aligned}`
 :::leanColumn
 Lean declarations
 
-```lean -show (name := lean_output_34_1)
+```lean -show (name := lean_output_35_1)
 #check ZkStarks.canonicalRandomizationStep
 ```
 
-```leanOutput lean_output_34_1
+```leanOutput lean_output_35_1
 ZkStarks.canonicalRandomizationStep {p : ℕ} [Fact (Nat.Prime p)] {e d : ℕ} (blockSize : ℕ) (i : Fin (d - 1))
   (randomizer : Polynomial (GaloisField p e)) (components : Fin d → Polynomial (GaloisField p e)) :
   Fin d → Polynomial (GaloisField p e)
 ```
 
-```lean -show (name := lean_output_34_2)
+```lean -show (name := lean_output_35_2)
 #check ZkStarks.canonicalRandomizedComponents
 ```
 
-```leanOutput lean_output_34_2
+```leanOutput lean_output_35_2
 ZkStarks.canonicalRandomizedComponents {p : ℕ} [Fact (Nat.Prime p)] {e d : ℕ} (blockSize : ℕ)
   (randomizers : Fin (d - 1) → Polynomial (GaloisField p e)) (components : Fin d → Polynomial (GaloisField p e)) :
   Fin d → Polynomial (GaloisField p e)
 ```
 
-```lean -show (name := lean_output_34_3)
+```lean -show (name := lean_output_35_3)
 #check ZkStarks.canonicalDecompositionPolynomial_randomizedComponents
 ```
 
-```leanOutput lean_output_34_3
+```leanOutput lean_output_35_3
 ZkStarks.canonicalDecompositionPolynomial_randomizedComponents {p : ℕ} [Fact (Nat.Prime p)] {e d : ℕ} (blockSize : ℕ)
   (randomizers : Fin (d - 1) → Polynomial (GaloisField p e)) (components : Fin d → Polynomial (GaloisField p e)) :
   ZkStarks.canonicalDecompositionPolynomial blockSize
@@ -3461,124 +3445,6 @@ The quotient-mask query budget is used to interpolate cross-family changes in th
 Paper statement
 
 $$`n_F + n_D \leq h_p.`
-
-:::
-
-:::leanColumn
-Lean declaration
-
-```lean -show (name := lean_output_35_1)
-#check ZkStarks.canonicalAIR_openings_simulator_correct
-```
-
-```leanOutput lean_output_35_1
-ZkStarks.canonicalAIR_openings_simulator_correct {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
-  {h n_F n_D M C n hp : ℕ} (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hg : g ≠ 0)
-  (hH : Finset.image (fun x => g * x) H = H) (qs : ZkStarks.QuerySet' p e H h n_F n_D)
-  (h_budget : 2 * (e * n_F + n_D) ≤ h) (hp_budget : n_F + n_D ≤ hp)
-  (challenges : ZkStarks.AIRChallenges (GaloisField p e))
-  (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
-  (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
-  (w : Fin M → Polynomial (ZMod p)) (k : ℕ)
-  (data : ZkStarks.CanonicalAIRDecomposition air g challenges constraintPoly w H h k n) :
-  ZkStarks.canonicalAIRHonestOpenings g qs w k n hp data.components =
-    ZkStarks.canonicalAIRSimulatorOpenings air g qs challenges k n hp
-```
-
-Lean context
-
-```lean -show (name := lean_context_35_1)
-#print ZkStarks.QuerySet'
-```
-
-```leanOutput lean_context_35_1
-structure ZkStarks.QuerySet' (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p)) (h n_F n_D : ℕ) :
-  Type
-number of parameters: 8
-fields:
-  ZkStarks.QuerySet'.Q_F : Finset (GaloisField p e)
-  ZkStarks.QuerySet'.Q_D : Finset (ZMod p)
-  ZkStarks.QuerySet'.h_Q_F_card : self.Q_F.card ≤ n_F
-  ZkStarks.QuerySet'.h_Q_D_card : self.Q_D.card ≤ n_D
-  ZkStarks.QuerySet'.h_Q_F_disjoint : ∀ q ∈ self.Q_F, q ∉ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) H
-  ZkStarks.QuerySet'.h_Q_D_disjoint : ∀ q ∈ self.Q_D, q ∉ H
-constructor:
-  ZkStarks.QuerySet'.mk {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] {H : Finset (ZMod p)} {h n_F n_D : ℕ}
-    (Q_F : Finset (GaloisField p e)) (Q_D : Finset (ZMod p)) (h_Q_F_card : Q_F.card ≤ n_F) (h_Q_D_card : Q_D.card ≤ n_D)
-    (h_Q_F_disjoint : ∀ q ∈ Q_F, q ∉ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) H)
-    (h_Q_D_disjoint : ∀ q ∈ Q_D, q ∉ H) : ZkStarks.QuerySet' p e H h n_F n_D
-```
-
-```lean -show (name := lean_context_35_2)
-#print ZkStarks.AIRConstraintSystem
-```
-
-```leanOutput lean_context_35_2
-structure ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
-  (M C : ℕ) : Type u_1
-number of parameters: 7
-fields:
-  ZkStarks.AIRConstraintSystem.selector : Fin C → Polynomial (ZMod p)
-  ZkStarks.AIRConstraintSystem.constraint : Fin C → ZkStarks.AIRConstraintEvaluator K M
-  ZkStarks.AIRConstraintSystem.reducedDegree : ℕ
-constructor:
-  ZkStarks.AIRConstraintSystem.mk.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [Algebra (ZMod p) K]
-    {M C : ℕ} (selector : Fin C → Polynomial (ZMod p)) (constraint : Fin C → ZkStarks.AIRConstraintEvaluator K M)
-    (reducedDegree : ℕ) : ZkStarks.AIRConstraintSystem p K M C
-```
-
-```lean -show (name := lean_context_35_3)
-#print ZkStarks.AIRChallenges
-```
-
-```leanOutput lean_context_35_3
-structure ZkStarks.AIRChallenges.{u_1} (K : Type u_1) : Type u_1
-number of parameters: 1
-fields:
-  ZkStarks.AIRChallenges.lambda : K
-constructor:
-  ZkStarks.AIRChallenges.mk.{u_1} {K : Type u_1} (lambda : K) : ZkStarks.AIRChallenges K
-```
-
-```lean -show (name := lean_context_35_4)
-#print ZkStarks.AIRConstraintEvaluatorTied
-```
-
-```leanOutput lean_context_35_4
-structure ZkStarks.AIRConstraintEvaluatorTied.{u_1} {K : Type u_1} [Field K] {M : ℕ}
-  (e : ZkStarks.AIRConstraintEvaluator K M) (P : ZkStarks.AIRConstraintPoly K M) : Prop
-number of parameters: 5
-fields:
-  ZkStarks.AIRConstraintEvaluatorTied.eval_eq : ∀ (x sv : K) (w w' : ZkStarks.WitnessValueVector K M),
-      e.eval x sv w w' = ZkStarks.airConstraintPolyEval P x sv w w'
-constructor:
-  ZkStarks.AIRConstraintEvaluatorTied.mk.{u_1} {K : Type u_1} [Field K] {M : ℕ}
-    {e : ZkStarks.AIRConstraintEvaluator K M} {P : ZkStarks.AIRConstraintPoly K M}
-    (eval_eq :
-      ∀ (x sv : K) (w w' : ZkStarks.WitnessValueVector K M),
-        e.eval x sv w w' = ZkStarks.airConstraintPolyEval P x sv w w') :
-    ZkStarks.AIRConstraintEvaluatorTied e P
-```
-
-:::
-::::
-
-## Canonical witness-randomizer bound
-
-:::claimMeta
-Coverage status is `checked`.
-
-The paper location is LaTeX label `e:canonical:degfreedom:witness`, PDF Equation (10).
-
-The lower witness-mask query budget is used in the opening theorem. The trace-size upper bound is not part of that theorem's assumptions.
-
-:::
-
-::::claimComparison
-:::paperColumn
-Paper statement
-
-$$`2 \cdot\left(e \cdot n_F + n_D\right) \leq h \leq |H|,`
 
 :::
 
@@ -3681,14 +3547,14 @@ constructor:
 :::
 ::::
 
-## Lemma 4 (Canonical decomposition evaluation)
+## Canonical witness-randomizer bound
 
 :::claimMeta
 Coverage status is `checked`.
 
-The paper location is LaTeX label `lem:canonicaldecomposition:evaluation`.
+The paper location is LaTeX label `e:canonical:degfreedom:witness`, PDF Equation (10).
 
-The joint opening measure follows from AIR satisfaction and the two masking budgets. `theorem7_canonical_opening_hvzk` states that it equals one simulator measure for every valid witness.
+The lower witness-mask query budget is used in the opening theorem. The trace-size upper bound is not part of that theorem's assumptions.
 
 :::
 
@@ -3696,79 +3562,29 @@ The joint opening measure follows from AIR satisfaction and the two masking budg
 :::paperColumn
 Paper statement
 
-Fix $`\lambda \in F` and query sets $`Q_F` and $`Q_D` of size $`|Q_F|\leq n_F` and $`|Q_D|\leq n_D` such that Equations (9) and (10) hold. Then the joint distribution of
-
-$$`\begin{aligned} (\hat w_1(z), \hat w_1(g\cdot z),\ldots, \hat w_M(z),\hat w_M(g\cdot z), \hat q_1(z), \ldots, \hat q_{d}(z))&|_{z\in Q_F}, \\ (\hat w_1(z), \ldots, \hat w_M(z), \hat q_1(z), \ldots, \hat q_{d}(z))&|_{z\in Q_D}, \end{aligned}`
-
-is independent of the witness polynomials $`(w_1(X), \ldots, w_M(X))`.
+$$`2 \cdot\left(e \cdot n_F + n_D\right) \leq h \leq |H|.`
 
 :::
 
 :::leanColumn
-Lean declarations
+Lean declaration
 
 ```lean -show (name := lean_output_37_1)
-#check ZkStarks.theorem7_canonical_opening_hvzk
+#check ZkStarks.canonicalAIR_openings_simulator_correct
 ```
 
 ```leanOutput lean_output_37_1
-ZkStarks.theorem7_canonical_opening_hvzk {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
-  {h n_F n_D M C hp : ℕ} (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hg : g ≠ 0)
-  (hH : Finset.image (fun x => g * x) H = H) (qs : ZkStarks.QuerySet' p e H h n_F n_D)
-  (h_budget : 2 * (e * n_F + n_D) ≤ h) (hp_budget : n_F + n_D ≤ hp)
-  (challenges : ZkStarks.AIRChallenges (GaloisField p e))
-  (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
-  (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i)) (k n : ℕ) :
-  ZkStarks.PerfectHVZKAt (ZkStarks.canonicalAIRHonestOpeningPMF air g hH qs challenges constraintPoly h_tied k n hp)
-    (ZkStarks.canonicalAIRSimulatorOpeningPMF air g qs challenges k n hp)
-```
-
-```lean -show (name := lean_output_37_2)
-#check ZkStarks.canonicalAIR_transcript_simulator_correct
-```
-
-```leanOutput lean_output_37_2
-ZkStarks.canonicalAIR_transcript_simulator_correct {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
-  {h n_F n_D M C hp : ℕ} (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hg : g ≠ 0)
+ZkStarks.canonicalAIR_openings_simulator_correct {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
+  {h n_F n_D M C n hp : ℕ} (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hg : g ≠ 0)
   (hH : Finset.image (fun x => g * x) H = H) (qs : ZkStarks.QuerySet' p e H h n_F n_D)
   (h_budget : 2 * (e * n_F + n_D) ≤ h) (hp_budget : n_F + n_D ≤ hp)
   (challenges : ZkStarks.AIRChallenges (GaloisField p e))
   (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
   (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
-  (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H) (k n : ℕ) :
-  ZkStarks.canonicalAIRHonestTranscript g qs w k n hp
-      (ZkStarks.CanonicalAIRDecomposition.ofSatisfaction air g hH challenges constraintPoly h_tied w hw h k
-          n).components =
-    ZkStarks.canonicalAIRSimulatorTranscript air g qs challenges k n hp
-```
-
-```lean -show (name := lean_output_37_3)
-#check ZkStarks.canonicalPolynomialMaskLaw_eq_of_sum_eq
-```
-
-```leanOutput lean_output_37_3
-ZkStarks.canonicalPolynomialMaskLaw_eq_of_sum_eq.{u_2} {n : ℕ} {F : Type u_2} [Field F] {hp : ℕ} [Fintype F]
-  [MeasurableSpace F] [MeasurableSpace ↥(Polynomial.degreeLT F hp)]
-  [DiscreteMeasurableSpace ↥(Polynomial.degreeLT F hp)] (Q : Finset F) (hQ : Q.card ≤ hp) (a : ↥Q → F)
-  (q q' : Fin (n + 1) → ↥Q → F) (h : ZkStarks.canonicalValueSum a q' = ZkStarks.canonicalValueSum a q) :
-  MeasureTheory.Measure.map (fun t => ZkStarks.canonicalMaskValues a q (ZkStarks.canonicalPolynomialMaskValues Q t))
-      (ZkStarks.canonicalUniformMasks (↥(Polynomial.degreeLT F hp)) n) =
-    MeasureTheory.Measure.map (fun t => ZkStarks.canonicalMaskValues a q' (ZkStarks.canonicalPolynomialMaskValues Q t))
-      (ZkStarks.canonicalUniformMasks (↥(Polynomial.degreeLT F hp)) n)
-```
-
-```lean -show (name := lean_output_37_4)
-#check ZkStarks.canonicalAIRHonestTranscript_eq_map
-```
-
-```leanOutput lean_output_37_4
-ZkStarks.canonicalAIRHonestTranscript_eq_map {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
-  {h n_F n_D M : ℕ} (g : ZMod p) (qs : ZkStarks.QuerySet' p e H h n_F n_D) (w : Fin M → Polynomial (ZMod p))
-  (k n hp : ℕ)
-  (components : (Fin M → ZkStarks.Prob.PolynomialsDegreeLt p h) → Fin (n + 1) → Polynomial (GaloisField p e)) :
-  ZkStarks.canonicalAIRHonestTranscript g qs w k n hp components =
-    MeasureTheory.Measure.map (ZkStarks.canonicalAIRProjectOpenings g qs)
-      (ZkStarks.canonicalAIRHonestOpenings g qs w k n hp components)
+  (w : Fin M → Polynomial (ZMod p)) (k : ℕ)
+  (data : ZkStarks.CanonicalAIRDecomposition air g challenges constraintPoly w H h k n) :
+  ZkStarks.canonicalAIRHonestOpenings g qs w k n hp data.components =
+    ZkStarks.canonicalAIRSimulatorOpenings air g qs challenges k n hp
 ```
 
 Lean context
@@ -3796,19 +3612,10 @@ constructor:
 ```
 
 ```lean -show (name := lean_context_37_2)
-#print ZkStarks.Prob.PolynomialsDegreeLt
-```
-
-```leanOutput lean_context_37_2
-@[expose] def ZkStarks.Prob.PolynomialsDegreeLt : (p : ℕ) → [Fact (Nat.Prime p)] → ℕ → Type :=
-fun p [Fact (Nat.Prime p)] h => { poly // poly.degree < ↑h }
-```
-
-```lean -show (name := lean_context_37_3)
 #print ZkStarks.AIRConstraintSystem
 ```
 
-```leanOutput lean_context_37_3
+```leanOutput lean_context_37_2
 structure ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
   (M C : ℕ) : Type u_1
 number of parameters: 7
@@ -3822,11 +3629,11 @@ constructor:
     (reducedDegree : ℕ) : ZkStarks.AIRConstraintSystem p K M C
 ```
 
-```lean -show (name := lean_context_37_4)
+```lean -show (name := lean_context_37_3)
 #print ZkStarks.AIRChallenges
 ```
 
-```leanOutput lean_context_37_4
+```leanOutput lean_context_37_3
 structure ZkStarks.AIRChallenges.{u_1} (K : Type u_1) : Type u_1
 number of parameters: 1
 fields:
@@ -3835,17 +3642,37 @@ constructor:
   ZkStarks.AIRChallenges.mk.{u_1} {K : Type u_1} (lambda : K) : ZkStarks.AIRChallenges K
 ```
 
+```lean -show (name := lean_context_37_4)
+#print ZkStarks.AIRConstraintEvaluatorTied
+```
+
+```leanOutput lean_context_37_4
+structure ZkStarks.AIRConstraintEvaluatorTied.{u_1} {K : Type u_1} [Field K] {M : ℕ}
+  (e : ZkStarks.AIRConstraintEvaluator K M) (P : ZkStarks.AIRConstraintPoly K M) : Prop
+number of parameters: 5
+fields:
+  ZkStarks.AIRConstraintEvaluatorTied.eval_eq : ∀ (x sv : K) (w w' : ZkStarks.WitnessValueVector K M),
+      e.eval x sv w w' = ZkStarks.airConstraintPolyEval P x sv w w'
+constructor:
+  ZkStarks.AIRConstraintEvaluatorTied.mk.{u_1} {K : Type u_1} [Field K] {M : ℕ}
+    {e : ZkStarks.AIRConstraintEvaluator K M} {P : ZkStarks.AIRConstraintPoly K M}
+    (eval_eq :
+      ∀ (x sv : K) (w w' : ZkStarks.WitnessValueVector K M),
+        e.eval x sv w w' = ZkStarks.airConstraintPolyEval P x sv w w') :
+    ZkStarks.AIRConstraintEvaluatorTied e P
+```
+
 :::
 ::::
 
-## Theorem 7 (Canonical decomposition HVZK)
+## Lemma 4 (Canonical decomposition evaluation)
 
 :::claimMeta
 Coverage status is `checked`.
 
-The paper location is LaTeX label `thm:zk:canonical`.
+The paper location is LaTeX label `lem:canonicaldecomposition:evaluation`.
 
-The honest source fixes witness oracles before the AIR challenge and computes its quotient blocks before later queries. A shared full polynomial family supplies openings and batching. Ceiling division gives the actual degree budget. The simulator constructs surrogates, and Lemma 2 equates the entire masked batch law before an abstract FRI continuation. Both source laws are normalized. Concrete hash and FRI security are outside this model.
+The joint opening measure follows from AIR satisfaction and the two masking budgets. `theorem7_canonical_opening_hvzk` states that it equals one simulator measure for every valid witness.
 
 :::
 
@@ -3853,7 +3680,11 @@ The honest source fixes witness oracles before the AIR challenge and computes it
 :::paperColumn
 Paper statement
 
-The IOP from Protocol 3, with quotient decomposition 8 instead of 5, is perfect honest-verifier zero-knowledge.
+Fix $`\lambda \in F` and query sets $`Q_F\subseteq F\setminus(D\cup H)` and $`Q_D\subseteq D` of size $`|Q_F|\leq n_F` and $`|Q_D|\leq n_D` such that Equations (9) and (10) hold. Then the joint distribution of
+
+$$`\begin{aligned} (\hat w_1(z), \hat w_1(g\cdot z),\ldots, \hat w_M(z),\hat w_M(g\cdot z), \hat q_1(z), \ldots, \hat q_{d}(z))&|_{z\in Q_F}, \\ (\hat w_1(z), \ldots, \hat w_M(z), \hat q_1(z), \ldots, \hat q_{d}(z))&|_{z\in Q_D}, \end{aligned}`
+
+is independent of the witness polynomials $`(w_1(X), \ldots, w_M(X))`.
 
 :::
 
@@ -3861,77 +3692,67 @@ The IOP from Protocol 3, with quotient decomposition 8 instead of 5, is perfect 
 Lean declarations
 
 ```lean -show (name := lean_output_38_1)
-#check ZkStarks.theorem7_canonical_hvzk
+#check ZkStarks.theorem7_canonical_opening_hvzk
 ```
 
 ```leanOutput lean_output_38_1
-ZkStarks.theorem7_canonical_hvzk.{u_1, u_2} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
-  {h hp M C n n_F n_D : ℕ} {Coins : Type u_1} {Next : Type u_2}
-  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hg : g ≠ 0)
-  (hH : Finset.image (fun x => g * x) H = H) (queries : GaloisField p e → Coins → ZkStarks.QuerySet' p e H h n_F n_D)
+ZkStarks.theorem7_canonical_opening_hvzk {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
+  {h n_F n_D M C hp : ℕ} (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hg : g ≠ 0)
+  (hH : Finset.image (fun x => g * x) H = H) (qs : ZkStarks.QuerySet' p e H h n_F n_D)
+  (h_budget : 2 * (e * n_F + n_D) ≤ h) (hp_budget : n_F + n_D ≤ hp)
+  (challenges : ZkStarks.AIRChallenges (GaloisField p e))
   (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
-  (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
-  (h_reduced : air.reducedDegree = n + 1)
-  (h_rules : ∀ (i : Fin C), MvPolynomial.totalDegree (constraintPoly i) ≤ air.reducedDegree + 1)
-  (h_sel : ∀ (i : Fin C), (air.selector i).natDegree ≤ H.card - 1) (hpos : 1 ≤ h)
-  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F ≃ ↥(queries a c).Q_F)
-  (lambda : GaloisField p e → Coins → GaloisField p e) (early : PMF (GaloisField p e))
-  (coins : GaloisField p e → PMF Coins) (hbudget : 2 * (e * n_F + n_D) ≤ h) (hpbudget : n_F + n_D ≤ hp)
-  (hdeep :
-    ∀ (a : GaloisField p e) (c : Coins) (x : ↥(queries a c).Q_D) (j : ZkStarks.AIRBatch.Claim M (n + 1) n_F),
-      (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠
-        ZkStarks.AIRBatch.point ((algebraMap (ZMod p) (GaloisField p e)) g) 1 (fun j => ↑((points a c) j)) j)
-  (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H)
-  (hwdegree : ∀ (i : Fin M), (w i).degree < ↑H.card)
-  (continuation : ZkStarks.CanonicalIdeal.QueryView queries → PMF Next) :
-  ((ZkStarks.CanonicalIdeal.honestLaw g queries air hH constraintPoly h_tied points lambda early coins w hw hp).bind
-      fun v => continuation (ZkStarks.CanonicalIdeal.project g queries v)) =
-    (ZkStarks.CanonicalIdeal.simulatorLaw g queries air points lambda early coins hp).bind fun v =>
-      continuation (ZkStarks.CanonicalIdeal.project g queries v)
+  (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i)) (k n : ℕ) :
+  ZkStarks.PerfectHVZKAt (ZkStarks.canonicalAIRHonestOpeningPMF air g hH qs challenges constraintPoly h_tied k n hp)
+    (ZkStarks.canonicalAIRSimulatorOpeningPMF air g qs challenges k n hp)
 ```
 
 ```lean -show (name := lean_output_38_2)
-#check ZkStarks.CanonicalIdeal.honestLaw_eq_simulatorLaw
+#check ZkStarks.canonicalAIR_transcript_simulator_correct
 ```
 
 ```leanOutput lean_output_38_2
-ZkStarks.CanonicalIdeal.honestLaw_eq_simulatorLaw.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
-  {H : Finset (ZMod p)} {h hp M C n n_F n_D : ℕ} {Coins : Type u_1} (g : ZMod p)
-  (queries : GaloisField p e → Coins → ZkStarks.QuerySet' p e H h n_F n_D)
-  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (hg : g ≠ 0) (hH : Finset.image (fun x => g * x) H = H)
+ZkStarks.canonicalAIR_transcript_simulator_correct {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
+  {h n_F n_D M C hp : ℕ} (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hg : g ≠ 0)
+  (hH : Finset.image (fun x => g * x) H = H) (qs : ZkStarks.QuerySet' p e H h n_F n_D)
+  (h_budget : 2 * (e * n_F + n_D) ≤ h) (hp_budget : n_F + n_D ≤ hp)
+  (challenges : ZkStarks.AIRChallenges (GaloisField p e))
   (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
   (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
-  (h_rules : ∀ (i : Fin C), MvPolynomial.totalDegree (constraintPoly i) ≤ n + 2)
-  (h_sel : ∀ (i : Fin C), (air.selector i).natDegree ≤ H.card - 1) (hpos : 1 ≤ h)
-  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F ≃ ↥(queries a c).Q_F)
-  (lambda : GaloisField p e → Coins → GaloisField p e) (early : PMF (GaloisField p e))
-  (coins : GaloisField p e → PMF Coins) (hbudget : 2 * (e * n_F + n_D) ≤ h) (hpbudget : n_F + n_D ≤ hp)
-  (hdeep :
-    ∀ (a : GaloisField p e) (c : Coins) (x : ↥(queries a c).Q_D) (j : ZkStarks.AIRBatch.Claim M (n + 1) n_F),
-      (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠
-        ZkStarks.AIRBatch.point ((algebraMap (ZMod p) (GaloisField p e)) g) 1 (fun j => ↑((points a c) j)) j)
-  (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H)
-  (hwdegree : ∀ (i : Fin M), (w i).degree < ↑H.card) :
-  ZkStarks.CanonicalIdeal.honestLaw g queries air hH constraintPoly h_tied points lambda early coins w hw hp =
-    ZkStarks.CanonicalIdeal.simulatorLaw g queries air points lambda early coins hp
+  (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H) (k n : ℕ) :
+  ZkStarks.canonicalAIRHonestTranscript g qs w k n hp
+      (ZkStarks.CanonicalAIRDecomposition.ofSatisfaction air g hH challenges constraintPoly h_tied w hw h k
+          n).components =
+    ZkStarks.canonicalAIRSimulatorTranscript air g qs challenges k n hp
 ```
 
 ```lean -show (name := lean_output_38_3)
-#check ZkStarks.CanonicalIdeal.polynomials_degree
+#check ZkStarks.canonicalPolynomialMaskLaw_eq_of_sum_eq
 ```
 
 ```leanOutput lean_output_38_3
-ZkStarks.CanonicalIdeal.polynomials_degree {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
-  {h hp M C n : ℕ} (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p)
-  (hH : Finset.image (fun x => g * x) H = H) (challenges : ZkStarks.AIRChallenges (GaloisField p e))
-  (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
-  (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
-  (h_rules : ∀ (i : Fin C), MvPolynomial.totalDegree (constraintPoly i) ≤ n + 2)
-  (h_sel : ∀ (i : Fin C), (air.selector i).natDegree ≤ H.card - 1) (hpos : 1 ≤ h) (w : Fin M → Polynomial (ZMod p))
-  (hw : ZkStarks.airTraceSatisfiesOnH air g w H) (hwdegree : ∀ (i : Fin M), (w i).degree < ↑H.card)
-  (s : ZkStarks.CanonicalIdeal.Source p e h hp M n) (i : Fin (M + (n + 1))) :
-  (ZkStarks.CanonicalIdeal.polynomials air g hH challenges constraintPoly h_tied w hw s i).degree <
-    ↑(H.card + ZkStarks.CanonicalIdeal.batchFreedom h hp n)
+ZkStarks.canonicalPolynomialMaskLaw_eq_of_sum_eq.{u_2} {n : ℕ} {F : Type u_2} [Field F] {hp : ℕ} [Fintype F]
+  [MeasurableSpace F] [MeasurableSpace ↥(Polynomial.degreeLT F hp)]
+  [DiscreteMeasurableSpace ↥(Polynomial.degreeLT F hp)] (Q : Finset F) (hQ : Q.card ≤ hp) (a : ↥Q → F)
+  (q q' : Fin (n + 1) → ↥Q → F) (h : ZkStarks.canonicalValueSum a q' = ZkStarks.canonicalValueSum a q) :
+  MeasureTheory.Measure.map (fun t => ZkStarks.canonicalMaskValues a q (ZkStarks.canonicalPolynomialMaskValues Q t))
+      (ZkStarks.canonicalUniformMasks (↥(Polynomial.degreeLT F hp)) n) =
+    MeasureTheory.Measure.map (fun t => ZkStarks.canonicalMaskValues a q' (ZkStarks.canonicalPolynomialMaskValues Q t))
+      (ZkStarks.canonicalUniformMasks (↥(Polynomial.degreeLT F hp)) n)
+```
+
+```lean -show (name := lean_output_38_4)
+#check ZkStarks.canonicalAIRHonestTranscript_eq_map
+```
+
+```leanOutput lean_output_38_4
+ZkStarks.canonicalAIRHonestTranscript_eq_map {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
+  {h n_F n_D M : ℕ} (g : ZMod p) (qs : ZkStarks.QuerySet' p e H h n_F n_D) (w : Fin M → Polynomial (ZMod p))
+  (k n hp : ℕ)
+  (components : (Fin M → ZkStarks.Prob.PolynomialsDegreeLt p h) → Fin (n + 1) → Polynomial (GaloisField p e)) :
+  ZkStarks.canonicalAIRHonestTranscript g qs w k n hp components =
+    MeasureTheory.Measure.map (ZkStarks.canonicalAIRProjectOpenings g qs)
+      (ZkStarks.canonicalAIRHonestOpenings g qs w k n hp components)
 ```
 
 Lean context
@@ -3959,10 +3780,19 @@ constructor:
 ```
 
 ```lean -show (name := lean_context_38_2)
-#print ZkStarks.AIRConstraintSystem
+#print ZkStarks.Prob.PolynomialsDegreeLt
 ```
 
 ```leanOutput lean_context_38_2
+@[expose] def ZkStarks.Prob.PolynomialsDegreeLt : (p : ℕ) → [Fact (Nat.Prime p)] → ℕ → Type :=
+fun p [Fact (Nat.Prime p)] h => { poly // poly.degree < ↑h }
+```
+
+```lean -show (name := lean_context_38_3)
+#print ZkStarks.AIRConstraintSystem
+```
+
+```leanOutput lean_context_38_3
 structure ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
   (M C : ℕ) : Type u_1
 number of parameters: 7
@@ -3976,11 +3806,11 @@ constructor:
     (reducedDegree : ℕ) : ZkStarks.AIRConstraintSystem p K M C
 ```
 
-```lean -show (name := lean_context_38_3)
+```lean -show (name := lean_context_38_4)
 #print ZkStarks.AIRChallenges
 ```
 
-```leanOutput lean_context_38_3
+```leanOutput lean_context_38_4
 structure ZkStarks.AIRChallenges.{u_1} (K : Type u_1) : Type u_1
 number of parameters: 1
 fields:
@@ -3989,11 +3819,165 @@ constructor:
   ZkStarks.AIRChallenges.mk.{u_1} {K : Type u_1} (lambda : K) : ZkStarks.AIRChallenges K
 ```
 
-```lean -show (name := lean_context_38_4)
+:::
+::::
+
+## Theorem 7 (Canonical decomposition HVZK)
+
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `thm:zk:canonical`.
+
+The honest source fixes witness oracles before the AIR challenge and computes its quotient blocks before later queries. A shared full polynomial family supplies openings and batching. Ceiling division gives the actual degree budget. The simulator constructs surrogates, and Lemma 2 equates the entire masked batch law before an abstract FRI continuation. Both source laws are normalized. Concrete hash and FRI security are outside this model.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+The IOP from Protocol 3, with quotient decomposition (8) instead of (5), is perfect honest-verifier zero-knowledge.
+
+:::
+
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_39_1)
+#check ZkStarks.theorem7_canonical_hvzk
+```
+
+```leanOutput lean_output_39_1
+ZkStarks.theorem7_canonical_hvzk.{u_1, u_2} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
+  {h hp M C n n_F n_D : ℕ} {Coins : Type u_1} {Next : Type u_2}
+  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hg : g ≠ 0)
+  (hH : Finset.image (fun x => g * x) H = H) (queries : GaloisField p e → Coins → ZkStarks.QuerySet' p e H h n_F n_D)
+  (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
+  (h_reduced : air.reducedDegree = n + 1)
+  (h_rules : ∀ (i : Fin C), MvPolynomial.totalDegree (constraintPoly i) ≤ air.reducedDegree + 1)
+  (h_sel : ∀ (i : Fin C), (air.selector i).natDegree ≤ H.card - 1) (hpos : 1 ≤ h)
+  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F → ↥(queries a c).Q_F)
+  (lambda : GaloisField p e → Coins → GaloisField p e) (early : PMF (GaloisField p e))
+  (coins : GaloisField p e → PMF Coins) (hbudget : 2 * (e * n_F + n_D) ≤ h) (hpbudget : n_F + n_D ≤ hp)
+  (hdeep :
+    ∀ (a : GaloisField p e) (c : Coins) (x : ↥(queries a c).Q_D) (j : ZkStarks.AIRBatch.Claim M (n + 1) n_F),
+      (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠
+        ZkStarks.AIRBatch.point ((algebraMap (ZMod p) (GaloisField p e)) g) 1 (fun j => ↑(points a c j)) j)
+  (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H)
+  (hwdegree : ∀ (i : Fin M), (w i).degree < ↑H.card)
+  (continuation : ZkStarks.CanonicalIdeal.QueryView queries → PMF Next) :
+  ((ZkStarks.CanonicalIdeal.honestLaw g queries air hH constraintPoly h_tied points lambda early coins w hw hp).bind
+      fun v => continuation (ZkStarks.CanonicalIdeal.project g queries v)) =
+    (ZkStarks.CanonicalIdeal.simulatorLaw g queries air points lambda early coins hp).bind fun v =>
+      continuation (ZkStarks.CanonicalIdeal.project g queries v)
+```
+
+```lean -show (name := lean_output_39_2)
+#check ZkStarks.CanonicalIdeal.honestLaw_eq_simulatorLaw
+```
+
+```leanOutput lean_output_39_2
+ZkStarks.CanonicalIdeal.honestLaw_eq_simulatorLaw.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
+  {H : Finset (ZMod p)} {h hp M C n n_F n_D : ℕ} {Coins : Type u_1} (g : ZMod p)
+  (queries : GaloisField p e → Coins → ZkStarks.QuerySet' p e H h n_F n_D)
+  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (hg : g ≠ 0) (hH : Finset.image (fun x => g * x) H = H)
+  (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
+  (h_rules : ∀ (i : Fin C), MvPolynomial.totalDegree (constraintPoly i) ≤ n + 2)
+  (h_sel : ∀ (i : Fin C), (air.selector i).natDegree ≤ H.card - 1) (hpos : 1 ≤ h)
+  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F → ↥(queries a c).Q_F)
+  (lambda : GaloisField p e → Coins → GaloisField p e) (early : PMF (GaloisField p e))
+  (coins : GaloisField p e → PMF Coins) (hbudget : 2 * (e * n_F + n_D) ≤ h) (hpbudget : n_F + n_D ≤ hp)
+  (hdeep :
+    ∀ (a : GaloisField p e) (c : Coins) (x : ↥(queries a c).Q_D) (j : ZkStarks.AIRBatch.Claim M (n + 1) n_F),
+      (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠
+        ZkStarks.AIRBatch.point ((algebraMap (ZMod p) (GaloisField p e)) g) 1 (fun j => ↑(points a c j)) j)
+  (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H)
+  (hwdegree : ∀ (i : Fin M), (w i).degree < ↑H.card) :
+  ZkStarks.CanonicalIdeal.honestLaw g queries air hH constraintPoly h_tied points lambda early coins w hw hp =
+    ZkStarks.CanonicalIdeal.simulatorLaw g queries air points lambda early coins hp
+```
+
+```lean -show (name := lean_output_39_3)
+#check ZkStarks.CanonicalIdeal.polynomials_degree
+```
+
+```leanOutput lean_output_39_3
+ZkStarks.CanonicalIdeal.polynomials_degree {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
+  {h hp M C n : ℕ} (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p)
+  (hH : Finset.image (fun x => g * x) H = H) (challenges : ZkStarks.AIRChallenges (GaloisField p e))
+  (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
+  (h_rules : ∀ (i : Fin C), MvPolynomial.totalDegree (constraintPoly i) ≤ n + 2)
+  (h_sel : ∀ (i : Fin C), (air.selector i).natDegree ≤ H.card - 1) (hpos : 1 ≤ h) (w : Fin M → Polynomial (ZMod p))
+  (hw : ZkStarks.airTraceSatisfiesOnH air g w H) (hwdegree : ∀ (i : Fin M), (w i).degree < ↑H.card)
+  (s : ZkStarks.CanonicalIdeal.Source p e h hp M n) (i : Fin (M + (n + 1))) :
+  (ZkStarks.CanonicalIdeal.polynomials air g hH challenges constraintPoly h_tied w hw s i).degree <
+    ↑(H.card + ZkStarks.CanonicalIdeal.batchFreedom h hp n)
+```
+
+Lean context
+
+```lean -show (name := lean_context_39_1)
+#print ZkStarks.QuerySet'
+```
+
+```leanOutput lean_context_39_1
+structure ZkStarks.QuerySet' (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p)) (h n_F n_D : ℕ) :
+  Type
+number of parameters: 8
+fields:
+  ZkStarks.QuerySet'.Q_F : Finset (GaloisField p e)
+  ZkStarks.QuerySet'.Q_D : Finset (ZMod p)
+  ZkStarks.QuerySet'.h_Q_F_card : self.Q_F.card ≤ n_F
+  ZkStarks.QuerySet'.h_Q_D_card : self.Q_D.card ≤ n_D
+  ZkStarks.QuerySet'.h_Q_F_disjoint : ∀ q ∈ self.Q_F, q ∉ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) H
+  ZkStarks.QuerySet'.h_Q_D_disjoint : ∀ q ∈ self.Q_D, q ∉ H
+constructor:
+  ZkStarks.QuerySet'.mk {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] {H : Finset (ZMod p)} {h n_F n_D : ℕ}
+    (Q_F : Finset (GaloisField p e)) (Q_D : Finset (ZMod p)) (h_Q_F_card : Q_F.card ≤ n_F) (h_Q_D_card : Q_D.card ≤ n_D)
+    (h_Q_F_disjoint : ∀ q ∈ Q_F, q ∉ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) H)
+    (h_Q_D_disjoint : ∀ q ∈ Q_D, q ∉ H) : ZkStarks.QuerySet' p e H h n_F n_D
+```
+
+```lean -show (name := lean_context_39_2)
+#print ZkStarks.AIRConstraintSystem
+```
+
+```leanOutput lean_context_39_2
+structure ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
+  (M C : ℕ) : Type u_1
+number of parameters: 7
+fields:
+  ZkStarks.AIRConstraintSystem.selector : Fin C → Polynomial (ZMod p)
+  ZkStarks.AIRConstraintSystem.constraint : Fin C → ZkStarks.AIRConstraintEvaluator K M
+  ZkStarks.AIRConstraintSystem.reducedDegree : ℕ
+constructor:
+  ZkStarks.AIRConstraintSystem.mk.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [Algebra (ZMod p) K]
+    {M C : ℕ} (selector : Fin C → Polynomial (ZMod p)) (constraint : Fin C → ZkStarks.AIRConstraintEvaluator K M)
+    (reducedDegree : ℕ) : ZkStarks.AIRConstraintSystem p K M C
+```
+
+```lean -show (name := lean_context_39_3)
+#print ZkStarks.AIRChallenges
+```
+
+```leanOutput lean_context_39_3
+structure ZkStarks.AIRChallenges.{u_1} (K : Type u_1) : Type u_1
+number of parameters: 1
+fields:
+  ZkStarks.AIRChallenges.lambda : K
+constructor:
+  ZkStarks.AIRChallenges.mk.{u_1} {K : Type u_1} (lambda : K) : ZkStarks.AIRChallenges K
+```
+
+```lean -show (name := lean_context_39_4)
 #print ZkStarks.AIRConstraintEvaluatorTied
 ```
 
-```leanOutput lean_context_38_4
+```leanOutput lean_context_39_4
 structure ZkStarks.AIRConstraintEvaluatorTied.{u_1} {K : Type u_1} [Field K] {M : ℕ}
   (e : ZkStarks.AIRConstraintEvaluator K M) (P : ZkStarks.AIRConstraintPoly K M) : Prop
 number of parameters: 5
@@ -4034,20 +4018,20 @@ $$`\begin{aligned} q(X) &= \sum_{i=1}^{d} L_{H_i}(X) \cdot q_i(X), \end{aligned}
 :::leanColumn
 Lean declarations
 
-```lean -show (name := lean_output_39_1)
+```lean -show (name := lean_output_40_1)
 #check ZkStarks.LagrangeCosetGeometry.components
 ```
 
-```leanOutput lean_output_39_1
+```leanOutput lean_output_40_1
 ZkStarks.LagrangeCosetGeometry.components.{u_1} {F : Type u_1} [Field F] {n : ℕ}
   (G : ZkStarks.LagrangeCosetGeometry F n) (q : Polynomial F) : Fin (n + 1) → Polynomial F
 ```
 
-```lean -show (name := lean_output_39_2)
+```lean -show (name := lean_output_40_2)
 #check ZkStarks.LagrangeCosetGeometry.decomposition
 ```
 
-```leanOutput lean_output_39_2
+```leanOutput lean_output_40_2
 ZkStarks.LagrangeCosetGeometry.decomposition.{u_1} {F : Type u_1} [Field F] {n : ℕ}
   (G : ZkStarks.LagrangeCosetGeometry F n) (q : Polynomial F) : ∑ i, G.selector i * G.components q i = q
 ```
@@ -4077,20 +4061,20 @@ $$`L_{H_i}(X) = c_i \cdot \prod_{j\neq i} v_{H_j}(X)`
 :::leanColumn
 Lean declarations
 
-```lean -show (name := lean_output_40_1)
+```lean -show (name := lean_output_41_1)
 #check ZkStarks.lagrangeSelectorPolynomial
 ```
 
-```leanOutput lean_output_40_1
+```leanOutput lean_output_41_1
 ZkStarks.lagrangeSelectorPolynomial.{u_1} {F : Type u_1} [Field F] {n : ℕ} (vanishing : Fin (n + 1) → Polynomial F)
   (c : Fin (n + 1) → F) (i : Fin (n + 1)) : Polynomial F
 ```
 
-```lean -show (name := lean_output_40_2)
+```lean -show (name := lean_output_41_2)
 #print ZkStarks.LagrangeCosetGeometry
 ```
 
-```leanOutput lean_output_40_2
+```leanOutput lean_output_41_2
 structure ZkStarks.LagrangeCosetGeometry.{u_1} (F : Type u_1) [Field F] (n : ℕ) : Type u_1
 number of parameters: 3
 fields:
@@ -4123,7 +4107,7 @@ constructor:
 :::claimMeta
 Coverage status is `checked`.
 
-The paper location is LaTeX label `e:zk:quotients:lagrange`, PDF Equation (13).
+The paper location is LaTeX label `e:zk:quotients:lagrange`, PDF Equations (13) and (14).
 
 Defines the masked component polynomials and proves their evaluation formula, including the compensating final component.
 
@@ -4137,27 +4121,27 @@ $$`\begin{aligned} \hat q_i(X) &= q_i(X) + v_{H_i}(X) \cdot t_i(X) \in F[X]^{\lt
 
 with $`t_i(X)\leftarrow F[X]^{\lt  h_p}` and $`h_p` as specified below, and
 
-$$`\begin{aligned} \hat q_d(X) &= q_d(X) - v_{H_d}(X) \cdot \sum_{k=1}^{d-1} c_d^{-1}\cdot c_i\cdot t_i(X), \end{aligned}`
+$$`\begin{aligned} \hat q_d(X) &= q_d(X) - v_{H_d}(X) \cdot \sum_{i=1}^{d-1} c_d^{-1}\cdot c_i\cdot t_i(X), \end{aligned}`
 
 :::
 
 :::leanColumn
 Lean declarations
 
-```lean -show (name := lean_output_41_1)
+```lean -show (name := lean_output_42_1)
 #check ZkStarks.lagrangeMaskPolynomials
 ```
 
-```leanOutput lean_output_41_1
+```leanOutput lean_output_42_1
 ZkStarks.lagrangeMaskPolynomials.{u_1} {F : Type u_1} [Field F] {n : ℕ} (vanishing : Fin (n + 1) → Polynomial F)
   (c : Fin (n + 1) → F) (q : Fin (n + 1) → Polynomial F) (t : Fin n → Polynomial F) : Fin (n + 1) → Polynomial F
 ```
 
-```lean -show (name := lean_output_41_2)
+```lean -show (name := lean_output_42_2)
 #check ZkStarks.eval_lagrangeMaskPolynomials
 ```
 
-```leanOutput lean_output_41_2
+```leanOutput lean_output_42_2
 ZkStarks.eval_lagrangeMaskPolynomials.{u_1} {F : Type u_1} [Field F] {n : ℕ} (vanishing : Fin (n + 1) → Polynomial F)
   (c : Fin (n + 1) → F) (q : Fin (n + 1) → Polynomial F) (t : Fin n → Polynomial F) (z : F) :
   (fun i => Polynomial.eval z (ZkStarks.lagrangeMaskPolynomials vanishing c q t i)) =
@@ -4167,11 +4151,11 @@ ZkStarks.eval_lagrangeMaskPolynomials.{u_1} {F : Type u_1} [Field F] {n : ℕ} (
 
 Lean context
 
-```lean -show (name := lean_context_41_1)
+```lean -show (name := lean_context_42_1)
 #check ZkStarks.lagrangeMaskValues
 ```
 
-```leanOutput lean_context_41_1
+```leanOutput lean_context_42_1
 ZkStarks.lagrangeMaskValues.{u_1} {F : Type u_1} [Field F] {n : ℕ} (v c q : Fin (n + 1) → F) (t : Fin n → F) :
   Fin (n + 1) → F
 ```
@@ -4201,11 +4185,11 @@ $$`q(X) = \sum_{i=1}^{d} L_{H_i}(X) \cdot \hat q_i(X).`
 :::leanColumn
 Lean declaration
 
-```lean -show (name := lean_output_42_1)
+```lean -show (name := lean_output_43_1)
 #check ZkStarks.LagrangeCosetGeometry.masked_decomposition
 ```
 
-```leanOutput lean_output_42_1
+```leanOutput lean_output_43_1
 ZkStarks.LagrangeCosetGeometry.masked_decomposition.{u_1} {F : Type u_1} [Field F] {n : ℕ}
   (G : ZkStarks.LagrangeCosetGeometry F n) (q : Polynomial F) (t : Fin n → Polynomial F) :
   ∑ i, G.selector i * ZkStarks.lagrangeMaskPolynomials G.vanishing G.constants (G.components q) t i = q
@@ -4236,115 +4220,6 @@ $$`n_F + n_D \leq h_p,`
 :::leanColumn
 Lean declaration
 
-```lean -show (name := lean_output_43_1)
-#check ZkStarks.lagrangeAIR_openings_simulator_correct
-```
-
-```leanOutput lean_output_43_1
-ZkStarks.lagrangeAIR_openings_simulator_correct {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
-  {h n_F n_D M C n hp : ℕ} (G : ZkStarks.LagrangeCosetGeometry (GaloisField p e) n)
-  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hg : g ≠ 0)
-  (hH : Finset.image (fun x => g * x) H = H) (qs : ZkStarks.QuerySet' p e H h n_F n_D)
-  (hsafe : ∀ (i : Fin (n + 1)), ∀ z ∈ ZkStarks.toyWitnessQuerySet qs, z ∉ G.cosets i)
-  (h_budget : 2 * (e * n_F + n_D) ≤ h) (hp_budget : n_F + n_D ≤ hp)
-  (challenges : ZkStarks.AIRChallenges (GaloisField p e))
-  (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
-  (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
-  (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H) :
-  ZkStarks.lagrangeAIRHonestOpenings G g qs w hp
-      (ZkStarks.lagrangeAIRComponents G air g hH challenges constraintPoly h_tied w hw) =
-    ZkStarks.lagrangeAIRSimulatorOpenings G air g qs challenges hp
-```
-
-Lean context
-
-```lean -show (name := lean_context_43_1)
-#print ZkStarks.QuerySet'
-```
-
-```leanOutput lean_context_43_1
-structure ZkStarks.QuerySet' (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p)) (h n_F n_D : ℕ) :
-  Type
-number of parameters: 8
-fields:
-  ZkStarks.QuerySet'.Q_F : Finset (GaloisField p e)
-  ZkStarks.QuerySet'.Q_D : Finset (ZMod p)
-  ZkStarks.QuerySet'.h_Q_F_card : self.Q_F.card ≤ n_F
-  ZkStarks.QuerySet'.h_Q_D_card : self.Q_D.card ≤ n_D
-  ZkStarks.QuerySet'.h_Q_F_disjoint : ∀ q ∈ self.Q_F, q ∉ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) H
-  ZkStarks.QuerySet'.h_Q_D_disjoint : ∀ q ∈ self.Q_D, q ∉ H
-constructor:
-  ZkStarks.QuerySet'.mk {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] {H : Finset (ZMod p)} {h n_F n_D : ℕ}
-    (Q_F : Finset (GaloisField p e)) (Q_D : Finset (ZMod p)) (h_Q_F_card : Q_F.card ≤ n_F) (h_Q_D_card : Q_D.card ≤ n_D)
-    (h_Q_F_disjoint : ∀ q ∈ Q_F, q ∉ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) H)
-    (h_Q_D_disjoint : ∀ q ∈ Q_D, q ∉ H) : ZkStarks.QuerySet' p e H h n_F n_D
-```
-
-```lean -show (name := lean_context_43_2)
-#print ZkStarks.AIRConstraintSystem
-```
-
-```leanOutput lean_context_43_2
-structure ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
-  (M C : ℕ) : Type u_1
-number of parameters: 7
-fields:
-  ZkStarks.AIRConstraintSystem.selector : Fin C → Polynomial (ZMod p)
-  ZkStarks.AIRConstraintSystem.constraint : Fin C → ZkStarks.AIRConstraintEvaluator K M
-  ZkStarks.AIRConstraintSystem.reducedDegree : ℕ
-constructor:
-  ZkStarks.AIRConstraintSystem.mk.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [Algebra (ZMod p) K]
-    {M C : ℕ} (selector : Fin C → Polynomial (ZMod p)) (constraint : Fin C → ZkStarks.AIRConstraintEvaluator K M)
-    (reducedDegree : ℕ) : ZkStarks.AIRConstraintSystem p K M C
-```
-
-```lean -show (name := lean_context_43_3)
-#print ZkStarks.AIRChallenges
-```
-
-```leanOutput lean_context_43_3
-structure ZkStarks.AIRChallenges.{u_1} (K : Type u_1) : Type u_1
-number of parameters: 1
-fields:
-  ZkStarks.AIRChallenges.lambda : K
-constructor:
-  ZkStarks.AIRChallenges.mk.{u_1} {K : Type u_1} (lambda : K) : ZkStarks.AIRChallenges K
-```
-
-```lean -show (name := lean_context_43_4)
-#check ZkStarks.toyWitnessQuerySet
-```
-
-```leanOutput lean_context_43_4
-ZkStarks.toyWitnessQuerySet {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] {H : Finset (ZMod p)} {hdeg n_F n_D : ℕ}
-  (qs : ZkStarks.QuerySet' p e H hdeg n_F n_D) : Finset (GaloisField p e)
-```
-
-:::
-::::
-
-## Lagrange witness-randomizer bound
-
-:::claimMeta
-Coverage status is `checked`.
-
-The paper location is LaTeX label `e:lagrange:degfreedom:witness`, PDF Equation (17).
-
-The lower witness-mask query budget is used in the opening theorem. The trace-size upper bound is not part of that theorem's assumptions.
-
-:::
-
-::::claimComparison
-:::paperColumn
-Paper statement
-
-$$`2 \cdot\left(e \cdot n_F + n_D\right) \leq h \leq |H|.`
-
-:::
-
-:::leanColumn
-Lean declaration
-
 ```lean -show (name := lean_output_44_1)
 #check ZkStarks.lagrangeAIR_openings_simulator_correct
 ```
@@ -4354,7 +4229,6 @@ ZkStarks.lagrangeAIR_openings_simulator_correct {p e : ℕ} [Fact (Nat.Prime p)]
   {h n_F n_D M C n hp : ℕ} (G : ZkStarks.LagrangeCosetGeometry (GaloisField p e) n)
   (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hg : g ≠ 0)
   (hH : Finset.image (fun x => g * x) H = H) (qs : ZkStarks.QuerySet' p e H h n_F n_D)
-  (hsafe : ∀ (i : Fin (n + 1)), ∀ z ∈ ZkStarks.toyWitnessQuerySet qs, z ∉ G.cosets i)
   (h_budget : 2 * (e * n_F + n_D) ≤ h) (hp_budget : n_F + n_D ≤ hp)
   (challenges : ZkStarks.AIRChallenges (GaloisField p e))
   (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
@@ -4421,25 +4295,36 @@ constructor:
 ```
 
 ```lean -show (name := lean_context_44_4)
-#check ZkStarks.toyWitnessQuerySet
+#print ZkStarks.AIRConstraintEvaluatorTied
 ```
 
 ```leanOutput lean_context_44_4
-ZkStarks.toyWitnessQuerySet {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] {H : Finset (ZMod p)} {hdeg n_F n_D : ℕ}
-  (qs : ZkStarks.QuerySet' p e H hdeg n_F n_D) : Finset (GaloisField p e)
+structure ZkStarks.AIRConstraintEvaluatorTied.{u_1} {K : Type u_1} [Field K] {M : ℕ}
+  (e : ZkStarks.AIRConstraintEvaluator K M) (P : ZkStarks.AIRConstraintPoly K M) : Prop
+number of parameters: 5
+fields:
+  ZkStarks.AIRConstraintEvaluatorTied.eval_eq : ∀ (x sv : K) (w w' : ZkStarks.WitnessValueVector K M),
+      e.eval x sv w w' = ZkStarks.airConstraintPolyEval P x sv w w'
+constructor:
+  ZkStarks.AIRConstraintEvaluatorTied.mk.{u_1} {K : Type u_1} [Field K] {M : ℕ}
+    {e : ZkStarks.AIRConstraintEvaluator K M} {P : ZkStarks.AIRConstraintPoly K M}
+    (eval_eq :
+      ∀ (x sv : K) (w w' : ZkStarks.WitnessValueVector K M),
+        e.eval x sv w w' = ZkStarks.airConstraintPolyEval P x sv w w') :
+    ZkStarks.AIRConstraintEvaluatorTied e P
 ```
 
 :::
 ::::
 
-## Lemma 5 (Lagrange decomposition evaluation)
+## Lagrange witness-randomizer bound
 
 :::claimMeta
 Coverage status is `checked`.
 
-The paper location is LaTeX label `lem:lagrange:decomposition:evaluation`.
+The paper location is LaTeX label `e:lagrange:degfreedom:witness`, PDF Equation (17).
 
-The honest prover derives its quotient from the full randomized witness and constructs its Lagrange components. Cross-family masking hides individual component values conditional on their weighted total. The proof uses both masking budgets and avoidance of every decomposition coset.
+The lower witness-mask query budget is used in the opening theorem. The trace-size upper bound is not part of that theorem's assumptions.
 
 :::
 
@@ -4447,44 +4332,22 @@ The honest prover derives its quotient from the full randomized witness and cons
 :::paperColumn
 Paper statement
 
-Fix $`\lambda \in F` and query sets $`Q_F` and $`Q_D` of size $`|Q_F|\leq n_F` and $`|Q_D|\leq n_D` such that Equations (16) and (17) hold. Then the joint distribution of
-
-$$`\begin{aligned} (\hat w_1(z), \hat w_1(g\cdot z),\ldots, \hat w_M(z),\hat w_M(g\cdot z), \hat q_1(z), \ldots, \hat q_{d}(z))&|_{z\in Q_F}, \\ (\hat w_1(z), \ldots, \hat w_M(z), \hat q_1(z), \ldots, \hat q_{d}(z))&|_{z\in Q_D}, \end{aligned}`
-
-is independent of the witness polynomials $`(w_1(X), \ldots, w_M(X))`.
+$$`2 \cdot\left(e \cdot n_F + n_D\right) \leq h \leq |H|.`
 
 :::
 
 :::leanColumn
-Lean declarations
+Lean declaration
 
 ```lean -show (name := lean_output_45_1)
-#check ZkStarks.lagrangePolynomialMaskLaw_eq_of_sum_eq
-```
-
-```leanOutput lean_output_45_1
-ZkStarks.lagrangePolynomialMaskLaw_eq_of_sum_eq.{u_1} {F : Type u_1} [Field F] {n hp : ℕ} [Fintype F]
-  [MeasurableSpace F] [MeasurableSpace ↥(Polynomial.degreeLT F hp)]
-  [DiscreteMeasurableSpace ↥(Polynomial.degreeLT F hp)] (Q : Finset F) (hQ : Q.card ≤ hp) (v : Fin (n + 1) → ↥Q → F)
-  (c : Fin (n + 1) → F) (q q' : Fin (n + 1) → ↥Q → F) (hv : ∀ (i : Fin (n + 1)) (z : ↥Q), v i z ≠ 0)
-  (hc : c (Fin.last n) ≠ 0)
-  (h :
-    ∀ (z : ↥Q),
-      (ZkStarks.lagrangeValueSum (fun i => v i z) c fun i => q' i z) =
-        ZkStarks.lagrangeValueSum (fun i => v i z) c fun i => q i z) :
-  ZkStarks.lagrangePolynomialMaskMeasure Q v c q = ZkStarks.lagrangePolynomialMaskMeasure Q v c q'
-```
-
-```lean -show (name := lean_output_45_2)
 #check ZkStarks.lagrangeAIR_openings_simulator_correct
 ```
 
-```leanOutput lean_output_45_2
+```leanOutput lean_output_45_1
 ZkStarks.lagrangeAIR_openings_simulator_correct {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
   {h n_F n_D M C n hp : ℕ} (G : ZkStarks.LagrangeCosetGeometry (GaloisField p e) n)
   (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hg : g ≠ 0)
   (hH : Finset.image (fun x => g * x) H = H) (qs : ZkStarks.QuerySet' p e H h n_F n_D)
-  (hsafe : ∀ (i : Fin (n + 1)), ∀ z ∈ ZkStarks.toyWitnessQuerySet qs, z ∉ G.cosets i)
   (h_budget : 2 * (e * n_F + n_D) ≤ h) (hp_budget : n_F + n_D ≤ hp)
   (challenges : ZkStarks.AIRChallenges (GaloisField p e))
   (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
@@ -4493,22 +4356,6 @@ ZkStarks.lagrangeAIR_openings_simulator_correct {p e : ℕ} [Fact (Nat.Prime p)]
   ZkStarks.lagrangeAIRHonestOpenings G g qs w hp
       (ZkStarks.lagrangeAIRComponents G air g hH challenges constraintPoly h_tied w hw) =
     ZkStarks.lagrangeAIRSimulatorOpenings G air g qs challenges hp
-```
-
-```lean -show (name := lean_output_45_3)
-#check ZkStarks.LagrangeIdeal.observe_law
-```
-
-```leanOutput lean_output_45_3
-ZkStarks.LagrangeIdeal.observe_law {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
-  {h hp M n n_F n_D : ℕ} (G : ZkStarks.LagrangeCosetGeometry (GaloisField p e) n) (g : ZMod p)
-  (qs : ZkStarks.QuerySet' p e H h n_F n_D) (w : Fin M → Polynomial (ZMod p))
-  (components : (Fin M → ZkStarks.Prob.PolynomialsDegreeLt p h) → Fin (n + 1) → Polynomial (GaloisField p e)) :
-  MeasureTheory.Measure.map
-      (ZkStarks.LagrangeIdeal.observe g qs w fun s =>
-        ZkStarks.lagrangeMaskPolynomials G.vanishing G.constants (components s.1) fun j => ↑(s.2 j))
-      (ZkStarks.LagrangeIdeal.sourceLaw p e h hp M n) =
-    ZkStarks.lagrangeAIRHonestOpenings G g qs w hp components
 ```
 
 Lean context
@@ -4536,19 +4383,10 @@ constructor:
 ```
 
 ```lean -show (name := lean_context_45_2)
-#print ZkStarks.Prob.PolynomialsDegreeLt
-```
-
-```leanOutput lean_context_45_2
-@[expose] def ZkStarks.Prob.PolynomialsDegreeLt : (p : ℕ) → [Fact (Nat.Prime p)] → ℕ → Type :=
-fun p [Fact (Nat.Prime p)] h => { poly // poly.degree < ↑h }
-```
-
-```lean -show (name := lean_context_45_3)
 #print ZkStarks.AIRConstraintSystem
 ```
 
-```leanOutput lean_context_45_3
+```leanOutput lean_context_45_2
 structure ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
   (M C : ℕ) : Type u_1
 number of parameters: 7
@@ -4562,11 +4400,11 @@ constructor:
     (reducedDegree : ℕ) : ZkStarks.AIRConstraintSystem p K M C
 ```
 
-```lean -show (name := lean_context_45_4)
+```lean -show (name := lean_context_45_3)
 #print ZkStarks.AIRChallenges
 ```
 
-```leanOutput lean_context_45_4
+```leanOutput lean_context_45_3
 structure ZkStarks.AIRChallenges.{u_1} (K : Type u_1) : Type u_1
 number of parameters: 1
 fields:
@@ -4575,17 +4413,37 @@ constructor:
   ZkStarks.AIRChallenges.mk.{u_1} {K : Type u_1} (lambda : K) : ZkStarks.AIRChallenges K
 ```
 
+```lean -show (name := lean_context_45_4)
+#print ZkStarks.AIRConstraintEvaluatorTied
+```
+
+```leanOutput lean_context_45_4
+structure ZkStarks.AIRConstraintEvaluatorTied.{u_1} {K : Type u_1} [Field K] {M : ℕ}
+  (e : ZkStarks.AIRConstraintEvaluator K M) (P : ZkStarks.AIRConstraintPoly K M) : Prop
+number of parameters: 5
+fields:
+  ZkStarks.AIRConstraintEvaluatorTied.eval_eq : ∀ (x sv : K) (w w' : ZkStarks.WitnessValueVector K M),
+      e.eval x sv w w' = ZkStarks.airConstraintPolyEval P x sv w w'
+constructor:
+  ZkStarks.AIRConstraintEvaluatorTied.mk.{u_1} {K : Type u_1} [Field K] {M : ℕ}
+    {e : ZkStarks.AIRConstraintEvaluator K M} {P : ZkStarks.AIRConstraintPoly K M}
+    (eval_eq :
+      ∀ (x sv : K) (w w' : ZkStarks.WitnessValueVector K M),
+        e.eval x sv w w' = ZkStarks.airConstraintPolyEval P x sv w w') :
+    ZkStarks.AIRConstraintEvaluatorTied e P
+```
+
 :::
 ::::
 
-## Theorem 8 (Lagrange decomposition HVZK)
+## Lemma 5 (Lagrange decomposition evaluation)
 
 :::claimMeta
 Coverage status is `checked`.
 
-The paper location is LaTeX label `thm:zk:lagrange`.
+The paper location is LaTeX label `lem:lagrange:decomposition:evaluation`.
 
-The honest experiment fixes witnesses before the AIR challenge and quotient oracles before later queries. Openings and batching use the same full polynomial source. The simulator constructs surrogates, and Lemma 2 equates the entire masked batch law. A probability-valued FRI continuation receives that batch and permitted openings. The source laws are normalized; concrete hash and FRI security are outside this model.
+Disjoint cosets allow at most one vanishing factor at a query. The corresponding component then fixes the weighted total and the remaining masks act transitively. Interpolation over the query set gives the joint distribution.
 
 :::
 
@@ -4593,7 +4451,11 @@ The honest experiment fixes witnesses before the AIR challenge and quotient orac
 :::paperColumn
 Paper statement
 
-The IOP from Protocol 3, with quotient decomposition 15 instead of 5, is perfect honest-verifier zero-knowledge.
+Fix $`\lambda \in F` and query sets $`Q_F\subseteq F\setminus(D\cup H)` and $`Q_D\subseteq D` of size $`|Q_F|\leq n_F` and $`|Q_D|\leq n_D` such that Equations (16) and (17) hold. Then the joint distribution of
+
+$$`\begin{aligned} (\hat w_1(z), \hat w_1(g\cdot z),\ldots, \hat w_M(z),\hat w_M(g\cdot z), \hat q_1(z), \ldots, \hat q_{d}(z))&|_{z\in Q_F}, \\ (\hat w_1(z), \ldots, \hat w_M(z), \hat q_1(z), \ldots, \hat q_{d}(z))&|_{z\in Q_D}, \end{aligned}`
+
+is independent of the witness polynomials $`(w_1(X), \ldots, w_M(X))`.
 
 :::
 
@@ -4601,68 +4463,60 @@ The IOP from Protocol 3, with quotient decomposition 15 instead of 5, is perfect
 Lean declarations
 
 ```lean -show (name := lean_output_46_1)
-#check ZkStarks.theorem8_lagrange_hvzk
+#check ZkStarks.LagrangeCosetGeometry.only_zero
 ```
 
 ```leanOutput lean_output_46_1
-ZkStarks.theorem8_lagrange_hvzk.{u_1, u_2} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
-  {h hp M C n n_F n_D : ℕ} {Coins : Type u_1} {Next : Type u_2} (G : ZkStarks.LagrangeCosetGeometry (GaloisField p e) n)
-  (hcard : ∀ (i : Fin (n + 1)), (G.cosets i).card = H.card) (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C)
-  (g : ZMod p) (hg : g ≠ 0) (hH : Finset.image (fun x => g * x) H = H)
-  (queries : GaloisField p e → Coins → ZkStarks.QuerySet' p e H h n_F n_D)
-  (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
-  (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
-  (h_reduced : air.reducedDegree = n + 1)
-  (h_rules : ∀ (i : Fin C), MvPolynomial.totalDegree (constraintPoly i) ≤ air.reducedDegree + 1)
-  (h_sel : ∀ (i : Fin C), (air.selector i).natDegree ≤ H.card - 1) (hpos : 1 ≤ h)
-  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F ≃ ↥(queries a c).Q_F)
-  (lambda : GaloisField p e → Coins → GaloisField p e) (early : PMF (GaloisField p e))
-  (coins : GaloisField p e → PMF Coins) (hbudget : 2 * (e * n_F + n_D) ≤ h) (hpbudget : n_F + n_D ≤ hp)
-  (hsafe :
-    ∀ (a : GaloisField p e) (c : Coins) (i : Fin (n + 1)),
-      ∀ z ∈ ZkStarks.toyWitnessQuerySet (queries a c), z ∉ G.cosets i)
-  (hdeep :
-    ∀ (a : GaloisField p e) (c : Coins) (x : ↥(queries a c).Q_D) (j : ZkStarks.AIRBatch.Claim M (n + 1) n_F),
-      (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠
-        ZkStarks.AIRBatch.point ((algebraMap (ZMod p) (GaloisField p e)) g) 1 (fun j => ↑((points a c) j)) j)
-  (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H)
-  (hwdegree : ∀ (i : Fin M), (w i).degree < ↑H.card)
-  (continuation : ZkStarks.LagrangeIdeal.FullQueryView queries → PMF Next) :
-  ((ZkStarks.LagrangeIdeal.fullHonestLaw g queries G air hH constraintPoly h_tied points lambda early coins w hw
-          hp).bind
-      fun v => continuation (ZkStarks.LagrangeIdeal.fullProject g queries v)) =
-    (ZkStarks.LagrangeIdeal.fullSimulatorLaw g queries G air points lambda early coins hp).bind fun v =>
-      continuation (ZkStarks.LagrangeIdeal.fullProject g queries v)
+ZkStarks.LagrangeCosetGeometry.only_zero.{u_1} {n : ℕ} {F : Type u_1} [Field F] (G : ZkStarks.LagrangeCosetGeometry F n)
+  (z : F) (i j : Fin (n + 1)) (hi : Polynomial.eval z (G.vanishing i) = 0)
+  (hj : Polynomial.eval z (G.vanishing j) = 0) : i = j
 ```
 
 ```lean -show (name := lean_output_46_2)
-#check ZkStarks.LagrangeIdeal.fullHonestLaw_eq_simulatorLaw
+#check ZkStarks.lagrangeMaskValues_transitive
 ```
 
 ```leanOutput lean_output_46_2
-ZkStarks.LagrangeIdeal.fullHonestLaw_eq_simulatorLaw.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
-  {H : Finset (ZMod p)} {h hp M C n n_F n_D : ℕ} {Coins : Type u_1} (g : ZMod p)
-  (queries : GaloisField p e → Coins → ZkStarks.QuerySet' p e H h n_F n_D)
-  (G : ZkStarks.LagrangeCosetGeometry (GaloisField p e) n) (hcard : ∀ (i : Fin (n + 1)), (G.cosets i).card = H.card)
-  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (hg : g ≠ 0) (hH : Finset.image (fun x => g * x) H = H)
+ZkStarks.lagrangeMaskValues_transitive.{u_1} {F : Type u_1} [Field F] {n : ℕ} (v c q q' : Fin (n + 1) → F)
+  (hv : ∀ (i j : Fin (n + 1)), v i = 0 → v j = 0 → i = j) (hc : ∀ (i : Fin (n + 1)), c i ≠ 0)
+  (h : ZkStarks.lagrangeObservation v c q' = ZkStarks.lagrangeObservation v c q) :
+  ∃ t, ZkStarks.lagrangeMaskValues v c q' t = q
+```
+
+```lean -show (name := lean_output_46_3)
+#check ZkStarks.lagrangePolynomialMaskLaw_eq_of_sum_eq
+```
+
+```leanOutput lean_output_46_3
+ZkStarks.lagrangePolynomialMaskLaw_eq_of_sum_eq.{u_1} {F : Type u_1} [Field F] {n hp : ℕ} [Fintype F]
+  [MeasurableSpace F] [MeasurableSpace ↥(Polynomial.degreeLT F hp)]
+  [DiscreteMeasurableSpace ↥(Polynomial.degreeLT F hp)] (Q : Finset F) (hQ : Q.card ≤ hp) (v : Fin (n + 1) → ↥Q → F)
+  (c : Fin (n + 1) → F) (q q' : Fin (n + 1) → ↥Q → F)
+  (hv : ∀ (z : ↥Q) (i j : Fin (n + 1)), v i z = 0 → v j z = 0 → i = j) (hc : ∀ (i : Fin (n + 1)), c i ≠ 0)
+  (h :
+    ∀ (z : ↥Q),
+      (ZkStarks.lagrangeObservation (fun i => v i z) c fun i => q' i z) =
+        ZkStarks.lagrangeObservation (fun i => v i z) c fun i => q i z) :
+  ZkStarks.lagrangePolynomialMaskMeasure Q v c q = ZkStarks.lagrangePolynomialMaskMeasure Q v c q'
+```
+
+```lean -show (name := lean_output_46_4)
+#check ZkStarks.lagrangeAIR_openings_simulator_correct
+```
+
+```leanOutput lean_output_46_4
+ZkStarks.lagrangeAIR_openings_simulator_correct {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
+  {h n_F n_D M C n hp : ℕ} (G : ZkStarks.LagrangeCosetGeometry (GaloisField p e) n)
+  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hg : g ≠ 0)
+  (hH : Finset.image (fun x => g * x) H = H) (qs : ZkStarks.QuerySet' p e H h n_F n_D)
+  (h_budget : 2 * (e * n_F + n_D) ≤ h) (hp_budget : n_F + n_D ≤ hp)
+  (challenges : ZkStarks.AIRChallenges (GaloisField p e))
   (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
   (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
-  (h_rules : ∀ (i : Fin C), MvPolynomial.totalDegree (constraintPoly i) ≤ n + 2)
-  (h_sel : ∀ (i : Fin C), (air.selector i).natDegree ≤ H.card - 1) (hpos : 1 ≤ h)
-  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F ≃ ↥(queries a c).Q_F)
-  (lambda : GaloisField p e → Coins → GaloisField p e) (early : PMF (GaloisField p e))
-  (coins : GaloisField p e → PMF Coins) (hbudget : 2 * (e * n_F + n_D) ≤ h) (hpbudget : n_F + n_D ≤ hp)
-  (hsafe :
-    ∀ (a : GaloisField p e) (c : Coins) (i : Fin (n + 1)),
-      ∀ z ∈ ZkStarks.toyWitnessQuerySet (queries a c), z ∉ G.cosets i)
-  (hdeep :
-    ∀ (a : GaloisField p e) (c : Coins) (x : ↥(queries a c).Q_D) (j : ZkStarks.AIRBatch.Claim M (n + 1) n_F),
-      (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠
-        ZkStarks.AIRBatch.point ((algebraMap (ZMod p) (GaloisField p e)) g) 1 (fun j => ↑((points a c) j)) j)
-  (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H)
-  (hwdegree : ∀ (i : Fin M), (w i).degree < ↑H.card) :
-  ZkStarks.LagrangeIdeal.fullHonestLaw g queries G air hH constraintPoly h_tied points lambda early coins w hw hp =
-    ZkStarks.LagrangeIdeal.fullSimulatorLaw g queries G air points lambda early coins hp
+  (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H) :
+  ZkStarks.lagrangeAIRHonestOpenings G g qs w hp
+      (ZkStarks.lagrangeAIRComponents G air g hH challenges constraintPoly h_tied w hw) =
+    ZkStarks.lagrangeAIRSimulatorOpenings G air g qs challenges hp
 ```
 
 Lean context
@@ -4690,10 +4544,176 @@ constructor:
 ```
 
 ```lean -show (name := lean_context_46_2)
-#print ZkStarks.LagrangeCosetGeometry
+#print ZkStarks.AIRConstraintSystem
 ```
 
 ```leanOutput lean_context_46_2
+structure ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
+  (M C : ℕ) : Type u_1
+number of parameters: 7
+fields:
+  ZkStarks.AIRConstraintSystem.selector : Fin C → Polynomial (ZMod p)
+  ZkStarks.AIRConstraintSystem.constraint : Fin C → ZkStarks.AIRConstraintEvaluator K M
+  ZkStarks.AIRConstraintSystem.reducedDegree : ℕ
+constructor:
+  ZkStarks.AIRConstraintSystem.mk.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [Algebra (ZMod p) K]
+    {M C : ℕ} (selector : Fin C → Polynomial (ZMod p)) (constraint : Fin C → ZkStarks.AIRConstraintEvaluator K M)
+    (reducedDegree : ℕ) : ZkStarks.AIRConstraintSystem p K M C
+```
+
+```lean -show (name := lean_context_46_3)
+#print ZkStarks.AIRChallenges
+```
+
+```leanOutput lean_context_46_3
+structure ZkStarks.AIRChallenges.{u_1} (K : Type u_1) : Type u_1
+number of parameters: 1
+fields:
+  ZkStarks.AIRChallenges.lambda : K
+constructor:
+  ZkStarks.AIRChallenges.mk.{u_1} {K : Type u_1} (lambda : K) : ZkStarks.AIRChallenges K
+```
+
+```lean -show (name := lean_context_46_4)
+#check ZkStarks.lagrangeObservation
+```
+
+```leanOutput lean_context_46_4
+ZkStarks.lagrangeObservation.{u_1} {F : Type u_1} [Field F] {n : ℕ} (v c q : Fin (n + 1) → F) : F
+```
+
+:::
+::::
+
+## Theorem 8 (Lagrange decomposition HVZK)
+
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `thm:zk:lagrange`.
+
+Lemma 5 applies even on a decomposition coset. The full law retains trace disjointness and batch denominator separation. It uses the same sampled polynomials for both observations and the ordered batch, before any common randomized continuation.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+The IOP from Protocol 3, with quotient decomposition (15) instead of (5), is perfect honest-verifier zero-knowledge.
+
+:::
+
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_47_1)
+#check ZkStarks.theorem8_lagrange_hvzk
+```
+
+```leanOutput lean_output_47_1
+ZkStarks.theorem8_lagrange_hvzk.{u_1, u_2} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
+  {h hp M C n n_F n_D : ℕ} {Coins : Type u_1} {Next : Type u_2} (G : ZkStarks.LagrangeCosetGeometry (GaloisField p e) n)
+  (hcard : ∀ (i : Fin (n + 1)), (G.cosets i).card = H.card) (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C)
+  (g : ZMod p) (hg : g ≠ 0) (hH : Finset.image (fun x => g * x) H = H)
+  (queries : GaloisField p e → Coins → ZkStarks.QuerySet' p e H h n_F n_D)
+  (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
+  (h_reduced : air.reducedDegree = n + 1)
+  (h_rules : ∀ (i : Fin C), MvPolynomial.totalDegree (constraintPoly i) ≤ air.reducedDegree + 1)
+  (h_sel : ∀ (i : Fin C), (air.selector i).natDegree ≤ H.card - 1) (hpos : 1 ≤ h)
+  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F → ↥(queries a c).Q_F)
+  (lambda : GaloisField p e → Coins → GaloisField p e) (early : PMF (GaloisField p e))
+  (coins : GaloisField p e → PMF Coins) (hbudget : 2 * (e * n_F + n_D) ≤ h) (hpbudget : n_F + n_D ≤ hp)
+  (hdeep :
+    ∀ (a : GaloisField p e) (c : Coins) (x : ↥(queries a c).Q_D) (j : ZkStarks.AIRBatch.Claim M (n + 1) n_F),
+      (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠
+        ZkStarks.AIRBatch.point ((algebraMap (ZMod p) (GaloisField p e)) g) 1 (fun j => ↑(points a c j)) j)
+  (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H)
+  (hwdegree : ∀ (i : Fin M), (w i).degree < ↑H.card)
+  (continuation : ZkStarks.LagrangeIdeal.FullQueryView queries → PMF Next) :
+  ((ZkStarks.LagrangeIdeal.fullHonestLaw g queries G air hH constraintPoly h_tied points lambda early coins w hw
+          hp).bind
+      fun v => continuation (ZkStarks.LagrangeIdeal.fullProject g queries v)) =
+    (ZkStarks.LagrangeIdeal.fullSimulatorLaw g queries G air points lambda early coins hp).bind fun v =>
+      continuation (ZkStarks.LagrangeIdeal.fullProject g queries v)
+```
+
+```lean -show (name := lean_output_47_2)
+#check ZkStarks.LagrangeIdeal.fullHonestLaw_eq_simulatorLaw
+```
+
+```leanOutput lean_output_47_2
+ZkStarks.LagrangeIdeal.fullHonestLaw_eq_simulatorLaw.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
+  {H : Finset (ZMod p)} {h hp M C n n_F n_D : ℕ} {Coins : Type u_1} (g : ZMod p)
+  (queries : GaloisField p e → Coins → ZkStarks.QuerySet' p e H h n_F n_D)
+  (G : ZkStarks.LagrangeCosetGeometry (GaloisField p e) n) (hcard : ∀ (i : Fin (n + 1)), (G.cosets i).card = H.card)
+  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (hg : g ≠ 0) (hH : Finset.image (fun x => g * x) H = H)
+  (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
+  (h_rules : ∀ (i : Fin C), MvPolynomial.totalDegree (constraintPoly i) ≤ n + 2)
+  (h_sel : ∀ (i : Fin C), (air.selector i).natDegree ≤ H.card - 1) (hpos : 1 ≤ h)
+  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F → ↥(queries a c).Q_F)
+  (lambda : GaloisField p e → Coins → GaloisField p e) (early : PMF (GaloisField p e))
+  (coins : GaloisField p e → PMF Coins) (hbudget : 2 * (e * n_F + n_D) ≤ h) (hpbudget : n_F + n_D ≤ hp)
+  (hdeep :
+    ∀ (a : GaloisField p e) (c : Coins) (x : ↥(queries a c).Q_D) (j : ZkStarks.AIRBatch.Claim M (n + 1) n_F),
+      (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠
+        ZkStarks.AIRBatch.point ((algebraMap (ZMod p) (GaloisField p e)) g) 1 (fun j => ↑(points a c j)) j)
+  (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H)
+  (hwdegree : ∀ (i : Fin M), (w i).degree < ↑H.card) :
+  ZkStarks.LagrangeIdeal.fullHonestLaw g queries G air hH constraintPoly h_tied points lambda early coins w hw hp =
+    ZkStarks.LagrangeIdeal.fullSimulatorLaw g queries G air points lambda early coins hp
+```
+
+```lean -show (name := lean_output_47_3)
+#check ZkStarks.LagrangeIdeal.polynomials_degree
+```
+
+```leanOutput lean_output_47_3
+ZkStarks.LagrangeIdeal.polynomials_degree {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
+  {h hp M C n : ℕ} (G : ZkStarks.LagrangeCosetGeometry (GaloisField p e) n)
+  (hcard : ∀ (i : Fin (n + 1)), (G.cosets i).card = H.card) (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C)
+  (g : ZMod p) (hH : Finset.image (fun x => g * x) H = H) (challenges : ZkStarks.AIRChallenges (GaloisField p e))
+  (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
+  (h_rules : ∀ (i : Fin C), MvPolynomial.totalDegree (constraintPoly i) ≤ n + 2)
+  (h_sel : ∀ (i : Fin C), (air.selector i).natDegree ≤ H.card - 1) (hpos : 1 ≤ h) (w : Fin M → Polynomial (ZMod p))
+  (hw : ZkStarks.airTraceSatisfiesOnH air g w H) (hwdegree : ∀ (i : Fin M), (w i).degree < ↑H.card)
+  (s : ZkStarks.LagrangeIdeal.Source p e h hp M n) (i : Fin (M + (n + 1))) :
+  (ZkStarks.LagrangeIdeal.polynomials G air g hH challenges constraintPoly h_tied w hw s i).degree <
+    ↑(H.card + max ((n + 2) * h) hp)
+```
+
+Lean context
+
+```lean -show (name := lean_context_47_1)
+#print ZkStarks.QuerySet'
+```
+
+```leanOutput lean_context_47_1
+structure ZkStarks.QuerySet' (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p)) (h n_F n_D : ℕ) :
+  Type
+number of parameters: 8
+fields:
+  ZkStarks.QuerySet'.Q_F : Finset (GaloisField p e)
+  ZkStarks.QuerySet'.Q_D : Finset (ZMod p)
+  ZkStarks.QuerySet'.h_Q_F_card : self.Q_F.card ≤ n_F
+  ZkStarks.QuerySet'.h_Q_D_card : self.Q_D.card ≤ n_D
+  ZkStarks.QuerySet'.h_Q_F_disjoint : ∀ q ∈ self.Q_F, q ∉ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) H
+  ZkStarks.QuerySet'.h_Q_D_disjoint : ∀ q ∈ self.Q_D, q ∉ H
+constructor:
+  ZkStarks.QuerySet'.mk {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] {H : Finset (ZMod p)} {h n_F n_D : ℕ}
+    (Q_F : Finset (GaloisField p e)) (Q_D : Finset (ZMod p)) (h_Q_F_card : Q_F.card ≤ n_F) (h_Q_D_card : Q_D.card ≤ n_D)
+    (h_Q_F_disjoint : ∀ q ∈ Q_F, q ∉ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) H)
+    (h_Q_D_disjoint : ∀ q ∈ Q_D, q ∉ H) : ZkStarks.QuerySet' p e H h n_F n_D
+```
+
+```lean -show (name := lean_context_47_2)
+#print ZkStarks.LagrangeCosetGeometry
+```
+
+```leanOutput lean_context_47_2
 structure ZkStarks.LagrangeCosetGeometry.{u_1} (F : Type u_1) [Field F] (n : ℕ) : Type u_1
 number of parameters: 3
 fields:
@@ -4718,45 +4738,521 @@ constructor:
     ZkStarks.LagrangeCosetGeometry F n
 ```
 
-```lean -show (name := lean_context_46_3)
+```lean -show (name := lean_context_47_3)
 #check ZkStarks.LagrangeIdeal.FullQueryView
 ```
 
-```leanOutput lean_context_46_3
+```leanOutput lean_context_47_3
 ZkStarks.LagrangeIdeal.FullQueryView.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
   {h M n n_F n_D : ℕ} {Coins : Type u_1} (queries : GaloisField p e → Coins → ZkStarks.QuerySet' p e H h n_F n_D) :
   Type u_1
 ```
 
-```lean -show (name := lean_context_46_4)
+```lean -show (name := lean_context_47_4)
 #check ZkStarks.LagrangeIdeal.fullHonestLaw
 ```
 
-```leanOutput lean_context_46_4
+```leanOutput lean_context_47_4
 ZkStarks.LagrangeIdeal.fullHonestLaw.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
   {h M C n n_F n_D : ℕ} {Coins : Type u_1} (g : ZMod p)
   (queries : GaloisField p e → Coins → ZkStarks.QuerySet' p e H h n_F n_D)
   (G : ZkStarks.LagrangeCosetGeometry (GaloisField p e) n) (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C)
   (hH : Finset.image (fun x => g * x) H = H) (constraintPoly : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
   (h_tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
-  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F ≃ ↥(queries a c).Q_F)
+  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F → ↥(queries a c).Q_F)
   (lambda : GaloisField p e → Coins → GaloisField p e) (early : PMF (GaloisField p e))
   (coins : GaloisField p e → PMF Coins) (w : Fin M → Polynomial (ZMod p)) (hw : ZkStarks.airTraceSatisfiesOnH air g w H)
   (hp : ℕ) : PMF (ZkStarks.LagrangeIdeal.FullView g queries)
 ```
 
-```lean -show (name := lean_context_46_5)
+```lean -show (name := lean_context_47_5)
 #check ZkStarks.LagrangeIdeal.fullSimulatorLaw
 ```
 
-```leanOutput lean_context_46_5
+```leanOutput lean_context_47_5
 ZkStarks.LagrangeIdeal.fullSimulatorLaw.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
   {h M C n n_F n_D : ℕ} {Coins : Type u_1} (g : ZMod p)
   (queries : GaloisField p e → Coins → ZkStarks.QuerySet' p e H h n_F n_D)
   (G : ZkStarks.LagrangeCosetGeometry (GaloisField p e) n) (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C)
-  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F ≃ ↥(queries a c).Q_F)
+  (points : (a : GaloisField p e) → (c : Coins) → Fin n_F → ↥(queries a c).Q_F)
   (lambda : GaloisField p e → Coins → GaloisField p e) (early : PMF (GaloisField p e))
   (coins : GaloisField p e → PMF Coins) (hp : ℕ) : PMF (ZkStarks.LagrangeIdeal.FullView g queries)
+```
+
+:::
+::::
+
+## Equation (18) (extra Lagrange quotient)
+
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `e:zk:quotient:lagrange:coordinates`.
+
+An empty final interpolation set gives the product selector and the extra quotient. The identity includes all compensating masks. The degree proof uses the smaller bound for the final polynomial.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+$$`q(X)=\sum_{i=1}^d L_{H_i}(X)\cdot q_i(X)+v_{\bar H}(X)\cdot q_\ast(X),`
+
+:::
+
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_48_1)
+#print ZkStarks.LagrangeCosetGeometry.Extra
+```
+
+```leanOutput lean_output_48_1
+structure ZkStarks.LagrangeCosetGeometry.Extra.{u_1} {F : Type u_1} [Field F] {d : ℕ}
+  (G : ZkStarks.LagrangeCosetGeometry F d) (N : ℕ) : Prop
+number of parameters: 5
+fields:
+  ZkStarks.LagrangeCosetGeometry.Extra.first : ∀ (i : Fin d), (G.cosets i.castSucc).card = N
+  ZkStarks.LagrangeCosetGeometry.Extra.last : G.cosets (Fin.last d) = ∅
+  ZkStarks.LagrangeCosetGeometry.Extra.unit : G.constants (Fin.last d) = 1
+constructor:
+  ZkStarks.LagrangeCosetGeometry.Extra.mk.{u_1} {F : Type u_1} [Field F] {d : ℕ}
+    {G : ZkStarks.LagrangeCosetGeometry F d} {N : ℕ} (first : ∀ (i : Fin d), (G.cosets i.castSucc).card = N)
+    (last : G.cosets (Fin.last d) = ∅) (unit : G.constants (Fin.last d) = 1) : G.Extra N
+```
+
+```lean -show (name := lean_output_48_2)
+#check ZkStarks.LagrangeCosetGeometry.extra_identity
+```
+
+```leanOutput lean_output_48_2
+ZkStarks.LagrangeCosetGeometry.extra_identity.{u_1} {F : Type u_1} [Field F] {d N : ℕ}
+  (G : ZkStarks.LagrangeCosetGeometry F d) (hG : G.Extra N) (q : Polynomial F) (t : Fin d → Polynomial F) :
+  have u := ZkStarks.lagrangeMaskPolynomials G.vanishing G.constants (G.components q) t;
+  ∑ i, G.selector i.castSucc * u i.castSucc +
+      G.firstProduct * (G.components q (Fin.last d) - ∑ i, Polynomial.C (G.constants i.castSucc) * t i) =
+    q
+```
+
+```lean -show (name := lean_output_48_3)
+#check ZkStarks.LagrangeCosetGeometry.extra_last_degree
+```
+
+```leanOutput lean_output_48_3
+ZkStarks.LagrangeCosetGeometry.extra_last_degree.{u_1} {F : Type u_1} [Field F] {d N extra : ℕ}
+  (G : ZkStarks.LagrangeCosetGeometry F d) (hG : G.Extra N) (q : Polynomial F) (hq : q.degree < ↑(d * N + extra)) :
+  (G.components q (Fin.last d)).degree < ↑extra
+```
+
+```lean -show (name := lean_output_48_4)
+#check ZkStarks.LagrangeCosetGeometry.extra_masked_degree
+```
+
+```leanOutput lean_output_48_4
+ZkStarks.LagrangeCosetGeometry.extra_masked_degree.{u_1} {F : Type u_1} [Field F] {d N extra hp : ℕ}
+  (G : ZkStarks.LagrangeCosetGeometry F d) (hG : G.Extra N) (q : Polynomial F) (hq : q.degree < ↑(d * N + extra))
+  (t : Fin d → ↥(Polynomial.degreeLT F hp)) (i : Fin (d + 1)) :
+  (ZkStarks.lagrangeMaskPolynomials G.vanishing G.constants (G.components q) (fun j => ↑(t j)) i).degree <
+    ↑(max (N + hp) extra)
+```
+
+:::
+::::
+
+## Corollary 2 (coordinate openings and batching)
+
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is LaTeX label `cor:lagrange:coordinates`.
+
+The opening laws use enlarged conjugate queries. Projection commutes with reduction by a base polynomial. The full law assumes a matching read map, joint opening law, family degrees and separation. Specialization to the exact paper lists remains separate.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+The IOP from Protocol 3, with quotient decomposition (8), (15) or (18) and the randomized components given in base-field coordinates, is perfect honest-verifier zero-knowledge if $`k-1\leq 2|H|` for the degree bound $`k` of the chosen decomposition and
+
+$$`|\bar Q|\leq h_p,\qquad |\bar Q\cup g\bar Q|\leq h\leq |H|`
+
+for all query sets $`Q_F\subseteq F\setminus(D\cup H)` and $`Q_D\subseteq D` of size $`|Q_F|\leq n_F` and $`|Q_D|\leq n_D`.
+
+:::
+
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_49_1)
+#check ZkStarks.Coordinates.canonical
+```
+
+```leanOutput lean_output_49_1
+ZkStarks.Coordinates.canonical {p e M n C h hp nF nD : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
+  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hg : g ≠ 0)
+  (hH : Finset.image (fun x => g * x) H = H) (qs : ZkStarks.QuerySet' p e H h nF nD)
+  (witness : (ZkStarks.Prob.galoisClosure (ZkStarks.canonicalAIRWitnessQueries g qs)).card ≤ h)
+  (masks : (ZkStarks.toyWitnessQuerySet qs).card ≤ hp) (a : ZkStarks.AIRChallenges (GaloisField p e))
+  (P : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (P i)) (w : Fin M → Polynomial (ZMod p))
+  (hw : ZkStarks.airTraceSatisfiesOnH air g w H) :
+  PMF.map (ZkStarks.CanonicalIdeal.observe g qs w (ZkStarks.CanonicalIdeal.maskedComponents air g hH a P tied w hw))
+      (ZkStarks.CanonicalIdeal.sourcePMF p e h hp M n) =
+    ZkStarks.CanonicalIdeal.openingPMF air g qs a (ZkStarks.canonicalBlockSize H.card h n) n hp
+```
+
+```lean -show (name := lean_output_49_2)
+#check ZkStarks.Coordinates.lagrange
+```
+
+```leanOutput lean_output_49_2
+ZkStarks.Coordinates.lagrange {p e M n C h hp nF nD : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
+  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (g : ZMod p) (hg : g ≠ 0)
+  (hH : Finset.image (fun x => g * x) H = H) (qs : ZkStarks.QuerySet' p e H h nF nD)
+  (witness : (ZkStarks.Prob.galoisClosure (ZkStarks.canonicalAIRWitnessQueries g qs)).card ≤ h)
+  (masks : (ZkStarks.toyWitnessQuerySet qs).card ≤ hp) (a : ZkStarks.AIRChallenges (GaloisField p e))
+  (P : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (P i)) (w : Fin M → Polynomial (ZMod p))
+  (hw : ZkStarks.airTraceSatisfiesOnH air g w H) (G : ZkStarks.LagrangeCosetGeometry (GaloisField p e) n) :
+  PMF.map (ZkStarks.LagrangeIdeal.observe g qs w (ZkStarks.LagrangeIdeal.maskedComponents G air g hH a P tied w hw))
+      (ZkStarks.LagrangeIdeal.sourcePMF p e h hp M n) =
+    ZkStarks.LagrangeIdeal.openingPMF G air g qs a hp
+```
+
+```lean -show (name := lean_output_49_3)
+#check ZkStarks.Coordinates.from_closure
+```
+
+```leanOutput lean_output_49_3
+ZkStarks.Coordinates.from_closure {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] (Q : Finset (GaloisField p e))
+  (l : GaloisField p e →ₗ[ZMod p] ZMod p) (f r : Polynomial (GaloisField p e))
+  (agree : ∀ z ∈ ZkStarks.galoisClosure Q, Polynomial.eval z f = Polynomial.eval z r) (z : ↥Q) :
+  Polynomial.eval₂ (algebraMap (ZMod p) (GaloisField p e)) (↑z) (ZkStarks.Coordinates.project l f) =
+    Polynomial.eval₂ (algebraMap (ZMod p) (GaloisField p e)) (↑z) (ZkStarks.Coordinates.project l r)
+```
+
+```lean -show (name := lean_output_49_4)
+#check ZkStarks.Coordinates.oracle_values
+```
+
+```leanOutput lean_output_49_4
+ZkStarks.Coordinates.oracle_values {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] (Q : Finset (GaloisField p e))
+  (l : Option (GaloisField p e →ₗ[ZMod p] ZMod p)) (f : Polynomial (GaloisField p e))
+  (v : ↥(ZkStarks.Prob.galoisClosure Q) → GaloisField p e)
+  (hv : ∀ (z : ↥(ZkStarks.Prob.galoisClosure Q)), Polynomial.eval (↑z) f = v z) (z : ↥Q) :
+  Polynomial.eval (↑z) (ZkStarks.Coordinates.oracle l f) = ZkStarks.Coordinates.values Q l v z
+```
+
+```lean -show (name := lean_output_49_5)
+#check ZkStarks.Coordinates.fullLaw
+```
+
+```leanOutput lean_output_49_5
+ZkStarks.Coordinates.fullLaw.{u_1, u_2, u_3, u_4, u_5} {p e h m : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
+  {H : Finset (ZMod p)} {Early : Type u_1} {Coins : Type u_2} {S : Type u_3} {I : Type u_4} [Fintype I]
+  {V : Early → Coins → Type u_5} (Q : Early → Coins → Fin m → Finset (GaloisField p e))
+  (T : Early → Coins → Finset (ZMod p)) (beta : Early → Coins → GaloisField p e) (family : Early → Coins → I → Fin m)
+  (points : Early → Coins → I → GaloisField p e) (l : Fin m → Option (GaloisField p e →ₗ[ZMod p] ZMod p))
+  (size : ∀ (a : Early) (c : Coins) (i : Fin m), (Q a c i).card ≤ H.card + h)
+  (claims : ∀ (a : Early) (c : Coins) (j : I), points a c j ∈ Q a c (family a c j))
+  (fri : ∀ (a : Early) (c : Coins) (i : Fin m), ∀ x ∈ T a c, (algebraMap (ZMod p) (GaloisField p e)) x ∈ Q a c i)
+  (safe : ∀ (a : Early) (c : Coins) (x : ↥(T a c)) (j : I), (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ points a c j)
+  (source : PMF S) (early : PMF Early) (coins : Early → PMF Coins) (observe : (a : Early) → (c : Coins) → S → V a c)
+  (polys : Early → S → Fin m → Polynomial (GaloisField p e)) (sim : (a : Early) → (c : Coins) → PMF (V a c))
+  (read : (a : Early) → (c : Coins) → V a c → (i : Fin m) → ↥(ZkStarks.Prob.galoisClosure (Q a c i)) → GaloisField p e)
+  (degree : ∀ (a : Early) (s : S) (i : Fin m), (polys a s i).degree < ↑H.card + ↑h)
+  (agree :
+    ∀ (a : Early) (c : Coins) (s : S) (i : Fin m) (z : ↥(ZkStarks.Prob.galoisClosure (Q a c i))),
+      Polynomial.eval (↑z) (polys a s i) = read a c (observe a c s) i z)
+  (openings : ∀ (a : Early) (c : Coins), PMF.map (observe a c) source = sim a c) :
+  (ZkStarks.IdealOraclePMF.honestLaw T beta family points source early coins observe fun a s i =>
+      ZkStarks.Coordinates.oracle (l i) (polys a s i)) =
+    ZkStarks.IdealOraclePMF.simulatorLaw Q T beta family points early coins sim fun a c v i =>
+      ZkStarks.Coordinates.values (Q a c i) (l i) (read a c v i)
+```
+
+Lean context
+
+```lean -show (name := lean_context_49_1)
+#print ZkStarks.QuerySet'
+```
+
+```leanOutput lean_context_49_1
+structure ZkStarks.QuerySet' (p : ℕ) [Fact (Nat.Prime p)] (e : ℕ) [Fact (e > 0)] (H : Finset (ZMod p)) (h n_F n_D : ℕ) :
+  Type
+number of parameters: 8
+fields:
+  ZkStarks.QuerySet'.Q_F : Finset (GaloisField p e)
+  ZkStarks.QuerySet'.Q_D : Finset (ZMod p)
+  ZkStarks.QuerySet'.h_Q_F_card : self.Q_F.card ≤ n_F
+  ZkStarks.QuerySet'.h_Q_D_card : self.Q_D.card ≤ n_D
+  ZkStarks.QuerySet'.h_Q_F_disjoint : ∀ q ∈ self.Q_F, q ∉ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) H
+  ZkStarks.QuerySet'.h_Q_D_disjoint : ∀ q ∈ self.Q_D, q ∉ H
+constructor:
+  ZkStarks.QuerySet'.mk {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] {H : Finset (ZMod p)} {h n_F n_D : ℕ}
+    (Q_F : Finset (GaloisField p e)) (Q_D : Finset (ZMod p)) (h_Q_F_card : Q_F.card ≤ n_F) (h_Q_D_card : Q_D.card ≤ n_D)
+    (h_Q_F_disjoint : ∀ q ∈ Q_F, q ∉ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) H)
+    (h_Q_D_disjoint : ∀ q ∈ Q_D, q ∉ H) : ZkStarks.QuerySet' p e H h n_F n_D
+```
+
+```lean -show (name := lean_context_49_2)
+#print ZkStarks.AIRConstraintSystem
+```
+
+```leanOutput lean_context_49_2
+structure ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
+  (M C : ℕ) : Type u_1
+number of parameters: 7
+fields:
+  ZkStarks.AIRConstraintSystem.selector : Fin C → Polynomial (ZMod p)
+  ZkStarks.AIRConstraintSystem.constraint : Fin C → ZkStarks.AIRConstraintEvaluator K M
+  ZkStarks.AIRConstraintSystem.reducedDegree : ℕ
+constructor:
+  ZkStarks.AIRConstraintSystem.mk.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [Algebra (ZMod p) K]
+    {M C : ℕ} (selector : Fin C → Polynomial (ZMod p)) (constraint : Fin C → ZkStarks.AIRConstraintEvaluator K M)
+    (reducedDegree : ℕ) : ZkStarks.AIRConstraintSystem p K M C
+```
+
+```lean -show (name := lean_context_49_3)
+#print ZkStarks.AIRChallenges
+```
+
+```leanOutput lean_context_49_3
+structure ZkStarks.AIRChallenges.{u_1} (K : Type u_1) : Type u_1
+number of parameters: 1
+fields:
+  ZkStarks.AIRChallenges.lambda : K
+constructor:
+  ZkStarks.AIRChallenges.mk.{u_1} {K : Type u_1} (lambda : K) : ZkStarks.AIRChallenges K
+```
+
+```lean -show (name := lean_context_49_4)
+#check ZkStarks.Prob.galoisClosure
+```
+
+```leanOutput lean_context_49_4
+ZkStarks.Prob.galoisClosure {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e)) :
+  Finset (GaloisField p e)
+```
+
+:::
+::::
+
+## Coordinate protocol instantiation
+
+:::claimMeta
+Coverage status is `gap`.
+
+The paper location is V2 lines 1064 to 1065.
+
+The component laws and generic batching result above still need a single instantiation enumerating all basis coordinates, identifying the restricted views and discharging the read and degree premises for each variant.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+At each $`z\in\bar Q` the simulator chooses a component with nonzero coefficient in the identity for the given decomposition. It samples the other component values independently and uniformly in $`F` over all points and determines the remaining value from this identity and $`q(z)`. It then interpolates the components over $`\bar Q` and evaluates their coordinate polynomials over $`Q`. This gives the required joint distribution of the evaluation claims. Since every DEEP quotient has degree less than $`k-1`, the remaining transcript is simulated as in the proof of Theorem 8, using Lemma 2.
+
+:::
+
+:::leanColumn
+Lean coverage
+
+The excerpt is documented here without a corresponding Lean proof.
+
+The tracking reference is README.md#coverage.
+
+:::
+::::
+
+## Coordinate mask budgets
+
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is V2 lines 1067 to 1068.
+
+Interpolation uses the closure of component queries. Witness reduction uses its union with the shifted closure. The cardinality lemma counts both ordinary rows and the extra twice-shifted row for shifted claims.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+For $`Q=Q_F\cup Q_D`, we have $`|\bar Q|\leq e\cdot n_F+n_D` and $`|\bar Q\cup g\bar Q|\leq 2\cdot(e\cdot n_F+n_D)`, since $`|\overline{Q_F}|\leq e\cdot n_F` and $`Q_D\subseteq\mathbb F_p`. When the coordinate polynomials are also opened at $`g\cdot z`, the simulator needs the witness values at $`g^2\cdot z` to compute $`q(g\cdot z)` by (4). Counting the conjugates of these points gives the sufficient bounds $`2\cdot e\cdot n_F+n_D\leq h_p` and $`3\cdot e\cdot n_F+2\cdot n_D\leq h\leq |H|`.
+
+:::
+
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_51_1)
+#check ZkStarks.Coordinates.witness_budget
+```
+
+```leanOutput lean_output_51_1
+ZkStarks.Coordinates.witness_budget {p e h : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] (S : Finset (GaloisField p e))
+  (hs : (ZkStarks.galoisClosure S).card ≤ h) : ZkStarks.Prob.EvaluationRangeDegreeReduction S h
+```
+
+```lean -show (name := lean_output_51_2)
+#check ZkStarks.Coordinates.mask_budget
+```
+
+```leanOutput lean_output_51_2
+ZkStarks.Coordinates.mask_budget {p e hp : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] (Q : Finset (GaloisField p e))
+  (hs : (ZkStarks.Prob.galoisClosure Q).card ≤ hp) (values : ↥(ZkStarks.galoisClosure Q) → GaloisField p e) :
+  ∃ t, ∀ (z : ↥(ZkStarks.galoisClosure Q)), Polynomial.eval ↑z ↑t = values z
+```
+
+```lean -show (name := lean_output_51_3)
+#check ZkStarks.Coordinates.row_counts
+```
+
+```leanOutput lean_output_51_3
+ZkStarks.Coordinates.row_counts {p e nF nD : ℕ} [Fact (Nat.Prime p)] (Z T : Finset (GaloisField p e))
+  (b : GaloisField p e) (hz : Z.card ≤ e * nF) (ht : T.card ≤ nD) :
+  have shift := fun S => Finset.image (fun x => b * x) S;
+  have plain := Z ∪ T;
+  have both := plain ∪ shift Z;
+  plain.card ≤ e * nF + nD ∧
+    (plain ∪ shift plain).card ≤ 2 * (e * nF + nD) ∧
+      both.card ≤ 2 * e * nF + nD ∧ (both ∪ shift both).card ≤ 3 * e * nF + 2 * nD
+```
+
+Lean context
+
+```lean -show (name := lean_context_51_1)
+#check ZkStarks.Prob.galoisClosure
+```
+
+```leanOutput lean_context_51_1
+ZkStarks.Prob.galoisClosure {p : ℕ} [Fact (Nat.Prime p)] {e : ℕ} [Fact (e > 0)] (Q : Finset (GaloisField p e)) :
+  Finset (GaloisField p e)
+```
+
+:::
+::::
+
+## FFT coordinates on conjugate arguments
+
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is V2 lines 1070 to 1071.
+
+Base-field descent lifts each modulus to all conjugates. The recovery and projection lemmas supply the algebraic steps. A single FFT coordinate transcript theorem is still missing.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+For the FFT decomposition of Protocol 3, the witness bound (3) suffices for opening the coordinate polynomials at $`z^d` for $`z\in Q_F` and at $`x\in Q_D`. For every conjugate $`y` of these arguments, both $`X^d-y` and $`X^d-g^dy` divide the polynomial $`A(X)` in the proof of Lemma 3. Hence the same witness residues determine all $`q_j(y)` for fixed $`\lambda`, and interpolation over these points gives the evaluations of the coordinate polynomials as above.
+
+:::
+
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_52_1)
+#check ZkStarks.Coordinates.conjugate_factor
+```
+
+```leanOutput lean_output_52_1
+ZkStarks.Coordinates.conjugate_factor {p e : ℕ} [Fact (Nat.Prime p)] {A : Polynomial (ZMod p)} {d : ℕ}
+  {y : GaloisField p e}
+  (hy : Polynomial.X ^ d - Polynomial.C y ∣ Polynomial.map (algebraMap (ZMod p) (GaloisField p e)) A) (i : ℕ) :
+  Polynomial.X ^ d - Polynomial.C (y ^ p ^ i) ∣ Polynomial.map (algebraMap (ZMod p) (GaloisField p e)) A
+```
+
+```lean -show (name := lean_output_52_2)
+#check ZkStarks.Residue.recover_eq
+```
+
+```leanOutput lean_output_52_2
+ZkStarks.Residue.recover_eq {p e M c : ℕ} [Fact (Nat.Prime p)] {H : Finset (ZMod p)} {A : Polynomial (ZMod p)}
+  (hm : A.Monic) (hv : IsCoprime (ZkStarks.vanishingPoly H) A)
+  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M c) (g : ZMod p)
+  (a : ZkStarks.AIRChallenges (GaloisField p e)) (P : Fin c → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (hd : 0 < air.reducedDegree) (w : Fin M → Polynomial (ZMod p)) (dq : ZkStarks.AIRDerivedQuotient air H g a P w)
+  (y : GaloisField p e)
+  (h₁ : Polynomial.X ^ air.reducedDegree - Polynomial.C y ∣ Polynomial.map (algebraMap (ZMod p) (GaloisField p e)) A)
+  (h₂ :
+    Polynomial.X ^ air.reducedDegree -
+        Polynomial.C ((algebraMap (ZMod p) (GaloisField p e)) g ^ air.reducedDegree * y) ∣
+      Polynomial.map (algebraMap (ZMod p) (GaloisField p e)) A)
+  (i : Fin air.reducedDegree) :
+  ZkStarks.Residue.recover air g a P hm hv (fun j => (AdjoinRoot.mk A) (w j)) y i =
+    Polynomial.eval y (ZkStarks.residueComponents air.reducedDegree dq.quotient i)
+```
+
+```lean -show (name := lean_output_52_3)
+#check ZkStarks.Coordinates.from_closure
+```
+
+```leanOutput lean_output_52_3
+ZkStarks.Coordinates.from_closure {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] (Q : Finset (GaloisField p e))
+  (l : GaloisField p e →ₗ[ZMod p] ZMod p) (f r : Polynomial (GaloisField p e))
+  (agree : ∀ z ∈ ZkStarks.galoisClosure Q, Polynomial.eval z f = Polynomial.eval z r) (z : ↥Q) :
+  Polynomial.eval₂ (algebraMap (ZMod p) (GaloisField p e)) (↑z) (ZkStarks.Coordinates.project l f) =
+    Polynomial.eval₂ (algebraMap (ZMod p) (GaloisField p e)) (↑z) (ZkStarks.Coordinates.project l r)
+```
+
+Lean context
+
+```lean -show (name := lean_context_52_1)
+#check ZkStarks.vanishingPoly
+```
+
+```leanOutput lean_context_52_1
+ZkStarks.vanishingPoly.{u_1} {F : Type u_1} [Field F] (S : Finset F) : Polynomial F
+```
+
+```lean -show (name := lean_context_52_2)
+#print ZkStarks.AIRConstraintSystem
+```
+
+```leanOutput lean_context_52_2
+structure ZkStarks.AIRConstraintSystem.{u_1} (p : ℕ) [Fact (Nat.Prime p)] (K : Type u_1) [Field K] [Algebra (ZMod p) K]
+  (M C : ℕ) : Type u_1
+number of parameters: 7
+fields:
+  ZkStarks.AIRConstraintSystem.selector : Fin C → Polynomial (ZMod p)
+  ZkStarks.AIRConstraintSystem.constraint : Fin C → ZkStarks.AIRConstraintEvaluator K M
+  ZkStarks.AIRConstraintSystem.reducedDegree : ℕ
+constructor:
+  ZkStarks.AIRConstraintSystem.mk.{u_1} {p : ℕ} [Fact (Nat.Prime p)] {K : Type u_1} [Field K] [Algebra (ZMod p) K]
+    {M C : ℕ} (selector : Fin C → Polynomial (ZMod p)) (constraint : Fin C → ZkStarks.AIRConstraintEvaluator K M)
+    (reducedDegree : ℕ) : ZkStarks.AIRConstraintSystem p K M C
+```
+
+```lean -show (name := lean_context_52_3)
+#print ZkStarks.AIRChallenges
+```
+
+```leanOutput lean_context_52_3
+structure ZkStarks.AIRChallenges.{u_1} (K : Type u_1) : Type u_1
+number of parameters: 1
+fields:
+  ZkStarks.AIRChallenges.lambda : K
+constructor:
+  ZkStarks.AIRChallenges.mk.{u_1} {K : Type u_1} (lambda : K) : ZkStarks.AIRChallenges K
+```
+
+```lean -show (name := lean_context_52_4)
+#check ZkStarks.residueComponents
+```
+
+```leanOutput lean_context_52_4
+ZkStarks.residueComponents.{u_1} {F : Type u_1} [Field F] (d : ℕ) (q : Polynomial F) (i : Fin d) : Polynomial F
 ```
 
 :::
@@ -4796,7 +5292,7 @@ The excerpt is documented here without a corresponding Lean proof.
 :::claimMeta
 Coverage status is `documented`.
 
-The paper location is PDF Section 5, page 17, first two paragraphs.
+The paper location is Section 5, lines 1092–1099.
 
 This is an implementation-cost claim about FRI commitments and wide traces. The repository does not model commitment cost.
 
@@ -4806,7 +5302,9 @@ This is an implementation-cost claim about FRI commitments and wide traces. The 
 :::paperColumn
 Paper statement
 
-The size of the evaluation domain $`D` can be kept, at the cost of only a single additional commitment in the batching step of FRI. (Recall that using $`\mathsf{RS}[F,D,\hat k]` with $`\hat k = |H| + \lceil (d+1)/d\cdot h \rceil` in the batching step of FRI does not have significant impact on the overall sampling parameter $`n_D`.) Therefore, in the wide trace regime with many column polynomials to be commitment, the hashing costs remain essentially the same.
+The size of the evaluation domain $`D` can be kept, at the cost of only a single additional commitment in the batching step of FRI. (Recall that using $`\mathsf{RS}[F,D,\hat k]` with $`\hat k = |H| + \lceil (d+1)/d\cdot h \rceil` in the batching step of FRI does not have significant impact on the overall sampling parameter $`n_D`.) Therefore, in the wide trace regime with many column polynomials to be committed, the hashing costs remain essentially the same.
+
+If the prover runs FRI on the batch polynomial itself, as in Remark 3, the sampling parameter $`n_D` is chosen for the code $`\mathsf{RS}[F,D,K]` tested by the verifier. In Protocol 3 each DEEP quotient in (2) has degree less than $`\hat k-1` and the mask polynomial $`R` ranges over $`F[X]^{\lt \hat k-1}`, so the code must have $`K\geq\hat k-1` to contain the evaluations of every batch polynomial the honest prover can produce.
 
 :::
 
@@ -4823,7 +5321,7 @@ The excerpt is documented here without a corresponding Lean proof.
 :::claimMeta
 Coverage status is `documented`.
 
-The paper location is PDF Section 5, pages 17 to 18.
+The paper location is Section 5, lines 1129–1140.
 
 The FFT and arithmetic ratios are asymptotic estimates, not proof claims used by the Lean zero-knowledge results.
 
@@ -4853,6 +5351,118 @@ The excerpt is documented here without a corresponding Lean proof.
 :::
 ::::
 
+## Table 1 (benchmark scope)
+
+:::claimMeta
+Coverage status is `excluded`.
+
+The paper location is LaTeX label `tab:falcon`.
+
+The caption identifies the benchmark. Measured costs and security estimates lie outside the ideal-oracle model.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+The cost of zero-knowledge, including salted commitments, at a target of $`100` bits of proven security, measured on an Apple M4 Pro with $`12` threads.
+
+:::
+
+:::leanColumn
+Lean coverage
+
+The excerpt is documented here without a corresponding Lean proof.
+
+:::
+::::
+
+## Fiat-Shamir compilation
+
+:::claimMeta
+Coverage status is `excluded`.
+
+The paper location is V2 lines 1165 to 1168.
+
+Salted commitments, random-oracle simulation and concrete Merkle leaves require separate security arguments. Every revealed entry must be covered by the joint observation law.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+The prover hashes each Merkle leaf with an independent uniform salt and uses a fresh uniform salt for each round's Fiat-Shamir challenge. If the salts have $`\kappa` bits and the total number of leaves and of hash queries by the distinguisher is polynomial in $`\kappa`, the simulation argument of Theorem 26.2.1 in \[Building Cryptographic Proofs from Hash Functions\] bounds the zero-knowledge error of one proof in the classical programmable random oracle model by that of the IOP plus a negligible term. A Merkle opening reveals all entries of the leaf, so the IOP simulator must reproduce their joint distribution with the other openings, as in Remark 3 for the first folding step. If the query sets in our bounds account for these entries, the IOP simulation is exact, except in the visible-abort variant of Appendix A, where its error is the abort probability.
+
+:::
+
+:::leanColumn
+Lean coverage
+
+The excerpt is documented here without a corresponding Lean proof.
+
+:::
+::::
+
+# Formalization in Lean
+
+## Section 6 (formalization snapshot)
+
+:::claimMeta
+Coverage status is `documented`.
+
+The paper location is LaTeX label `s:lean`.
+
+The manuscript describes the older ePrint development. Its splitting, distinct nonzero point and Lagrange avoidance assumptions no longer describe Theorems 6 and 8 here. This revision also proves the coefficient split and cyclic completeness.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+Formalization in Lean
+
+:::
+
+:::leanColumn
+Lean coverage
+
+The excerpt is documented here without a corresponding Lean proof.
+
+:::
+::::
+
+# Open problems
+
+## Section 7 (open problems)
+
+:::claimMeta
+Coverage status is `documented`.
+
+The paper location is LaTeX label `s:open`.
+
+Research directions lie outside the finite distribution equalities tracked here.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+Open problems
+
+:::
+
+:::leanColumn
+Lean coverage
+
+The excerpt is documented here without a corresponding Lean proof.
+
+:::
+::::
+
 # Appendix A: Permutation arguments
 
 ## Appendix A permutation arguments
@@ -4862,7 +5472,7 @@ Coverage status is `documented`.
 
 The paper location is LaTeX label `s:permutation`, PDF Appendix A.
 
-This section container includes formal constraint rows and separate documented statistical-ZK guidance.
+Appendix A treats critical points, cyclic completeness and the statistical effect of a visible abort separately.
 
 :::
 
@@ -4887,9 +5497,9 @@ The excerpt is documented here without a corresponding Lean proof.
 :::claimMeta
 Coverage status is `checked`.
 
-The paper location is LaTeX label `e:grand:product`, PDF Equation (18).
+The paper location is LaTeX label `e:grand:product`, PDF Equation (19).
 
-Defines the finite-domain ratio in Equation (18) and proves it equals one from product equality and a nonzero denominator. Permutation equivalence and soundness are not proved.
+Equal products and a nonzero denominator give ratio one. This direction requires no permutation soundness argument.
 
 :::
 
@@ -4904,20 +5514,20 @@ $$`\prod_{x\in H} \frac{\alpha - w_1(x)}{\alpha - w_2(x)} = 1.`
 :::leanColumn
 Lean declarations
 
-```lean -show (name := lean_output_51_1)
+```lean -show (name := lean_output_61_1)
 #check ZkStarks.grandProductRatio
 ```
 
-```leanOutput lean_output_51_1
+```leanOutput lean_output_61_1
 ZkStarks.grandProductRatio.{u_1, u_2} {ι : Type u_1} {F : Type u_2} [Field F] (H : Finset ι) (alpha : F)
   (w₁ w₂ : ι → F) : F
 ```
 
-```lean -show (name := lean_output_51_2)
+```lean -show (name := lean_output_61_2)
 #check ZkStarks.grandProductRatio_eq_one_of_products_eq
 ```
 
-```leanOutput lean_output_51_2
+```leanOutput lean_output_61_2
 ZkStarks.grandProductRatio_eq_one_of_products_eq.{u_1, u_2} {ι : Type u_1} {F : Type u_2} [Field F] (H : Finset ι)
   (alpha : F) (w₁ w₂ : ι → F) (h_products : ∏ x ∈ H, (alpha - w₁ x) = ∏ x ∈ H, (alpha - w₂ x))
   (h_denominator : ∏ x ∈ H, (alpha - w₂ x) ≠ 0) : ZkStarks.grandProductRatio H alpha w₁ w₂ = 1
@@ -4931,9 +5541,9 @@ ZkStarks.grandProductRatio_eq_one_of_products_eq.{u_1, u_2} {ι : Type u_1} {F :
 :::claimMeta
 Coverage status is `checked`.
 
-The paper location is LaTeX label `e:running:product:initial:constraint`, PDF Equation (19).
+The paper location is LaTeX label `e:running:product:initial:constraint`, PDF Equation (20).
 
-Defines the scalar boundary equation. A global cyclic running-product witness is not constructed.
+The initial value is one. The cyclic construction below enforces this boundary even at critical challenges.
 
 :::
 
@@ -4948,11 +5558,11 @@ $$`\begin{aligned} (Z(x) - 1) \cdot L_1(x) &= 0, \end{aligned}`
 :::leanColumn
 Lean declaration
 
-```lean -show (name := lean_output_52_1)
+```lean -show (name := lean_output_62_1)
 #print ZkStarks.runningProductInitialConstraint
 ```
 
-```leanOutput lean_output_52_1
+```leanOutput lean_output_62_1
 @[expose] def ZkStarks.runningProductInitialConstraint.{u_1} : {F : Type u_1} → [Field F] → F → F → Prop :=
 fun {F} [Field F] L₁ Z => L₁ * (Z - 1) = 0
 ```
@@ -4965,9 +5575,9 @@ fun {F} [Field F] L₁ Z => L₁ * (Z - 1) = 0
 :::claimMeta
 Coverage status is `checked`.
 
-The paper location is LaTeX label `e:running:product:incremental:constraint`, PDF Equation (20).
+The paper location is LaTeX label `e:running:product:incremental:constraint`, PDF Equation (21).
 
-Defines the scalar adjacent-point equation. Global satisfiability over the trace domain is not proved.
+This scalar transition applies to adjacent nodes, including the last step back to the initial node. The global construction below uses the muted transition.
 
 :::
 
@@ -4982,14 +5592,61 @@ $$`\begin{aligned} Z(g\cdot x)\cdot (\alpha - w_2(x)) &= Z(x)\cdot (\alpha - w_1
 :::leanColumn
 Lean declaration
 
-```lean -show (name := lean_output_53_1)
+```lean -show (name := lean_output_63_1)
 #print ZkStarks.runningProductIncrementalConstraint
 ```
 
-```leanOutput lean_output_53_1
+```leanOutput lean_output_63_1
 @[expose] def ZkStarks.runningProductIncrementalConstraint.{u_1} : {F : Type u_1} →
   [Field F] → F → F → F → F → F → Prop :=
 fun {F} [Field F] alpha w₁ w₂ Z Znext => Znext * (alpha - w₂) = Z * (alpha - w₁)
+```
+
+:::
+::::
+
+## Statistical distance for one visible abort
+
+:::claimMeta
+Coverage status is `checked`.
+
+The paper location is V2 line 1250.
+
+Under a uniform challenge and a common completed view on success, replacing exactly the challenges in R by a distinguishable abort gives event distance equal to the mass of R. This calculation assumes the stated abort behavior.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+If the prover visibly aborts exactly when $`\alpha\in R`, the statistical distance between the honest and simulated views for one execution is therefore $`\Pr[\alpha\in R]=|R|/|F|\leq |H|/|F|` for uniform $`\alpha`.
+
+:::
+
+:::leanColumn
+Lean declaration
+
+```lean -show (name := lean_output_64_1)
+#check ZkStarks.visibleAbort_distance
+```
+
+```leanOutput lean_output_64_1
+ZkStarks.visibleAbort_distance.{u_1, u_2} {F : Type u_1} [Field F] {V : Type u_2} [Fintype F] (R : Finset F)
+  (μ : PMF (F × V)) (uniform : PMF.map Prod.fst μ = ZkStarks.FiniteLaw.uniform) :
+  have honest := PMF.map (fun v => (v.1, if v.1 ∈ R then none else some v.2)) μ;
+  have sim := PMF.map (fun v => (v.1, some v.2)) μ;
+  ⨆ E, honest.toOuterMeasure E - sim.toOuterMeasure E = ↑R.card / ↑(Fintype.card F)
+```
+
+Lean context
+
+```lean -show (name := lean_context_64_1)
+#check ZkStarks.FiniteLaw.uniform
+```
+
+```leanOutput lean_context_64_1
+ZkStarks.FiniteLaw.uniform.{u_1} {A : Type u_1} [Fintype A] [Nonempty A] : PMF A
 ```
 
 :::
@@ -5000,7 +5657,7 @@ fun {F} [Field F] alpha w₁ w₂ Z Znext => Znext * (alpha - w₂) = Z * (alpha
 :::claimMeta
 Coverage status is `checked`.
 
-The paper location is PDF Appendix A, pages 20 to 21, critical-point discussion.
+The paper location is Appendix A, discussion before the weakened constraint.
 
 Proves local inconsistency when a backward critical point meets the first boundary, or a forward critical point meets the last boundary.
 
@@ -5012,31 +5669,31 @@ Paper statement
 
 It now depends on the position of forward and backward propagation points (if present), whether the constraint system is satisfiable.
 
-* If the first critical point on $`H` is a backward propagation point, including the case $`x=1`, then this contradicts the initial boundary condition imposed by (19). Likewise, if the last critical point of the domain is a forward propagation point.
+* If the first critical point on $`H` is a backward propagation point, including the case $`x=1`, then this contradicts the initial boundary condition imposed by (20). Likewise, if the last critical point of the domain is a forward propagation point.
 
-* If both first and last critical points are of the respective other types, then the prover may choose $`Z` throughout zero between these points. On the remaining interval around $`x= 1` the values of $`Z` are uniquely determined from (19) together with (20), and the resulting $`Z(X)` satisfies the constraints over the entire domain $`H`.
+* If both first and last critical points are of the respective other types, then the prover may choose $`Z` throughout zero between these points. On the remaining interval around $`x= 1` the values of $`Z` are uniquely determined from (20) together with (21), and the resulting $`Z(X)` satisfies the constraints over the entire domain $`H`.
 
 :::
 
 :::leanColumn
 Lean declarations
 
-```lean -show (name := lean_output_54_1)
+```lean -show (name := lean_output_65_1)
 #check ZkStarks.originalRunningProduct_unsatisfiable_at_first_backward_critical_point
 ```
 
-```leanOutput lean_output_54_1
+```leanOutput lean_output_65_1
 ZkStarks.originalRunningProduct_unsatisfiable_at_first_backward_critical_point.{u_1} {F : Type u_1} [Field F]
   (alpha w₁ : F) (h₁ : w₁ ≠ alpha) :
   ¬∃ Z Znext,
       ZkStarks.runningProductInitialConstraint 1 Z ∧ ZkStarks.runningProductIncrementalConstraint alpha w₁ alpha Z Znext
 ```
 
-```lean -show (name := lean_output_54_2)
+```lean -show (name := lean_output_65_2)
 #check ZkStarks.originalRunningProduct_unsatisfiable_at_last_forward_critical_point
 ```
 
-```leanOutput lean_output_54_2
+```leanOutput lean_output_65_2
 ZkStarks.originalRunningProduct_unsatisfiable_at_last_forward_critical_point.{u_1} {F : Type u_1} [Field F]
   (alpha w₂ : F) (h₂ : w₂ ≠ alpha) :
   ¬∃ Z Znext,
@@ -5052,9 +5709,9 @@ ZkStarks.originalRunningProduct_unsatisfiable_at_last_forward_critical_point.{u_
 :::claimMeta
 Coverage status is `checked`.
 
-The paper location is PDF Appendix A, page 21, weakened complete constraint.
+The paper location is Appendix A, lines 1287–1293.
 
-Proves equivalence with the original equation at regular points and acceptance at the two critical boundary cases. Global completeness and statistical zero knowledge are not proved.
+The modified transition agrees with the original at regular points and accepts the two critical boundary cases. The cyclic construction below treats all positions.
 
 :::
 
@@ -5073,42 +5730,42 @@ for all $`x\in H`.
 :::leanColumn
 Lean declarations
 
-```lean -show (name := lean_output_55_1)
+```lean -show (name := lean_output_66_1)
 #print ZkStarks.mutedRunningProductIncrementalConstraint
 ```
 
-```leanOutput lean_output_55_1
+```leanOutput lean_output_66_1
 @[expose] def ZkStarks.mutedRunningProductIncrementalConstraint.{u_1} : {F : Type u_1} →
   [Field F] → F → F → F → F → F → Prop :=
 fun {F} [Field F] alpha w₁ w₂ Z Znext => (alpha - w₁) * (alpha - w₂) * (Znext * (alpha - w₂) - Z * (alpha - w₁)) = 0
 ```
 
-```lean -show (name := lean_output_55_2)
+```lean -show (name := lean_output_66_2)
 #check ZkStarks.mutedRunningProductIncrementalConstraint_iff_of_regular
 ```
 
-```leanOutput lean_output_55_2
+```leanOutput lean_output_66_2
 ZkStarks.mutedRunningProductIncrementalConstraint_iff_of_regular.{u_1} {F : Type u_1} [Field F]
   {alpha w₁ w₂ Z Znext : F} (h₁ : alpha - w₁ ≠ 0) (h₂ : alpha - w₂ ≠ 0) :
   ZkStarks.mutedRunningProductIncrementalConstraint alpha w₁ w₂ Z Znext ↔
     ZkStarks.runningProductIncrementalConstraint alpha w₁ w₂ Z Znext
 ```
 
-```lean -show (name := lean_output_55_3)
+```lean -show (name := lean_output_66_3)
 #check ZkStarks.mutedRunningProduct_accepts_first_backward_critical_point
 ```
 
-```leanOutput lean_output_55_3
+```leanOutput lean_output_66_3
 ZkStarks.mutedRunningProduct_accepts_first_backward_critical_point.{u_1} {F : Type u_1} [Field F] (alpha w₁ Znext : F) :
   ZkStarks.runningProductInitialConstraint 1 1 ∧
     ZkStarks.mutedRunningProductIncrementalConstraint alpha w₁ alpha 1 Znext
 ```
 
-```lean -show (name := lean_output_55_4)
+```lean -show (name := lean_output_66_4)
 #check ZkStarks.mutedRunningProduct_accepts_last_forward_critical_point
 ```
 
-```leanOutput lean_output_55_4
+```leanOutput lean_output_66_4
 ZkStarks.mutedRunningProduct_accepts_last_forward_critical_point.{u_1} {F : Type u_1} [Field F] (alpha w₂ Z : F) :
   ZkStarks.runningProductInitialConstraint 1 1 ∧ ZkStarks.mutedRunningProductIncrementalConstraint alpha alpha w₂ Z 1
 ```
@@ -5116,14 +5773,14 @@ ZkStarks.mutedRunningProduct_accepts_last_forward_critical_point.{u_1} {F : Type
 :::
 ::::
 
-## Fractional-decomposition statistical-ZK guidance
+## Global cyclic completeness
 
 :::claimMeta
-Coverage status is `documented`.
+Coverage status is `checked`.
 
-The paper location is PDF Appendix A, final paragraph on page 21.
+The paper location is V2 lines 1299 to 1301.
 
-This is a recommendation about an engineering tradeoff and does not state a precise theorem.
+Given distinct cyclic nodes and equal products, interpolation supplies a polynomial of degree below the cycle length. It starts at one and satisfies every muted transition, including wraparound.
 
 :::
 
@@ -5131,7 +5788,87 @@ This is a recommendation about an engineering tradeoff and does not state a prec
 :::paperColumn
 Paper statement
 
-In certain applications (e.g. zero-knowledge virtual machines) permutation arguments are combined with lookup arguments into an overall argument based on fractional decompositions. For these combined arguments perfect zero-knowledge is often too costly, and we suggest to keep with statistical zero-knowledge.
+In the presence of critical points, the prover may craft a satisfying polynomial $`Z(X)` as indicated above in the second case. If $`g^a` and $`g^b` are the first and last critical points in the order $`1,g,\ldots,g^{|H|-1}`, set $`Z(g^j)=0` for $`a\lt j\le b` and propagate from $`Z(1)=1` forward to $`g^a` and backward to $`g^{b+1}`. Both factors are nonzero on the transitions used for propagation, while each remaining transition is muted or has zero on both sides, so interpolating the row values over $`H` gives a satisfying $`Z(X)`.
+
+:::
+
+:::leanColumn
+Lean declarations
+
+```lean -show (name := lean_output_67_1)
+#check ZkStarks.cycleMultipliers
+```
+
+```leanOutput lean_output_67_1
+ZkStarks.cycleMultipliers.{u_1} {F : Type u_1} [Field F] {n : ℕ} (a b : ℕ → F)
+  (same : ∏ i ∈ Finset.range n, a i = ∏ i ∈ Finset.range n, b i) :
+  ∃ r, ∏ i ∈ Finset.range n, r i = 1 ∧ ∀ i < n, a i ≠ 0 → b i ≠ 0 → r i * b i = a i
+```
+
+```lean -show (name := lean_output_67_2)
+#check ZkStarks.mutedRunningProduct_complete
+```
+
+```leanOutput lean_output_67_2
+ZkStarks.mutedRunningProduct_complete.{u_1} {F : Type u_1} [Field F] {n : ℕ} (hn : 0 < n) (x : ℕ → F)
+  (hinj : Set.InjOn x ↑(Finset.range n)) (wrap : x n = x 0) (alpha : F) (w₁ w₂ : ℕ → F)
+  (same : ∏ i ∈ Finset.range n, (alpha - w₁ i) = ∏ i ∈ Finset.range n, (alpha - w₂ i)) :
+  ∃ Z,
+    Z.degree < ↑n ∧
+      Polynomial.eval (x 0) Z = 1 ∧
+        ∀ i < n,
+          ZkStarks.mutedRunningProductIncrementalConstraint alpha (w₁ i) (w₂ i) (Polynomial.eval (x i) Z)
+            (Polynomial.eval (x (i + 1)) Z)
+```
+
+:::
+::::
+
+## Permutation soundness bound
+
+:::claimMeta
+Coverage status is `excluded`.
+
+The paper location is V2 lines 1312 to 1315.
+
+Completeness for equal products does not establish the acceptance bound for unequal multisets. The latter is a soundness claim.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+For fixed columns with unequal multisets of values, let $`U=\{w_i(x):x\in H,\ i=1,2\}`. For $`\alpha` outside $`U`, the recursion from $`Z(1)=1` stays nonzero, so a satisfying $`Z` gives (19) by multiplication around $`H`. Hence $`\alpha` is a root of the difference of the two monic product polynomials in $`Y`. Their root multiplicities differ and their leading terms cancel, so this difference is nonzero of degree at most $`|H|-1`. Thus for uniform $`\alpha\in F` the probability that the modified constraints admit a $`Z` is at most $`(|U|+|H|-1)/|F|`.
+
+:::
+
+:::leanColumn
+Lean coverage
+
+The excerpt is documented here without a corresponding Lean proof.
+
+:::
+::::
+
+## Fractional decomposition and leakage
+
+:::claimMeta
+Coverage status is `documented`.
+
+The paper location is Appendix A, lines 1317–1321.
+
+The disclosure example and statistical recommendation for logarithmic derivatives are outside the running-product proof.
+
+:::
+
+::::claimComparison
+:::paperColumn
+Paper statement
+
+In certain applications (e.g. zero-knowledge virtual machines) permutation arguments are combined with lookup arguments into an overall argument based on fractional decompositions. For such arguments, perfect zero-knowledge is often too costly, and we suggest using statistical zero-knowledge.
+
+For $`\alpha\notin R`, the logarithmic derivative argument \[Multivariate lookups based on logarithmic derivatives\] uses a running sum with increment $`1/(\alpha-w_1(x))-1/(\alpha-w_2(x))`. With an auxiliary column for the inverses $`1/(\alpha-w_1(x))`, the recursion becomes a polynomial constraint after multiplication by $`\alpha-w_2(x)`. Summing the increments shows that the recursion holds also at the last point of the domain exactly when $`\sum_{x\in H}1/(\alpha-w_1(x))=\sum_{x\in H}1/(\alpha-w_2(x))`, so the verifier need not receive either sum. Sending either sum can reveal a witness value even on a successful run. For example, if $`w_1` and $`w_2` are constant with value $`a`, their common sum $`s=|H|/(\alpha-a)` gives $`a=\alpha-|H|/s`. With the two auxiliary columns randomized as in Corollary 1 and the sums kept private, a visible abort on $`R` gives the same statistical distance as for the original grand product.
 
 :::
 

@@ -1,6 +1,7 @@
 .lake/
 .prose/
 .venv/
+/paper/
 build/span/
 build/verso-comparison/
 vendor/span-lea/build/
