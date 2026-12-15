@@ -34,9 +34,9 @@ This fraction counts checked rows among rows marked checked or gap. It does
 not count documented rows or measure how much of each mathematical claim is proved.
 
 Span's native environment inventory reports `24` paper objects,
-`21` fully formalized matches, and `87.5%` coverage.
-Its `34` alignment entries include `21` coherent,
-`0` paper-only, `10` Lean-only, and `3` incoherent spans.
+`22` fully formalized matches, and `91.7%` coverage.
+Its `34` alignment entries include `22` coherent,
+`0` paper-only, `10` Lean-only, and `2` incoherent spans.
 The curated ledger also tracks supporting equations, section containers, and
 unlabeled claims. Local regeneration writes native Span diagnostics to
 `build/span/compare.txt` and `build/span/stats.json` for separate inspection.
@@ -598,7 +598,7 @@ Coverage status is `checked`.
 
 The paper location is Protocol 2, lines 363–366.
 
-For k minus one at most twice the trace size, both pieces have degree below the trace size. Their weighted sum recovers the batch at every position. The converse obstruction outside this range is unproved.
+For k minus one at most twice the trace size, both pieces have degree below the trace size. Their weighted sum recovers the batch at every position. Above this limit the monomial at the trace size supplies a counterexample.
 
 :::
 
@@ -653,6 +653,16 @@ ZkStarks.BatchSplit.reads_eq.{u_1, u_2} {F : Type u_1} [Field F] {N k : ℕ} {J 
   (ZkStarks.BatchSplit.reads N k positions B j).1 +
       positions j ^ (k - 1 - N) * (ZkStarks.BatchSplit.reads N k positions B j).2 =
     Polynomial.eval (positions j) B
+```
+
+```lean -show (name := lean_output_7_4)
+#check ZkStarks.BatchSplit.obstruction
+```
+
+```leanOutput lean_output_7_4
+ZkStarks.BatchSplit.obstruction.{u_1} {F : Type u_1} [Field F] {N k : ℕ} (large : 2 * N < k - 1) :
+  (Polynomial.X ^ N).degree < ↑(k - 1) ∧
+    ∀ (L U : Polynomial F), L.degree < ↑N → L + Polynomial.X ^ (k - 1 - N) * U ≠ Polynomial.X ^ N
 ```
 
 Lean context
@@ -1949,6 +1959,17 @@ ZkStarks.FFTIdeal.polynomials {p e : ℕ} [Fact (Nat.Prime p)] {H : Finset (ZMod
   (s : ZkStarks.FFTIdeal.Source p h M) : Fin (M + air.reducedDegree) → Polynomial (GaloisField p e)
 ```
 
+```lean -show (name := lean_output_20_7)
+#check ZkStarks.Residue.queries_of_draws
+```
+
+```leanOutput lean_output_20_7
+ZkStarks.Residue.queries_of_draws {p e d nF nD : ℕ} [Fact (Nat.Prime p)] {H D : Finset (ZMod p)}
+  (z : Fin nF → ↥(ZkStarks.Residue.admissible H D d)) (x : Fin nD → ↥D) :
+  ZkStarks.Residue.Queries H D d (ZkStarks.IdealOraclePMF.support fun j => ↑(z j))
+    (ZkStarks.IdealOraclePMF.support fun j => ↑(x j)) nF nD
+```
+
 Lean context
 
 ```lean -show (name := lean_context_20_1)
@@ -2743,7 +2764,7 @@ Coverage status is `checked`.
 
 The paper location is LaTeX label `rem:air:zk`.
 
-Closure of D under multiplication by g gives separation at shifted claims. The powered trace exclusion gives coprimality. Lean leaves subgroup membership cost and expected rejection time unanalyzed.
+Zero belongs to the sampling domain when the trace and code domains omit zero and d is positive. Shift closure gives batch separation and powered trace exclusion gives coprimality. The rejection cost remains unanalyzed.
 
 :::
 
@@ -2759,10 +2780,27 @@ The exclusions $`z,z^d\notin D` suffice for the batch denominators, since $`gD=D
 Lean declarations
 
 ```lean -show (name := lean_output_27_1)
-#check ZkStarks.Residue.separation
+#check ZkStarks.Residue.admissible
 ```
 
 ```leanOutput lean_output_27_1
+ZkStarks.Residue.admissible {p e : ℕ} [Fact (Nat.Prime p)] (H D : Finset (ZMod p)) (d : ℕ) : Finset (GaloisField p e)
+```
+
+```lean -show (name := lean_output_27_2)
+#check ZkStarks.Residue.zero_admissible
+```
+
+```leanOutput lean_output_27_2
+ZkStarks.Residue.zero_admissible {p e d : ℕ} [Fact (Nat.Prime p)] {H D : Finset (ZMod p)} (hd : 0 < d) (hH : 0 ∉ H)
+  (hD : 0 ∉ D) : 0 ∈ ZkStarks.Residue.admissible H D d
+```
+
+```lean -show (name := lean_output_27_3)
+#check ZkStarks.Residue.separation
+```
+
+```leanOutput lean_output_27_3
 ZkStarks.Residue.separation {p e d nF nD : ℕ} [Fact (Nat.Prime p)] {H D : Finset (ZMod p)} {g : ZMod p}
   {Q : Finset (GaloisField p e)} {T : Finset (ZMod p)} (dom : ZkStarks.Residue.Domain H D g d)
   (qs : ZkStarks.Residue.Queries H D d Q T nF nD) {M : ℕ} (points : Fin nF → ↥Q) (x : ↥T)
@@ -2771,11 +2809,11 @@ ZkStarks.Residue.separation {p e d nF nD : ℕ} [Fact (Nat.Prime p)] {H D : Fins
     ZkStarks.AIRBatch.point ((algebraMap (ZMod p) (GaloisField p e)) g) d (fun i => ↑(points i)) j
 ```
 
-```lean -show (name := lean_output_27_2)
+```lean -show (name := lean_output_27_4)
 #check ZkStarks.Residue.coprime
 ```
 
-```leanOutput lean_output_27_2
+```leanOutput lean_output_27_4
 ZkStarks.Residue.coprime {p e d nF nD : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H D : Finset (ZMod p)} {g : ZMod p}
   {Q : Finset (GaloisField p e)} {T : Finset (ZMod p)} (dom : ZkStarks.Residue.Domain H D g d)
   (qs : ZkStarks.Residue.Queries H D d Q T nF nD) :
@@ -5147,7 +5185,7 @@ Coverage status is `checked`.
 
 The paper location is V2 lines 1070 to 1071.
 
-Base-field descent lifts each modulus to all conjugates. The recovery and projection lemmas supply the algebraic steps. A single FFT coordinate transcript theorem is still missing.
+Conjugating the two envelope factors supplies every value needed by coordinate interpolation. The joint law covers all base-linear coordinate readings of the honest components together with trace readings, under the original FFT budget. It stops before coordinate batching.
 
 :::
 
@@ -5163,21 +5201,51 @@ For the FFT decomposition of Protocol 3, the witness bound (3) suffices for open
 Lean declarations
 
 ```lean -show (name := lean_output_52_1)
-#check ZkStarks.Coordinates.conjugate_factor
+#check ZkStarks.Coordinates.fft
 ```
 
 ```leanOutput lean_output_52_1
+ZkStarks.Coordinates.fft {p e M C h nF nD : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
+  {Q : Finset (GaloisField p e)} {T D : Finset (ZMod p)} {g : ZMod p}
+  (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M C) (a : ZkStarks.AIRChallenges (GaloisField p e))
+  (P : Fin C → ZkStarks.AIRConstraintPoly (GaloisField p e) M)
+  (tied : ∀ (i : Fin C), ZkStarks.AIRConstraintEvaluatorTied (air.constraint i) (P i))
+  (dom : ZkStarks.Residue.Domain H D g air.reducedDegree)
+  (qs : ZkStarks.Residue.Queries H D air.reducedDegree Q T nF nD) (w : Fin M → Polynomial (ZMod p))
+  (hw : ZkStarks.airTraceSatisfiesOnH air g w H) (budget : 2 * air.reducedDegree * (e * nF + nD) + nD ≤ h) :
+  have Y := Finset.image (fun x => x ^ air.reducedDegree) Q ∪ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) T;
+  have R := ZkStarks.airQ1 g Q ∪ Finset.image (⇑(algebraMap (ZMod p) (GaloisField p e))) T;
+  have m := ⋯;
+  PMF.map
+      (fun s =>
+        (fun x => ZkStarks.witnessEvalAt (ZkStarks.canonicalAIRRandomizedWitness H w s) ↑x, fun i l z =>
+          Polynomial.eval (↑z)
+            (ZkStarks.Coordinates.oracle (some l)
+              ((ZkStarks.FFTIdeal.quotientWitness air g ⋯ a P tied w hw ⋯ s).components i))))
+      (ZkStarks.witnessMaskPMF p h M) =
+    PMF.map
+      (fun r =>
+        (fun x => ZkStarks.witnessEvalAt (ZkStarks.Residue.representative m r) ↑x, fun i l =>
+          ZkStarks.Coordinates.values Y (some l) fun y => ZkStarks.Residue.recover air g a P m ⋯ r (↑y) i))
+      ZkStarks.FiniteLaw.uniform
+```
+
+```lean -show (name := lean_output_52_2)
+#check ZkStarks.Coordinates.conjugate_factor
+```
+
+```leanOutput lean_output_52_2
 ZkStarks.Coordinates.conjugate_factor {p e : ℕ} [Fact (Nat.Prime p)] {A : Polynomial (ZMod p)} {d : ℕ}
   {y : GaloisField p e}
   (hy : Polynomial.X ^ d - Polynomial.C y ∣ Polynomial.map (algebraMap (ZMod p) (GaloisField p e)) A) (i : ℕ) :
   Polynomial.X ^ d - Polynomial.C (y ^ p ^ i) ∣ Polynomial.map (algebraMap (ZMod p) (GaloisField p e)) A
 ```
 
-```lean -show (name := lean_output_52_2)
+```lean -show (name := lean_output_52_3)
 #check ZkStarks.Residue.recover_eq
 ```
 
-```leanOutput lean_output_52_2
+```leanOutput lean_output_52_3
 ZkStarks.Residue.recover_eq {p e M c : ℕ} [Fact (Nat.Prime p)] {H : Finset (ZMod p)} {A : Polynomial (ZMod p)}
   (hm : A.Monic) (hv : IsCoprime (ZkStarks.vanishingPoly H) A)
   (air : ZkStarks.AIRConstraintSystem p (GaloisField p e) M c) (g : ZMod p)
@@ -5194,11 +5262,11 @@ ZkStarks.Residue.recover_eq {p e M c : ℕ} [Fact (Nat.Prime p)] {H : Finset (ZM
     Polynomial.eval y (ZkStarks.residueComponents air.reducedDegree dq.quotient i)
 ```
 
-```lean -show (name := lean_output_52_3)
+```lean -show (name := lean_output_52_4)
 #check ZkStarks.Coordinates.from_closure
 ```
 
-```leanOutput lean_output_52_3
+```leanOutput lean_output_52_4
 ZkStarks.Coordinates.from_closure {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] (Q : Finset (GaloisField p e))
   (l : GaloisField p e →ₗ[ZMod p] ZMod p) (f r : Polynomial (GaloisField p e))
   (agree : ∀ z ∈ ZkStarks.galoisClosure Q, Polynomial.eval z f = Polynomial.eval z r) (z : ↥Q) :
@@ -5248,11 +5316,23 @@ constructor:
 ```
 
 ```lean -show (name := lean_context_52_4)
-#check ZkStarks.residueComponents
+#print ZkStarks.AIRConstraintEvaluatorTied
 ```
 
 ```leanOutput lean_context_52_4
-ZkStarks.residueComponents.{u_1} {F : Type u_1} [Field F] (d : ℕ) (q : Polynomial F) (i : Fin d) : Polynomial F
+structure ZkStarks.AIRConstraintEvaluatorTied.{u_1} {K : Type u_1} [Field K] {M : ℕ}
+  (e : ZkStarks.AIRConstraintEvaluator K M) (P : ZkStarks.AIRConstraintPoly K M) : Prop
+number of parameters: 5
+fields:
+  ZkStarks.AIRConstraintEvaluatorTied.eval_eq : ∀ (x sv : K) (w w' : ZkStarks.WitnessValueVector K M),
+      e.eval x sv w w' = ZkStarks.airConstraintPolyEval P x sv w w'
+constructor:
+  ZkStarks.AIRConstraintEvaluatorTied.mk.{u_1} {K : Type u_1} [Field K] {M : ℕ}
+    {e : ZkStarks.AIRConstraintEvaluator K M} {P : ZkStarks.AIRConstraintPoly K M}
+    (eval_eq :
+      ∀ (x sv : K) (w w' : ZkStarks.WitnessValueVector K M),
+        e.eval x sv w w' = ZkStarks.airConstraintPolyEval P x sv w w') :
+    ZkStarks.AIRConstraintEvaluatorTied e P
 ```
 
 :::

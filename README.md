@@ -99,8 +99,8 @@ excluded. The two gaps concern the following steps.
   decomposition. Lean proves recovery from conjugate openings, including
   the shifted row count, and the extra quotient identity and degree bound
   in Equation (18). The batch theorem takes agreement with the enlarged
-  opening law as a hypothesis. The FFT coordinate path has factor and
-  projection lemmas only.
+  opening law as a hypothesis. For FFT, `Coordinates.fft` gives the joint
+  trace and coordinate opening law under the original masking budget.
 
 The visible-abort calculation assumes the same completed view on success.
 It concerns a single execution with a uniform challenge. Simulator runtime,

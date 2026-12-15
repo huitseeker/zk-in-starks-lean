@@ -239,7 +239,8 @@
         "ZkStarks.AIRConstraintPoly",
         "ZkStarks.AIRDerivedQuotient",
         "ZkStarks.AIRDerivedQuotient.quotient_degree_lt_paper_budget",
-        "ZkStarks.FFTIdeal.polynomials"
+        "ZkStarks.FFTIdeal.polynomials",
+        "ZkStarks.Residue.queries_of_draws"
       ],
       "note": "The domain records closure under shifts, trace powers and disjointness. The DEEP conditions exclude domain points and powered arguments in the domain or powered trace. The degree proof uses the tied constraints and selector bounds.",
       "coverage_status": "checked",
@@ -273,13 +274,15 @@
         "rem:air:zk"
       ],
       "lean_decls": [
+        "ZkStarks.Residue.admissible",
+        "ZkStarks.Residue.zero_admissible",
         "ZkStarks.Residue.separation",
         "ZkStarks.Residue.coprime"
       ],
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `rem:air:zk`",
       "confidence": 0.9,
-      "scope_note": "Closure of D under multiplication by g gives separation at shifted claims. The powered trace exclusion gives coprimality. Lean leaves subgroup membership cost and expected rejection time unanalyzed."
+      "scope_note": "Zero belongs to the sampling domain when the trace and code domains omit zero and d is positive. Shift closure gives batch separation and powered trace exclusion gives coprimality. The rejection cost remains unanalyzed."
     },
     {
       "id": "align:theorem6-air-hvzk",
@@ -452,14 +455,15 @@
       "lean_decls": [
         "ZkStarks.BatchSplit.split",
         "ZkStarks.BatchSplit.masked",
-        "ZkStarks.BatchSplit.reads_eq"
+        "ZkStarks.BatchSplit.reads_eq",
+        "ZkStarks.BatchSplit.obstruction"
       ],
       "coverage_status": "checked",
       "paper_locator": "Protocol 2, lines 363–366",
       "confidence": 0.92,
       "paper_anchor": "e:batching",
       "paper_offset": 1,
-      "scope_note": "For k minus one at most twice the trace size, both pieces have degree below the trace size. Their weighted sum recovers the batch at every position. The converse obstruction outside this range is unproved."
+      "scope_note": "For k minus one at most twice the trace size, both pieces have degree below the trace size. Their weighted sum recovers the batch at every position. Above this limit the monomial at the trace size supplies a counterexample."
     },
     {
       "id": "paper:section-air",
@@ -1012,13 +1016,14 @@
       "title": "FFT coordinates on conjugate arguments",
       "paper_ids": [],
       "lean_decls": [
+        "ZkStarks.Coordinates.fft",
         "ZkStarks.Coordinates.conjugate_factor",
         "ZkStarks.Residue.recover_eq",
         "ZkStarks.Coordinates.from_closure"
       ],
       "coverage_status": "checked",
       "paper_locator": "V2 lines 1070 to 1071",
-      "scope_note": "Base-field descent lifts each modulus to all conjugates. The recovery and projection lemmas supply the algebraic steps. A single FFT coordinate transcript theorem is still missing.",
+      "scope_note": "Conjugating the two envelope factors supplies every value needed by coordinate interpolation. The joint law covers all base-linear coordinate readings of the honest components together with trace readings, under the original FFT budget. It stops before coordinate batching.",
       "paper_anchor": "cor:lagrange:coordinates",
       "paper_offset": 3
     },
