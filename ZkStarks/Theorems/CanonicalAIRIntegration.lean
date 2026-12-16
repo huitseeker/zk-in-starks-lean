@@ -3,7 +3,6 @@ public import ZkStarks.Lemmas.CanonicalMasking
 public import ZkStarks.Lemmas.Canonical
 public import ZkStarks.Lemmas.AIRSatisfaction
 public import ZkStarks.Lemmas.Evaluation
-public import ZkStarks.Prob.AIRPaper
 public import ZkStarks.Framework.ObservationZK
 public section
 @[expose] section
@@ -431,6 +430,30 @@ lemma canonicalAIRSimulatorOpenings_isProbabilityMeasure
     (Polynomial.degreeLT (GaloisField p e) hp)
   infer_instance
 
+/-- The exact support bounds also cover coordinate openings by taking
+the component support to be the set of all conjugates. -/
+theorem canonicalAIR_openings_of_reduction
+    (air : AIRConstraintSystem p (GaloisField p e) M C)
+    (g : ZMod p) (hg : g ≠ 0) (hH : H.image (g * ·) = H) (qs : QuerySet' p e H h n_F n_D)
+    (reduction : EvaluationRangeDegreeReduction (canonicalAIRWitnessQueries g qs) h)
+    (hQ : (toyWitnessQuerySet qs).card ≤ hp)
+    (challenges : AIRChallenges (GaloisField p e))
+    (constraintPoly : Fin C → AIRConstraintPoly (GaloisField p e) M)
+    (h_tied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
+    (w : Fin M → Polynomial (ZMod p)) (k : ℕ)
+    (data : CanonicalAIRDecomposition air g challenges constraintPoly w H h k n) :
+    canonicalAIRHonestOpenings g qs w k n hp data.components =
+      canonicalAIRSimulatorOpenings air g qs challenges k n hp := by
+  rw [canonicalAIRHonestOpenings,
+    canonicalPolynomialJointLaw_factor _ hQ _ _ _ _
+      (canonicalAIRTotal air g qs challenges)
+      (canonicalAIRDecomposition_total air g qs challenges constraintPoly h_tied w k data),
+    canonicalAIR_observation_law,
+    jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_degreeReduction
+      H w (fun _ => 0) _ h
+      reduction (canonicalAIRWitnessQueries_disjoint g hg hH qs)]
+  rfl
+
 /-- The joint opening law follows from the query budgets and the polynomial
 quotient identity. -/
 theorem canonicalAIR_openings_simulator_correct
@@ -449,16 +472,9 @@ theorem canonicalAIR_openings_simulator_correct
         (Finset.card_union_le _ _).trans (Nat.add_le_add_left Finset.card_image_le _)
       _ ≤ n_F + n_D := Nat.add_le_add qs.h_Q_F_card qs.h_Q_D_card
       _ ≤ hp := hp_budget
-  rw [canonicalAIRHonestOpenings,
-    canonicalPolynomialJointLaw_factor _ hQ _ _ _ _
-      (canonicalAIRTotal air g qs challenges)
-      (canonicalAIRDecomposition_total air g qs challenges constraintPoly h_tied w k data),
-    canonicalAIR_observation_law,
-    jointRandomizedWitnessEvaluationProbabilityMeasure_witness_independent_of_degreeReduction
-      H w (fun _ => 0) _ h
-      (canonicalAIRWitnessQueries_degreeReduction g qs h_budget)
-      (canonicalAIRWitnessQueries_disjoint g hg hH qs)]
-  rfl
+  exact canonicalAIR_openings_of_reduction air g hg hH qs
+    (canonicalAIRWitnessQueries_degreeReduction g qs h_budget) hQ challenges
+    constraintPoly h_tied w k data
 
 abbrev CanonicalAIREnlargedOpenings (g : ZMod p) (qs : QuerySet' p e H h n_F n_D)
     (M n : ℕ) :=

@@ -99,7 +99,7 @@ def openingPMF (c : Coins) : PMF (Observation (M := M) queries c) :=
 /-- Both the witness oracles and R are sampled before the independent query
 choices and batching challenge. The unit early challenge adds no randomness. -/
 def honestLaw
-    (points : ∀ c, Fin n_F ≃ (queries c).Q_F) (lambda : Coins → GaloisField p e)
+    (points : ∀ c, Fin n_F → (queries c).Q_F) (lambda : Coins → GaloisField p e)
     (coins : PMF Coins) (w : Fin M → Polynomial (ZMod p)) : PMF (View (M := M) queries) :=
   (IdealOraclePMF.honestLaw (H := H) (hdeg := h)
     (fun (_ : Unit) c => (queries c).Q_D) (fun _ => lambda)
@@ -111,7 +111,7 @@ def honestLaw
 /-- Presample verifier choices, sample zero-witness openings, and construct
 surrogates for all claims before simulating the entire masked batch. -/
 def simulatorLaw
-    (points : ∀ c, Fin n_F ≃ (queries c).Q_F) (lambda : Coins → GaloisField p e)
+    (points : ∀ c, Fin n_F → (queries c).Q_F) (lambda : Coins → GaloisField p e)
     (coins : PMF Coins) : PMF (View (M := M) queries) :=
   (IdealOraclePMF.simulatorLaw (H := H) (hdeg := h)
     (fun (_ : Unit) c _ => toyWitnessQuerySet (queries c)) (fun _ c => (queries c).Q_D)
@@ -122,7 +122,7 @@ def simulatorLaw
 /-- Lemma 1 replaces the joint observation law. Claim-specific Lemma 2
 compares the actual full polynomial source with the simulator's interpolants. -/
 theorem honestLaw_eq_simulatorLaw
-    (points : ∀ c, Fin n_F ≃ (queries c).Q_F) (lambda : Coins → GaloisField p e)
+    (points : ∀ c, Fin n_F → (queries c).Q_F) (lambda : Coins → GaloisField p e)
     (coins : PMF Coins) (hbudget : e * n_F + n_D ≤ h)
     (hsafe : ∀ c (x : (queries c).Q_D) j,
       algebraMap (ZMod p) (GaloisField p e) x.val ≠ (points c j).val)
@@ -164,7 +164,7 @@ queries in the honest experiment. -/
 theorem theorem4_protocol1_toy_iop_hvzk
     {Coins Next : Type*}
     (queries : Coins → QuerySet' p e H h n_F n_D)
-    (points : ∀ c, Fin n_F ≃ (queries c).Q_F) (lambda : Coins → GaloisField p e)
+    (points : ∀ c, Fin n_F → (queries c).Q_F) (lambda : Coins → GaloisField p e)
     (coins : PMF Coins)
     (hbudget : e * n_F + n_D ≤ h)
     (hsafe : ∀ c (x : (queries c).Q_D) j,

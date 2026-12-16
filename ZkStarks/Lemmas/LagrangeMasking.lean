@@ -178,6 +178,78 @@ theorem lagrangeValueSum_of_decomposition
   rw [Polynomial.eval_mul, hi]
   ring
 
+open scoped Classical
+
+/-- On a coset the selector identity fixes one component. Elsewhere use
+the quotient divided by the common product of the vanishing values. -/
+def lagrangeObservation (v c q : Fin (n + 1) → F) : F :=
+  if h : ∃ j, v j = 0 then q h.choose else lagrangeValueSum v c q
+
+def lagrangeReference (v c : Fin (n + 1) → F) (total : F) : Fin (n + 1) → F :=
+  if ∃ j, v j = 0 then fun _ => total else lagrangeDecode v c total
+
+lemma lagrangeReference_observation (v c : Fin (n + 1) → F) (total : F)
+    (hc : ∀ i, c i ≠ 0) :
+    lagrangeObservation v c (lagrangeReference v c total) = total := by
+  unfold lagrangeObservation lagrangeReference
+  split
+  · simp_all
+  · rename_i h
+    exact lagrangeValueSum_decode _ _ _ (fun he => h ⟨_, he⟩) (hc _)
+
+/-- Construct the translation on the whole affine hyperplane. If a first
+coordinate is fixed by its selector, its mask is free to adjust the last
+coordinate. Disjointness ensures this coefficient is nonzero. -/
+theorem lagrangeMaskValues_transitive (v c q q' : Fin (n + 1) → F)
+    (hv : ∀ i j, v i = 0 → v j = 0 → i = j) (hc : ∀ i, c i ≠ 0)
+    (h : lagrangeObservation v c q' = lagrangeObservation v c q) :
+    ∃ t, lagrangeMaskValues v c q' t = q := by
+  by_cases hit : ∃ j, v j = 0
+  · have fixed : ∀ i, v i = 0 → q' i = q i := by
+      intro i hi
+      rw [hv i hit.choose hi hit.choose_spec]
+      simpa only [lagrangeObservation, dite_eq_left hit] using h
+    let t := fun i : Fin n => (q i.castSucc - q' i.castSucc) / v i.castSucc
+    have first (i : Fin n) : lagrangeMaskValues v c q' t i.castSucc = q i.castSucc := by
+      simp only [lagrangeMaskValues, Fin.snoc_castSucc, t]
+      by_cases hi : v i.castSucc = 0
+      · simp [hi, fixed _ hi]
+      · rw [mul_div_cancel₀ _ hi]; ring
+    let l := Fin.last n
+    by_cases hl : v l = 0
+    · refine ⟨t, funext fun i => Fin.lastCases ?_ first i⟩
+      change lagrangeMaskValues v c q' t l = q l
+      simpa only [l, lagrangeMaskValues, Fin.snoc_last, show v (Fin.last n) = 0 from hl,
+        zero_mul, sub_zero] using fixed l hl
+    obtain ⟨j, hj⟩ : ∃ j : Fin n, v j.castSucc = 0 := by
+      obtain ⟨i, hi⟩ := hit
+      cases i using Fin.lastCases with
+      | last => exact False.elim (hl hi)
+      | cast j => exact ⟨j, hi⟩
+    let r := lagrangeMaskValues v c q' t
+    let b := v l * (c l)⁻¹ * c j.castSucc
+    have hb : b ≠ 0 := mul_ne_zero (mul_ne_zero hl (inv_ne_zero (hc l))) (hc _)
+    let u := fun i : Fin n => if i = j then (r l - q l) / b else 0
+    refine ⟨t + u, ?_⟩
+    rw [← lagrangeMaskValues_add]
+    change lagrangeMaskValues v c r u = q
+    funext i
+    cases i using Fin.lastCases with
+    | last =>
+      have hs : ∑ i, c i.castSucc * u i = c j.castSucc * ((r l - q l) / b) := by
+        simp [u]
+      simp only [lagrangeMaskValues, Fin.snoc_last, hs, ← mul_assoc]
+      change r l - b * ((r l - q l) / b) = q l
+      rw [mul_div_cancel₀ _ hb]; ring
+    | cast i =>
+      have hr : r i.castSucc = q i.castSucc := first i
+      by_cases he : i = j
+      · subst i
+        simp [lagrangeMaskValues, hj, hr]
+      · simp [lagrangeMaskValues, u, he, hr]
+  · exact lagrangeMaskValues_exists_of_sum_eq v c q q' (fun i hi => hit ⟨i, hi⟩) (hc _)
+      (by simpa only [lagrangeObservation, dite_eq_right hit] using h)
+
 section PolynomialMasks
 
 variable {hp : ℕ}
@@ -226,14 +298,15 @@ theorem lagrangePolynomialMaskMeasure_isProbabilityMeasure
 translation between two different unmasked component families. -/
 theorem lagrangePolynomialMaskLaw_eq_of_sum_eq
     (Q : Finset F) (hQ : Q.card ≤ hp) (v : Fin (n + 1) → Q → F) (c : Fin (n + 1) → F)
-    (q q' : Fin (n + 1) → Q → F) (hv : ∀ i z, v i z ≠ 0) (hc : c (Fin.last n) ≠ 0)
-    (h : ∀ z, lagrangeValueSum (fun i => v i z) c (fun i => q' i z) =
-      lagrangeValueSum (fun i => v i z) c (fun i => q i z)) :
+    (q q' : Fin (n + 1) → Q → F)
+    (hv : ∀ z i j, v i z = 0 → v j z = 0 → i = j) (hc : ∀ i, c i ≠ 0)
+    (h : ∀ z, lagrangeObservation (fun i => v i z) c (fun i => q' i z) =
+      lagrangeObservation (fun i => v i z) c (fun i => q i z)) :
     lagrangePolynomialMaskMeasure (hp := hp) Q v c q =
       lagrangePolynomialMaskMeasure (hp := hp) Q v c q' := by
   choose delta hdelta using fun z =>
-    lagrangeMaskValues_exists_of_sum_eq (fun i => v i z) c
-      (fun i => q i z) (fun i => q' i z) (fun i => hv i z) hc (h z)
+    lagrangeMaskValues_transitive (fun i => v i z) c
+      (fun i => q i z) (fun i => q' i z) (hv z) hc (h z)
   choose correction hcorrection using fun i =>
     canonical_bounded_interpolation Q hQ (fun z => delta z i)
   let translate := Equiv.addRight correction
@@ -262,17 +335,17 @@ def lagrangePolynomialMaskKernel
     (Q : Finset F) (v : Fin (n + 1) → Q → F) (c : Fin (n + 1) → F)
     (total : Q → F) : Measure (Fin (n + 1) → Q → F) :=
   lagrangePolynomialMaskMeasure (hp := hp) Q v c
-    (fun i z => lagrangeDecode (fun j => v j z) c (total z) i)
+    (fun i z => lagrangeReference (fun j => v j z) c (total z) i)
 
 theorem lagrangePolynomialMaskMeasure_eq_kernel
     (Q : Finset F) (hQ : Q.card ≤ hp) (v : Fin (n + 1) → Q → F) (c : Fin (n + 1) → F)
     (q : Fin (n + 1) → Q → F)
-    (hv : ∀ i z, v i z ≠ 0) (hc : c (Fin.last n) ≠ 0) :
+    (hv : ∀ z i j, v i z = 0 → v j z = 0 → i = j) (hc : ∀ i, c i ≠ 0) :
     lagrangePolynomialMaskMeasure (hp := hp) Q v c q =
       lagrangePolynomialMaskKernel (hp := hp) Q v c
-        (fun z => lagrangeValueSum (fun i => v i z) c (fun i => q i z)) :=
+        (fun z => lagrangeObservation (fun i => v i z) c (fun i => q i z)) :=
   lagrangePolynomialMaskLaw_eq_of_sum_eq Q hQ v c _ _ hv hc
-    (fun z => lagrangeValueSum_decode _ _ _ (hv (Fin.last n) z) hc)
+    (fun _ => lagrangeReference_observation _ _ _ hc)
 
 variable {S V : Type*}
 variable [MeasurableSpace S] [DiscreteMeasurableSpace S]
@@ -292,9 +365,10 @@ depends only on observed witness values. This does not require the individual
 unmasked components to be determined by those observations. -/
 theorem lagrangePolynomialJointLaw_factor
     (Q : Finset F) (hQ : Q.card ≤ hp) (v : Fin (n + 1) → Q → F) (c : Fin (n + 1) → F)
-    (hv : ∀ i z, v i z ≠ 0) (hc : c (Fin.last n) ≠ 0) (mu : Measure S) (observe : S → V)
+    (hv : ∀ z i j, v i z = 0 → v j z = 0 → i = j) (hc : ∀ i, c i ≠ 0)
+    (mu : Measure S) (observe : S → V)
     (components : S → Fin (n + 1) → Q → F) (total : V → Q → F)
-    (h_total : ∀ s z, lagrangeValueSum (fun i => v i z) c
+    (h_total : ∀ s z, lagrangeObservation (fun i => v i z) c
       (fun i => components s i z) = total (observe s) z) :
     lagrangePolynomialJointLaw (hp := hp) Q v c mu observe components =
       (Measure.map observe mu).bind (fun w => Measure.map (fun q => (w, q))

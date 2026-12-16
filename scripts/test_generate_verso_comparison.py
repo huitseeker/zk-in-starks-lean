@@ -42,8 +42,35 @@ class PaperConversionTests(unittest.TestCase):
         self.assertNotIn(r"Z(g\cdot x)", initial)
         self.assertIn(r"Z(g\cdot x)", incremental)
         self.assertNotIn("L_1", incremental)
-        self.assertEqual(crosswalk.REFERENCES["e:running:product:initial:constraint"], "19")
-        self.assertEqual(crosswalk.REFERENCES["e:running:product:incremental:constraint"], "20")
+        self.assertEqual(crosswalk.REFERENCES["e:running:product:initial:constraint"], "20")
+        self.assertEqual(crosswalk.REFERENCES["e:running:product:incremental:constraint"], "21")
+
+    def test_v2_counters_and_boundaries(self):
+        labels, statements = crosswalk.paper_label_inventory()
+        self.assertEqual(len(labels), 52)
+        for label, number, fragment in (
+            ("e:air:quotientfftdecomposition", "6", r"\bmod"),
+            ("cor:auxiliary-columns", "1", "satisfying auxiliary columns"),
+            ("e:zk:quotient:lagrange:coordinates", "18", r"q_\ast"),
+            ("cor:lagrange:coordinates", "2", r"|\bar Q\cup g\bar Q|"),
+            ("tab:falcon", "1", "salted commitments"),
+        ):
+            self.assertEqual(crosswalk.REFERENCES[label], number)
+            self.assertIn(fragment, statements[label])
+            self.assertNotIn(r"\begin{proof}", statements[label])
+        self.assertEqual(crosswalk.REFERENCES["rem:air:zk"], "5")
+        self.assertEqual(crosswalk.REFERENCES["thm:zk:lagrange"], "8")
+        self.assertEqual(crosswalk.REFERENCES["e:grand:product"], "19")
+
+    def test_unlabeled_boundaries(self):
+        excerpts = crosswalk.unlabeled_excerpts()
+        self.assertIn(r"\bmod X", excerpts["align:protocol2-decomposition-remark"])
+        self.assertIn(r"g^2", excerpts["align:coordinate-budgets"])
+        self.assertIn(r"|R|/|F|", excerpts["align:visible-abort"])
+        for excerpt in excerpts.values():
+            self.assertTrue(crosswalk.normalize_latex_text(excerpt))
+            for delimiter in (r"\ifanon", r"\section", r"\end{proof}", r"\label", r"\end{document}"):
+                self.assertNotIn(delimiter, excerpt)
 
     def test_alignment_keeps_nested_rows(self):
         self.assertEqual(len(crosswalk.alignment_rows(

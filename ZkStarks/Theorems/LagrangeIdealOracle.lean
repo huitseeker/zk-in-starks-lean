@@ -194,7 +194,7 @@ def fullHonestLaw
     (air : AIRConstraintSystem p (GaloisField p e) M C) (hH : H.image (g * ·) = H)
     (constraintPoly : Fin C → AIRConstraintPoly (GaloisField p e) M)
     (h_tied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
-    (points : ∀ a c, Fin n_F ≃ (queries a c).Q_F)
+    (points : ∀ a c, Fin n_F → (queries a c).Q_F)
     (lambda : GaloisField p e → Coins → GaloisField p e)
     (early : PMF (GaloisField p e)) (coins : GaloisField p e → PMF Coins)
     (w : Fin M → Polynomial (ZMod p)) (hw : airTraceSatisfiesOnH air g w H) (hp : ℕ) :
@@ -211,7 +211,7 @@ def fullHonestLaw
 def fullSimulatorLaw
     (G : LagrangeCosetGeometry (GaloisField p e) n)
     (air : AIRConstraintSystem p (GaloisField p e) M C)
-    (points : ∀ a c, Fin n_F ≃ (queries a c).Q_F)
+    (points : ∀ a c, Fin n_F → (queries a c).Q_F)
     (lambda : GaloisField p e → Coins → GaloisField p e)
     (early : PMF (GaloisField p e)) (coins : GaloisField p e → PMF Coins) (hp : ℕ) :
     PMF (FullView (M := M) (n := n) g queries) :=
@@ -232,11 +232,10 @@ theorem fullHonestLaw_eq_simulatorLaw
     (h_tied : ∀ i, AIRConstraintEvaluatorTied (air.constraint i) (constraintPoly i))
     (h_rules : ∀ i, (constraintPoly i).totalDegree ≤ n + 2)
     (h_sel : ∀ i, (air.selector i).natDegree ≤ H.card - 1) (hpos : 1 ≤ h)
-    (points : ∀ a c, Fin n_F ≃ (queries a c).Q_F)
+    (points : ∀ a c, Fin n_F → (queries a c).Q_F)
     (lambda : GaloisField p e → Coins → GaloisField p e)
     (early : PMF (GaloisField p e)) (coins : GaloisField p e → PMF Coins)
     (hbudget : 2 * (e * n_F + n_D) ≤ h) (hpbudget : n_F + n_D ≤ hp)
-    (hsafe : ∀ a c i z, z ∈ toyWitnessQuerySet (queries a c) → z ∉ G.cosets i)
     (hdeep : ∀ a c (x : (queries a c).Q_D) (j : AIRBatch.Claim M (n + 1) n_F),
       algebraMap (ZMod p) (GaloisField p e) x.val ≠
         AIRBatch.point (algebraMap (ZMod p) (GaloisField p e) g) 1
@@ -261,7 +260,7 @@ theorem fullHonestLaw_eq_simulatorLaw
   rw [← PMF.toMeasure_map _ _ Measurable.of_discrete, sourcePMF_toMeasure, openingPMF_toMeasure]
   unfold maskedComponents
   rw [observe_law,
-    lagrangeAIR_openings_simulator_correct G air g hg hH (queries a c) (hsafe a c)
+    lagrangeAIR_openings_simulator_correct G air g hg hH (queries a c)
       hbudget hpbudget ⟨a⟩ constraintPoly h_tied w hw]
 
 end FullProtocol
@@ -289,11 +288,10 @@ theorem theorem8_lagrange_hvzk
     (h_reduced : air.reducedDegree = n + 1)
     (h_rules : ∀ i, (constraintPoly i).totalDegree ≤ air.reducedDegree + 1)
     (h_sel : ∀ i, (air.selector i).natDegree ≤ H.card - 1) (hpos : 1 ≤ h)
-    (points : ∀ a c, Fin n_F ≃ (queries a c).Q_F)
+    (points : ∀ a c, Fin n_F → (queries a c).Q_F)
     (lambda : GaloisField p e → Coins → GaloisField p e)
     (early : PMF (GaloisField p e)) (coins : GaloisField p e → PMF Coins)
     (hbudget : 2 * (e * n_F + n_D) ≤ h) (hpbudget : n_F + n_D ≤ hp)
-    (hsafe : ∀ a c i z, z ∈ toyWitnessQuerySet (queries a c) → z ∉ G.cosets i)
     (hdeep : ∀ a c (x : (queries a c).Q_D) (j : AIRBatch.Claim M (n + 1) n_F),
       algebraMap (ZMod p) (GaloisField p e) x.val ≠
         AIRBatch.point (algebraMap (ZMod p) (GaloisField p e) g) 1
@@ -308,6 +306,6 @@ theorem theorem8_lagrange_hvzk
   have h_rules' : ∀ i, (constraintPoly i).totalDegree ≤ n + 2 := by
     simpa only [h_reduced, Nat.add_assoc] using h_rules
   rw [LagrangeIdeal.fullHonestLaw_eq_simulatorLaw g queries G hcard air hg hH constraintPoly
-    h_tied h_rules' h_sel hpos points lambda early coins hbudget hpbudget hsafe hdeep w hw hwdegree]
+    h_tied h_rules' h_sel hpos points lambda early coins hbudget hpbudget hdeep w hw hwdegree]
 
 end ZkStarks

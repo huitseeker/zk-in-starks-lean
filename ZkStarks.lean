@@ -7,16 +7,22 @@ public import ZkStarks.Framework.IdealOraclePMF
 public import ZkStarks.Lemmas.Evaluation
 public import ZkStarks.Lemmas.Decoupling
 public import ZkStarks.Lemmas.Protocol2Claims
+public import ZkStarks.Lemmas.BatchSplit
 public import ZkStarks.Lemmas.AIRSemantics
 public import ZkStarks.Lemmas.AIRSatisfaction
-public import ZkStarks.Lemmas.AIRFieldMap
 public import ZkStarks.Lemmas.EnvelopeDescent
-public import ZkStarks.Prob.AIRPaper
+public import ZkStarks.Prob.Residues
 public import ZkStarks.Lemmas.Canonical
 public import ZkStarks.Lemmas.LagrangeMasking
 public import ZkStarks.Lemmas.LagrangeDecomposition
 public import ZkStarks.Lemmas.Permutation
+public import ZkStarks.Theorems.RunningProduct
 public import ZkStarks.Theorems.AIRZK
+public import ZkStarks.Theorems.Auxiliary
+public import ZkStarks.Theorems.AuxiliaryExpansion
+public import ZkStarks.Theorems.CoordinateBatch
+public import ZkStarks.Theorems.CoordinateComponents
+public import ZkStarks.Theorems.CoordinateFFT
 public import ZkStarks.Theorems.CanonicalAIRIntegration
 public import ZkStarks.Theorems.ToyIdealOracle
 public import ZkStarks.Theorems.CanonicalIdealOracle
@@ -28,8 +34,8 @@ public section
 
 /-! # ZK in STARKs: Formalization
 
-This project formalizes the lemmas and theorems from "A note on adding zero-knowledge to STARK"
-by Ulrich Haböck and Al Kindi.
+The library follows V2 of "Adding Zero-Knowledge to Small-Field STARKs" (revision
+46ed3200). The Lemma 1 challenge retains the original ePrint 2024/1037 attribution.
 
 ## Paper Reference Mapping
 
@@ -38,8 +44,8 @@ by Ulrich Haböck and Al Kindi.
   Protocol 2 (FRI batch evaluation proof with zk [BSCR+19])
 - `ZkStarks.Theorems.ToyIdealOracle`: Protocol 1 (Toy IOP using FRI) and
   Theorem 4 (perfect honest-verifier zero-knowledge)
-- `ZkStarks.Lemmas.AIRSemantics`,
-  `ZkStarks.Prob.AIRPaper`, and `ZkStarks.Theorems.AIRZK`:
+- `ZkStarks.Prob.Residues`,
+  `ZkStarks.Theorems.ResidueAIR`, and `ZkStarks.Theorems.AIRZK`:
   Protocol 3 (IOP for AIR using DEEP-ALI), Lemma 3 (Quotient components),
   and Theorem 6 (perfect honest-verifier zero-knowledge)
 - `ZkStarks.Lemmas.CanonicalMasking` and
@@ -49,6 +55,12 @@ by Ulrich Haböck and Al Kindi.
 - `ZkStarks.Lemmas.LagrangeMasking`, `ZkStarks.Theorems.LagrangeAIRIntegration`,
   and `ZkStarks.Theorems.LagrangeIdealOracle`: Lemma 5 and Theorem 8 for
   the Lagrange decomposition
+- `ZkStarks.Lemmas.BatchSplit` covers the coefficient split and first-fold reads.
+- `ZkStarks.Theorems.AuxiliaryExpansion` reduces extension constraints to base
+  coordinates for the simulation in `ZkStarks.Theorems.Auxiliary` (Corollary 1).
+- `ZkStarks.Theorems.CoordinateComponents` covers Corollary 2 for canonical
+  and Lagrange components. `ZkStarks.Theorems.CoordinateFFT` covers the FFT variant.
+- `ZkStarks.Theorems.RunningProduct` covers cyclic completeness and abort distance.
 
 ## Terminology
 
@@ -69,10 +81,8 @@ normalized randomized continuation.
 - `ZkStarks.Prob.Finite` - Finite PMFs and measure adapters
 - `ZkStarks.Framework.AIRBatchClaims` and `ZkStarks.Framework.FFTBatchClaims` -
   Batch claims for AIR witnesses and quotient components
-- `ZkStarks.Lemmas.AIRSemantics.AmbientField` - Ambient-field algebra and
-  primitive-root Fourier recovery
-- `ZkStarks.Lemmas.AIRSemantics.QueryEnvironment` - Splitting-field query
-  setup, safety conditions, and masking budgets
+- `ZkStarks.Lemmas.AIRSemantics.AmbientField` - Ambient-field AIR definitions
+- `ZkStarks.Lemmas.ResidueQueries` - Protocol 3 separation and coprimality
 - `ZkStarks.Lemmas.ResidueDecomposition` - Polynomial decomposition by
   exponent residue classes
 - `ZkStarks.Theorems.FFTIdealOracle` - Full ideal-oracle laws for FFT

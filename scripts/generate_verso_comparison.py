@@ -43,11 +43,9 @@ CONTEXT_PRIORITY = {
             "ZkStarks.AIRConstraintSystem",
             "ZkStarks.AIRChallenges",
             "ZkStarks.AIRProtocolField",
-            "ZkStarks.AIRPaperFieldSetup",
-            "ZkStarks.AIRPaperQuerySetSetup",
-            "ZkStarks.AIRQbarWitnessMeasureInterface",
-            "ZkStarks.AIRLayerTwoCosetReconstructionData",
-            "ZkStarks.AIRLayerTwoSplittingFieldEnvironment",
+            "ZkStarks.Residue.Domain",
+            "ZkStarks.Residue.Queries",
+            "ZkStarks.Residue.decode",
             "ZkStarks.airDeepFullQueryDomain",
             "ZkStarks.airFRIFullQueryDomain",
             "ZkStarks.airLayerTwoMaskingBudget",
@@ -68,7 +66,7 @@ def paper_tex() -> Path:
         path = Path(configured).expanduser()
         return path if path.is_absolute() else ROOT / path
 
-    return ROOT / "paper" / "zk-in-starks" / "main.tex"
+    return ROOT / "paper" / "v2" / "main.tex"
 
 
 PAPER = paper_tex()
@@ -147,11 +145,11 @@ def paper_references(text: str) -> tuple[dict[str, str], dict[str, str]]:
     subsection = 0
     appendix = False
     group = "Introduction"
-    counters = dict(thm=0, lem=0, protocol=0, equation=0)
+    counters = dict(thm=0, lem=0, cor=0, table=0, protocol=0, equation=0)
     current = ""
     token = re.compile(
         r"\\appendix|\\(subsection|section)\{([^}]+)\}|"
-        r"\\begin\{(thm|rem|defn|lem|protocol|equation|align|multline|gather)(\*?)\}|"
+        r"\\begin\{(thm|rem|defn|lem|cor|table|protocol|equation|align|multline|gather)(\*?)\}|"
         r"\\label\{([^}]+)\}|\\\\|\\end\{(equation|align|multline|gather)(\*?)\}|\\\["
     )
     display = None
@@ -227,6 +225,14 @@ def display_statement_for_label(text: str, label_match: re.Match[str]) -> str:
             statement = LABEL_RE.sub("", statement)
             return "\\[\n" + statement.strip() + "\n\\]"
 
+    # Span does not consistently recognize the manuscript's cor environment.
+    cor = text.rfind(r"\begin{cor}", 0, label_pos)
+    if cor >= 0 and text.find(r"\end{cor}", cor) > label_pos:
+        return text[label_match.end():text.index(r"\end{cor}", label_pos)].strip()
+    if label_match.group(1).startswith("tab:"):
+        caption = text.rindex(r"\caption", 0, label_pos)
+        return braced_argument(text, caption + len(r"\caption"))[0]
+
     sections = list(SECTION_RE.finditer(text, 0, label_pos))
     if sections:
         section = sections[-1]
@@ -240,6 +246,14 @@ def display_statement_for_label(text: str, label_match: re.Match[str]) -> str:
 def paper_label_inventory() -> tuple[dict[str, int], dict[str, str]]:
     if not PAPER.exists():
         raise SystemExit(f"paper source not found: {PAPER}")
+    for name, expected in (
+        ("main.tex", "86ce850892adbc3b1c32ff45007083b1d8a4e872"),
+        ("SNARKs.bib", "61d226b8b4b57e5b73afe2db51171a154a616ee9"),
+    ):
+        path = PAPER if name == "main.tex" else PAPER.parent / name
+        actual = subprocess.check_output(["git", "hash-object", "--no-filters", path], text=True).strip()
+        if actual != expected:
+            raise SystemExit(f"expected V2 blob {expected} for {path}, got {actual}")
     text = strip_latex_comments(PAPER.read_text(encoding="utf-8"))
     REFERENCES.update(paper_references(text)[0])
     GROUPS.update(paper_references(text)[1])
@@ -639,8 +653,9 @@ def normalize_latex_text(text: str) -> str:
     text = text.strip()
     text, displays = normalize_display_math(text)
     text, inlines = isolate_inline_math(text)
-    text = text.replace(r"\noindent", "")
+    text = text.replace(r"\noindent", "").replace("~", " ")
     text = replace_command(text, "ulrich", lambda _: "")
+    text = re.sub(r"\\cite\[([^\]]+)\]", r"\1 in \\cite", text)
     text = replace_command(text, "cite", lambda keys: r"\[" + "; ".join(
         CITATIONS[key.strip()] for key in keys.split(",")) + r"\]")
     text = replace_command(text, "eqref", lambda key: "(" + REFERENCES[key] + ")")
@@ -668,17 +683,28 @@ def unlabeled_excerpts() -> dict[str, str]:
     text = strip_latex_comments(PAPER.read_text(encoding="utf-8"))
     boundaries = {
         "align:protocol2-decomposition-remark": (
-            "The decomposition into $h_0(X)$", r"\ulrich{"),
+            "The coefficient split takes", r"\end{rem}"),
+        "align:residue-envelope": ("Put $Y=", "The residues determine the direct"),
+        "align:residue-recovery": ("The residues determine the direct", r"\end{proof}"),
+        "align:auxiliary-round": ("After receiving oracle access to the randomized witness", r"For fixed $\alpha$, writing"),
+        "paper:auxiliary-expansion": (r"For fixed $\alpha$, writing", r"\begin{cor}"),
+        "paper:coordinate-instance": (r"At each $z\in\bar Q$ the simulator", r"\end{proof}"),
+        "align:coordinate-budgets": (r"For $Q=Q_F\cup Q_D$, we have", "For the FFT decomposition of Protocol"),
+        "align:coordinate-fft": ("For the FFT decomposition of Protocol", r"\section{Practical considerations}"),
         "paper:practice-commitment-cost": (
             "The size of the evaluation domain $D$ can be kept", "For evaluating the FFT costs"),
         "paper:practice-arithmetic-cost": (
-            "Hence the overall increase of the arithmetic cost", r"\bibliographystyle"),
+            "Hence the overall increase of the arithmetic cost", r"On \ifanon"),
+        "paper:fiat-shamir": ("The prover hashes each Merkle leaf", r"\section{Formalization in Lean}"),
+        "align:visible-abort": ("If the prover visibly aborts", "One may attempt"),
         "align:appendix-critical-point-failures": (
             "It now depends on the position of forward and backward", "To mitigate the propagation"),
         "align:appendix-muted-constraint": (
             "This leads to the following weakened", "We note that soundness"),
         "paper:appendix-fractional-guidance": (
-            "In certain applications (e.g. zero-knowledge virtual machines)", r"\include{On-domain"),
+            "In certain applications (e.g. zero-knowledge virtual machines)", r"\end{document}"),
+        "align:cyclic": ("In the presence of critical points,", "For fixed columns with unequal"),
+        "paper:permutation-soundness": ("For fixed columns with unequal", "In certain applications (e.g."),
     }
     result = {}
     for entry, (begin, end) in boundaries.items():
@@ -798,7 +824,8 @@ def write_literate(
         for pid in paper_ids:
             obj = paper_by_id.get(pid)
             statement = latex_statements.get(pid)
-            if obj and obj["location"]["env"] not in {"align", "align*", "equation", "equation*"}:
+            if (obj and not pid.startswith(("cor:", "tab:"))
+                    and obj["location"]["env"] not in {"align", "align*", "equation", "equation*"}):
                 statement = obj["statement"]
                 if obj["location"]["env"] == "displaymath":
                     statement = r"\[" + statement + r"\]"
