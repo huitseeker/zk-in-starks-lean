@@ -19,6 +19,7 @@ public import ZkStarks.Lemmas.Permutation
 public import ZkStarks.Theorems.RunningProduct
 public import ZkStarks.Theorems.AIRZK
 public import ZkStarks.Theorems.Auxiliary
+public import ZkStarks.Theorems.AuxiliaryExpansion
 public import ZkStarks.Theorems.CoordinateBatch
 public import ZkStarks.Theorems.CoordinateComponents
 public import ZkStarks.Theorems.CoordinateFFT
@@ -55,7 +56,8 @@ The library follows V2 of "Adding Zero-Knowledge to Small-Field STARKs" (revisio
   and `ZkStarks.Theorems.LagrangeIdealOracle`: Lemma 5 and Theorem 8 for
   the Lagrange decomposition
 - `ZkStarks.Lemmas.BatchSplit` covers the coefficient split and first-fold reads.
-- `ZkStarks.Theorems.Auxiliary` covers conditional simulation in Corollary 1.
+- `ZkStarks.Theorems.AuxiliaryExpansion` reduces extension constraints to base
+  coordinates for the simulation in `ZkStarks.Theorems.Auxiliary` (Corollary 1).
 - `ZkStarks.Theorems.CoordinateComponents` covers Corollary 2 for canonical
   and Lagrange components. `ZkStarks.Theorems.CoordinateFFT` covers the FFT variant.
 - `ZkStarks.Theorems.RunningProduct` covers cyclic completeness and abort distance.

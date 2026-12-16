@@ -27,16 +27,16 @@ This chapter follows the paper's section and statement order. Each item
 shows its coverage status, source locator, scope, paper text, and exact
 Lean declarations. The signatures and printed definitions below are checked by Lean.
 
-The ledger contains `69` items. Of these, `55` are checked,
-`10` are documented, `1` is a gap, and
-`3` are excluded. Formal coverage is `55/56`.
+The ledger contains `69` items. Of these, `56` are checked,
+`10` are documented, `0` are gaps, and
+`3` are excluded. Formal coverage is `56/56`.
 This fraction counts checked rows among rows marked checked or gap. It does
 not count documented rows or measure how much of each mathematical claim is proved.
 
 Span's native environment inventory reports `24` paper objects,
 `22` fully formalized matches, and `91.7%` coverage.
-Its `35` alignment entries include `22` coherent,
-`0` paper-only, `11` Lean-only, and `2` incoherent spans.
+Its `36` alignment entries include `22` coherent,
+`0` paper-only, `12` Lean-only, and `2` incoherent spans.
 The curated ledger also tracks supporting equations, section containers, and
 unlabeled claims. Local regeneration writes native Span diagnostics to
 `build/span/compare.txt` and `build/span/stats.json` for separate inspection.
@@ -3101,11 +3101,11 @@ ZkStarks.witnessMaskPMF (p h M : ℕ) [Fact (Nat.Prime p)] : PMF (Fin M → ZkSt
 ## Expansion of extension constraints
 
 :::claimMeta
-Coverage status is `gap`.
+Coverage status is `checked`.
 
 The paper location is V2 lines 767 to 769.
 
-The fixed-challenge theorem takes satisfying base columns and bounded constraint polynomials as inputs. A compiler deriving these constraints by basis expansion and preserving their degree remains open.
+For a fixed challenge, linear substitution expands the auxiliary variables in both rows. Projecting the coefficients onto the same basis gives base-field constraints without increasing total degree. The expanded trace satisfies the resulting AIR exactly when the original constraints vanish on H.
 
 :::
 
@@ -3118,11 +3118,128 @@ For fixed $`\alpha`, writing each $`F`-valued variable $`V` in an AIR constraint
 :::
 
 :::leanColumn
-Lean coverage
+Lean declarations
 
-The excerpt is documented here without a corresponding Lean proof.
+```lean -show (name := lean_output_30_1)
+#check ZkStarks.Auxiliary.expand
+```
 
-The tracking reference is README.md#coverage.
+```leanOutput lean_output_30_1
+ZkStarks.Auxiliary.expand {p e M N : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
+  (P : ZkStarks.AIRConstraintPoly (GaloisField p e) (M + N)) (k : Fin e) :
+  ZkStarks.AIRConstraintPoly (ZMod p) (M + e * N)
+```
+
+```lean -show (name := lean_output_30_2)
+#check ZkStarks.Auxiliary.expand_degree
+```
+
+```leanOutput lean_output_30_2
+ZkStarks.Auxiliary.expand_degree {p e M N : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
+  (P : ZkStarks.AIRConstraintPoly (GaloisField p e) (M + N)) (k : Fin e) :
+  MvPolynomial.totalDegree (ZkStarks.Auxiliary.expand P k) ≤ MvPolynomial.totalDegree P
+```
+
+```lean -show (name := lean_output_30_3)
+#check ZkStarks.Auxiliary.columns_degree
+```
+
+```leanOutput lean_output_30_3
+ZkStarks.Auxiliary.columns_degree {p e M N : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] (w : Fin M → Polynomial (ZMod p))
+  (u : Fin N → Polynomial (GaloisField p e)) {n : ℕ} (hw : ∀ (i : Fin M), (w i).degree < ↑n)
+  (hu : ∀ (j : Fin N), (u j).degree < ↑n) (i : Fin (M + e * N)) :
+  (Fin.append w (ZkStarks.Auxiliary.columns u) i).degree < ↑n
+```
+
+```lean -show (name := lean_output_30_4)
+#check ZkStarks.Auxiliary.rules
+```
+
+```leanOutput lean_output_30_4
+ZkStarks.Auxiliary.rules {p e M N c : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
+  (P : Fin c → ZkStarks.AIRConstraintPoly (GaloisField p e) (M + N)) (s : Fin c → Polynomial (ZMod p)) (d : ℕ)
+  (hP : ∀ (j : Fin c), MvPolynomial.totalDegree (P j) ≤ d + 1) (i : Fin (e * c)) :
+  MvPolynomial.totalDegree (ZkStarks.Auxiliary.poly P i) ≤ (ZkStarks.Auxiliary.system P s d).reducedDegree + 1
+```
+
+```lean -show (name := lean_output_30_5)
+#check ZkStarks.Auxiliary.tied
+```
+
+```leanOutput lean_output_30_5
+ZkStarks.Auxiliary.tied {p e M N c : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
+  (P : Fin c → ZkStarks.AIRConstraintPoly (GaloisField p e) (M + N)) (s : Fin c → Polynomial (ZMod p)) (d : ℕ)
+  (i : Fin (e * c)) :
+  ZkStarks.AIRConstraintEvaluatorTied ((ZkStarks.Auxiliary.system P s d).constraint i) (ZkStarks.Auxiliary.poly P i)
+```
+
+```lean -show (name := lean_output_30_6)
+#check ZkStarks.Auxiliary.satisfies_iff
+```
+
+```leanOutput lean_output_30_6
+ZkStarks.Auxiliary.satisfies_iff {p e M N c : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] (w : Fin M → Polynomial (ZMod p))
+  (u : Fin N → Polynomial (GaloisField p e)) (P : Fin c → ZkStarks.AIRConstraintPoly (GaloisField p e) (M + N))
+  (s : Fin c → Polynomial (ZMod p)) (d : ℕ) (g : ZMod p) (H : Finset (ZMod p)) :
+  ZkStarks.airTraceSatisfiesOnH (ZkStarks.Auxiliary.system P s d) g (Fin.append w (ZkStarks.Auxiliary.columns u)) H ↔
+    ∀ (j : Fin c),
+      ∀ x ∈ H,
+        ZkStarks.airConstraintPolyEval (P j) ((algebraMap (ZMod p) (GaloisField p e)) x)
+            ((algebraMap (ZMod p) (GaloisField p e)) (Polynomial.eval x (s j))) (ZkStarks.Auxiliary.mixed w u x)
+            (ZkStarks.Auxiliary.mixed w u (g * x)) =
+          0
+```
+
+Lean context
+
+```lean -show (name := lean_context_30_1)
+#check ZkStarks.Auxiliary.columns
+```
+
+```leanOutput lean_context_30_1
+ZkStarks.Auxiliary.columns {p e N : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] (u : Fin N → Polynomial (GaloisField p e))
+  (i : Fin (e * N)) : Polynomial (ZMod p)
+```
+
+```lean -show (name := lean_context_30_2)
+#check ZkStarks.Auxiliary.poly
+```
+
+```leanOutput lean_context_30_2
+ZkStarks.Auxiliary.poly {p e M N c : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
+  (P : Fin c → ZkStarks.AIRConstraintPoly (GaloisField p e) (M + N)) (i : Fin (e * c)) :
+  ZkStarks.AIRConstraintPoly (GaloisField p e) (M + e * N)
+```
+
+```lean -show (name := lean_context_30_3)
+#check ZkStarks.Auxiliary.system
+```
+
+```leanOutput lean_context_30_3
+ZkStarks.Auxiliary.system {p e M N c : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
+  (P : Fin c → ZkStarks.AIRConstraintPoly (GaloisField p e) (M + N)) (s : Fin c → Polynomial (ZMod p)) (d : ℕ) :
+  ZkStarks.AIRConstraintSystem p (GaloisField p e) (M + e * N) (e * c)
+```
+
+```lean -show (name := lean_context_30_4)
+#print ZkStarks.AIRConstraintEvaluatorTied
+```
+
+```leanOutput lean_context_30_4
+structure ZkStarks.AIRConstraintEvaluatorTied.{u_1} {K : Type u_1} [Field K] {M : ℕ}
+  (e : ZkStarks.AIRConstraintEvaluator K M) (P : ZkStarks.AIRConstraintPoly K M) : Prop
+number of parameters: 5
+fields:
+  ZkStarks.AIRConstraintEvaluatorTied.eval_eq : ∀ (x sv : K) (w w' : ZkStarks.WitnessValueVector K M),
+      e.eval x sv w w' = ZkStarks.airConstraintPolyEval P x sv w w'
+constructor:
+  ZkStarks.AIRConstraintEvaluatorTied.mk.{u_1} {K : Type u_1} [Field K] {M : ℕ}
+    {e : ZkStarks.AIRConstraintEvaluator K M} {P : ZkStarks.AIRConstraintPoly K M}
+    (eval_eq :
+      ∀ (x sv : K) (w w' : ZkStarks.WitnessValueVector K M),
+        e.eval x sv w w' = ZkStarks.airConstraintPolyEval P x sv w w') :
+    ZkStarks.AIRConstraintEvaluatorTied e P
+```
 
 :::
 ::::

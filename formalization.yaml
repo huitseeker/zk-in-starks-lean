@@ -140,7 +140,9 @@ fidelity:
     with actual AIR quotients computed from satisfying witnesses.
     Section 6 of V2 describes an earlier development. Theorem 6 now uses
     uniform residues and Theorem 8 allows points on decomposition cosets.
-    Auxiliary simulation assumes the augmented AIR. The coordinate
+    The two-round theorem assumes a satisfying augmented trace for every
+    value of the challenge type. Basis expansion preserves the constraint
+    degree bound and trace satisfaction for each challenge. The coordinate
     protocols prove equality of the requested openings and batch laws
     under the paper's query budgets.
 
@@ -149,8 +151,7 @@ review:
   reviewers: []
   notes: >-
     The local ledger compares 52 labels and 17 unlabelled claims against
-    the pinned V2 manuscript. Its 55 checked rows have individual scope
-    notes. The remaining gap concerns constraint expansion in Corollary 1.
+    the pinned V2 manuscript. Its 56 checked rows have individual scope notes.
     Ten rows are documented and three are excluded.
     Independent human review of this revision remains outstanding.
 

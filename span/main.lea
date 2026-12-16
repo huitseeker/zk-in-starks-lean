@@ -921,14 +921,19 @@
       "kind": "lemma",
       "title": "Expansion of extension constraints",
       "paper_ids": [],
-      "lean_decls": [],
-      "coverage_status": "gap",
+      "lean_decls": [
+        "ZkStarks.Auxiliary.expand",
+        "ZkStarks.Auxiliary.expand_degree",
+        "ZkStarks.Auxiliary.columns_degree",
+        "ZkStarks.Auxiliary.rules",
+        "ZkStarks.Auxiliary.tied",
+        "ZkStarks.Auxiliary.satisfies_iff"
+      ],
+      "coverage_status": "checked",
       "paper_locator": "V2 lines 767 to 769",
-      "scope_note": "The fixed-challenge theorem takes satisfying base columns and bounded constraint polynomials as inputs. A compiler deriving these constraints by basis expansion and preserving their degree remains open.",
+      "scope_note": "For a fixed challenge, linear substitution expands the auxiliary variables in both rows. Projecting the coefficients onto the same basis gives base-field constraints without increasing total degree. The expanded trace satisfies the resulting AIR exactly when the original constraints vanish on H.",
       "paper_anchor": "thm:zk:air",
-      "paper_offset": 2,
-      "coverage_reason": "The fixed-challenge theorem takes satisfying base columns and bounded constraint polynomials as inputs. A compiler deriving these constraints by basis expansion and preserving their degree remains open.",
-      "tracking_reference": "README.md#coverage"
+      "paper_offset": 2
     },
     {
       "id": "align:auxiliary",

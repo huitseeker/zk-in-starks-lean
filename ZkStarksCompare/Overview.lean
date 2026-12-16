@@ -171,12 +171,17 @@ Both budgets enter the opening proof before batching.
 
 # Challenge-dependent columns and coordinates
 
-For Corollary 1, `Auxiliary.fixed_challenge` uses Theorem 6 on a satisfying
+For Corollary 1, `Auxiliary.expand` substitutes basis coordinates for the
+auxiliary variables in both rows. `Auxiliary.expand_degree` bounds the
+total degree of each resulting constraint. `Auxiliary.satisfies_iff` proves
+that the original and expanded constraints agree on which traces satisfy them.
+
+`Auxiliary.fixed_challenge` uses Theorem 6 on a satisfying
 augmented trace. `Auxiliary.twoRounds_eq` combines laws over the support
 of the public challenge. `Auxiliary.twoRounds_protocol3_hvzk` applies both
 results to Protocol 3. It assumes a satisfying augmented trace for every
 value of the challenge type. The number of columns and the masking budget
-are fixed beforehand. The proof assumes a suitable base-field constraint system.
+are fixed beforehand.
 
 Corollary 2 distinguishes interpolation on the conjugate closure from witness
 reduction on its union with the shifted closure. For shifted coordinate
@@ -217,9 +222,9 @@ They prove folding, completeness, and soundness results under their stated
 hypotheses. Their protocol interfaces differ from ours; no correspondence or
 composition with the HVZK theorems is proved here.
 
-The ledger tracks 69 items. It counts 55 checked rows and one gap in the
-formal coverage fraction of 55/56. Ten documented and three excluded rows
-sit outside that fraction. A checked row covers the scope stated beside it.
+The ledger tracks 69 items. Lean checks all 56 rows in the formal coverage
+fraction within the scope stated beside each row. Ten documented and three
+excluded rows sit outside that fraction.
 
 # Terminology and verification
 

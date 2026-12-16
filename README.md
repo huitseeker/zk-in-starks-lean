@@ -88,11 +88,14 @@ correspondence or compose its HVZK theorems with those results.
 
 ## Coverage
 
-The ledger covers 52 labels and 17 unlabelled claims. Of its 69 rows, 55
+The ledger covers 52 labels and 17 unlabelled claims. Of its 69 rows, 56
 are checked within their stated scope, ten are documented and three are
-excluded. The remaining gap concerns Corollary 1. It assumes base-field
-constraints of bounded degree and satisfying columns. Deriving those
-constraints from an extension-field AIR by basis expansion remains open.
+excluded.
+
+For Corollary 1, `Auxiliary.expand_degree` proves that expanding the
+constraints in a fixed basis cannot increase their total degree.
+`Auxiliary.satisfies_iff` proves that the expanded trace satisfies the
+base-field constraints exactly when the original constraints vanish on H.
 
 For Corollary 2 the verifier can request component coordinates at each
 DEEP point alone or at both the point and its shift. The simulator uses
@@ -145,6 +148,7 @@ ZkStarks/
 └── Theorems/
     ├── AIRZK.lean
     ├── Auxiliary.lean
+    ├── AuxiliaryExpansion.lean
     ├── CanonicalAIRIntegration.lean
     ├── CanonicalIdealOracle.lean
     ├── CoordinateBatch.lean
