@@ -1,6 +1,8 @@
 module
 public import ZkStarks.Lemmas.Protocol2Claims
 public import ZkStarks.Prob.Finite
+public import Mathlib.Data.List.Dedup
+public import Mathlib.Data.List.NodupEquivFin
 public section
 @[expose] section
 
@@ -15,8 +17,7 @@ section Draws
 
 variable {A : Type*} [DecidableEq A] {n : ℕ}
 
-/-- Use the tuple itself as verifier coins. Interpolation sees its image.
-Repeated draws retain separate indices for the powers in the batch. -/
+/-- Keep the full tuple in the verifier coins. Interpolation sees its image. -/
 def support (z : Fin n → A) := Finset.univ.image z
 
 def ordered (z : Fin n → A) (j : Fin n) : support z :=
@@ -29,6 +30,22 @@ lemma ordered_surjective (z : Fin n → A) : Function.Surjective (ordered z) := 
   intro x
   obtain ⟨j, _, hj⟩ := Finset.mem_image.mp x.property
   exact ⟨j, Subtype.ext hj⟩
+
+/-- Enumerate the support in order of first occurrence. `List.dedup` keeps
+the last occurrence, so we reverse before and after removing duplicates. -/
+def firstOccurrence (z : Fin n → A) : Fin (support z).card ≃ support z := by
+  let xs := (List.ofFn (ordered z)).reverse.dedup.reverse
+  have nd : xs.Nodup := by simp [xs, List.nodup_dedup]
+  have mem : ∀ x : support z, x ∈ xs := by
+    intro x
+    simpa [xs] using ordered_surjective z x
+  let b := nd.getEquivOfForallMemList xs mem
+  have len : xs.length = (support z).card := by simpa using Fintype.card_congr b
+  exact (finCongr len.symm).trans b
+
+-- The middle repeat distinguishes first occurrence from sorting or keeping the last.
+example : List.ofFn (fun i => (firstOccurrence ![3, 2, 3, 7, 2] i).val) = [3, 2, 7] := by
+  decide
 
 /-- Independent uniform draws with replacement from a nonempty finite domain. -/
 def draws (S : Finset A) [Nonempty S] (n : ℕ) : PMF (Fin n → S) := FiniteLaw.uniform
@@ -77,13 +94,16 @@ lemma batchLaw_eq_surrogates
 
 variable {S Early Coins : Type*} {V : Early → Coins → Type*}
 
+-- In Equation (2) the number of distinct claims depends on the public draws.
+variable {J : Early → Coins → Type*} [∀ a c, Fintype (J a c)]
+
 abbrev View (QD : Early → Coins → Finset (ZMod p)) (V : Early → Coins → Type*) :=
   Σ a : Early, Σ c : Coins, V a c × MaskBatchTranscript p e (QD a c)
 
 /-- Run the honest protocol from a fixed witness source `s`. -/
 def honestFromSource
     (QD : Early → Coins → Finset (ZMod p)) (lambda : Early → Coins → GaloisField p e)
-    (family : Early → Coins → I → Fin m) (points : Early → Coins → I → GaloisField p e)
+    (family : ∀ a c, J a c → Fin m) (points : ∀ a c, J a c → GaloisField p e)
     (early : PMF Early) (coins : Early → PMF Coins)
     (observe : ∀ a c, S → V a c) (polynomials : Early → S → Fin m → Polynomial (GaloisField p e))
     (s : S) :
@@ -98,7 +118,7 @@ def honestFromSource
 quotient oracles and R before the later independent verifier choices. -/
 def honestLaw
     (QD : Early → Coins → Finset (ZMod p)) (lambda : Early → Coins → GaloisField p e)
-    (family : Early → Coins → I → Fin m) (points : Early → Coins → I → GaloisField p e)
+    (family : ∀ a c, J a c → Fin m) (points : ∀ a c, J a c → GaloisField p e)
     (source : PMF S) (early : PMF Early) (coins : Early → PMF Coins)
     (observe : ∀ a c, S → V a c) (polynomials : Early → S → Fin m → Polynomial (GaloisField p e)) :
     PMF (View (p := p) (e := e) QD V) :=
@@ -110,7 +130,7 @@ construct the surrogate family before simulating the full masked batch. -/
 def simulatorLaw
     (Q : Early → Coins → Fin m → Finset (GaloisField p e))
     (QD : Early → Coins → Finset (ZMod p)) (lambda : Early → Coins → GaloisField p e)
-    (family : Early → Coins → I → Fin m) (points : Early → Coins → I → GaloisField p e)
+    (family : ∀ a c, J a c → Fin m) (points : ∀ a c, J a c → GaloisField p e)
     (early : PMF Early) (coins : Early → PMF Coins) (openings : ∀ a c, PMF (V a c))
     (values : ∀ a c, V a c → (i : Fin m) → Q a c i → GaloisField p e) :
     PMF (View (p := p) (e := e) QD V) :=
@@ -124,7 +144,7 @@ the discrete experiment has no measurable-space or countability obligations. -/
 theorem honestLaw_eq_simulatorLaw
     (Q : Early → Coins → Fin m → Finset (GaloisField p e))
     (QD : Early → Coins → Finset (ZMod p)) (lambda : Early → Coins → GaloisField p e)
-    (family : Early → Coins → I → Fin m) (points : Early → Coins → I → GaloisField p e)
+    (family : ∀ a c, J a c → Fin m) (points : ∀ a c, J a c → GaloisField p e)
     (hQ : ∀ a c i, (Q a c i).card ≤ H.card + hdeg)
     (hpoints : ∀ a c j, points a c j ∈ Q a c (family a c j))
     (hQD : ∀ a c i x, x ∈ QD a c → algebraMap (ZMod p) (GaloisField p e) x ∈ Q a c i)
