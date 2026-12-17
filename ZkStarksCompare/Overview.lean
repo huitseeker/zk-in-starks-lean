@@ -49,15 +49,15 @@ with an opening simulator. Protocol 2's mask `R` is sampled before batching
 randomness. The continuation receives the entire masked batch and permitted
 openings, so it can use fresh randomness for later FRI observations.
 
-In Theorem 4, `Coins` is the type of verifier choices, `coins` is their PMF,
-`points` preserves every draw in order, including repeats, and `lambda` selects the
-batching challenge. `hsafe` prevents zero DEEP denominators. `continuation`
-returns a PMF on the final observation type `Next`.
+In Theorem 4, the verifier can keep all $`n_F` draws in its coins.
+The map `points` enumerates the distinct elements of $`Q_F` once each.
+For draws $`(a,b,a,c)`, `IdealOraclePMF.firstOccurrence` gives $`(a,b,c)`.
+Equation (2) then assigns the first polynomial weights $`\lambda,\lambda^2,\lambda^3`.
+The next polynomial starts at $`\lambda^4`. The result
+`Protocol1Ideal.batch_eq_sum` proves the formula for any public enumeration.
 
-The same distinction applies in Theorems 6, 7 and 8. A tuple of independent
-uniform draws can be part of the coins. `IdealOraclePMF.ordered` maps it onto
-its distinct support. Opening bounds count that support. The batch includes
-each occurrence with the weight given by the public claim order.
+In Theorems 6, 7 and 8, `IdealOraclePMF.ordered` lets the AIR batch retain
+every draw. The opening bounds count distinct points.
 
 For a common strict degree bound $`k`, `BatchSplit.masked` splits the batch
 when $`k-1 \le 2|H|`. `BatchSplit.law` keeps the mask readings together

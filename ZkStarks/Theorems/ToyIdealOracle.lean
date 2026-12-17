@@ -1,6 +1,7 @@
 module
 public import ZkStarks.Theorems.CanonicalAIRIntegration
 public import ZkStarks.Framework.IdealOraclePMF
+public import Mathlib.Logic.Equiv.Fin.Basic
 public section
 @[expose] section
 
@@ -96,14 +97,38 @@ def openingPMF (c : Coins) : PMF (Observation (M := M) queries c) :=
   (witnessMaskPMF p h M).map
     (jointRandomizedWitnessEvaluationFun H (fun _ : Fin M => 0) (toyWitnessQuerySet (queries c)))
 
+/-- Assign the generic batch's consecutive powers to the rows of Equation (2).
+Each polynomial gets one block of q distinct points, even when q < n_F. -/
+def claimOrder {q : ℕ} : (Fin M × Fin q) ≃ (Fin M × Fin q) :=
+  ((Fintype.equivFin _).trans (finCongr (by simp))).trans finProdFinEquiv.symm
+
+/-- The unmasked part of Equation (2), with zero-based indices in Lean. -/
+theorem batch_eq_sum {F : Type*} [Field F] {Q : Finset F}
+    (points : Fin Q.card ≃ Q) (lambda : F) (w : Fin M → F[X]) :
+    protocol2ClaimBatch lambda (fun j : Fin M × Fin Q.card => (claimOrder j).1)
+      (fun j => (points (claimOrder j).2).val) w =
+    ∑ i : Fin M, lambda ^ (Q.card * i.val) •
+      ∑ j : Fin Q.card, lambda ^ (j.val + 1) • protocol2FamilyQuotient (w i) (points j).val := by
+  unfold protocol2ClaimBatch
+  simp only [Finset.smul_sum]
+  conv_rhs => rw [← Fintype.sum_prod_type', ← Equiv.sum_comp claimOrder]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  have t : finProdFinEquiv (claimOrder k) =
+      finCongr (by simp) (Fintype.equivFin _ k) := finProdFinEquiv.apply_symm_apply _
+  have u := congrArg Fin.val t
+  change (claimOrder k).2.val + Q.card * (claimOrder k).1.val =
+    (Fintype.equivFin _ k).val at u
+  rw [← u, Nat.add_comm _ (Q.card * _), Nat.add_assoc, pow_add, mul_smul]
+
 /-- Both the witness oracles and R are sampled before the independent query
 choices and batching challenge. The unit early challenge adds no randomness. -/
 def honestLaw
-    (points : ∀ c, Fin n_F → (queries c).Q_F) (lambda : Coins → GaloisField p e)
+    (points : ∀ c, Fin (queries c).Q_F.card ≃ (queries c).Q_F) (lambda : Coins → GaloisField p e)
     (coins : PMF Coins) (w : Fin M → Polynomial (ZMod p)) : PMF (View (M := M) queries) :=
   (IdealOraclePMF.honestLaw (H := H) (hdeg := h)
     (fun (_ : Unit) c => (queries c).Q_D) (fun _ => lambda)
-    (fun _ _ (j : Fin M × Fin n_F) => j.1) (fun _ c j => (points c j.2).val)
+    (fun _ c (j : Fin M × Fin (queries c).Q_F.card) => (claimOrder j).1)
+    (fun _ c j => (points c (claimOrder j).2).val)
     (witnessMaskPMF p h M) (PMF.pure ()) (fun _ => coins)
     (fun _ c => jointRandomizedWitnessEvaluationFun H w (toyWitnessQuerySet (queries c)))
     (fun _ => protocol1OraclePolynomials (H := H) w)).map (fun v => v.2)
@@ -111,18 +136,18 @@ def honestLaw
 /-- Presample verifier choices, sample zero-witness openings, and construct
 surrogates for all claims before simulating the entire masked batch. -/
 def simulatorLaw
-    (points : ∀ c, Fin n_F → (queries c).Q_F) (lambda : Coins → GaloisField p e)
+    (points : ∀ c, Fin (queries c).Q_F.card ≃ (queries c).Q_F) (lambda : Coins → GaloisField p e)
     (coins : PMF Coins) : PMF (View (M := M) queries) :=
   (IdealOraclePMF.simulatorLaw (H := H) (hdeg := h)
     (fun (_ : Unit) c _ => toyWitnessQuerySet (queries c)) (fun _ c => (queries c).Q_D)
-    (fun _ => lambda) (fun _ _ (j : Fin M × Fin n_F) => j.1)
-    (fun _ c j => (points c j.2).val) (PMF.pure ()) (fun _ => coins)
+    (fun _ => lambda) (fun _ c (j : Fin M × Fin (queries c).Q_F.card) => (claimOrder j).1)
+    (fun _ c j => (points c (claimOrder j).2).val) (PMF.pure ()) (fun _ => coins)
     (fun _ => openingPMF (M := M) queries) (fun _ => values queries)).map (fun v => v.2)
 
 /-- Lemma 1 replaces the joint observation law. Claim-specific Lemma 2
 compares the actual full polynomial source with the simulator's interpolants. -/
 theorem honestLaw_eq_simulatorLaw
-    (points : ∀ c, Fin n_F → (queries c).Q_F) (lambda : Coins → GaloisField p e)
+    (points : ∀ c, Fin (queries c).Q_F.card ≃ (queries c).Q_F) (lambda : Coins → GaloisField p e)
     (coins : PMF Coins) (hbudget : e * n_F + n_D ≤ h)
     (hsafe : ∀ c (x : (queries c).Q_D) j,
       algebraMap (ZMod p) (GaloisField p e) x.val ≠ (points c j).val)
@@ -138,12 +163,12 @@ theorem honestLaw_eq_simulatorLaw
   unfold honestLaw simulatorLaw
   apply congrArg (PMF.map (fun v : (Σ _ : Unit, View (M := M) queries) => v.2))
   apply IdealOraclePMF.honestLaw_eq_simulatorLaw
-    (H := H) (hdeg := h) (m := M) (I := Fin M × Fin n_F)
+    (H := H) (hdeg := h) (m := M) (J := fun (_ : Unit) c => Fin M × Fin (queries c).Q_F.card)
     (S := Fin M → PolynomialsDegreeLt p h) (Early := Unit) (Coins := Coins)
     (V := fun _ c => Observation (M := M) queries c) _ _ _ _ _ (fun _ c _ => hQ c)
-    (fun _ c j => Finset.mem_union_left _ (points c j.2).property)
+    (fun _ c j => Finset.mem_union_left _ (points c (claimOrder j).2).property)
     (fun _ _ _ x hx => Finset.mem_union_right _ (Finset.mem_image.mpr ⟨x, hx, rfl⟩))
-    (fun _ c x j => hsafe c x j.2) _ _ _ _ _ _ _
+    (fun _ c x j => hsafe c x (claimOrder j).2) _ _ _ _ _ _ _
     (fun _ => protocol1OraclePolynomials_degree w hw)
   · intro _ c r i z
     simp [protocol1OraclePolynomials, canonicalAIRRandomizedWitness, values,
@@ -159,12 +184,13 @@ end Protocol1Ideal
 /-- Theorem 4 at the ideal-oracle level. The continuation receives the entire
 masked batch and all permitted opening values, so it may implement the
 remaining randomized FRI interaction. Both oracle sources precede verifier
-queries in the honest experiment. -/
+queries in the honest experiment. The public enumeration of the distinct
+points can use `IdealOraclePMF.firstOccurrence` for draws with replacement. -/
 -- span: paper=thm:zk
 theorem theorem4_protocol1_toy_iop_hvzk
     {Coins Next : Type*}
     (queries : Coins → QuerySet' p e H h n_F n_D)
-    (points : ∀ c, Fin n_F → (queries c).Q_F) (lambda : Coins → GaloisField p e)
+    (points : ∀ c, Fin (queries c).Q_F.card ≃ (queries c).Q_F) (lambda : Coins → GaloisField p e)
     (coins : PMF Coins)
     (hbudget : e * n_F + n_D ≤ h)
     (hsafe : ∀ c (x : (queries c).Q_D) j,

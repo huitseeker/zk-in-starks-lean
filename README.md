@@ -50,11 +50,15 @@ trace vanishing polynomial with the descended envelope. Its degree fits
 `2d(e n_F + n_D) + n_D ≤ h` even if factors repeat. Zero and coincident
 powers cause no ambiguity in a remainder, including when p divides d.
 
-Theorems 4, 6, 7 and 8 take ordered claim maps into bounded query sets.
-The public coin law can include independent draws with replacement.
-`IdealOraclePMF.ordered` maps a tuple onto its support. The batch keeps
-each occurrence. The ideal laws allow larger supports and other public
-distributions subject to the stated budgets and separation.
+Theorem 4 allows independent draws with replacement. The verifier can
+keep all draws in its coins. Equation (2) batches each distinct point
+once per polynomial. `IdealOraclePMF.firstOccurrence` enumerates the
+points in order of first appearance. `Protocol1Ideal.batch_eq_sum`
+proves the formula for any public enumeration of the query set.
+
+The AIR protocols in Theorems 6, 7 and 8 still allow repeated claims.
+`IdealOraclePMF.ordered` retains each draw for batching while the opening
+bounds count distinct points.
 
 For `N = |H|` and `b = ceil((d+1)h/d)`, the common strict degree bounds k
 are `N+h` for Protocol 1, `N+b` for FFT, `N+b+hp` for canonical blocks

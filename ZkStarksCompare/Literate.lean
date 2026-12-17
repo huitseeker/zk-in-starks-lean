@@ -77,7 +77,7 @@ Coverage status is `checked`.
 
 The paper location is LaTeX label `prot:toy`.
 
-The same sampled witness polynomials supply openings and the batch. An ordered tuple may visit a support point repeatedly. The uniform tuple law is one choice of the public coin law.
+The verifier can draw with replacement and keep the full tuple in its coins. For Protocol 2, `firstOccurrence` enumerates each distinct point once, in order of first appearance. The same witness polynomials supply the openings and the batch.
 
 :::
 
@@ -119,8 +119,8 @@ Lean declarations
 ```leanOutput lean_output_2_1
 ZkStarks.Protocol1Ideal.honestLaw.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
   {h n_F n_D M : ℕ} {Coins : Type u_1} (queries : Coins → ZkStarks.QuerySet' p e H h n_F n_D)
-  (points : (c : Coins) → Fin n_F → ↥(queries c).Q_F) (lambda : Coins → GaloisField p e) (coins : PMF Coins)
-  (w : Fin M → Polynomial (ZMod p)) : PMF (ZkStarks.Protocol1Ideal.View queries)
+  (points : (c : Coins) → Fin (queries c).Q_F.card ≃ ↥(queries c).Q_F) (lambda : Coins → GaloisField p e)
+  (coins : PMF Coins) (w : Fin M → Polynomial (ZMod p)) : PMF (ZkStarks.Protocol1Ideal.View queries)
 ```
 
 ```lean -show (name := lean_output_2_2)
@@ -130,8 +130,8 @@ ZkStarks.Protocol1Ideal.honestLaw.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (
 ```leanOutput lean_output_2_2
 ZkStarks.Protocol1Ideal.simulatorLaw.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
   {h n_F n_D M : ℕ} {Coins : Type u_1} (queries : Coins → ZkStarks.QuerySet' p e H h n_F n_D)
-  (points : (c : Coins) → Fin n_F → ↥(queries c).Q_F) (lambda : Coins → GaloisField p e) (coins : PMF Coins) :
-  PMF (ZkStarks.Protocol1Ideal.View queries)
+  (points : (c : Coins) → Fin (queries c).Q_F.card ≃ ↥(queries c).Q_F) (lambda : Coins → GaloisField p e)
+  (coins : PMF Coins) : PMF (ZkStarks.Protocol1Ideal.View queries)
 ```
 
 ```lean -show (name := lean_output_2_3)
@@ -141,10 +141,11 @@ ZkStarks.Protocol1Ideal.simulatorLaw.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fac
 ```leanOutput lean_output_2_3
 ZkStarks.Protocol1Ideal.honestLaw_eq_simulatorLaw.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
   {H : Finset (ZMod p)} {h n_F n_D M : ℕ} {Coins : Type u_1} (queries : Coins → ZkStarks.QuerySet' p e H h n_F n_D)
-  (points : (c : Coins) → Fin n_F → ↥(queries c).Q_F) (lambda : Coins → GaloisField p e) (coins : PMF Coins)
-  (hbudget : e * n_F + n_D ≤ h)
+  (points : (c : Coins) → Fin (queries c).Q_F.card ≃ ↥(queries c).Q_F) (lambda : Coins → GaloisField p e)
+  (coins : PMF Coins) (hbudget : e * n_F + n_D ≤ h)
   (hsafe :
-    ∀ (c : Coins) (x : ↥(queries c).Q_D) (j : Fin n_F), (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ ↑(points c j))
+    ∀ (c : Coins) (x : ↥(queries c).Q_D) (j : Fin (queries c).Q_F.card),
+      (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ ↑((points c) j))
   (w : Fin M → Polynomial (ZMod p)) (hw : ∀ (i : Fin M), (w i).degree < ↑H.card) :
   ZkStarks.Protocol1Ideal.honestLaw queries points lambda coins w =
     ZkStarks.Protocol1Ideal.simulatorLaw queries points lambda coins
@@ -175,6 +176,15 @@ ZkStarks.IdealOraclePMF.support_card.{u_2} {A : Type u_2} [DecidableEq A] {n : �
 ```leanOutput lean_output_2_6
 ZkStarks.IdealOraclePMF.ordered_surjective.{u_2} {A : Type u_2} [DecidableEq A] {n : ℕ} (z : Fin n → A) :
   Function.Surjective (ZkStarks.IdealOraclePMF.ordered z)
+```
+
+```lean -show (name := lean_output_2_7)
+#check ZkStarks.IdealOraclePMF.firstOccurrence
+```
+
+```leanOutput lean_output_2_7
+ZkStarks.IdealOraclePMF.firstOccurrence.{u_2} {A : Type u_2} [DecidableEq A] {n : ℕ} (z : Fin n → A) :
+  Fin (ZkStarks.IdealOraclePMF.support z).card ≃ ↥(ZkStarks.IdealOraclePMF.support z)
 ```
 
 Lean context
@@ -280,10 +290,11 @@ ZkStarks.lemma1_extension_field_evaluation {p : ℕ} [Fact (Nat.Prime p)] {e : �
 ```leanOutput lean_output_3_2
 ZkStarks.Protocol1Ideal.honestLaw_eq_simulatorLaw.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
   {H : Finset (ZMod p)} {h n_F n_D M : ℕ} {Coins : Type u_1} (queries : Coins → ZkStarks.QuerySet' p e H h n_F n_D)
-  (points : (c : Coins) → Fin n_F → ↥(queries c).Q_F) (lambda : Coins → GaloisField p e) (coins : PMF Coins)
-  (hbudget : e * n_F + n_D ≤ h)
+  (points : (c : Coins) → Fin (queries c).Q_F.card ≃ ↥(queries c).Q_F) (lambda : Coins → GaloisField p e)
+  (coins : PMF Coins) (hbudget : e * n_F + n_D ≤ h)
   (hsafe :
-    ∀ (c : Coins) (x : ↥(queries c).Q_D) (j : Fin n_F), (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ ↑(points c j))
+    ∀ (c : Coins) (x : ↥(queries c).Q_D) (j : Fin (queries c).Q_F.card),
+      (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ ↑((points c) j))
   (w : Fin M → Polynomial (ZMod p)) (hw : ∀ (i : Fin M), (w i).degree < ↑H.card) :
   ZkStarks.Protocol1Ideal.honestLaw queries points lambda coins w =
     ZkStarks.Protocol1Ideal.simulatorLaw queries points lambda coins
@@ -408,7 +419,7 @@ Coverage status is `checked`.
 
 The paper location is LaTeX label `prot:batchFRI`.
 
-Each ordered claim contributes its own divided difference. An independent mask and interpolating surrogates give the same normalized batch law. The split and first-fold reads appear under Remark 1.
+Equation (2) includes one divided difference per polynomial and distinct query point. The number of claims can depend on the verifier's draws. Lemma 2 gives the same masked batch law for the simulator's interpolants. Remark 1 covers the split and first-fold reads.
 
 :::
 
@@ -482,15 +493,17 @@ ZkStarks.protocol2ClaimMaskLaw_eq.{u_1} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (
 ```
 
 ```leanOutput lean_output_5_4
-ZkStarks.IdealOraclePMF.honestLaw_eq_simulatorLaw.{u_1, u_2, u_3, u_4, u_5} {p e : ℕ} [Fact (Nat.Prime p)]
-  [Fact (e > 0)] {H : Finset (ZMod p)} {hdeg m : ℕ} {I : Type u_1} [Fintype I] {S : Type u_2} {Early : Type u_3}
-  {Coins : Type u_4} {V : Early → Coins → Type u_5} (Q : Early → Coins → Fin m → Finset (GaloisField p e))
-  (QD : Early → Coins → Finset (ZMod p)) (lambda : Early → Coins → GaloisField p e) (family : Early → Coins → I → Fin m)
-  (points : Early → Coins → I → GaloisField p e)
+ZkStarks.IdealOraclePMF.honestLaw_eq_simulatorLaw.{u_2, u_3, u_4, u_5, u_6} {p e : ℕ} [Fact (Nat.Prime p)]
+  [Fact (e > 0)] {H : Finset (ZMod p)} {hdeg m : ℕ} {S : Type u_2} {Early : Type u_3} {Coins : Type u_4}
+  {V : Early → Coins → Type u_5} {J : Early → Coins → Type u_6} [(a : Early) → (c : Coins) → Fintype (J a c)]
+  (Q : Early → Coins → Fin m → Finset (GaloisField p e)) (QD : Early → Coins → Finset (ZMod p))
+  (lambda : Early → Coins → GaloisField p e) (family : (a : Early) → (c : Coins) → J a c → Fin m)
+  (points : (a : Early) → (c : Coins) → J a c → GaloisField p e)
   (hQ : ∀ (a : Early) (c : Coins) (i : Fin m), (Q a c i).card ≤ H.card + hdeg)
-  (hpoints : ∀ (a : Early) (c : Coins) (j : I), points a c j ∈ Q a c (family a c j))
+  (hpoints : ∀ (a : Early) (c : Coins) (j : J a c), points a c j ∈ Q a c (family a c j))
   (hQD : ∀ (a : Early) (c : Coins) (i : Fin m), ∀ x ∈ QD a c, (algebraMap (ZMod p) (GaloisField p e)) x ∈ Q a c i)
-  (hsafe : ∀ (a : Early) (c : Coins) (x : ↥(QD a c)) (j : I), (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ points a c j)
+  (hsafe :
+    ∀ (a : Early) (c : Coins) (x : ↥(QD a c)) (j : J a c), (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ points a c j)
   (source : PMF S) (early : PMF Early) (coins : Early → PMF Coins) (observe : (a : Early) → (c : Coins) → S → V a c)
   (polynomials : Early → S → Fin m → Polynomial (GaloisField p e)) (openings : (a : Early) → (c : Coins) → PMF (V a c))
   (values : (a : Early) → (c : Coins) → V a c → (i : Fin m) → ↥(Q a c i) → GaloisField p e)
@@ -520,11 +533,12 @@ ZkStarks.paperMaskBatchTranscriptProbabilityMeasure {p : ℕ} [Fact (Nat.Prime p
 ```
 
 ```leanOutput lean_context_5_2
-ZkStarks.IdealOraclePMF.honestLaw.{u_1, u_2, u_3, u_4, u_5} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
-  {H : Finset (ZMod p)} {hdeg m : ℕ} {I : Type u_1} [Fintype I] {S : Type u_2} {Early : Type u_3} {Coins : Type u_4}
-  {V : Early → Coins → Type u_5} (QD : Early → Coins → Finset (ZMod p)) (lambda : Early → Coins → GaloisField p e)
-  (family : Early → Coins → I → Fin m) (points : Early → Coins → I → GaloisField p e) (source : PMF S)
-  (early : PMF Early) (coins : Early → PMF Coins) (observe : (a : Early) → (c : Coins) → S → V a c)
+ZkStarks.IdealOraclePMF.honestLaw.{u_2, u_3, u_4, u_5, u_6} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
+  {H : Finset (ZMod p)} {hdeg m : ℕ} {S : Type u_2} {Early : Type u_3} {Coins : Type u_4} {V : Early → Coins → Type u_5}
+  {J : Early → Coins → Type u_6} [(a : Early) → (c : Coins) → Fintype (J a c)] (QD : Early → Coins → Finset (ZMod p))
+  (lambda : Early → Coins → GaloisField p e) (family : (a : Early) → (c : Coins) → J a c → Fin m)
+  (points : (a : Early) → (c : Coins) → J a c → GaloisField p e) (source : PMF S) (early : PMF Early)
+  (coins : Early → PMF Coins) (observe : (a : Early) → (c : Coins) → S → V a c)
   (polynomials : Early → S → Fin m → Polynomial (GaloisField p e)) : PMF (ZkStarks.IdealOraclePMF.View QD V)
 ```
 
@@ -533,11 +547,12 @@ ZkStarks.IdealOraclePMF.honestLaw.{u_1, u_2, u_3, u_4, u_5} {p e : ℕ} [Fact (N
 ```
 
 ```leanOutput lean_context_5_3
-ZkStarks.IdealOraclePMF.simulatorLaw.{u_1, u_3, u_4, u_5} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
-  {H : Finset (ZMod p)} {hdeg m : ℕ} {I : Type u_1} [Fintype I] {Early : Type u_3} {Coins : Type u_4}
-  {V : Early → Coins → Type u_5} (Q : Early → Coins → Fin m → Finset (GaloisField p e))
-  (QD : Early → Coins → Finset (ZMod p)) (lambda : Early → Coins → GaloisField p e) (family : Early → Coins → I → Fin m)
-  (points : Early → Coins → I → GaloisField p e) (early : PMF Early) (coins : Early → PMF Coins)
+ZkStarks.IdealOraclePMF.simulatorLaw.{u_3, u_4, u_5, u_6} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)]
+  {H : Finset (ZMod p)} {hdeg m : ℕ} {Early : Type u_3} {Coins : Type u_4} {V : Early → Coins → Type u_5}
+  {J : Early → Coins → Type u_6} [(a : Early) → (c : Coins) → Fintype (J a c)]
+  (Q : Early → Coins → Fin m → Finset (GaloisField p e)) (QD : Early → Coins → Finset (ZMod p))
+  (lambda : Early → Coins → GaloisField p e) (family : (a : Early) → (c : Coins) → J a c → Fin m)
+  (points : (a : Early) → (c : Coins) → J a c → GaloisField p e) (early : PMF Early) (coins : Early → PMF Coins)
   (openings : (a : Early) → (c : Coins) → PMF (V a c))
   (values : (a : Early) → (c : Coins) → V a c → (i : Fin m) → ↥(Q a c i) → GaloisField p e) :
   PMF (ZkStarks.IdealOraclePMF.View QD V)
@@ -553,7 +568,7 @@ Coverage status is `checked`.
 
 The paper location is LaTeX label `e:batching`, PDF Equation (2).
 
-The masked sum uses a fixed public indexing of ordered claims. Each occurrence receives its own batching weight. The degree bound applies before the split.
+Each polynomial gets a block of `|Q_F|` consecutive powers of the batching challenge. With zero-based indices, the exponent for polynomial `i` and distinct point `j` is `|Q_F| * i + j + 1`. The theorem `batch_eq_sum` identifies the unmasked sum in Equation (2).
 
 :::
 
@@ -578,14 +593,44 @@ ZkStarks.protocol2ClaimBatch.{u_1, u_2} {F : Type u_1} {I : Type u_2} [Field F] 
 ```
 
 ```lean -show (name := lean_output_6_2)
-#check ZkStarks.protocol2ClaimBatch_mem_degreeLT
+#check ZkStarks.Protocol1Ideal.batch_eq_sum
 ```
 
 ```leanOutput lean_output_6_2
+ZkStarks.Protocol1Ideal.batch_eq_sum.{u_2} {M : ℕ} {F : Type u_2} [Field F] {Q : Finset F} (points : Fin Q.card ≃ ↥Q)
+  (lambda : F) (w : Fin M → Polynomial F) :
+  ZkStarks.protocol2ClaimBatch lambda (fun j => (ZkStarks.Protocol1Ideal.claimOrder j).1)
+      (fun j => ↑(points (ZkStarks.Protocol1Ideal.claimOrder j).2)) w =
+    ∑ i, lambda ^ (Q.card * ↑i) • ∑ j, lambda ^ (↑j + 1) • ZkStarks.protocol2FamilyQuotient (w i) ↑(points j)
+```
+
+```lean -show (name := lean_output_6_3)
+#check ZkStarks.protocol2ClaimBatch_mem_degreeLT
+```
+
+```leanOutput lean_output_6_3
 ZkStarks.protocol2ClaimBatch_mem_degreeLT.{u_1, u_2} {F : Type u_1} {I : Type u_2} [Field F] [Fintype I] {m B : ℕ}
   (lambda : F) (family : I → Fin m) (points : I → F) (polynomials : Fin m → Polynomial F)
   (hdegree : ∀ (i : Fin m), (polynomials i).degree < ↑B) :
   ZkStarks.protocol2ClaimBatch lambda family points polynomials ∈ Polynomial.degreeLT F (B - 1)
+```
+
+Lean context
+
+```lean -show (name := lean_context_6_1)
+#check ZkStarks.Protocol1Ideal.claimOrder
+```
+
+```leanOutput lean_context_6_1
+ZkStarks.Protocol1Ideal.claimOrder {M q : ℕ} : Fin M × Fin q ≃ Fin M × Fin q
+```
+
+```lean -show (name := lean_context_6_2)
+#check ZkStarks.protocol2FamilyQuotient
+```
+
+```leanOutput lean_context_6_2
+ZkStarks.protocol2FamilyQuotient.{u_1} {F : Type u_1} [Field F] (f : Polynomial F) (z : F) : Polynomial F
 ```
 
 :::
@@ -1585,10 +1630,11 @@ Lean declaration
 ```leanOutput lean_output_17_1
 ZkStarks.theorem4_protocol1_toy_iop_hvzk.{u_1, u_2} {p e : ℕ} [Fact (Nat.Prime p)] [Fact (e > 0)] {H : Finset (ZMod p)}
   {h n_F n_D M : ℕ} {Coins : Type u_1} {Next : Type u_2} (queries : Coins → ZkStarks.QuerySet' p e H h n_F n_D)
-  (points : (c : Coins) → Fin n_F → ↥(queries c).Q_F) (lambda : Coins → GaloisField p e) (coins : PMF Coins)
-  (hbudget : e * n_F + n_D ≤ h)
+  (points : (c : Coins) → Fin (queries c).Q_F.card ≃ ↥(queries c).Q_F) (lambda : Coins → GaloisField p e)
+  (coins : PMF Coins) (hbudget : e * n_F + n_D ≤ h)
   (hsafe :
-    ∀ (c : Coins) (x : ↥(queries c).Q_D) (j : Fin n_F), (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ ↑(points c j))
+    ∀ (c : Coins) (x : ↥(queries c).Q_D) (j : Fin (queries c).Q_F.card),
+      (algebraMap (ZMod p) (GaloisField p e)) ↑x ≠ ↑((points c) j))
   (w : Fin M → Polynomial (ZMod p)) (hw : ∀ (i : Fin M), (w i).degree < ↑H.card)
   (continuation : ZkStarks.Protocol1Ideal.QueryView queries → PMF Next) :
   ((ZkStarks.Protocol1Ideal.honestLaw queries points lambda coins w).bind fun v =>

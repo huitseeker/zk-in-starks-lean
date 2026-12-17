@@ -17,12 +17,13 @@
         "ZkStarks.Protocol1Ideal.honestLaw_eq_simulatorLaw",
         "ZkStarks.IdealOraclePMF.draws_mass",
         "ZkStarks.IdealOraclePMF.support_card",
-        "ZkStarks.IdealOraclePMF.ordered_surjective"
+        "ZkStarks.IdealOraclePMF.ordered_surjective",
+        "ZkStarks.IdealOraclePMF.firstOccurrence"
       ],
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `prot:toy`",
       "confidence": 0.98,
-      "scope_note": "The same sampled witness polynomials supply openings and the batch. An ordered tuple may visit a support point repeatedly. The uniform tuple law is one choice of the public coin law."
+      "scope_note": "The verifier can draw with replacement and keep the full tuple in its coins. For Protocol 2, `firstOccurrence` enumerates each distinct point once, in order of first appearance. The same witness polynomials supply the openings and the batch."
     },
     {
       "id": "align:eq-toy-randomized-witness",
@@ -57,7 +58,7 @@
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `prot:batchFRI`",
       "confidence": 0.98,
-      "scope_note": "Each ordered claim contributes its own divided difference. An independent mask and interpolating surrogates give the same normalized batch law. The split and first-fold reads appear under Remark 1."
+      "scope_note": "Equation (2) includes one divided difference per polynomial and distinct query point. The number of claims can depend on the verifier's draws. Lemma 2 gives the same masked batch law for the simulator's interpolants. Remark 1 covers the split and first-fold reads."
     },
     {
       "id": "align:lemma1-extension-field-evaluation",
@@ -440,12 +441,13 @@
       ],
       "lean_decls": [
         "ZkStarks.protocol2ClaimBatch",
+        "ZkStarks.Protocol1Ideal.batch_eq_sum",
         "ZkStarks.protocol2ClaimBatch_mem_degreeLT"
       ],
       "coverage_status": "checked",
       "paper_locator": "LaTeX label `e:batching`, PDF Equation (2)",
       "confidence": 0.96,
-      "scope_note": "The masked sum uses a fixed public indexing of ordered claims. Each occurrence receives its own batching weight. The degree bound applies before the split."
+      "scope_note": "Each polynomial gets a block of `|Q_F|` consecutive powers of the batching challenge. With zero-based indices, the exponent for polynomial `i` and distinct point `j` is `|Q_F| * i + j + 1`. The theorem `batch_eq_sum` identifies the unmasked sum in Equation (2)."
     },
     {
       "id": "align:protocol2-decomposition-remark",
