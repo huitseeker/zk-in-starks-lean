@@ -3,7 +3,16 @@
   "solution_module": "ZkStarks",
   "theorem_names": [
     "ZkStarks.lemma1_extension_field_evaluation",
-    "ZkStarks.protocol2ClaimMaskLaw_eq"
+    "ZkStarks.protocol2ClaimMaskLaw_eq",
+    "ZkStarks.Residue.openings",
+    "ZkStarks.theorem6_protocol3_hvzk",
+    "ZkStarks.residueComponents_decomposition",
+    "ZkStarks.airOverallConstraintPoly_vanishes_onH",
+    "ZkStarks.AIRDerivedQuotient.overall_constraint_eq",
+    "ZkStarks.canonicalAIRRandomizedWitness_satisfies",
+    "ZkStarks.protocolEnvelopePolynomial_monic",
+    "ZkStarks.protocolEnvelopePolynomial_lifts",
+    "ZkStarks.Residue.coprime"
   ],
   "permitted_axioms": [
     "propext",
