@@ -18,6 +18,8 @@ lean_lib ZkStarksCompare
 @[default_target]
 lean_lib Challenge
 
+lean_lib ChallengeV2
+
 @[default_target]
 lean_lib Solution
 

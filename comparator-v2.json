@@ -1,0 +1,13 @@
+{
+  "challenge_module": "ChallengeV2",
+  "solution_module": "ZkStarks",
+  "theorem_names": [
+    "ZkStarks.lemma1_extension_field_evaluation",
+    "ZkStarks.protocol2ClaimMaskLaw_eq"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}
