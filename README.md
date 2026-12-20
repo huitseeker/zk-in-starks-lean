@@ -7,14 +7,11 @@ Lemma 1 challenge is Haböck and Kindi's [*A note on adding zero-knowledge to
 STARK*](https://eprint.iacr.org/2024/1037). [Palomar v1](https://palomar-registry.org/entry?id=PALOMAR-2026-12-04-000010)
 records the earlier Lean revision `a666083cc52d36728239731444465d870b023c97`.
 
-The proved formalization contains no explicit `sorry`s. `Challenge.lean` has two
-deliberate placeholders for [Lean's Comparator][comparator], and `Solution.lean`
-supplies their checked proofs.
-
-The Comparator challenge states the witness-independence part of Lemma 1
-directly over Mathlib, within Palomar's challenge size limit. `Solution.lean`
-proves those statements through the full `ZkStarks` library. The library also
-formalizes the protocol results in Theorems 4, 6, 7, and 8.
+The V2 [Comparator challenge](ChallengeV2.lean) states Theorem 6 and
+Lemmas 1–3 directly over Mathlib. [Lean's Comparator][comparator] checks
+these statements against the proofs exported by `ZkStarks`. It also checks
+seven supporting lemmas used to define the prover and simulator. Only
+the two challenge files contain intentional `sorry` placeholders.
 
 [comparator]: https://lean-lang.org/doc/reference/latest/ValidatingProofs/#gold-standard-comparator-and-external-checkers
 
@@ -180,8 +177,9 @@ every module reachable from the root import, run the strict build.
 lake --wfail build ZkStarks
 ```
 
-The complete check builds every Lean target with warnings treated as errors,
-renders the multi-page Verso site, and checks its contents and layout.
+The complete check builds the proofs and site generator with warnings treated
+as errors. It builds the challenges separately to allow their placeholders,
+then renders the multi-page Verso site and checks its contents and layout.
 Node.js is needed to validate the site's bundled KaTeX. CI builds the
 checked-in comparison chapter without the paper source.
 
@@ -210,3 +208,17 @@ scripts/check.sh --site-output build/verso-comparison
 Span writes its coverage reports and paper-facing dependency graph under
 `build/span/`. GitHub Actions runs the same strict check and publishes the
 crosswalk after changes reach `main`.
+
+## Comparator
+
+To compare the V2 statements and replay the proofs on Linux with Bubblewrap,
+run the following command. The manual Palomar preflight uses the same
+[configuration](comparator-v2.json).
+
+```bash
+lake comparator --config comparator-v2.json
+```
+
+For the original Lemma 1 witness-independence pair, run `lake comparator`.
+That command uses [comparator.json](comparator.json), [Challenge.lean](Challenge.lean)
+and [Solution.lean](Solution.lean).
