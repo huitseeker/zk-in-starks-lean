@@ -61,8 +61,10 @@ else
   echo "[2/6] Skipping chapter regeneration; using checked-in ZkStarksCompare/Literate.lean"
 fi
 
-echo "[3/6] Building every project target with warnings as errors"
+echo "[3/6] Building proofs and site tools with warnings as errors"
 lake --wfail build ZkStarks ZkStarksCompare Solution generateZkStarksComparison
+# The independent statements have deliberate proof holes for Comparator.
+lake build Challenge ChallengeV2
 
 echo "[4/6] Rendering the complete multi-page Verso site"
 .lake/build/bin/generateZkStarksComparison \
