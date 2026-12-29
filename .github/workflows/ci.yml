@@ -26,11 +26,20 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
-      - name: Set up Lean and restore caches
+      # Save the cache at job completion so it includes the site generator's native objects.
+      - name: Cache Lake build outputs
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ./.lake
+          key: lake-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lake-manifest.json') }}-${{ github.sha }}
+          restore-keys: lake-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lake-manifest.json') }}-
+
+      - name: Set up Lean and fetch the Mathlib cache
         uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9 # v1.5.0
         with:
           auto-config: false
           build: false
+          use-github-cache: false
 
       - name: Run strict gate
         env:
